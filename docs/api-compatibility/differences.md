@@ -37,6 +37,12 @@ page describes what is different although the name is the same.
 - **Spinner value factories** are classes of their own (`IntegerSpinnerValueFactory`), not members of `SpinnerValueFactory`.
 - **Editors.** In an editable `ComboBox` and in a `Spinner` the text field itself has the focus, so `isFocusWithin()` of the control
   is true and `isFocused()` is not. Text that the converter cannot read is replaced by the last value; `commitValue()` throws.
+- **Tables.** `TableColumn<S>` stands for `TableColumn<S, ?>`. A cell value factory may return a property, a shared observable or
+  just a value; a lambda that returns a property needs the return type `auto&`. `TableColumnBase` has no type parameters. Columns
+  belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a
+  rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
+  needs reflection and is not available.
+- **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

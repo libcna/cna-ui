@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: MIT
+// The expected results were observed in JavaFX 21.
+#include "UiFixture.hpp"
+
+#include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using namespace cnaui::scene::layout;
+using cnaui::beans::property::Property;
+using cnaui::collections::FXCollections;
+using cnaui::collections::transformation::SortedList;
+
+struct Person
+{
+    Person(std::string n, int a) : name(this, "name", std::move(n)), age(this, "age", a) {}
+    Property<std::string> name;
+    Property<int> age;
+};
+using PersonPtr = std::shared_ptr<Person>;
+using Table = TableView<PersonPtr>;
+using Names = TableColumn<PersonPtr, std::string>;
+using Ages = TableColumn<PersonPtr, int>;
+
+class Tables : public cnaui::test::UiTest
+{
+protected:
+    static PersonPtr person(const std::string& name, int age) { return std::make_shared<Person>(name, age); }
+    void SetUp() override
+    {
+        table = std::make_shared<Table>(FXCollections::observableArrayList<PersonPtr>(person("c", 30), person("a", 5), person("b", 20)));
+        name = std::make_shared<Names>("Name");
+        name->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->name; });
+        age = std::make_shared<Ages>("Age");
+        age->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->age; });
+        upper = std::make_shared<Names>("Text");
+        upper->setCellValueFactory([](auto& data) { return data.getValue()->name.get() + std::to_string(data.getValue()->age.get()); });
+        table->getColumns().addAll(name, age, upper);
+        table->setMinHeight(200);
+        table->setMaxHeight(200);
+        show(std::make_shared<VBox>(table));
+        table->requestFocus();
+        frame();
+    }
+    std::string order() const
+    {
+        std::string result;
+        for (const auto& each : table->getItems())
+            result += each->name.get();
+        return result;
+    }
+    std::string cells() const
+    {
+        std::string result;
+        for (const auto& cell : table->getSelectionModel()->getSelectedCells())
+            result += std::to_string(cell.getRow()) + "," + std::to_string(cell.getColumn()) + " ";
+        return result;
+    }
+    /// The text in the visible cell.
+    std::shared_ptr<CellBase> cell(int row, int column) const
+    {
+        for (const auto& node : table->lookupAll(".table-row-cell"))
+            if (const auto found = std::dynamic_pointer_cast<CellBase>(node); found && found->isVisible() && found->getIndex() == row && node->getScene() != nullptr)
+                return std::dynamic_pointer_cast<CellBase>(found->getChildrenUnmodifiable().get(column));
+        return nullptr;
+    }
+    Point2D header(int column, double part = 0.5) const
+    {
+        double x = 1;
+        for (int i = 0; i < column; ++i)
+            x += table->getVisibleLeafColumn(i)->getWidth();
+        const auto at = table->localToScreen(table->getLayoutBounds());
+        return {at.getMinX() + x + table->getVisibleLeafColumn(column)->getWidth() * part, at.getMinY() + 12};
+    }
+    std::shared_ptr<Table> table;
+    std::shared_ptr<Names> name, upper;
+    std::shared_ptr<Ages> age;
+};
+
+TEST_F(Tables, CellsFollowTheItems)
+{
+    EXPECT_EQ(cell(0, 0)->getText(), "c");
+    EXPECT_EQ(cell(1, 1)->getText(), "5");
+    EXPECT_EQ(cell(2, 2)->getText(), "b20");
+    EXPECT_NEAR(cell(0, 0)->getHeight(), 24, 2);
+    table->getItems().get(1)->age.set(6);
+    frame();
+    EXPECT_EQ(cell(1, 1)->getText(), "6");
+    table->getItems().add(person("d", 1));
+    frame();
+    EXPECT_EQ(cell(3, 0)->getText(), "d");
+    EXPECT_EQ(age->getCellData(0), 30);
+    // Widths come from the content while no other was set.
+    EXPECT_LT(name->getWidth(), 80);
+    age->setPrefWidth(120);
+    frame();
+    EXPECT_EQ(age->getWidth(), 120);
+    EXPECT_EQ(cell(0, 1)->getWidth(), 120);
+    age->setStyle("-fx-alignment: center-right;");
+    frame();
+    EXPECT_EQ(cell(0, 1)->getStyle(), "-fx-alignment: center-right;");
+    age->setVisible(false);
+    frame();
+    EXPECT_EQ(cell(0, 1)->getText(), "c30");
+    EXPECT_EQ(table->getVisibleLeafIndex(upper), 1);
+}
+
+TEST_F(Tables, Sorting)
+{
+    table->getSelectionModel()->select(0);
+    int sorts = 0;
+    table->setOnSort([&](auto&) { ++sorts; });
+    table->getSortOrder().add(name);
+    EXPECT_EQ(order(), "abc");
+    EXPECT_EQ(table->getSelectionModel()->getSelectedIndex(), 2); // it moves with its item
+    name->setSortType(Names::SortType::DESCENDING);
+    EXPECT_EQ(order(), "cba");
+    table->getSortOrder().clear();
+    EXPECT_EQ(order(), "cba");
+    EXPECT_EQ(sorts, 3);
+    click(header(1));
+    EXPECT_EQ(order(), "abc"); // 5 20 30
+    EXPECT_EQ(table->getSortOrder().size(), 1);
+    click(header(1));
+    EXPECT_EQ(age->getSortType(), Ages::SortType::DESCENDING);
+    EXPECT_EQ(order(), "cba");
+    click(header(1));
+    EXPECT_TRUE(table->getSortOrder().isEmpty());
+    click(header(1));
+    click(header(0), MouseButton::PRIMARY, {.shift = true});
+    EXPECT_EQ(table->getSortOrder().size(), 2);
+    table->setItems(FXCollections::observableArrayList<PersonPtr>(person("z", 1), person("y", 2)));
+    EXPECT_TRUE(table->getSortOrder().isEmpty());
+    EXPECT_EQ(order(), "zy");
+    // A sorted list follows the table and the table follows the list.
+    auto source = FXCollections::observableArrayList<PersonPtr>(person("q", 1), person("p", 2));
+    auto sorted = std::make_shared<SortedList<PersonPtr>>(source);
+    sorted->comparatorProperty().bind(table->comparatorProperty());
+    table->setItems(sorted);
+    table->getSelectionModel()->select(0);
+    name->setSortType(Names::SortType::ASCENDING);
+    table->getSortOrder().setAll(name);
+    EXPECT_EQ(order(), "pq");
+    EXPECT_EQ(table->getSelectionModel()->getSelectedIndex(), 1);
+    source->add(person("a", 0));
+    EXPECT_EQ(order(), "apq");
+    EXPECT_EQ(table->getSelectionModel()->getSelectedIndex(), 2);
+}
+
+TEST_F(Tables, CellSelection)
+{
+    const auto model = table->getSelectionModel();
+    table->getItems().add(person("d", 1));
+    model->select(1);
+    EXPECT_EQ(cells(), "1,-1 ");
+    model->setSelectionMode(SelectionMode::MULTIPLE);
+    model->setCellSelectionEnabled(true);
+    EXPECT_EQ(cells(), "");
+    model->select(1);
+    EXPECT_EQ(cells(), "1,0 1,1 1,2 ");
+    model->clearAndSelect(1, age);
+    EXPECT_TRUE(model->isSelected(1, age));
+    EXPECT_FALSE(model->isSelected(1, name));
+    EXPECT_TRUE(model->isSelected(1));
+    type(KeyCode::DOWN);
+    EXPECT_EQ(cells(), "2,1 ");
+    type(KeyCode::RIGHT, {.shift = true});
+    EXPECT_EQ(cells(), "2,1 2,2 ");
+    type(KeyCode::LEFT);
+    EXPECT_EQ(cells(), "2,1 ");
+    type(KeyCode::HOME);
+    EXPECT_EQ(cells(), "0,1 ");
+    click(*cell(2, 0));
+    EXPECT_EQ(cells(), "2,0 ");
+    click(*cell(3, 1), MouseButton::PRIMARY, {.shift = true});
+    EXPECT_EQ(cells(), "2,0 2,1 3,0 3,1 ");
+    frame();
+    EXPECT_TRUE(cell(3, 1)->isSelected());
+    EXPECT_FALSE(cell(3, 2)->isSelected());
+    model->selectAll();
+    EXPECT_EQ(model->getSelectedCells().size(), 12);
+    model->clearAndSelect(2, age);
+    table->getItems().removeAt(0);
+    EXPECT_EQ(cells(), "1,1 ");
+    table->getItems().removeAt(1);
+    EXPECT_EQ(cells(), "0,0 0,1 0,2 ");
+}
+
+TEST_F(Tables, Editing)
+{
+    std::string log;
+    name->setCellFactory(cell::TextFieldTableCell<PersonPtr, std::string>::forTableColumn());
+    age->setCellFactory(cell::TextFieldTableCell<PersonPtr, int>::forTableColumn());
+    name->setOnEditStart([&](auto& event) { log += "start " + event.getOldValue() + std::to_string(event.getTablePosition().getRow()) + " "; });
+    name->setOnEditCancel([&](auto& event) { log += "cancel " + event.getOldValue() + " "; });
+    frame();
+    table->edit(0, name);
+    EXPECT_EQ(table->getEditingCell().getRow(), -1);
+    table->setEditable(true);
+    table->edit(0, name);
+    EXPECT_EQ(table->getEditingCell().getRow(), 0);
+    table->edit(-1, nullptr);
+    EXPECT_EQ(table->getEditingCell().getRow(), -1);
+    type(KeyCode::F2);
+    EXPECT_EQ(table->getEditingCell().getRow(), -1); // no column
+    table->getFocusModel()->focus(1, name);
+    type(KeyCode::F2);
+    EXPECT_EQ(table->getEditingCell().getRow(), 1);
+    type("new");
+    type(KeyCode::ENTER);
+    EXPECT_EQ(table->getItems().get(1)->name.get(), "new");
+    EXPECT_EQ(cell(1, 0)->getText(), "new");
+    EXPECT_TRUE(table->isFocused());
+    name->setPrefWidth(60);
+    table->edit(0, name);
+    frame();
+    EXPECT_LE(cell(0, 0)->lookup(".text-field")->getLayoutBounds().getWidth(), 60);
+    table->edit(-1, nullptr);
+    log.resize(log.rfind("start"));
+    EXPECT_EQ(log, "start c0 cancel c start a1 ");
+    click(*cell(2, 1));
+    click(*cell(2, 1)); // a selected cell is edited by a click
+    EXPECT_EQ(table->getEditingCell().getColumn(), 1);
+    type("77");
+    type(KeyCode::ENTER);
+    EXPECT_EQ(table->getItems().get(2)->age.get(), 77);
+}
+
+TEST_F(Tables, ColumnsMoveAndResize)
+{
+    const double old = name->getWidth();
+    drag(header(0, 1), header(0, 1).add(40, 0));
+    EXPECT_NEAR(name->getWidth(), old + 40, 0.01);
+    EXPECT_TRUE(table->getSortOrder().isEmpty());
+    drag(header(0), header(1, 0.9));
+    EXPECT_EQ(table->getColumns().get(0), age);
+    EXPECT_EQ(table->getColumns().get(1), name);
+    EXPECT_TRUE(table->getSortOrder().isEmpty());
+
+    table->setColumnResizePolicy(Table::CONSTRAINED_RESIZE_POLICY);
+    frame();
+    const auto sum = [&] { return name->getWidth() + age->getWidth() + upper->getWidth(); };
+    EXPECT_NEAR(sum(), 398, 0.01);
+    age->setMaxWidth(50);
+    frame();
+    EXPECT_NEAR(sum(), 398, 0.01);
+    const double before = name->getWidth(), last = upper->getWidth();
+    EXPECT_TRUE(table->resizeColumn(name, 30));
+    EXPECT_NEAR(name->getWidth(), before + 30, 0.01);
+    EXPECT_NEAR(upper->getWidth(), last - 30, 0.01);
+
+    // Groups of columns, and removing one that sorts.
+    auto group = std::make_shared<Names>("Group");
+    table->getSortOrder().add(age);
+    table->getColumns().clear();
+    EXPECT_TRUE(table->getSortOrder().isEmpty());
+    group->getColumns().addAll(name, age);
+    table->getColumns().addAll(group, upper);
+    frame();
+    EXPECT_EQ(table->getVisibleLeafColumn(1), age);
+    EXPECT_EQ(age->getParentColumn(), group);
+    EXPECT_EQ(cell(0, 2)->getText(), "a5"); // still in the order of the ages
+}
+
+TEST_F(Tables, ManyRowsAndPlaceholder)
+{
+    std::vector<PersonPtr> many;
+    for (int i = 0; i < 100000; ++i)
+        many.push_back(person("n" + std::to_string(i), i));
+    table->getItems().setAll(std::move(many));
+    frame();
+    EXPECT_LT(table->lookupAll(".table-row-cell").size(), 30U);
+    table->scrollTo(50000);
+    frame();
+    ASSERT_NE(cell(50000, 0), nullptr);
+    EXPECT_EQ(cell(50000, 1)->getText(), "50000");
+    table->getItems().clear();
+    frame();
+    EXPECT_TRUE(table->lookup(".placeholder")->isVisible());
+}

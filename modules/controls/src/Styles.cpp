@@ -279,10 +279,36 @@ namespace cnaui::scene::control
 .decrement-arrow-button > .decrement-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 
 .tree-cell, .tree-table-row-cell { -fx-indent: 1em; }
-.tree-cell { -fx-background-color: -fx-background; -fx-padding: 0.25em 0.583em 0.25em 0.25em; }
+.tree-cell { -fx-background-color: -fx-background; -fx-padding: 0.292em 0.583em 0.292em 0.25em; }
 .tree-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
 .tree-disclosure-node { -fx-padding: 0 7 0 7; }
 .tree-disclosure-node > .arrow { -fx-background-color: derive(-fx-text-background-color, 30%); -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+
+.column-header-background, .column-header-background > .filler { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 0 0 1 0; }
+.column-header, .show-hide-columns-button, .column-drag-header { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 0 1 1 0; }
+.column-header:hover { -fx-color: -fx-hover-base; }
+.column-header:pressed { -fx-color: -fx-pressed-base; }
+.column-header > .label { -fx-alignment: center; -fx-font-weight: bold; -fx-padding: 0.25em 0.583em 0.333em 0.583em; -fx-text-fill: -fx-text-base-color; }
+.column-header > .arrow, .show-hide-column-image { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+.column-header > .sort-order { -fx-font-size: 0.8em; -fx-text-fill: -fx-mark-color; }
+.show-hide-columns-button { -fx-padding: 0 0.4em 0 0.4em; }
+.column-drag-header { -fx-opacity: 0.7; -fx-alignment: center; }
+.column-resize-line { -fx-background-color: -fx-accent; }
+.column-overlay { -fx-background-color: rgba(0, 0, 0, 0.08); }
+
+.table-row-cell, .tree-table-row-cell { -fx-background: -fx-control-inner-background; -fx-background-color: -fx-background; -fx-padding: 0; -fx-text-fill: -fx-text-background-color; }
+.table-row-cell:odd, .tree-table-row-cell:odd { -fx-background: -fx-control-inner-background-alt; }
+.table-row-cell:filled:selected, .tree-table-row-cell:filled:selected { -fx-background: -fx-selection-bar-non-focused; }
+.table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell:filled:selected,
+.tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:filled:selected { -fx-background: -fx-selection-bar; }
+.table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell:focused,
+.tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
+.table-cell, .tree-table-cell { -fx-padding: 0.25em 0.583em 0.25em 0.583em; -fx-background-color: transparent; -fx-text-fill: -fx-text-background-color; -fx-border-color: transparent derive(-fx-background, -9%) transparent transparent; }
+.table-cell:selected, .tree-table-cell:selected { -fx-background: -fx-selection-bar-non-focused; -fx-background-color: -fx-background; }
+.table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell > .table-cell:selected,
+.tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell > .tree-table-cell:selected { -fx-background: -fx-selection-bar; }
+.table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell > .table-cell:focused,
+.tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell > .tree-table-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
 )css";
     }
 

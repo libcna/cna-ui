@@ -240,7 +240,11 @@ namespace cnaui::scene::control::skin
         if (graphic)
         {
             if (graphic->isResizable() && graphic->isManaged())
+            {
                 graphic->autosize();
+                if (full.empty() && graphic->getLayoutBounds().getWidth() > w) // the whole label is the graphic
+                    graphic->resize(std::max(w, graphic->minWidth(-1)), graphic->getLayoutBounds().getHeight());
+            }
             gw = graphic->getLayoutBounds().getWidth();
             gh = graphic->getLayoutBounds().getHeight();
             gap = full.empty() ? 0 : l.getGraphicTextGap();

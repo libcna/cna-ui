@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 326 |
-| Partially implemented | 160 |
+| Planned | 308 |
+| Partially implemented | 171 |
 | Intentionally omitted | 156 |
-| Implemented | 106 |
+| Implemented | 113 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by name.
+Of the members of the classes that exist in CNAUI, 3496 of 4783 (73 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (67 of 124)
+## javafx.scene.control → cnaui::scene::control (84 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -558,7 +558,7 @@ Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by 
 | SkinBase | Partially implemented | missing: `getNode`, `layoutInArea`, `positionInArea`, `pseudoClassStateChanged`, `registerInvalidationListener`, `registerListChangeListener`, `snapPosition`, `snapPositionX`, `snapPositionY`, `snapSize`, `snapSizeX`, `snapSizeY`, `snapSpace`, `snapSpaceX`, `snapSpaceY`, `snappedBottomInset`, `snappedLeftInset`, `snappedRightInset`, `snappedTopInset`, `unregisterChangeListeners`, `unregisterInvalidationListeners`, `unregisterListChangeListeners`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Skinnable | Planned |  |
 | Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| SortEvent | Planned |  |
+| SortEvent | Implemented |  |
 | Spinner | Partially implemented | missing: `STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL`, `STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL`, `STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_VERTICAL`, `editorProperty`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SpinnerValueFactory | Implemented |  |
 | SpinnerValueFactory.DoubleSpinnerValueFactory | Planned |  |
@@ -571,21 +571,21 @@ Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by 
 | TabPane | Partially implemented | missing: `STYLE_CLASS_FLOATING`, `getTabDragPolicy`, `isRotateGraphic`, `rotateGraphicProperty`, `setRotateGraphic`, `setTabDragPolicy`, `tabDragPolicyProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TabPane.TabClosingPolicy | Implemented |  |
 | TabPane.TabDragPolicy | Planned |  |
-| TableCell | Planned |  |
-| TableColumn | Planned |  |
+| TableCell | Partially implemented | missing: `updateTableColumn`, `updateTableRow`, `updateTableView`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableColumn | Partially implemented | missing: `DEFAULT_CELL_FACTORY`, `getColumns`, `getSortType`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSortType`, `sortTypeProperty`, `tableViewProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TableColumn.CellDataFeatures | Planned |  |
 | TableColumn.CellEditEvent | Planned |  |
 | TableColumn.SortType | Planned |  |
-| TableColumnBase | Planned |  |
+| TableColumnBase | Partially implemented | missing: `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `getParentColumn`, `getProperties`, `getPseudoClassStates`, `getSortNode`, `getUserData`, `hasProperties`, `parentColumnProperty`, `setComparator`, `setSortNode`, `setUserData`, `sortNodeProperty` |
 | TableFocusModel | Planned |  |
-| TablePosition | Planned |  |
+| TablePosition | Implemented |  |
 | TablePositionBase | Planned |  |
-| TableRow | Planned |  |
+| TableRow | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableSelectionModel | Planned |  |
-| TableView | Planned |  |
+| TableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `getOnScrollTo`, `getOnScrollToColumn`, `onScrollToColumnProperty`, `onScrollToProperty`, `setOnScrollTo`, `setOnScrollToColumn`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableView.ResizeFeatures | Planned |  |
-| TableView.TableViewFocusModel | Planned |  |
-| TableView.TableViewSelectionModel | Planned |  |
+| TableView.TableViewFocusModel | Implemented |  |
+| TableView.TableViewSelectionModel | Partially implemented | missing: `getTableModel`, `getTableView` |
 | TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`, `getScrollLeft`, `getScrollTop`, `scrollLeftProperty`, `scrollTopProperty`, `setScrollLeft`, `setScrollTop`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextField | Partially implemented | missing: `getCharacters`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextFormatter | Partially implemented | missing: `IDENTITY_STRING_CONVERTER` |
@@ -602,23 +602,23 @@ Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by 
 | TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeItem | Partially implemented | missing: `parentProperty` |
 | TreeItem.TreeModificationEvent | Partially implemented | missing: `getNewValue`, `wasPermutated` |
-| TreeSortMode | Planned |  |
-| TreeTableCell | Planned |  |
-| TreeTableColumn | Planned |  |
+| TreeSortMode | Implemented |  |
+| TreeTableCell | Partially implemented | missing: `getTreeTableRow`, `updateTableColumn`, `updateTableRow`, `updateTreeTableColumn`, `updateTreeTableRow`, `updateTreeTableView`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableColumn | Partially implemented | missing: `DEFAULT_CELL_FACTORY`, `getColumns`, `getSortType`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSortType`, `sortTypeProperty`, `treeTableViewProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableColumn.CellDataFeatures | Planned |  |
 | TreeTableColumn.CellEditEvent | Planned |  |
 | TreeTableColumn.SortType | Planned |  |
-| TreeTablePosition | Planned |  |
-| TreeTableRow | Planned |  |
-| TreeTableView | Planned |  |
+| TreeTablePosition | Implemented |  |
+| TreeTableRow | Partially implemented | missing: `disclosureNodeProperty`, `getDisclosureNode`, `setDisclosureNode`, `updateTreeItem`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`, `getNodeLevel`, `getOnScrollTo`, `getOnScrollToColumn`, `onScrollToColumnProperty`, `onScrollToProperty`, `setOnScrollTo`, `setOnScrollToColumn`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeTableView.EditEvent | Planned |  |
 | TreeTableView.ResizeFeatures | Planned |  |
-| TreeTableView.TreeTableViewFocusModel | Planned |  |
-| TreeTableView.TreeTableViewSelectionModel | Planned |  |
+| TreeTableView.TreeTableViewFocusModel | Implemented |  |
+| TreeTableView.TreeTableViewSelectionModel | Partially implemented | missing: `getTreeTableView` |
 | TreeView | Partially implemented | missing: `getNodeLevel`, `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
-## javafx.scene.control.cell → cnaui::scene::control::cell (1 of 21)
+## javafx.scene.control.cell → cnaui::scene::control::cell (2 of 21)
 
 | Class | Status | Details |
 |---|---|---|
@@ -639,7 +639,7 @@ Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by 
 | ProgressBarTreeTableCell | Planned |  |
 | PropertyValueFactory | Planned |  |
 | TextFieldListCell | Implemented |  |
-| TextFieldTableCell | Planned |  |
+| TextFieldTableCell | Implemented |  |
 | TextFieldTreeCell | Planned |  |
 | TextFieldTreeTableCell | Planned |  |
 | TreeItemPropertyValueFactory | Planned |  |

@@ -33,6 +33,8 @@ namespace cnaui::detail
         void setVertical(bool vertical) { vertical_ = vertical; }
         /// Handles the key and returns whether it meant something.
         bool keyPressed(scene::input::KeyEvent& event);
+        /// Selects or focuses a row in the way the keyboard does.
+        void moveTo(int index, bool range = false, bool focusOnly = false) { move(index, range, focusOnly); }
 
     private:
         void pressed(scene::input::MouseEvent& event);

@@ -74,6 +74,34 @@ namespace cnaui::collections::transformation
             }
             writable_ = false;
         }
+        /// Like refresh(), but reports a permutation, for the case that only the order has changed.
+        void reorder()
+        {
+            auto next = compute();
+            if (next.size() != origin_.size())
+                return refresh();
+            std::vector<int> place(static_cast<std::size_t>(source_->size()), -1), order;
+            for (std::size_t i = 0; i < origin_.size(); ++i)
+                place[static_cast<std::size_t>(origin_[i])] = static_cast<int>(i);
+            for (const int index : next)
+                order.push_back(place[static_cast<std::size_t>(index)]);
+            if (std::ranges::is_sorted(order))
+                return;
+            if (std::ranges::find(order, -1) != order.end())
+                return refresh();
+            origin_ = std::move(next);
+            writable_ = true;
+            try
+            {
+                this->permute(order);
+            }
+            catch (...)
+            {
+                writable_ = false;
+                throw;
+            }
+            writable_ = false;
+        }
         void onProposedChange(const std::vector<T>&, int, int) override
         {
             if (!writable_)

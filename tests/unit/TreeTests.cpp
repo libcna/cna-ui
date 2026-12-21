@@ -2,6 +2,7 @@
 // The expected rows were observed in JavaFX 21.
 #include "UiFixture.hpp"
 
+#include "CNAUI/scene/control/TreeTableView.hpp"
 #include "CNAUI/scene/control/TreeView.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
@@ -114,4 +115,45 @@ TEST_F(Trees, MouseAndCells)
     b->getChildren().add(std::make_shared<Item>("new"));
     frame();
     EXPECT_TRUE(cell("renamed")->lookup(".tree-disclosure-node")->isVisible());
+}
+
+TEST_F(Trees, TreeTable)
+{
+    auto table = std::make_shared<TreeTableView<std::string>>(root);
+    auto name = std::make_shared<TreeTableColumn<std::string, std::string>>("Name");
+    name->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->valueProperty(); });
+    auto length = std::make_shared<TreeTableColumn<std::string, int>>("Length");
+    length->setCellValueFactory([](auto& data) { return static_cast<int>(data.getValue()->getValue().size()); });
+    table->getColumns().addAll(name, length);
+    b->setValue("0b");
+    show(std::make_shared<VBox>(table));
+    table->requestFocus();
+    const auto model = table->getSelectionModel();
+    model->select(0);
+    type(KeyCode::RIGHT);
+    type(KeyCode::RIGHT);
+    EXPECT_EQ(table->getExpandedItemCount(), 3);
+    EXPECT_EQ(model->getSelectedItem(), a);
+    EXPECT_EQ(table->getTreeItemLevel(a), 1);
+    table->getSortOrder().add(name);
+    EXPECT_EQ(root->getChildren().get(0), b);
+    EXPECT_EQ(model->getSelectedIndex(), 2);
+    EXPECT_EQ(model->getSelectedItem(), a);
+    type(KeyCode::RIGHT);
+    EXPECT_EQ(table->getExpandedItemCount(), 5);
+    name->setSortType(cnaui::detail::TableSortType::DESCENDING);
+    EXPECT_EQ(a->getChildren().get(0), a2); // all levels are sorted
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    type(KeyCode::HOME);
+    type(KeyCode::LEFT);
+    EXPECT_EQ(table->getExpandedItemCount(), 1);
+    click(*table->lookup(".tree-disclosure-node"));
+    EXPECT_EQ(table->getExpandedItemCount(), 5);
+    EXPECT_TRUE(a->isExpanded());
+    std::vector<std::string> texts;
+    for (const auto& node : table->lookupAll(".tree-table-cell"))
+        if (const auto cell = std::dynamic_pointer_cast<CellBase>(node); cell->isVisible() && !cell->isEmpty())
+            texts.push_back(cell->getText());
+    EXPECT_NE(std::ranges::find(texts, "0b"), texts.end());
+    EXPECT_EQ(texts.size(), 10U);
 }

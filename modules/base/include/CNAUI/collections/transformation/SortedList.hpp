@@ -18,7 +18,7 @@ namespace cnaui::collections::transformation
             this->refresh();
             changes_ = comparator_.subscribe([this] {
                 (void)comparator_.get();
-                this->refresh();
+                this->reorder();
             });
         }
         [[nodiscard]] beans::property::Property<util::Comparator<T>>& comparatorProperty() { return comparator_; }

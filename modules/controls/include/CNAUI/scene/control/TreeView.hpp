@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CNAUI/detail/RowBehavior.hpp"
+#include "CNAUI/detail/TableControl.hpp"
 #include "CNAUI/detail/TreeRows.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/skin/LabeledSkin.hpp"
@@ -205,23 +206,12 @@ namespace cnaui::scene::control
 
     namespace skin
     {
-        /// The arrow of a branch, used by trees and tree tables.
-        [[nodiscard]] inline NodePtr makeDisclosureNode()
-        {
-            auto arrow = std::make_shared<layout::Region>();
-            arrow->getStyleClass().setAll("arrow");
-            arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
-            auto node = std::make_shared<layout::StackPane>(arrow);
-            node->getStyleClass().setAll("tree-disclosure-node");
-            return node;
-        }
-
         /// A label that begins further right for deeper items, with an arrow before it.
         template <typename T>
         class TreeCellSkin : public LabeledSkin
         {
         public:
-            explicit TreeCellSkin(TreeCell<T>& cell) : LabeledSkin(cell), arrow_(makeDisclosureNode()), indent_(&cell, &cell, "indent", "-fx-indent", 13.0, [&cell] { cell.requestLayout(); })
+            explicit TreeCellSkin(TreeCell<T>& cell) : LabeledSkin(cell), arrow_(detail::makeDisclosureNode()), indent_(&cell, &cell, "indent", "-fx-indent", 13.0, [&cell] { cell.requestLayout(); })
             {
                 consumeMouseEvents(false);
                 registerChangeListener(cell.treeItemProperty(), [this] { updateArrow(); });
