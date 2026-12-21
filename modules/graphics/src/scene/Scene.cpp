@@ -62,6 +62,7 @@ namespace cnaui::scene
             attachedRoot_->setSceneInternal(nullptr);
         }
         attachedRoot_ = root;
+        root->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("overlay"), overlay_);
         if (!root->getStyleClass().contains("root"))
             root->getStyleClass().add(0, "root");
         root->setSceneInternal(this);
@@ -149,7 +150,7 @@ namespace cnaui::scene
                 if (next == nullptr)
                 {
                     const auto nodes = traversableNodes();
-                    changeFocus(nodes.empty() ? nullptr : nodes.front());
+                    changeFocus(nodes.empty() || overlay_ ? nullptr : nodes.front());
                 }
             }
         }
@@ -161,7 +162,8 @@ namespace cnaui::scene
     void Scene::paint(detail::Painter& painter)
     {
         frameNeeded_ = false;
-        painter.fillRect({0, 0, getWidth(), getHeight()}, getFill());
+        if (!overlay_)
+            painter.fillRect({0, 0, getWidth(), getHeight()}, getFill());
         attachedRoot_->render(painter);
     }
 
@@ -175,7 +177,20 @@ namespace cnaui::scene
         return node;
     }
 
-    bool Scene::isOverNode(Point2D p) const { return attachedRoot_->pick(p) != nullptr; }
+    bool Scene::isOverNode(Point2D p) const
+    {
+        for (const Node* node = attachedRoot_->pick(p); node != nullptr; node = node->getParent())
+            if (node->blocksMouse())
+                return true;
+        return false;
+    }
+
+    void Scene::setOverlay(bool overlay)
+    {
+        overlay_ = overlay;
+        attachedRoot_->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("overlay"), overlay);
+        requestFrame();
+    }
 
     std::vector<Node*> Scene::chainOf(Node* node)
     {
@@ -259,7 +274,7 @@ namespace cnaui::scene
         }
         updateHover(p, modifiers);
         Node* target = pick(p);
-        const bool over = target != nullptr;
+        const bool over = isOverNode(p);
         auto moved = mouseEvent(MouseEvent::MOUSE_MOVED, p, MouseButton::NONE, modifiers);
         send(target, moved);
         return over;
@@ -293,6 +308,9 @@ namespace cnaui::scene
         lastButton_ = button;
         pressTime_ = now;
         const bool first = !buttons_.any();
+        const bool over = isOverNode(p);
+        if (overlay_ && first && !over)
+            changeFocus(nullptr);
         setButton(button, true);
         if (first)
         {
@@ -318,7 +336,7 @@ namespace cnaui::scene
             input::ContextMenuEvent request(p, sceneToScreen(p), false);
             send(target.get(), request);
         }
-        return consumed || target != nullptr;
+        return consumed || over;
     }
 
     bool Scene::mouseReleased(Point2D p, MouseButton button, const Modifiers& modifiers)
@@ -360,11 +378,11 @@ namespace cnaui::scene
     bool Scene::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
     {
         Node* target = pick(p);
+        const bool over = isOverNode(p);
         // Shift turns a plain wheel sideways.
         if (modifiers.shift && deltaX == 0)
             std::swap(deltaX, deltaY);
         input::ScrollEvent event(p, sceneToScreen(p), deltaX, deltaY, modifiers);
-        const bool over = target != nullptr;
         return send(target, event) || over;
     }
 
@@ -390,7 +408,7 @@ namespace cnaui::scene
                 action();
                 return true;
             }
-        if (code == KeyCode::TAB && !modifiers.control && !modifiers.alt && !modifiers.meta)
+        if (code == KeyCode::TAB && (!overlay_ || getFocusOwner() != nullptr) && !modifiers.control && !modifiers.alt && !modifiers.meta)
             return traverse(modifiers.shift ? Direction::PREVIOUS : Direction::NEXT);
         return false;
     }

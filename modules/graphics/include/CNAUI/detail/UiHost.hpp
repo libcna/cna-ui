@@ -36,6 +36,9 @@ namespace cnaui::detail
         virtual void setCursor(scene::Cursor cursor) { (void)cursor; }
         /// Text input is wanted at @p area (host coordinates), or not at all.
         virtual void setTextInput(const std::optional<geometry::Bounds>& area) { (void)area; }
+        /// Runs one whole frame, with input and drawing, while the caller waits for something. False
+        /// when the platform cannot do that, because the frames are not its own.
+        virtual bool runNestedFrame() { return false; }
         /// The main window was hidden.
         virtual void mainWindowHidden() {}
     };
@@ -63,6 +66,8 @@ namespace cnaui::detail
         /// The picture; painted again only when something changed.
         [[nodiscard]] const DrawList& frame();
         [[nodiscard]] std::uint64_t frameNumber() const { return frameNumber_; }
+        /// Whether frame() will paint again.
+        [[nodiscard]] bool isFrameNeeded() const { return dirty_; }
 
         using Point2D = geometry::Point2D;
         using Modifiers = scene::input::Modifiers;

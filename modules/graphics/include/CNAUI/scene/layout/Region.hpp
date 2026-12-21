@@ -54,6 +54,7 @@ namespace cnaui::scene::layout
         [[nodiscard]] bool contains(double x, double y) const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Region"; }
         [[nodiscard]] detail::Path2D clipOutline() const override;
+        [[nodiscard]] bool blocksMouse() const override { return Parent::blocksMouse() || !getBackground().isEmpty() || !getBorder().isEmpty(); }
 
         [[nodiscard]] double snapSize(double value) const;
         [[nodiscard]] double snapSpace(double value) const;

@@ -11,6 +11,8 @@ endif()
 include(GoogleTest)
 
 add_executable(cnaui_unit_tests
+    unit/ApplicationTests.cpp
+    unit/ButtonTests.cpp
     unit/PropertyTests.cpp
     unit/CollectionTests.cpp
     unit/EventTests.cpp
@@ -18,14 +20,16 @@ add_executable(cnaui_unit_tests
     unit/SceneTests.cpp
     unit/ShapeTests.cpp
     unit/TextTests.cpp)
-target_link_libraries(cnaui_unit_tests PRIVATE cnaui::graphics gtest_main cnaui_build_flags)
+# The application module without its toolkit: the tests bring their own.
+target_include_directories(cnaui_unit_tests PRIVATE support)
+target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::application gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
 
 if(CNAUI_BUILD_CNA)
-    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp render/SceneRenderTests.cpp)
+    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp render/SceneRenderTests.cpp integration/UiComponentTests.cpp)
     target_include_directories(cnaui_render_tests PRIVATE support "${PROJECT_SOURCE_DIR}/modules/cna-adapter/src")
     target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_FONT="${PROJECT_SOURCE_DIR}/third_party/dejavu/DejaVuSans.ttf")
-    target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna gtest_main cnaui_build_flags)
+    target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna cnaui::controls gtest_main cnaui_build_flags)
     cna_deploy_runtime(cnaui_render_tests)
     # Deterministic and without a display. Set CNA_GRAPHICS_RENDERER=OPENGLES3 to try a real GPU.
     gtest_discover_tests(cnaui_render_tests DISCOVERY_MODE PRE_TEST

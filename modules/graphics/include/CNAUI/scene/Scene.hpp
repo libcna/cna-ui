@@ -93,11 +93,18 @@ namespace cnaui::scene
         bool textComposed(const std::string& text, int caret);
         /// Whether a point is on a node, that is not on the empty background.
         [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
+        /// The same including containers without a background.
+        [[nodiscard]] bool isOverAnyNode(geometry::Point2D p) const { return pick(p) != nullptr; }
         [[nodiscard]] bool isMouseButtonDown() const { return buttons_.any(); }
         [[nodiscard]] Cursor currentCursor() const;
         void setWindowFocused(bool focused);
         /// @}
 
+        /// @internal A scene above a game: without its fill and the background of the root, and the
+        /// keyboard belongs to the game until the user clicks a control. The root has the
+        /// pseudo-class `overlay`.
+        void setOverlay(bool overlay);
+        [[nodiscard]] bool isOverlay() const { return overlay_; }
         /// @internal
         [[nodiscard]] detail::StyleEngine& styleEngine() { return *styleEngine_; }
         void requestFocus(Node* node);
@@ -142,6 +149,7 @@ namespace cnaui::scene
         bool frameNeeded_ = true;
         bool focusCheckNeeded_ = false;
         bool windowFocused_ = false;
+        bool overlay_ = false;
         std::vector<WeakNode> hovered_, pressedChain_; ///< from the root to the innermost node
         WeakNode pressTarget_;
         input::MouseEvent::Buttons buttons_;

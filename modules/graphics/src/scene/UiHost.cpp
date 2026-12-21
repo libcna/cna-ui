@@ -274,7 +274,7 @@ namespace cnaui::detail
             Window* window = *it;
             const bool popup = dynamic_cast<PopupWindow*>(window) != nullptr;
             // A popup covers only what its nodes cover, so that shadows let clicks through.
-            if (popup ? window->getScene() && window->getScene()->isOverNode(p - origin(*window)) : outerBounds(*window).contains(p))
+            if (popup ? window->getScene() && window->getScene()->isOverAnyNode(p - origin(*window)) : outerBounds(*window).contains(p))
                 return window;
             if (window == modal)
                 return nullptr;

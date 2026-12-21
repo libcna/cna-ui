@@ -25,6 +25,10 @@ namespace cnaui::stage
         [[nodiscard]] beans::property::Property<std::shared_ptr<scene::Scene>>& sceneProperty() { return scene_; }
 
         void show();
+        /// Shows the stage and returns when it has been closed. Only in standalone applications: a
+        /// stage inside a game cannot stop the game's loop, so there this throws std::logic_error;
+        /// use show() and setOnHidden() instead.
+        void showAndWait();
         void close() { hide(); }
         void toFront();
 

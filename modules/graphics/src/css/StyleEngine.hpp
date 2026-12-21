@@ -63,6 +63,7 @@ namespace cnaui::detail
         scene::Scene& scene_;
         std::vector<SheetPtr> sheets_;
         bool sheetsValid_ = false;
+        std::size_t userAgentCount_ = 0;
         bool parentSheets_ = false; ///< some parent has style sheets of its own
         std::map<std::vector<const void*>, std::shared_ptr<const StyleMap>> cache_;
     };

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "StyleEngine.hpp"
 
+#include "CNAUI/detail/UserAgentStyles.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
@@ -199,9 +201,10 @@ namespace cnaui::detail
 
     const std::vector<SheetPtr>& StyleEngine::sceneSheets()
     {
-        if (!sheetsValid_)
+        if (!sheetsValid_ || userAgentCount_ != userAgentSheets().size())
         {
             sheets_ = userAgentSheets();
+            userAgentCount_ = sheets_.size();
             for (const auto& source : scene_.getStylesheets())
                 load(source, StyleOrigin::AUTHOR, sheets_);
             sheetsValid_ = true;
@@ -493,3 +496,5 @@ namespace cnaui::detail
         visit(*top, true);
     }
 }
+
+void cnaui::detail::addUserAgentStylesheet(std::string_view text) { StyleEngine::addUserAgentStylesheet(text); }

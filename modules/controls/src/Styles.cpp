@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MIT
+// The default appearance of CNAUI's controls. The rules and colors are CNAUI's own design; only the
+// names of the looked-up colors follow the ones documented for JavaFX, so that applications can
+// change them in the same way.
+#include "Styles.hpp"
+
+#include "CNAUI/detail/UserAgentStyles.hpp"
+
+namespace cnaui::scene::control
+{
+    namespace
+    {
+        constexpr const char* css = R"css(
+.root {
+    -fx-base: #e9ecef;
+    -fx-background: #f6f7f9;
+    -fx-control-inner-background: #ffffff;
+    -fx-control-inner-background-alt: #f3f5f8;
+    -fx-accent: #2f7dd1;
+    -fx-default-button: #cfe2f7;
+    -fx-focus-color: #2f7dd1;
+    -fx-faint-focus-color: #2f7dd13c;
+    -fx-dark-text-color: #1f2933;
+    -fx-mid-text-color: #394452;
+    -fx-light-text-color: #ffffff;
+    -fx-text-background-color: ladder(-fx-background, -fx-light-text-color 45%, -fx-dark-text-color 46%);
+    -fx-text-base-color: ladder(-fx-color, -fx-light-text-color 45%, -fx-dark-text-color 46%);
+    -fx-text-inner-color: ladder(-fx-control-inner-background, -fx-light-text-color 45%, -fx-dark-text-color 46%);
+    -fx-selection-bar: -fx-accent;
+    -fx-selection-bar-non-focused: #cdd4dc;
+    -fx-selection-bar-text: ladder(-fx-selection-bar, -fx-light-text-color 60%, -fx-dark-text-color 61%);
+    -fx-color: -fx-base;
+    -fx-hover-base: derive(-fx-base, 35%);
+    -fx-pressed-base: derive(-fx-base, -9%);
+    -fx-outer-border: derive(-fx-color, -26%);
+    -fx-box-border: derive(-fx-background, -22%);
+    -fx-mark-color: derive(-fx-text-base-color, 12%);
+    -fx-background-color: -fx-background;
+}
+.root:overlay { -fx-background-color: transparent; }
+
+.label { -fx-text-fill: -fx-text-background-color; }
+.label:disabled, .button:disabled, .toggle-button:disabled, .check-box:disabled, .radio-button:disabled, .hyperlink:disabled { -fx-opacity: 0.45; }
+
+.button, .toggle-button {
+    -fx-background-color: transparent, -fx-outer-border, -fx-color;
+    -fx-background-insets: 0, 0, 1;
+    -fx-background-radius: 5, 4, 3;
+    -fx-padding: 0.333em 0.667em 0.333em 0.667em;
+    -fx-text-fill: -fx-text-base-color;
+    -fx-alignment: center;
+}
+.button:hover, .toggle-button:hover, .check-box:hover, .radio-button:hover { -fx-color: -fx-hover-base; }
+.button:armed, .toggle-button:armed, .check-box:armed, .radio-button:armed { -fx-color: -fx-pressed-base; }
+.button:focused, .toggle-button:focused {
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color;
+    -fx-background-insets: -2, 0, 1;
+}
+.button:default { -fx-base: -fx-default-button; }
+.toggle-button:selected { -fx-color: derive(-fx-base, -16%); }
+
+.hyperlink { -fx-text-fill: -fx-accent; -fx-padding: 0.25em; -fx-underline: false; }
+.hyperlink:hover { -fx-underline: true; }
+.hyperlink:armed { -fx-text-fill: derive(-fx-accent, -30%); }
+.hyperlink:visited { -fx-text-fill: #7a4fa3; }
+.hyperlink:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; }
+
+.check-box, .radio-button { -fx-text-fill: -fx-text-background-color; }
+.check-box > .box, .radio-button > .radio {
+    -fx-background-color: transparent, -fx-outer-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 0, 1;
+    -fx-background-radius: 5, 3, 2;
+    -fx-padding: 4;
+}
+.radio-button > .radio { -fx-background-radius: 1em; }
+.check-box:focused > .box, .radio-button:focused > .radio {
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: -2, 0, 1;
+}
+.check-box:armed > .box, .radio-button:armed > .radio { -fx-control-inner-background: derive(-fx-color, 0%); }
+.check-box > .box > .mark { -fx-padding: 4 5 4 5; -fx-background-color: null; -fx-shape: "M0,5 L2,3 L4,5 L9,0 L11,2 L4,9 z"; }
+.check-box:selected > .box > .mark, .check-box:indeterminate > .box > .mark { -fx-background-color: -fx-light-text-color; }
+.check-box:selected > .box, .check-box:indeterminate > .box { -fx-control-inner-background: -fx-accent; }
+.check-box:indeterminate > .box > .mark { -fx-shape: "M0,0 H10 V2 H0 z"; -fx-scale-shape: false; }
+.radio-button > .radio > .dot { -fx-padding: 4; -fx-background-radius: 1em; -fx-background-color: null; }
+.radio-button:selected > .radio { -fx-control-inner-background: -fx-accent; }
+.radio-button:selected > .radio > .dot { -fx-background-color: -fx-light-text-color; }
+)css";
+    }
+
+    void installStyles()
+    {
+        static const bool installed = [] {
+            detail::addUserAgentStylesheet(css);
+            return true;
+        }();
+        (void)installed;
+    }
+}

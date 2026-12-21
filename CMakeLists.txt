@@ -32,6 +32,14 @@ if(CNAUI_BUILD_CNA)
     add_subdirectory(modules/cna-adapter)
 endif()
 
+# Everything an application needs.
+add_library(cnaui INTERFACE)
+add_library(cnaui::cnaui ALIAS cnaui)
+target_link_libraries(cnaui INTERFACE cnaui::controls cnaui::application)
+if(CNAUI_BUILD_CNA)
+    target_link_libraries(cnaui INTERFACE cnaui::cna)
+endif()
+
 if(CNAUI_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

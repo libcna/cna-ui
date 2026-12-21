@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/CheckBox.hpp"
+#include "CNAUI/scene/control/Hyperlink.hpp"
+#include "CNAUI/scene/control/RadioButton.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/skin/ButtonSkin.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+
+namespace cnaui::scene::control
+{
+    using event::ActionEvent;
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
+
+    namespace
+    {
+        css::PseudoClass pseudo(const char* name) { return css::PseudoClass::getPseudoClass(name); }
+    }
+
+    ButtonBase::ButtonBase(const std::string& text, NodePtr graphic)
+        : Labeled(text, std::move(graphic)), armed_(this, "armed", false, [this] { pseudoClassStateChanged(pseudo("armed"), isArmed()); })
+    {
+        setFocusTraversable(true);
+        setMnemonicParsing(true);
+    }
+    void ButtonBase::arm() { armed_.store(true); }
+    void ButtonBase::disarm() { armed_.store(false); }
+    SkinPtr ButtonBase::createDefaultSkin() { return std::make_shared<ButtonSkin>(*this); }
+
+    // ---- Button -------------------------------------------------------------------------------
+
+    Button::Button(const std::string& text, NodePtr graphic)
+        : ButtonBase(text, std::move(graphic)), defaultButton_(this, "defaultButton", false,
+                                                               [this] {
+                                                                   pseudoClassStateChanged(pseudo("default"), isDefaultButton());
+                                                                   updateAccelerator(getScene(), true);
+                                                               }),
+          cancelButton_(this, "cancelButton", false, [this] {
+              pseudoClassStateChanged(pseudo("cancel"), isCancelButton());
+              updateAccelerator(getScene(), true);
+          })
+    {
+        getStyleClass().add("button");
+        setAlignment(geometry::Pos::CENTER);
+    }
+    Button::~Button() = default;
+
+    void Button::fire()
+    {
+        if (!isDisabled())
+            fireEvent(ActionEvent());
+    }
+
+    void Button::updateAccelerator(Scene* scene, bool add)
+    {
+        if (scene == nullptr)
+            return;
+        const auto put = [&](KeyCode code, bool wanted) {
+            auto& accelerators = scene->getAccelerators();
+            const input::KeyCombination key{code};
+            if (wanted && add)
+                accelerators[key] = [weak = weak_from_this()] {
+                    if (const auto button = std::static_pointer_cast<Button>(weak.lock()))
+                        button->fire();
+                };
+            else if (wanted)
+                accelerators.erase(key);
+        };
+        put(KeyCode::ENTER, isDefaultButton());
+        put(KeyCode::ESCAPE, isCancelButton());
+    }
+
+    void Button::sceneChanged(Scene* oldScene)
+    {
+        ButtonBase::sceneChanged(oldScene);
+        updateAccelerator(oldScene, false);
+        updateAccelerator(getScene(), true);
+    }
+
+    // ---- Toggles ------------------------------------------------------------------------------
+
+    void ToggleGroup::add(Toggle& toggle)
+    {
+        toggles_.add(&toggle);
+        if (toggle.isSelected())
+            selectToggle(&toggle);
+    }
+    void ToggleGroup::remove(Toggle& toggle)
+    {
+        toggles_.remove(&toggle);
+        if (getSelectedToggle() == &toggle)
+            selectedToggle_.store(nullptr);
+    }
+    void ToggleGroup::selectToggle(Toggle* toggle)
+    {
+        if (changing_)
+            return;
+        changing_ = true;
+        for (Toggle* other : std::vector<Toggle*>(toggles_.asVector()))
+            if (other != toggle && other->isSelected())
+                other->setSelected(false);
+        if (toggle != nullptr)
+            toggle->setSelected(true);
+        changing_ = false;
+        selectedToggle_.store(toggle);
+    }
+    void ToggleGroup::selectionChanged(Toggle& toggle)
+    {
+        if (changing_)
+            return;
+        if (toggle.isSelected())
+            selectToggle(&toggle);
+        else if (getSelectedToggle() == &toggle)
+            selectedToggle_.store(nullptr);
+    }
+
+    ToggleButton::ToggleButton(const std::string& text, NodePtr graphic)
+        : ButtonBase(text, std::move(graphic)), selected_(this, "selected", false,
+                                                          [this] {
+                                                              pseudoClassStateChanged(pseudo("selected"), isSelected());
+                                                              if (joinedGroup_)
+                                                                  joinedGroup_->selectionChanged(*this);
+                                                          }),
+          toggleGroup_(this, "toggleGroup", nullptr, [this] {
+              if (const auto old = std::exchange(joinedGroup_, getToggleGroup()); old)
+                  old->remove(*this);
+              if (joinedGroup_)
+                  joinedGroup_->add(*this);
+          })
+    {
+        getStyleClass().add("toggle-button");
+        setAlignment(geometry::Pos::CENTER);
+    }
+    ToggleButton::~ToggleButton()
+    {
+        if (joinedGroup_)
+            joinedGroup_->remove(*this);
+    }
+    void ToggleButton::fire()
+    {
+        if (isDisabled())
+            return;
+        setSelected(!isSelected());
+        fireEvent(ActionEvent());
+    }
+
+    namespace
+    {
+        /// Skin of members of a toggle group: the arrow keys move to the neighbours.
+        template <typename Base>
+        class GroupSkin final : public Base
+        {
+        public:
+            template <typename... Arguments>
+            explicit GroupSkin(ToggleButton& button, Arguments... arguments) : Base(button, arguments...)
+            {
+                this->keep(button.addEventHandler(KeyEvent::KEY_PRESSED, [&button](KeyEvent& event) {
+                    const auto group = button.getToggleGroup();
+                    const KeyCode code = event.getCode();
+                    if (!group || !input::isArrowKey(code) || dynamic_cast<RadioButton*>(&button) == nullptr)
+                        return;
+                    const int step = code == KeyCode::UP || code == KeyCode::LEFT ? -1 : 1;
+                    const auto& toggles = group->getToggles();
+                    for (int i = toggles.indexOf(&button) + step; i >= 0 && i < toggles.size(); i += step)
+                        if (auto* next = dynamic_cast<ToggleButton*>(toggles.get(i)); next != nullptr && !next->isDisabled() && next->isVisible())
+                        {
+                            next->requestFocus();
+                            next->setSelected(true);
+                            break;
+                        }
+                    event.consume();
+                }));
+            }
+        };
+    }
+    SkinPtr ToggleButton::createDefaultSkin() { return std::make_shared<GroupSkin<ButtonSkin>>(*this); }
+
+    RadioButton::RadioButton(const std::string& text) : ToggleButton(text)
+    {
+        getStyleClass().setAll("radio-button");
+        setAlignment(geometry::Pos::CENTER_LEFT);
+    }
+    void RadioButton::fire()
+    {
+        if (!getToggleGroup() || !isSelected())
+            ToggleButton::fire();
+    }
+    SkinPtr RadioButton::createDefaultSkin() { return std::make_shared<GroupSkin<MarkedButtonSkin>>(*this, "radio", "dot"); }
+
+    CheckBox::CheckBox(const std::string& text)
+        : ButtonBase(text), selected_(this, "selected", false, [this] { pseudoClassStateChanged(pseudo("selected"), isSelected()); }),
+          indeterminate_(this, "indeterminate", false,
+                         [this] {
+                             pseudoClassStateChanged(pseudo("indeterminate"), isIndeterminate());
+                             pseudoClassStateChanged(pseudo("determinate"), !isIndeterminate());
+                         }),
+          allowIndeterminate_(this, "allowIndeterminate", false)
+    {
+        getStyleClass().add("check-box");
+        pseudoClassStateChanged(pseudo("determinate"), true);
+    }
+    void CheckBox::fire()
+    {
+        if (isDisabled())
+            return;
+        if (isAllowIndeterminate())
+        {
+            // unchecked, checked, undefined
+            if (!isSelected() && !isIndeterminate())
+                setSelected(true);
+            else if (isSelected() && !isIndeterminate())
+            {
+                setIndeterminate(true);
+                setSelected(false);
+            }
+            else
+            {
+                setIndeterminate(false);
+                setSelected(false);
+            }
+        }
+        else
+        {
+            setSelected(isIndeterminate() || !isSelected());
+            setIndeterminate(false);
+        }
+        fireEvent(ActionEvent());
+    }
+    SkinPtr CheckBox::createDefaultSkin() { return std::make_shared<MarkedButtonSkin>(*this, "box", "mark"); }
+
+    Hyperlink::Hyperlink(const std::string& text, NodePtr graphic)
+        : ButtonBase(text, std::move(graphic)), visited_(this, "visited", false, [this] { pseudoClassStateChanged(pseudo("visited"), isVisited()); })
+    {
+        getStyleClass().add("hyperlink");
+        setCursor(Cursor::HAND);
+    }
+    void Hyperlink::fire()
+    {
+        if (isDisabled())
+            return;
+        setVisited(true);
+        fireEvent(ActionEvent());
+    }
+
+    // ---- Skins --------------------------------------------------------------------------------
+
+    ButtonSkin::ButtonSkin(ButtonBase& control) : LabeledSkin(control)
+    {
+        ButtonBase& b = control;
+        keep(b.addEventHandler(MouseEvent::MOUSE_PRESSED, [&b](MouseEvent& event) {
+            if (b.isFocusTraversable())
+                b.requestFocus();
+            const auto& m = event.modifiers();
+            if (event.getButton() == MouseButton::PRIMARY && !event.isMiddleButtonDown() && !event.isSecondaryButtonDown() && !m.shift && !m.control && !m.alt && !m.meta)
+                b.arm();
+        }));
+        keep(b.addEventHandler(MouseEvent::MOUSE_RELEASED, [this, &b](MouseEvent&) {
+            if (!keyDown_ && b.isArmed())
+            {
+                const auto keep = b.shared_from_this(); // the action may remove the button
+                b.fire();
+                b.disarm();
+            }
+        }));
+        keep(b.addEventHandler(MouseEvent::MOUSE_EXITED, [this, &b](MouseEvent&) {
+            if (!keyDown_ && b.isArmed())
+                b.disarm();
+        }));
+        keep(b.addEventHandler(MouseEvent::MOUSE_ENTERED, [this, &b](MouseEvent&) {
+            if (!keyDown_ && b.isPressed())
+                b.arm();
+        }));
+        keep(b.addEventHandler(KeyEvent::KEY_PRESSED, [this, &b](KeyEvent& event) {
+            if (event.getCode() == KeyCode::SPACE)
+            {
+                if (!b.isPressed() && !b.isArmed())
+                {
+                    keyDown_ = true;
+                    b.arm();
+                }
+                event.consume();
+            }
+            else if (event.getCode() == KeyCode::ENTER)
+            {
+                const auto keep = b.shared_from_this();
+                b.fire();
+                event.consume();
+            }
+        }));
+        keep(b.addEventHandler(KeyEvent::KEY_RELEASED, [this, &b](KeyEvent& event) {
+            if (event.getCode() != KeyCode::SPACE || !keyDown_)
+                return;
+            const auto keep = b.shared_from_this();
+            keyDown_ = false;
+            const bool armed = b.isArmed();
+            b.disarm();
+            event.consume();
+            if (armed)
+                b.fire();
+        }));
+        registerChangeListener(b.focusedProperty(), [this, &b] {
+            if (keyDown_ && !b.isFocused())
+            {
+                keyDown_ = false;
+                b.disarm();
+            }
+        });
+    }
+
+    MarkedButtonSkin::MarkedButtonSkin(ButtonBase& control, const std::string& boxClass, const std::string& markClass) : ButtonSkin(control)
+    {
+        auto mark = std::make_shared<layout::Region>();
+        mark->getStyleClass().add(markClass);
+        auto box = std::make_shared<layout::StackPane>(mark);
+        box->getStyleClass().setAll(boxClass);
+        box->setMouseTransparent(true);
+        box_ = box;
+        extraChildren_ = {box};
+        updateChildren();
+    }
+    double MarkedButtonSkin::boxWidth() const { return control().snapSize(box_->prefWidth(-1)); }
+    double MarkedButtonSkin::gap() const { return displayedText().empty() && !button().getGraphic() ? 0 : 6; }
+    double MarkedButtonSkin::computeMinWidth(double height, double top, double right, double bottom, double left) const
+    {
+        return ButtonSkin::computeMinWidth(height, top, right, bottom, left) + boxWidth() + gap();
+    }
+    double MarkedButtonSkin::computePrefWidth(double height, double top, double right, double bottom, double left) const
+    {
+        return ButtonSkin::computePrefWidth(height, top, right, bottom, left) + boxWidth() + gap();
+    }
+    double MarkedButtonSkin::computeMinHeight(double width, double top, double right, double bottom, double left) const
+    {
+        return std::max(ButtonSkin::computeMinHeight(width, top, right, bottom, left), top + box_->minHeight(-1) + bottom);
+    }
+    double MarkedButtonSkin::computePrefHeight(double width, double top, double right, double bottom, double left) const
+    {
+        const double inner = width < 0 ? -1 : width - boxWidth() - gap();
+        return std::max(ButtonSkin::computePrefHeight(inner, top, right, bottom, left), top + box_->prefHeight(-1) + bottom);
+    }
+    double MarkedButtonSkin::computeBaselineOffset(double top, double right, double bottom, double left) const
+    {
+        const double text = ButtonSkin::computePrefHeight(-1, 0, 0, 0, 0);
+        return ButtonSkin::computeBaselineOffset(top, right, bottom, left) + std::max(0.0, box_->prefHeight(-1) - text) / 2;
+    }
+    void MarkedButtonSkin::layoutChildren(double x, double y, double w, double h)
+    {
+        const double bw = boxWidth(), bh = control().snapSize(box_->prefHeight(-1)), g = gap();
+        const double labelWidth = std::min(ButtonSkin::computePrefWidth(-1, 0, 0, 0, 0), std::max(0.0, w - bw - g));
+        const double free = std::max(0.0, w - bw - g - labelWidth);
+        const auto hpos = getHpos(button().getAlignment());
+        const double start = x + (hpos == geometry::HPos::CENTER ? free / 2 : hpos == geometry::HPos::RIGHT ? free : 0);
+        const double maxHeight = std::max(bh, ButtonSkin::computePrefHeight(labelWidth, 0, 0, 0, 0));
+        const auto vpos = getVpos(button().getAlignment());
+        const double top = y + (vpos == geometry::VPos::TOP ? 0 : vpos == geometry::VPos::BOTTOM ? h - maxHeight : (h - maxHeight) / 2);
+        layoutLabelInArea(start + bw + g, top, control().snapSize(labelWidth), std::min(h, maxHeight));
+        box_->resizeRelocate(std::round(start), std::round(top + (maxHeight - bh) / 2), bw, bh);
+    }
+}

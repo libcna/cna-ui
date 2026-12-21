@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: MIT
+#include "InputPump.hpp"
+
+#include <algorithm>
+
+#include "CNA/Input/Clipboard.hpp"
+#include "CNAUI/scene/input/Clipboard.hpp"
+
+namespace cnaui::cna
+{
+    using scene::input::KeyCode;
+    using scene::input::Modifiers;
+    using scene::input::MouseButton;
+    using scene::input::ScrollEvent;
+    using namespace Microsoft::Xna::Framework::Input;
+
+    namespace
+    {
+        constexpr auto repeatDelay = std::chrono::milliseconds(500), repeatInterval = std::chrono::milliseconds(33);
+
+        KeyCode toKeyCode(Keys key)
+        {
+            const int k = static_cast<int>(key);
+            const auto offset = [&](KeyCode first, Keys base) { return static_cast<KeyCode>(static_cast<int>(first) + k - static_cast<int>(base)); };
+            if (key >= Keys::A && key <= Keys::Z)
+                return offset(KeyCode::A, Keys::A);
+            if (key >= Keys::D0 && key <= Keys::D9)
+                return offset(KeyCode::DIGIT0, Keys::D0);
+            if (key >= Keys::NumPad0 && key <= Keys::NumPad9)
+                return offset(KeyCode::NUMPAD0, Keys::NumPad0);
+            if (key >= Keys::F1 && key <= Keys::F24)
+                return offset(KeyCode::F1, Keys::F1);
+            static const std::map<Keys, KeyCode> others = {
+                {Keys::Back, KeyCode::BACK_SPACE}, {Keys::Tab, KeyCode::TAB}, {Keys::Enter, KeyCode::ENTER}, {Keys::Pause, KeyCode::PAUSE}, {Keys::CapsLock, KeyCode::CAPS},
+                {Keys::Escape, KeyCode::ESCAPE}, {Keys::Space, KeyCode::SPACE}, {Keys::PageUp, KeyCode::PAGE_UP}, {Keys::PageDown, KeyCode::PAGE_DOWN}, {Keys::End, KeyCode::END},
+                {Keys::Home, KeyCode::HOME}, {Keys::Left, KeyCode::LEFT}, {Keys::Up, KeyCode::UP}, {Keys::Right, KeyCode::RIGHT}, {Keys::Down, KeyCode::DOWN},
+                {Keys::PrintScreen, KeyCode::PRINTSCREEN}, {Keys::Insert, KeyCode::INSERT}, {Keys::Delete, KeyCode::DELETE}, {Keys::Help, KeyCode::HELP}, {Keys::LeftWindows, KeyCode::WINDOWS},
+                {Keys::RightWindows, KeyCode::WINDOWS}, {Keys::Apps, KeyCode::CONTEXT_MENU}, {Keys::Multiply, KeyCode::MULTIPLY}, {Keys::Add, KeyCode::ADD}, {Keys::Separator, KeyCode::SEPARATOR},
+                {Keys::Subtract, KeyCode::SUBTRACT}, {Keys::Decimal, KeyCode::DECIMAL}, {Keys::Divide, KeyCode::DIVIDE}, {Keys::NumLock, KeyCode::NUM_LOCK}, {Keys::Scroll, KeyCode::SCROLL_LOCK},
+                {Keys::LeftShift, KeyCode::SHIFT}, {Keys::RightShift, KeyCode::SHIFT}, {Keys::LeftControl, KeyCode::CONTROL}, {Keys::RightControl, KeyCode::CONTROL}, {Keys::LeftAlt, KeyCode::ALT},
+                {Keys::RightAlt, KeyCode::ALT}, {Keys::OemSemicolon, KeyCode::SEMICOLON}, {Keys::OemPlus, KeyCode::EQUALS}, {Keys::OemComma, KeyCode::COMMA}, {Keys::OemMinus, KeyCode::MINUS},
+                {Keys::OemPeriod, KeyCode::PERIOD}, {Keys::OemQuestion, KeyCode::SLASH}, {Keys::OemTilde, KeyCode::BACK_QUOTE}, {Keys::OemOpenBrackets, KeyCode::OPEN_BRACKET},
+                {Keys::OemPipe, KeyCode::BACK_SLASH}, {Keys::OemBackslash, KeyCode::BACK_SLASH}, {Keys::OemCloseBrackets, KeyCode::CLOSE_BRACKET}, {Keys::OemQuotes, KeyCode::QUOTE}};
+            const auto it = others.find(key);
+            return it == others.end() ? KeyCode::UNDEFINED : it->second;
+        }
+
+        /// Converts complete characters; a lone first half of a pair stays in @p text.
+        std::vector<std::string> takeCharacters(std::u16string& text)
+        {
+            std::vector<std::string> result;
+            std::size_t i = 0;
+            for (; i < text.size(); ++i)
+            {
+                char32_t c = text[i];
+                if (c >= 0xD800 && c < 0xDC00)
+                {
+                    if (i + 1 == text.size())
+                        break;
+                    c = 0x10000 + ((c - 0xD800) << 10) + (static_cast<char32_t>(text[++i]) - 0xDC00);
+                }
+                if (c < 0x20 || c == 0x7F) // keys such as Enter have their own events
+                    continue;
+                std::string s;
+                if (c < 0x80)
+                    s += static_cast<char>(c);
+                else
+                {
+                    const int extra = c < 0x800 ? 1 : c < 0x10000 ? 2 : 3;
+                    constexpr int lead[] = {0, 0xC0, 0xE0, 0xF0};
+                    s += static_cast<char>(lead[extra] | static_cast<int>(c >> (6 * extra)));
+                    for (int k = extra - 1; k >= 0; --k)
+                        s += static_cast<char>(0x80 | ((c >> (6 * k)) & 0x3F));
+                }
+                result.push_back(std::move(s));
+            }
+            text.erase(0, i);
+            return result;
+        }
+    }
+
+    InputPump::InputPump(detail::UiHost& host) : host_(host)
+    {
+        textToken_ = TextInputEXT::TextInput.Add([this](SharpRuntime::charcs c) { typed_ += static_cast<char16_t>(c); });
+        editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int) { composed_ = std::pair(text, start); });
+        keyToken_ = Keyboard::KeyDownEXT.Add([this](Keys key) { pressedSince_.push_back(key); });
+        clickToken_ = Mouse::ClickedEXT.Add([this](int button) { clickedSince_.insert(button); });
+        scene::input::Clipboard::getSystemClipboard().setBackend({[] { return CNA::Input::Clipboard::GetTextEXT(); },
+                                                                  [](const std::string& text) {
+                                                                      CNA::Input::Clipboard::SetTextEXT(text);
+                                                                      return true;
+                                                                  }});
+    }
+
+    InputPump::~InputPump()
+    {
+        TextInputEXT::TextInput.Remove(textToken_);
+        TextInputEXT::TextEditing.Remove(editToken_);
+        Keyboard::KeyDownEXT.Remove(keyToken_);
+        Mouse::ClickedEXT.Remove(clickToken_);
+        scene::input::Clipboard::getSystemClipboard().setBackend({});
+    }
+
+    void InputPump::poll(bool active, double x, double y, double scale)
+    {
+        if (active != active_)
+        {
+            active_ = active;
+            host_.setFocused(active);
+        }
+        std::set<Keys> down;
+        if (active)
+            for (const Keys key : Keyboard::GetState().GetPressedKeys())
+                down.insert(key);
+        const auto any = [&](Keys a, Keys b) { return down.contains(a) || down.contains(b); };
+        const Modifiers modifiers{any(Keys::LeftShift, Keys::RightShift), any(Keys::LeftControl, Keys::RightControl), any(Keys::LeftAlt, Keys::RightAlt), any(Keys::LeftWindows, Keys::RightWindows)};
+        pollMouse(modifiers, x, y, scale);
+        pollKeys(modifiers, down);
+    }
+
+    void InputPump::pollMouse(const Modifiers& modifiers, double x, double y, double scale)
+    {
+        const MouseState now = Mouse::GetState();
+        const auto clicked = std::exchange(clickedSince_, {});
+        const geometry::Point2D p((now.getXProperty() - x) / scale, (now.getYProperty() - y) / scale);
+        if (!mouse_)
+        {
+            mouse_ = now;
+            return;
+        }
+        const MouseState before = *std::exchange(mouse_, now);
+        if (!active_)
+        {
+            host_.mouseLeft();
+            return;
+        }
+        const bool inside = p.getX() >= 0 && p.getY() >= 0 && p.getX() < host_.width() && p.getY() < host_.height();
+        if (now.getXProperty() != before.getXProperty() || now.getYProperty() != before.getYProperty())
+        {
+            if (inside)
+                host_.mouseMoved(p, modifiers);
+            else
+            {
+                host_.mouseLeft();
+                host_.mouseMoved(p, modifiers); // a drag goes on outside
+            }
+        }
+        const auto button = [&](MouseButton which, int index, ButtonState was, ButtonState is) {
+            const bool wasDown = was == ButtonState::Pressed, isDown = is == ButtonState::Pressed;
+            if (!wasDown && (isDown || clicked.contains(index)) && inside)
+                host_.mousePressed(p, which, modifiers);
+            else if (wasDown && isDown && clicked.contains(index)) // released and pressed again
+            {
+                host_.mouseReleased(p, which, modifiers);
+                host_.mousePressed(p, which, modifiers);
+            }
+            if (!isDown && (wasDown || (clicked.contains(index) && inside)))
+                host_.mouseReleased(p, which, modifiers);
+        };
+        button(MouseButton::PRIMARY, 0, before.getLeftButtonProperty(), now.getLeftButtonProperty());
+        button(MouseButton::MIDDLE, 1, before.getMiddleButtonProperty(), now.getMiddleButtonProperty());
+        button(MouseButton::SECONDARY, 2, before.getRightButtonProperty(), now.getRightButtonProperty());
+        const double wheelY = (now.getScrollWheelValueProperty() - before.getScrollWheelValueProperty()) / 120.0;
+        const double wheelX = (now.getHorizontalScrollWheelValueEXTProperty() - before.getHorizontalScrollWheelValueEXTProperty()) / 120.0;
+        if ((wheelX != 0 || wheelY != 0) && inside)
+            host_.scrolled(p, -wheelX * ScrollEvent::NOTCH, wheelY * ScrollEvent::NOTCH, modifiers);
+    }
+
+    void InputPump::pollKeys(const Modifiers& modifiers, const std::set<Keys>& down)
+    {
+        const auto now = Clock::now();
+        const auto pressed = std::exchange(pressedSince_, {});
+        const auto before = std::exchange(down_, down);
+        const auto send = [&](Keys key, bool press) {
+            const KeyCode code = toKeyCode(key);
+            if (press)
+                host_.keyPressed(code, modifiers);
+            else
+                host_.keyReleased(code, modifiers);
+        };
+        // The events keep the order of the keys; the state has those that the events missed.
+        std::vector<Keys> fresh;
+        for (const Keys key : pressed)
+            if (active_ && !before.contains(key) && std::ranges::find(fresh, key) == fresh.end())
+                fresh.push_back(key);
+        for (const Keys key : down)
+            if (!before.contains(key) && std::ranges::find(fresh, key) == fresh.end())
+                fresh.push_back(key);
+        for (const Keys key : fresh)
+        {
+            send(key, true);
+            if (!scene::input::isModifierKey(toKeyCode(key)))
+            {
+                repeating_ = key;
+                repeatAt_ = now + repeatDelay;
+            }
+        }
+        if (repeating_ && !down.contains(*repeating_))
+            repeating_.reset();
+        if (repeating_ && now >= repeatAt_)
+        {
+            repeatAt_ = now + repeatInterval;
+            send(*repeating_, true);
+        }
+        if (composed_)
+        {
+            const auto composed = *std::exchange(composed_, std::nullopt);
+            host_.textComposed(composed.first, composed.second);
+        }
+        for (const auto& character : takeCharacters(typed_))
+            if (active_ && (!modifiers.control || modifiers.alt) && !modifiers.meta)
+                host_.keyTyped(character, modifiers);
+        for (const Keys key : before)
+            if (!down.contains(key))
+                send(key, false);
+        for (const Keys key : fresh)
+            if (!down.contains(key))
+                send(key, false);
+    }
+}

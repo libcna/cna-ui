@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/scene/control/Labeled.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/skin/LabeledSkin.hpp"
+
+namespace cnaui::css
+{
+    CNAUI_STYLE_ENUM(scene::control::ContentDisplay, {"top", E::TOP}, {"right", E::RIGHT}, {"bottom", E::BOTTOM}, {"left", E::LEFT}, {"center", E::CENTER}, {"graphic-only", E::GRAPHIC_ONLY},
+                     {"text-only", E::TEXT_ONLY})
+    CNAUI_STYLE_ENUM(scene::control::OverrunStyle, {"clip", E::CLIP}, {"ellipsis", E::ELLIPSIS}, {"word-ellipsis", E::WORD_ELLIPSIS}, {"center-ellipsis", E::CENTER_ELLIPSIS},
+                     {"center-word-ellipsis", E::CENTER_WORD_ELLIPSIS}, {"leading-ellipsis", E::LEADING_ELLIPSIS}, {"leading-word-ellipsis", E::LEADING_WORD_ELLIPSIS})
+}
+
+namespace cnaui::scene::control
+{
+    using detail::TextLayout;
+    using geometry::HPos;
+    using geometry::Pos;
+    using geometry::VPos;
+
+    Labeled::Labeled(const std::string& text, NodePtr graphic)
+        : text_(this, "text", text, [this] { requestLayout(); }), graphic_(this, "graphic", std::move(graphic), [this] { requestLayout(); }),
+          font_(this, this, "font", "-fx-font", text::Font(), css::StyleableProperty<text::Font>::Reader(css::readFont), [this] { requestLayout(); }),
+          textFill_(this, this, "textFill", "-fx-text-fill", paint::Color::BLACK), alignment_(this, this, "alignment", "-fx-alignment", Pos::CENTER_LEFT, [this] { requestLayout(); }),
+          textAlignment_(this, this, "textAlignment", "-fx-text-alignment", text::TextAlignment::LEFT, [this] { requestLayout(); }),
+          textOverrun_(this, this, "textOverrun", "-fx-text-overrun", OverrunStyle::ELLIPSIS, [this] { requestLayout(); }),
+          ellipsisString_(this, this, "ellipsisString", "-fx-ellipsis-string", "...", [this] { requestLayout(); }), wrapText_(this, this, "wrapText", "-fx-wrap-text", false, [this] { requestLayout(); }),
+          underline_(this, this, "underline", "-fx-underline", false), lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { requestLayout(); }),
+          contentDisplay_(this, this, "contentDisplay", "-fx-content-display", ContentDisplay::LEFT, [this] { requestLayout(); }),
+          graphicTextGap_(this, this, "graphicTextGap", "-fx-graphic-text-gap", 4.0, [this] { requestLayout(); }), mnemonicParsing_(this, "mnemonicParsing", false, [this] { requestLayout(); }),
+          textTruncated_(this, "textTruncated", false)
+    {
+    }
+
+    // ---- Label --------------------------------------------------------------------------------
+
+    Label::Label(const std::string& text, NodePtr graphic) : Labeled(text, std::move(graphic)), labelFor_(this, "labelFor", nullptr) { getStyleClass().add("label"); }
+    SkinPtr Label::createDefaultSkin()
+    {
+        class LabelSkin final : public LabeledSkin
+        {
+        public:
+            explicit LabelSkin(Labeled& label) : LabeledSkin(label) { consumeMouseEvents(false); }
+        };
+        return std::make_shared<LabelSkin>(*this);
+    }
+
+    // ---- Skin ---------------------------------------------------------------------------------
+
+    LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>())
+    {
+        text_->getStyleClass().add("text");
+        text_->setTextOrigin(VPos::TOP);
+        text_->setManaged(false);
+        text_->setMouseTransparent(true);
+        text_->fontProperty().bind(control.fontProperty());
+        text_->fillProperty().bind(control.textFillProperty());
+        text_->underlineProperty().bind(control.underlineProperty());
+        text_->textAlignmentProperty().bind(control.textAlignmentProperty());
+        text_->lineSpacingProperty().bind(control.lineSpacingProperty());
+        registerChangeListener(control.graphicProperty(), [this] { updateChildren(); });
+        registerChangeListener(control.contentDisplayProperty(), [this] { updateChildren(); });
+        consumeMouseEvents(true);
+        LabeledSkin::updateChildren();
+    }
+
+    void LabeledSkin::dispose()
+    {
+        text_->fontProperty().unbind();
+        text_->fillProperty().unbind();
+        text_->underlineProperty().unbind();
+        text_->textAlignmentProperty().unbind();
+        text_->lineSpacingProperty().unbind();
+        SkinBase::dispose();
+    }
+
+    NodePtr LabeledSkin::shownGraphic() const
+    {
+        const auto& l = getSkinnable();
+        return l.getContentDisplay() == ContentDisplay::TEXT_ONLY ? nullptr : l.getGraphic();
+    }
+
+    bool LabeledSkin::isHorizontal() const
+    {
+        const auto display = getSkinnable().getContentDisplay();
+        return display == ContentDisplay::LEFT || display == ContentDisplay::RIGHT;
+    }
+
+    void LabeledSkin::updateChildren()
+    {
+        const NodePtr graphic = shownGraphic();
+        std::vector<NodePtr> children = extraChildren_;
+        if (graphic)
+            children.push_back(graphic);
+        if (getSkinnable().getContentDisplay() != ContentDisplay::GRAPHIC_ONLY)
+            children.push_back(text_);
+        graphic_ = graphic;
+        getChildren().setAll(std::move(children));
+    }
+
+    std::string LabeledSkin::displayedText() const
+    {
+        const auto& l = getSkinnable();
+        if (l.getContentDisplay() == ContentDisplay::GRAPHIC_ONLY)
+            return {};
+        if (!l.isMnemonicParsing() || l.getText().find('_') == std::string::npos)
+            return l.getText();
+        std::string result;
+        bool marked = false;
+        const auto& s = l.getText();
+        for (std::size_t i = 0; i < s.size(); ++i)
+        {
+            if (s[i] == '_' && i + 1 < s.size() && (s[i + 1] == '_' || !marked))
+            {
+                marked = marked || s[i + 1] != '_';
+                ++i;
+            }
+            result += s[i];
+        }
+        return result;
+    }
+
+    TextLayout::Options LabeledSkin::textOptions(double width) const
+    {
+        TextLayout::Options options;
+        options.wrappingWidth = getSkinnable().isWrapText() && width > 0 ? width : 0;
+        options.lineSpacing = getSkinnable().getLineSpacing();
+        return options;
+    }
+
+    double LabeledSkin::computePrefWidth(double, double, double right, double, double left) const
+    {
+        const auto& l = getSkinnable();
+        const auto text = displayedText();
+        const double textWidth = text.empty() ? 0 : TextLayout(text, l.getFont(), textOptions(0)).width();
+        const auto graphic = shownGraphic();
+        double width = textWidth;
+        if (graphic)
+        {
+            const double g = graphic->prefWidth(-1);
+            width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + textWidth : std::max(g, textWidth);
+        }
+        return left + width + right;
+    }
+
+    double LabeledSkin::computePrefHeight(double width, double top, double right, double bottom, double left) const
+    {
+        const auto& l = getSkinnable();
+        const auto text = displayedText();
+        const auto graphic = shownGraphic();
+        double available = width < 0 ? 0 : std::max(1.0, width - left - right);
+        if (graphic && isHorizontal() && available > 0)
+            available = std::max(1.0, available - graphic->prefWidth(-1) - l.getGraphicTextGap());
+        const double textHeight = text.empty() ? (graphic ? 0 : TextLayout::lineHeight(l.getFont())) : TextLayout(text, l.getFont(), textOptions(available)).height();
+        double height = textHeight;
+        if (graphic)
+        {
+            const double g = graphic->prefHeight(-1);
+            const auto display = l.getContentDisplay();
+            height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + textHeight : std::max(g, textHeight);
+        }
+        return top + height + bottom;
+    }
+
+    double LabeledSkin::computeMinWidth(double, double, double right, double, double left) const
+    {
+        const auto& l = getSkinnable();
+        const auto text = displayedText();
+        double width = 0;
+        if (!text.empty())
+        {
+            const double full = TextLayout::measure(text.substr(0, text.find('\n')), l.getFont());
+            width = l.getTextOverrun() == OverrunStyle::CLIP ? 0 : std::min(full, TextLayout::measure(l.getEllipsisString(), l.getFont()));
+        }
+        if (const auto graphic = shownGraphic())
+        {
+            const double g = graphic->minWidth(-1);
+            width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + width : std::max(g, width);
+        }
+        return left + width + right;
+    }
+
+    double LabeledSkin::computeMinHeight(double, double top, double, double bottom, double) const
+    {
+        const auto& l = getSkinnable();
+        const auto text = displayedText();
+        double height = text.empty() ? 0 : TextLayout::lineHeight(l.getFont());
+        if (const auto graphic = shownGraphic())
+        {
+            const double g = graphic->minHeight(-1);
+            const auto display = l.getContentDisplay();
+            height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + height : std::max(g, height);
+        }
+        return top + height + bottom;
+    }
+
+    double LabeledSkin::computeMaxWidth(double, double, double, double, double) const { return getSkinnable().prefWidth(-1); }
+    double LabeledSkin::computeMaxHeight(double width, double, double, double, double) const { return getSkinnable().prefHeight(width); }
+
+    double LabeledSkin::computeBaselineOffset(double top, double right, double bottom, double left) const
+    {
+        const auto& l = getSkinnable();
+        const double text = TextLayout::lineHeight(l.getFont());
+        double offset = TextLayout(std::string("x"), l.getFont()).baseline();
+        if (const auto graphic = shownGraphic())
+        {
+            const double g = graphic->prefHeight(-1);
+            const auto display = l.getContentDisplay();
+            if (display == ContentDisplay::TOP)
+                offset += g + l.getGraphicTextGap();
+            else if (display != ContentDisplay::BOTTOM)
+                offset += std::max(0.0, g - text) / 2;
+        }
+        (void)right;
+        (void)bottom;
+        (void)left;
+        return top + offset;
+    }
+
+    void LabeledSkin::layoutLabelInArea(double x, double y, double w, double h)
+    {
+        auto& l = getSkinnable();
+        const auto graphic = shownGraphic();
+        const std::string full = displayedText();
+        const auto display = l.getContentDisplay();
+        const bool beside = isHorizontal(), stacked = display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM;
+        double gw = 0, gh = 0, gap = 0;
+        if (graphic)
+        {
+            if (graphic->isResizable() && graphic->isManaged())
+                graphic->autosize();
+            gw = graphic->getLayoutBounds().getWidth();
+            gh = graphic->getLayoutBounds().getHeight();
+            gap = full.empty() ? 0 : l.getGraphicTextGap();
+        }
+        const double textW = std::max(0.0, beside ? w - gw - gap : w), textH = std::max(0.0, stacked ? h - gh - gap : h);
+
+        // Shorten the text to the room there is.
+        std::string shown = full;
+        auto options = textOptions(textW);
+        if (l.getTextOverrun() != OverrunStyle::CLIP && !full.empty())
+        {
+            static constexpr std::pair<detail::Truncate, bool> modes[] = {{detail::Truncate::None, false}, {detail::Truncate::End, false}, {detail::Truncate::End, true}, {detail::Truncate::Center, false},
+                                                                          {detail::Truncate::Center, true}, {detail::Truncate::Start, false}, {detail::Truncate::Start, true}};
+            const auto [where, words] = modes[static_cast<std::size_t>(l.getTextOverrun())];
+            const TextLayout wanted(full, l.getFont(), options);
+            if (l.isWrapText())
+            {
+                const auto& lines = wanted.lines();
+                std::size_t fitting = lines.size();
+                while (fitting > 1 && lines[fitting - 1].y + lines[fitting - 1].height > textH + 0.5)
+                    --fitting;
+                if (fitting < lines.size())
+                {
+                    const auto& last = lines[fitting - 1];
+                    const std::string rest = full.substr(static_cast<std::size_t>(last.start), static_cast<std::size_t>(last.end - last.start));
+                    shown = full.substr(0, static_cast<std::size_t>(last.start)) +
+                            detail::truncateText(rest + std::string(200, ' ') + ".", l.getFont(), textW, l.getEllipsisString(), detail::Truncate::End, words);
+                }
+            }
+            else if (wanted.width() > textW + 0.01)
+            {
+                shown.clear();
+                for (std::size_t start = 0; start <= full.size();)
+                {
+                    const std::size_t end = std::min(full.find('\n', start), full.size());
+                    shown += (start > 0 ? "\n" : "") + detail::truncateText(full.substr(start, end - start), l.getFont(), textW, l.getEllipsisString(), where, words);
+                    start = end + 1;
+                }
+            }
+        }
+        l.textTruncated_.store(shown != full);
+        text_->setText(shown);
+        const TextLayout measured(shown, l.getFont(), options);
+        // Wrapped and aligned lines need a common width.
+        text_->setWrappingWidth(l.isWrapText() ? std::min(textW, measured.width() + 0.01) : 0);
+        const double tw = shown.empty() ? 0 : measured.width(), th = shown.empty() ? 0 : measured.height();
+
+        const HPos hpos = getHpos(l.getAlignment());
+        const VPos vpos = getVpos(l.getAlignment());
+        const double cw = !graphic ? tw : beside ? gw + gap + tw : std::max(gw, tw), ch = !graphic ? th : stacked ? gh + gap + th : std::max(gh, th);
+        const double cx = x + (hpos == HPos::CENTER ? (w - cw) / 2 : hpos == HPos::RIGHT ? w - cw : 0);
+        const double cy = y + (vpos == VPos::TOP ? 0 : vpos == VPos::BOTTOM ? h - ch : (h - ch) / 2);
+        const auto across = [](double size, double inner, auto pos, auto low, auto high) { return pos == low ? 0 : pos == high ? size - inner : (size - inner) / 2; };
+        double tx = cx, ty = cy, gx = cx, gy = cy;
+        switch (display)
+        {
+        case ContentDisplay::LEFT:
+            tx = cx + (graphic ? gw + gap : 0);
+            ty = cy + (ch - th) / 2;
+            gy = cy + (ch - gh) / 2;
+            break;
+        case ContentDisplay::RIGHT:
+            gx = cx + tw + gap;
+            ty = cy + (ch - th) / 2;
+            gy = cy + (ch - gh) / 2;
+            break;
+        case ContentDisplay::TOP:
+            ty = cy + (graphic ? gh + gap : 0);
+            tx = cx + across(cw, tw, hpos, HPos::LEFT, HPos::RIGHT);
+            gx = cx + across(cw, gw, hpos, HPos::LEFT, HPos::RIGHT);
+            break;
+        case ContentDisplay::BOTTOM:
+            gy = cy + th + gap;
+            tx = cx + across(cw, tw, hpos, HPos::LEFT, HPos::RIGHT);
+            gx = cx + across(cw, gw, hpos, HPos::LEFT, HPos::RIGHT);
+            break;
+        default:
+            tx = cx + (cw - tw) / 2;
+            ty = cy + (ch - th) / 2;
+            gx = cx + (cw - gw) / 2;
+            gy = cy + (ch - gh) / 2;
+        }
+        // Whole pixels keep glyphs sharp.
+        text_->relocate(std::round(tx), std::round(ty));
+        if (graphic && graphic->isManaged())
+            graphic->relocate(std::round(gx), std::round(gy));
+        if (l.getTextOverrun() == OverrunStyle::CLIP && tw > textW)
+        {
+            auto clip = std::dynamic_pointer_cast<layout::Region>(text_->getClip());
+            if (!clip)
+                text_->setClip(clip = std::make_shared<layout::Region>());
+            clip->resize(textW, std::max(textH, th));
+        }
+        else if (text_->getClip())
+            text_->setClip(nullptr);
+    }
+}

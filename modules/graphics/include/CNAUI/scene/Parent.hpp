@@ -33,6 +33,7 @@ namespace cnaui::scene
         [[nodiscard]] double getBaselineOffset() const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Parent"; }
 
+        [[nodiscard]] bool blocksMouse() const override { return isFocusTraversable(); }
         using Node::contains;
         /// True on any child.
         [[nodiscard]] bool contains(double x, double y) const override;

@@ -262,6 +262,24 @@ namespace cnaui::stage
         }
     }
 
+    void Stage::showAndWait()
+    {
+        if (isPrimary())
+            throw std::logic_error("Cannot call showAndWait on the primary stage");
+        if (isShowing())
+            throw std::logic_error("Stage already visible");
+        show();
+        auto& platform = host()->platform();
+        while (isShowing())
+            if (!platform.runNestedFrame())
+            {
+                if (!isShowing())
+                    break; // the application ended meanwhile
+                hide();
+                throw std::logic_error("Stage.showAndWait needs a standalone application; use show() and setOnHidden() inside a game");
+            }
+    }
+
     void Stage::toFront()
     {
         if (host() != nullptr)

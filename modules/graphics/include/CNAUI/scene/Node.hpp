@@ -198,6 +198,9 @@ namespace cnaui::scene
         [[nodiscard]] virtual Node* pick(Point2D inParent);
         /// @internal Children in no particular order of ownership; empty for leaves.
         [[nodiscard]] virtual const std::vector<NodePtr>& childNodes() const;
+        /// @internal Whether the pointer above this node belongs to the user interface even though
+        /// something else, such as a game, is behind it. Containers without a background say no.
+        [[nodiscard]] virtual bool blocksMouse() const { return true; }
         /// @internal Text input wants an on-screen keyboard and composition here; the box of the
         /// caret in local coordinates.
         [[nodiscard]] virtual std::optional<Bounds> textInputArea() const { return std::nullopt; }
