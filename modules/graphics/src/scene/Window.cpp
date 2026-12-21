@@ -304,6 +304,11 @@ namespace cnaui::stage
         if (!isShowing())
         {
             owner_ = &owner;
+            // A popup looks like the scene it belongs to.
+            if (const auto own = getScene(), from = owner.getScene(); own && from)
+                for (int i = 0; i < from->getStylesheets().size(); ++i)
+                    if (const auto& sheet = from->getStylesheets().get(i); !own->getStylesheets().contains(sheet))
+                        own->getStylesheets().add(std::min(i, own->getStylesheets().size()), sheet);
             if (auto* parent = dynamic_cast<PopupWindow*>(&owner))
                 parent->children_.push_back(this);
             showIn(*host, false);
@@ -347,6 +352,11 @@ namespace cnaui::stage
         class PopupRoot final : public scene::Group
         {
         };
+    }
+
+    PopupControl::PopupControl(const std::shared_ptr<scene::Parent>& content)
+    {
+        setSceneInternal(std::make_shared<scene::Scene>(content, -1, -1, scene::paint::Paint()));
     }
 
     Popup::Popup() { setSceneInternal(std::make_shared<scene::Scene>(std::make_shared<PopupRoot>(), -1, -1, scene::paint::Paint())); }

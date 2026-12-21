@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 385 |
+| Planned | 372 |
 | Intentionally omitted | 156 |
-| Partially implemented | 126 |
-| Implemented | 81 |
+| Partially implemented | 134 |
+| Implemented | 86 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by name.
+Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (24 of 124)
+## javafx.scene.control → cnaui::scene::control (37 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -505,7 +505,7 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | CheckBoxTreeItem | Planned |  |
 | CheckBoxTreeItem.TreeModificationEvent | Planned |  |
-| CheckMenuItem | Planned |  |
+| CheckMenuItem | Implemented |  |
 | ChoiceBox | Planned |  |
 | ChoiceDialog | Planned |  |
 | ColorPicker | Planned |  |
@@ -513,9 +513,9 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | ComboBoxBase | Planned |  |
 | ConstrainedColumnResizeBase | Planned |  |
 | ContentDisplay | Implemented |  |
-| ContextMenu | Planned |  |
+| ContextMenu | Partially implemented | missing: `createDefaultSkin` |
 | Control | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| CustomMenuItem | Planned |  |
+| CustomMenuItem | Implemented |  |
 | DateCell | Planned |  |
 | DatePicker | Planned |  |
 | Dialog | Planned |  |
@@ -530,20 +530,20 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | ListCell | Planned |  |
 | ListView | Planned |  |
 | ListView.EditEvent | Planned |  |
-| Menu | Planned |  |
-| MenuBar | Planned |  |
+| Menu | Implemented |  |
+| MenuBar | Partially implemented | missing: `getInitialFocusTraversable`, `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | MenuButton | Planned |  |
-| MenuItem | Planned |  |
+| MenuItem | Partially implemented | missing: `MENU_VALIDATION_EVENT`, `getOnMenuValidation`, `getParentPopup`, `getProperties`, `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `onMenuValidationProperty`, `parentPopupProperty`, `setOnMenuValidation`, `setParentMenu`, `setParentPopup`; `getCssMetaData`: not needed, properties register themselves |
 | MultipleSelectionModel | Planned |  |
 | OverrunStyle | Implemented |  |
 | Pagination | Planned |  |
 | PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PopupControl | Planned |  |
 | PopupControl.CSSBridge | Planned |  |
-| ProgressBar | Planned |  |
-| ProgressIndicator | Planned |  |
+| ProgressBar | Partially implemented | missing: `getInitialFocusTraversable`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ProgressIndicator | Partially implemented | missing: `getInitialFocusTraversable`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | RadioButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| RadioMenuItem | Planned |  |
+| RadioMenuItem | Implemented |  |
 | ResizeFeaturesBase | Planned |  |
 | ScrollBar | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | ScrollPane | Partially implemented | missing: `getInitialFocusTraversable`, `setViewportBounds`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -551,13 +551,13 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | ScrollToEvent | Planned |  |
 | SelectionMode | Planned |  |
 | SelectionModel | Planned |  |
-| Separator | Planned |  |
-| SeparatorMenuItem | Planned |  |
+| Separator | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| SeparatorMenuItem | Implemented |  |
 | SingleSelectionModel | Planned |  |
 | Skin | Partially implemented | missing: `getNode`, `getSkinnable`, `install` |
 | SkinBase | Partially implemented | missing: `getNode`, `layoutInArea`, `positionInArea`, `pseudoClassStateChanged`, `registerInvalidationListener`, `registerListChangeListener`, `snapPosition`, `snapPositionX`, `snapPositionY`, `snapSize`, `snapSizeX`, `snapSizeY`, `snapSpace`, `snapSpaceX`, `snapSpaceY`, `snappedBottomInset`, `snappedLeftInset`, `snappedRightInset`, `snappedTopInset`, `unregisterChangeListeners`, `unregisterInvalidationListeners`, `unregisterListChangeListeners`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Skinnable | Planned |  |
-| Slider | Planned |  |
+| Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Planned |  |
 | Spinner | Planned |  |
 | SpinnerValueFactory | Planned |  |
@@ -598,7 +598,7 @@ Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by 
 | ToggleButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ToggleGroup | Partially implemented | missing: `getProperties`, `getUserData`, `hasProperties`, `setUserData` |
 | ToolBar | Planned |  |
-| Tooltip | Planned |  |
+| Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeCell | Planned |  |
 | TreeItem | Planned |  |
 | TreeItem.TreeModificationEvent | Planned |  |

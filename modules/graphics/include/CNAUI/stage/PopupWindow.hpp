@@ -42,6 +42,14 @@ namespace cnaui::stage
         std::vector<PopupWindow*> children_;
     };
 
+    /// Base class of popups with a style of their own, such as menus and tooltips.
+    class PopupControl : public PopupWindow
+    {
+    protected:
+        /// @param content fills the popup.
+        explicit PopupControl(const std::shared_ptr<scene::Parent>& content);
+    };
+
     /// A popup with any content.
     class Popup : public PopupWindow
     {

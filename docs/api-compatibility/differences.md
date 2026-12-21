@@ -30,6 +30,7 @@ page describes what is different although the name is the same.
 - **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
   the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
   a control says so. There are no transitions and no `@import`.
+- **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system.

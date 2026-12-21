@@ -101,6 +101,15 @@ namespace cnaui::cna
         scene::input::Clipboard::getSystemClipboard().setBackend({});
     }
 
+    namespace
+    {
+        Modifiers modifiersOf(const std::set<Keys>& down)
+        {
+            const auto any = [&](Keys a, Keys b) { return down.contains(a) || down.contains(b); };
+            return {any(Keys::LeftShift, Keys::RightShift), any(Keys::LeftControl, Keys::RightControl), any(Keys::LeftAlt, Keys::RightAlt), any(Keys::LeftWindows, Keys::RightWindows)};
+        }
+    }
+
     void InputPump::poll(bool active, double x, double y, double scale)
     {
         if (active != active_)
@@ -112,8 +121,7 @@ namespace cnaui::cna
         if (active)
             for (const Keys key : Keyboard::GetState().GetPressedKeys())
                 down.insert(key);
-        const auto any = [&](Keys a, Keys b) { return down.contains(a) || down.contains(b); };
-        const Modifiers modifiers{any(Keys::LeftShift, Keys::RightShift), any(Keys::LeftControl, Keys::RightControl), any(Keys::LeftAlt, Keys::RightAlt), any(Keys::LeftWindows, Keys::RightWindows)};
+        const Modifiers modifiers = modifiersOf(down);
         pollMouse(modifiers, x, y, scale);
         pollKeys(modifiers, down);
     }
@@ -171,13 +179,7 @@ namespace cnaui::cna
         const auto now = Clock::now();
         const auto pressed = std::exchange(pressedSince_, {});
         const auto before = std::exchange(down_, down);
-        const auto send = [&](Keys key, bool press) {
-            const KeyCode code = toKeyCode(key);
-            if (press)
-                host_.keyPressed(code, modifiers);
-            else
-                host_.keyReleased(code, modifiers);
-        };
+        const auto release = [&](Keys key) { host_.keyReleased(toKeyCode(key), modifiers); };
         // The events keep the order of the keys; the state has those that the events missed.
         std::vector<Keys> fresh;
         for (const Keys key : pressed)
@@ -186,11 +188,17 @@ namespace cnaui::cna
         for (const Keys key : down)
             if (!before.contains(key) && std::ranges::find(fresh, key) == fresh.end())
                 fresh.push_back(key);
+        // A modifier may already be up again, so each key gets those that were down when it was pressed.
+        auto held = before;
+        Modifiers typing = modifiers;
         for (const Keys key : fresh)
         {
-            send(key, true);
+            held.insert(key);
+            const Modifiers then = modifiersOf(held);
+            host_.keyPressed(toKeyCode(key), then);
             if (!scene::input::isModifierKey(toKeyCode(key)))
             {
+                typing = then;
                 repeating_ = key;
                 repeatAt_ = now + repeatDelay;
             }
@@ -200,7 +208,7 @@ namespace cnaui::cna
         if (repeating_ && now >= repeatAt_)
         {
             repeatAt_ = now + repeatInterval;
-            send(*repeating_, true);
+            host_.keyPressed(toKeyCode(*repeating_), modifiers);
         }
         if (composed_)
         {
@@ -208,13 +216,13 @@ namespace cnaui::cna
             host_.textComposed(composed.first, composed.second);
         }
         for (const auto& character : takeCharacters(typed_))
-            if (active_ && (!modifiers.control || modifiers.alt) && !modifiers.meta)
-                host_.keyTyped(character, modifiers);
+            if (active_ && (!typing.control || typing.alt) && !typing.meta)
+                host_.keyTyped(character, typing);
         for (const Keys key : before)
             if (!down.contains(key))
-                send(key, false);
+                release(key);
         for (const Keys key : fresh)
             if (!down.contains(key))
-                send(key, false);
+                release(key);
     }
 }

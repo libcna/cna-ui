@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/scene/control/Control.hpp"
 
+#include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
+#include "CNAUI/scene/control/Tooltip.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::control
@@ -40,7 +42,18 @@ namespace cnaui::scene::control
         requestLayout();
     }
 
-    void Control::installContextMenu() {}
+    void Control::installContextMenu()
+    {
+        Tooltip::uninstall(*this);
+        if (getTooltip())
+            Tooltip::install(*this, getTooltip());
+        popupHandlers_.clear();
+        if (getContextMenu())
+            popupHandlers_.emplace_back(addEventHandler(input::ContextMenuEvent::CONTEXT_MENU_REQUESTED, [this](input::ContextMenuEvent& event) {
+                getContextMenu()->show(*this, event.getScreenX(), event.getScreenY());
+                event.consume();
+            }));
+    }
 
     void Control::sceneChanged(Scene* oldScene)
     {

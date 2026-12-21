@@ -1,0 +1,739 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+#include <set>
+
+#include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/MenuBar.hpp"
+#include "CNAUI/scene/control/Separator.hpp"
+#include "CNAUI/scene/control/Skin.hpp"
+#include "CNAUI/scene/control/Tooltip.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+#include "Styles.hpp"
+
+namespace cnaui::scene::control
+{
+    using event::ActionEvent;
+    using geometry::Side;
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
+
+    namespace
+    {
+        css::PseudoClass pseudo(const char* name) { return css::PseudoClass::getPseudoClass(name); }
+        void swapGroup(std::shared_ptr<ToggleGroup>& joined, const std::shared_ptr<ToggleGroup>& next, Toggle& toggle)
+        {
+            if (const auto old = std::exchange(joined, next))
+                old->remove(toggle);
+            if (joined)
+                joined->add(toggle);
+        }
+    }
+
+    // ---- Items --------------------------------------------------------------------------------
+
+    MenuItem::MenuItem(const std::string& text, NodePtr graphic)
+        : text_(this, "text", text), graphic_(this, "graphic", std::move(graphic)), id_(this, "id", ""), style_(this, "style", ""), disable_(this, "disable", false), visible_(this, "visible", true),
+          mnemonicParsing_(this, "mnemonicParsing", true), accelerator_(this, "accelerator", input::KeyCombination()), userData_(this, "userData", std::any()), styleClass_{"menu-item"},
+          parentMenu_(this, "parentMenu", nullptr)
+    {
+    }
+    void MenuItem::fire()
+    {
+        const auto keep = weak_from_this().lock();
+        fireEvent(ActionEvent());
+    }
+    void MenuItem::buildEventDispatchChain(event::EventDispatchChain& chain)
+    {
+        chain.append(*this, *this, weak_from_this().lock());
+        if (auto* parent = getParentMenu())
+            parent->buildEventDispatchChain(chain);
+    }
+
+    CheckMenuItem::CheckMenuItem(const std::string& text, NodePtr graphic) : MenuItem(text, std::move(graphic)), selected_(this, "selected", false) { getStyleClass().add("check-menu-item"); }
+    void CheckMenuItem::fire()
+    {
+        setSelected(!isSelected());
+        MenuItem::fire();
+    }
+
+    RadioMenuItem::RadioMenuItem(const std::string& text, NodePtr graphic)
+        : MenuItem(text, std::move(graphic)), selected_(this, "selected", false,
+                                                        [this] {
+                                                            if (joinedGroup_)
+                                                                joinedGroup_->selectionChanged(*this);
+                                                        }),
+          toggleGroup_(this, "toggleGroup", nullptr, [this] { swapGroup(joinedGroup_, getToggleGroup(), *this); })
+    {
+        getStyleClass().add("radio-menu-item");
+    }
+    RadioMenuItem::~RadioMenuItem()
+    {
+        if (joinedGroup_)
+            joinedGroup_->remove(*this);
+    }
+    void RadioMenuItem::fire()
+    {
+        setSelected(getToggleGroup() || !isSelected());
+        MenuItem::fire();
+    }
+
+    CustomMenuItem::CustomMenuItem(NodePtr content, bool hideOnClick) : content_(this, "content", std::move(content)), hideOnClick_(this, "hideOnClick", hideOnClick)
+    {
+        getStyleClass().add("custom-menu-item");
+    }
+    SeparatorMenuItem::SeparatorMenuItem() : CustomMenuItem(std::make_shared<Separator>(), false) { getStyleClass().add("separator-menu-item"); }
+
+    Menu::Menu(const std::string& text, NodePtr graphic) : MenuItem(text, std::move(graphic)), showing_(this, "showing", false)
+    {
+        getStyleClass().add("menu");
+        items_.addListener([this](collections::ObservableList<MenuItemPtr>::Change& change) {
+            while (change.next())
+            {
+                for (const auto& item : change.getRemoved())
+                    if (item->getParentMenu() == this)
+                        item->parentMenu_.store(nullptr);
+                for (const auto& item : change.getAddedSubList())
+                    item->parentMenu_.store(this);
+            }
+        });
+    }
+    Menu::~Menu()
+    {
+        for (const auto& item : items_)
+            item->parentMenu_.store(nullptr);
+    }
+    void Menu::show()
+    {
+        if (opener_.show && !isDisable() && !isShowing())
+            opener_.show();
+    }
+    void Menu::hide()
+    {
+        if (opener_.hide && isShowing())
+            opener_.hide();
+    }
+    void Menu::setShowingInternal(bool showing)
+    {
+        if (showing == isShowing())
+            return;
+        fireEvent(event::Event(showing ? ON_SHOWING : ON_HIDING));
+        showing_.store(showing);
+        fireEvent(event::Event(showing ? ON_SHOWN : ON_HIDDEN));
+    }
+
+    // ---- ContextMenu --------------------------------------------------------------------------
+
+    /// The rows of a menu. It has the keyboard while the menu is open.
+    class ContextMenu::Box final : public layout::Region
+    {
+        /// One item: a mark or graphic, the text and an accelerator or arrow.
+        struct Row final : layout::Region
+        {
+            explicit Row(const MenuItemPtr& forItem) : item(forItem)
+            {
+                getStyleClass().setAll(item->getStyleClass().asVector());
+                setStyle(item->getStyle());
+                setId(item->getId());
+                setDisable(item->isDisable());
+                if (const auto* custom = dynamic_cast<const CustomMenuItem*>(item.get()))
+                {
+                    if ((content = custom->getContent()))
+                        getChildren().add(content);
+                    return;
+                }
+                const auto* check = dynamic_cast<const CheckMenuItem*>(item.get());
+                const auto* radio = dynamic_cast<const RadioMenuItem*>(item.get());
+                if (check != nullptr || radio != nullptr)
+                {
+                    const bool on = check != nullptr ? check->isSelected() : radio->isSelected();
+                    auto mark = std::make_shared<layout::Region>();
+                    mark->getStyleClass().setAll(check != nullptr ? "check" : "radio");
+                    mark->setVisible(on);
+                    pseudoClassStateChanged(pseudo("checked"), on);
+                    left = mark;
+                }
+                else
+                    left = item->getGraphic();
+                if (left)
+                    getChildren().add(left);
+                label = std::make_shared<Label>(item->getText());
+                label->setMnemonicParsing(item->isMnemonicParsing());
+                getChildren().add(label);
+                if (dynamic_cast<const Menu*>(item.get()) != nullptr)
+                {
+                    right = std::make_shared<layout::Region>();
+                    right->getStyleClass().setAll("arrow");
+                }
+                else if (!item->getAccelerator().isNull())
+                {
+                    auto text = std::make_shared<Label>(item->getAccelerator().getDisplayText());
+                    text->getStyleClass().add("accelerator-text");
+                    right = text;
+                }
+                if (right)
+                    getChildren().add(right);
+                for (const auto& child : getChildren())
+                    child->setMouseTransparent(true);
+            }
+            double leftColumn = 0;
+            MenuItemPtr item;
+            NodePtr left, content;
+            std::shared_ptr<Label> label;
+            std::shared_ptr<layout::Region> right;
+
+        protected:
+            [[nodiscard]] double computePrefWidth(double) const override
+            {
+                const double insets = snappedLeftInset() + snappedRightInset();
+                if (content || !label)
+                    return insets + (content ? content->prefWidth(-1) : 0);
+                return insets + leftColumn + std::ceil(label->prefWidth(-1)) + (right ? GAP + std::ceil(right->prefWidth(-1)) : 0);
+            }
+            [[nodiscard]] double computePrefHeight(double) const override
+            {
+                const double insets = snappedTopInset() + snappedBottomInset();
+                if (content || !label)
+                    return insets + (content ? content->prefHeight(-1) : 0);
+                return insets + std::ceil(std::max(label->prefHeight(-1), left ? left->prefHeight(-1) : 0));
+            }
+            void layoutChildren() override
+            {
+                const double x = snappedLeftInset(), y = snappedTopInset(), w = innerWidth(), h = innerHeight();
+                using geometry::HPos, geometry::VPos;
+                if (content)
+                    layoutInArea(*content, x, y, w, h, 0, {}, true, true, HPos::LEFT, VPos::CENTER);
+                if (left)
+                    layoutInArea(*left, x, y, std::max(0.0, leftColumn - 8), h, 0, {}, false, false, HPos::CENTER, VPos::CENTER);
+                if (label)
+                    layoutInArea(*label, x + leftColumn, y, w - leftColumn, h, 0, {}, true, true, HPos::LEFT, VPos::CENTER);
+                if (right)
+                    layoutInArea(*right, x, y, w, h, 0, {}, false, false, HPos::RIGHT, VPos::CENTER);
+            }
+
+        private:
+            static constexpr double GAP = 24;
+        };
+
+    public:
+        Box()
+        {
+            getStyleClass().add("context-menu");
+            setFocusTraversable(true);
+            addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
+                if (keyPressed(event.getCode()))
+                    event.consume();
+            });
+        }
+        ContextMenu* owner = nullptr;
+        std::function<void(int)> sideways;
+
+        void setItems(collections::ObservableList<MenuItemPtr>& items)
+        {
+            items_ = &items;
+            listChanges_ = items.subscribe([this] { rebuild(); });
+            rebuild();
+        }
+        void select(int index)
+        {
+            if (index == selected_)
+                return;
+            if (selected_ >= 0)
+                rows_[static_cast<std::size_t>(selected_)]->pseudoClassStateChanged(pseudo("focused"), false);
+            closeSubmenu();
+            selected_ = index;
+            if (selected_ >= 0)
+                rows_[static_cast<std::size_t>(selected_)]->pseudoClassStateChanged(pseudo("focused"), true);
+        }
+        void selectFirst()
+        {
+            select(-1);
+            step(1);
+        }
+        void closeSubmenu()
+        {
+            hover_ = {};
+            if (submenu_ && submenu_->isShowing())
+                submenu_->hide();
+        }
+
+    protected:
+        [[nodiscard]] double computePrefWidth(double) const override
+        {
+            double width = 0;
+            for (const auto& row : rows_)
+                width = std::max(width, row->prefWidth(-1));
+            return snappedLeftInset() + width + snappedRightInset();
+        }
+        [[nodiscard]] double computePrefHeight(double) const override
+        {
+            double height = 0;
+            for (const auto& row : rows_)
+                height += row->prefHeight(-1);
+            return snappedTopInset() + height + snappedBottomInset();
+        }
+        void layoutChildren() override
+        {
+            double y = snappedTopInset();
+            for (const auto& row : rows_)
+            {
+                const double height = row->prefHeight(-1);
+                row->resizeRelocate(snappedLeftInset(), y, innerWidth(), height);
+                y += height;
+            }
+        }
+
+    private:
+        void rebuild()
+        {
+            select(-1);
+            itemChanges_.clear();
+            rows_.clear();
+            double column = 0;
+            const auto watch = [this](auto& property) { itemChanges_.emplace_back(property.subscribe([this, &property] {
+                (void)property.getValue();
+                rebuild(); })); };
+            for (const auto& item : *items_)
+            {
+                watch(item->visibleProperty());
+                watch(item->disableProperty());
+                watch(item->textProperty());
+                watch(item->graphicProperty());
+                watch(item->acceleratorProperty());
+                if (auto* check = dynamic_cast<CheckMenuItem*>(item.get()))
+                    watch(check->selectedProperty());
+                if (auto* radio = dynamic_cast<RadioMenuItem*>(item.get()))
+                    watch(radio->selectedProperty());
+                if (!item->isVisible())
+                    continue;
+                auto row = std::make_shared<Row>(item);
+                if (row->left)
+                    column = std::max(column, std::max(16.0, row->left->prefWidth(-1)) + 8);
+                const int index = static_cast<int>(rows_.size());
+                row->addEventHandler(MouseEvent::MOUSE_ENTERED, [this, index](MouseEvent&) {
+                    if (!selectable(index))
+                        return select(-1);
+                    select(index);
+                    if (submenuAt(index) != nullptr)
+                        hover_ = detail::UiThread::instance().schedule(std::chrono::milliseconds(200), [this, index] {
+                            if (selected_ == index)
+                                openSubmenu(false);
+                        });
+                });
+                row->addEventHandler(MouseEvent::MOUSE_RELEASED, [this, index](MouseEvent&) {
+                    select(index);
+                    activate(false);
+                });
+                rows_.push_back(row);
+            }
+            for (const auto& row : rows_)
+                row->leftColumn = column;
+            getChildren().setAll(std::vector<NodePtr>(rows_.begin(), rows_.end()));
+        }
+        [[nodiscard]] bool selectable(int index) const
+        {
+            const auto& item = rows_[static_cast<std::size_t>(index)]->item;
+            return !item->isDisable() && dynamic_cast<const SeparatorMenuItem*>(item.get()) == nullptr;
+        }
+        [[nodiscard]] Menu* submenuAt(int index) const { return index < 0 ? nullptr : dynamic_cast<Menu*>(rows_[static_cast<std::size_t>(index)]->item.get()); }
+        void step(int by)
+        {
+            const int count = static_cast<int>(rows_.size());
+            int at = selected_ < 0 && by < 0 ? count : selected_;
+            for (int i = 0; i < count; ++i)
+            {
+                at = (at + by + count) % count;
+                if (selectable(at))
+                    return select(at);
+            }
+        }
+        bool keyPressed(KeyCode code)
+        {
+            switch (code)
+            {
+            case KeyCode::DOWN: step(1); return true;
+            case KeyCode::UP: step(-1); return true;
+            case KeyCode::HOME: selectFirst(); return true;
+            case KeyCode::END:
+                select(-1);
+                step(-1);
+                return true;
+            case KeyCode::ENTER:
+            case KeyCode::SPACE: activate(true); return true;
+            case KeyCode::RIGHT:
+                if (submenuAt(selected_) != nullptr)
+                    openSubmenu(true);
+                else if (sideways)
+                    sideways(1);
+                return true;
+            case KeyCode::LEFT:
+                if (sideways)
+                    sideways(-1);
+                return true;
+            case KeyCode::TAB: return true;
+            default: return false;
+            }
+        }
+        void activate(bool byKey)
+        {
+            if (selected_ < 0 || !selectable(selected_))
+                return;
+            const auto item = rows_[static_cast<std::size_t>(selected_)]->item;
+            if (submenuAt(selected_) != nullptr)
+                return openSubmenu(byKey);
+            const auto keep = shared_from_this();
+            ContextMenu* menu = owner;
+            const auto chosen = menu->onChosen;
+            if (const auto* custom = dynamic_cast<const CustomMenuItem*>(item.get()); custom == nullptr || custom->isHideOnClick())
+            {
+                menu->hide();
+                if (chosen)
+                    chosen();
+            }
+            item->fire();
+        }
+        void openSubmenu(bool selectFirst)
+        {
+            const auto menu = std::static_pointer_cast<Menu>(rows_[static_cast<std::size_t>(selected_)]->item);
+            if (menu->isShowing() || menu->isDisable())
+                return;
+            menu->setShowingInternal(true); // may fill the menu
+            submenu_ = std::make_shared<ContextMenu>();
+            submenu_->showItemsOf(menu->getItems());
+            submenu_->onChosen = [this] {
+                const auto chosen = owner->onChosen;
+                owner->hide();
+                if (chosen)
+                    chosen();
+            };
+            submenu_->setSideways([this](int by) {
+                if (by < 0)
+                    closeSubmenu();
+                else if (sideways)
+                    sideways(by);
+            });
+            submenuState_ = submenu_->showingProperty().subscribe([menu, popup = submenu_.get()] {
+                if (!popup->isShowing())
+                    menu->setShowingInternal(false);
+            });
+            submenu_->show(*rows_[static_cast<std::size_t>(selected_)], Side::RIGHT, 0, -4);
+            if (selectFirst)
+                submenu_->selectFirst();
+        }
+
+        collections::ObservableList<MenuItemPtr>* items_ = nullptr;
+        std::vector<std::shared_ptr<Row>> rows_;
+        int selected_ = -1;
+        util::ScopedSubscription listChanges_, hover_;
+        std::vector<util::ScopedSubscription> itemChanges_;
+        std::shared_ptr<ContextMenu> submenu_;
+        util::ScopedSubscription submenuState_;
+    };
+
+    ContextMenu::ContextMenu() : ContextMenu(std::make_shared<Box>()) {}
+    ContextMenu::ContextMenu(const std::shared_ptr<Box>& box) : PopupControl(box), box_(box)
+    {
+        installStyles();
+        box_->owner = this;
+        box_->setItems(items_);
+        setAutoHide(true);
+    }
+    ContextMenu::~ContextMenu() { ContextMenu::hide(); }
+    void ContextMenu::showItemsOf(collections::ObservableList<MenuItemPtr>& items) { box_->setItems(items); }
+    void ContextMenu::setSideways(std::function<void(int)> action) { box_->sideways = std::move(action); }
+    void ContextMenu::selectFirst() { box_->selectFirst(); }
+    void ContextMenu::hide()
+    {
+        box_->closeSubmenu();
+        PopupControl::hide();
+        box_->select(-1);
+    }
+    void ContextMenu::show(Node& anchor, double screenX, double screenY)
+    {
+        PopupControl::show(anchor, screenX, screenY);
+        box_->requestFocus();
+    }
+    void ContextMenu::show(Node& anchor, Side side, double dx, double dy)
+    {
+        const auto box = anchor.localToScreen(anchor.getLayoutBounds());
+        // The first call shows the popup and thereby measures it.
+        const double x = side == Side::RIGHT ? box.getMaxX() : box.getMinX(), y = side == Side::BOTTOM ? box.getMaxY() : box.getMinY();
+        show(anchor, x + dx, y + dy);
+        if (side == Side::LEFT || (side == Side::RIGHT && getX() < x + dx - 0.5))
+            show(anchor, box.getMinX() - getWidth() - dx, y + dy); // no room at the right
+        else if (side == Side::TOP || (side == Side::BOTTOM && getY() < y + dy - 0.5))
+            show(anchor, x + dx, box.getMinY() - getHeight() - dy);
+    }
+
+    // ---- MenuBar ------------------------------------------------------------------------------
+
+    namespace
+    {
+        class MenuBarSkin final : public SkinBase<MenuBar>
+        {
+            struct Title final : layout::StackPane
+            {
+                explicit Title(const MenuPtr& forMenu) : menu(forMenu), label(std::make_shared<Label>())
+                {
+                    getStyleClass().setAll(menu->getStyleClass().asVector());
+                    setId(menu->getId());
+                    label->textProperty().bind(menu->textProperty());
+                    label->mnemonicParsingProperty().bind(menu->mnemonicParsingProperty());
+                    label->setGraphic(menu->getGraphic());
+                    label->setMouseTransparent(true);
+                    disableProperty().bind(menu->disableProperty());
+                    getChildren().add(label);
+                }
+                MenuPtr menu;
+                std::shared_ptr<Label> label;
+            };
+
+        public:
+            explicit MenuBarSkin(MenuBar& bar) : SkinBase(bar), popup_(std::make_shared<ContextMenu>())
+            {
+                popup_->setSideways([this](int by) { neighbour(by); });
+                keep(popup_->showingProperty().subscribe([this] {
+                    if (!popup_->isShowing() && open_ >= 0)
+                    {
+                        const auto title = titles_[static_cast<std::size_t>(std::exchange(open_, -1))];
+                        title->pseudoClassStateChanged(pseudo("showing"), false);
+                        title->menu->setShowingInternal(false);
+                    }
+                }));
+                keep(bar.getMenus().subscribe([this] { rebuild(); }));
+                keep(bar.sceneProperty().subscribe([this] { updateAccelerators(); }));
+                rebuild();
+            }
+            ~MenuBarSkin() override { release(); }
+            void dispose() override
+            {
+                popup_->hide();
+                release();
+                SkinBase::dispose();
+            }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                double width = 0;
+                for (const auto& title : titles_)
+                    width += std::ceil(title->prefWidth(-1));
+                return left + width + right;
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
+            {
+                double height = 0;
+                for (const auto& title : titles_)
+                    height = std::max(height, title->prefHeight(-1));
+                return top + height + bottom;
+            }
+            [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
+            [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
+            void layoutChildren(double x, double y, double, double h) override
+            {
+                for (const auto& title : titles_)
+                {
+                    const double width = std::ceil(title->prefWidth(-1));
+                    title->resizeRelocate(x, y, width, h);
+                    x += width;
+                }
+            }
+
+        private:
+            void rebuild()
+            {
+                popup_->hide();
+                release();
+                titles_.clear();
+                for (const auto& menu : getSkinnable().getMenus())
+                {
+                    const int index = static_cast<int>(titles_.size());
+                    auto title = std::make_shared<Title>(menu);
+                    title->visibleProperty().bind(menu->visibleProperty());
+                    title->addEventHandler(MouseEvent::MOUSE_PRESSED, [this, index](MouseEvent& event) {
+                        if (event.getButton() == MouseButton::PRIMARY)
+                            open(index, false);
+                    });
+                    title->addEventHandler(MouseEvent::MOUSE_ENTERED, [this, index](MouseEvent&) {
+                        if (open_ >= 0 && open_ != index)
+                            open(index, false);
+                    });
+                    menu->setOpener({[this, index] { open(index, false); }, [this] { popup_->hide(); }});
+                    titles_.push_back(std::move(title));
+                }
+                getChildren().setAll(std::vector<NodePtr>(titles_.begin(), titles_.end()));
+                updateAccelerators();
+            }
+            void open(int index, bool byKey)
+            {
+                const auto title = titles_[static_cast<std::size_t>(index)];
+                if (title->menu->isDisable() || !title->menu->isVisible() || title->getScene() == nullptr)
+                    return;
+                popup_->hide();
+                title->menu->setShowingInternal(true); // may fill the menu
+                if (title->menu->getItems().isEmpty())
+                    return title->menu->setShowingInternal(false);
+                open_ = index;
+                title->pseudoClassStateChanged(pseudo("showing"), true);
+                popup_->showItemsOf(title->menu->getItems());
+                popup_->show(*title, Side::BOTTOM, 0, 0);
+                if (byKey)
+                    popup_->selectFirst();
+            }
+            void neighbour(int by)
+            {
+                const int count = static_cast<int>(titles_.size());
+                for (int i = 1, at = open_; i <= count && open_ >= 0; ++i)
+                {
+                    at = (at + by + count) % count;
+                    if (!titles_[static_cast<std::size_t>(at)]->menu->isDisable() && titles_[static_cast<std::size_t>(at)]->menu->isVisible())
+                        return open(at, true);
+                }
+            }
+
+            // Accelerators of all items and Alt+letter for the menus, as long as the bar is in a scene.
+            void updateAccelerators()
+            {
+                removeAccelerators();
+                changes_.clear();
+                auto* scene = control().getScene();
+                if (scene == nullptr)
+                    return;
+                scene_ = scene->weak_from_this();
+                for (std::size_t i = 0; i < titles_.size(); ++i)
+                {
+                    const auto& menu = titles_[i]->menu;
+                    const auto& text = menu->getText();
+                    if (const auto at = text.find('_'); menu->isMnemonicParsing() && at != std::string::npos && at + 1 < text.size())
+                        if (const char c = static_cast<char>(text[at + 1] & ~0x20); c >= 'A' && c <= 'Z')
+                            add(input::KeyCombination(static_cast<KeyCode>(static_cast<int>(KeyCode::A) + c - 'A'), input::KeyCombination::ALT_DOWN),
+                                [this, i] { open(static_cast<int>(i), true); });
+                    collect(*menu);
+                }
+            }
+            void collect(Menu& menu)
+            {
+                changes_.emplace_back(menu.getItems().subscribe([this] { updateLater(); }));
+                for (const auto& item : menu.getItems())
+                {
+                    changes_.emplace_back(item->acceleratorProperty().subscribe([this, raw = item.get()] {
+                        (void)raw->getAccelerator();
+                        updateLater();
+                    }));
+                    if (!item->getAccelerator().isNull())
+                        add(item->getAccelerator(), [weak = std::weak_ptr(item)] {
+                            if (const auto chosen = weak.lock(); chosen && !chosen->isDisable())
+                                chosen->fire();
+                        });
+                    if (auto* sub = dynamic_cast<Menu*>(item.get()))
+                        collect(*sub);
+                }
+            }
+            /// Not at once: the caller is one of the subscriptions that go away.
+            void updateLater()
+            {
+                later_ = detail::UiThread::instance().schedule(std::chrono::milliseconds(0), [this] { updateAccelerators(); });
+            }
+            void add(const input::KeyCombination& key, std::function<void()> action)
+            {
+                control().getScene()->getAccelerators()[key] = std::move(action);
+                keys_.insert(key);
+            }
+            void removeAccelerators()
+            {
+                if (const auto scene = scene_.lock())
+                    for (const auto& key : keys_)
+                        scene->getAccelerators().erase(key);
+                scene_.reset();
+                keys_.clear();
+            }
+            void release()
+            {
+                removeAccelerators();
+                for (const auto& title : titles_)
+                    title->menu->setOpener({});
+            }
+
+            std::vector<std::shared_ptr<Title>> titles_;
+            std::shared_ptr<ContextMenu> popup_;
+            int open_ = -1;
+            std::weak_ptr<Scene> scene_;
+            std::set<input::KeyCombination> keys_;
+            std::vector<util::ScopedSubscription> changes_;
+            util::ScopedSubscription later_;
+        };
+    }
+
+    MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); }
+    SkinPtr MenuBar::createDefaultSkin() { return std::make_shared<MenuBarSkin>(*this); }
+
+    // ---- Tooltip ------------------------------------------------------------------------------
+
+    struct Tooltip::Watch
+    {
+        Node* node;
+        std::shared_ptr<Tooltip> tooltip;
+        double x = 0, y = 0;
+        util::ScopedSubscription timer;
+        std::vector<util::ScopedSubscription> handlers;
+
+        ~Watch() { hide(); }
+        void hide()
+        {
+            timer = {};
+            tooltip->activated_.store(false);
+            if (tooltip->isShowing() && tooltip->getOwnerNode() == node)
+                tooltip->hide();
+        }
+        void wait()
+        {
+            tooltip->activated_.store(true);
+            timer = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(tooltip->getShowDelay().toMillis())), [this] {
+                if (node->getScene() == nullptr || node->getScene()->getWindow() == nullptr || !node->isHover())
+                    return;
+                tooltip->show(*node, x + 10, y + 16);
+                timer = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(tooltip->getShowDuration().toMillis())), [this] { hide(); });
+            });
+        }
+    };
+
+    Tooltip::Tooltip(const std::string& text) : Tooltip(std::make_shared<Label>(), text) {}
+    Tooltip::Tooltip(const std::shared_ptr<Label>& label, const std::string& text)
+        : PopupControl(label), label_(label), showDelay_(this, "showDelay", util::Duration::seconds(1)), showDuration_(this, "showDuration", util::Duration::seconds(5)),
+          hideDelay_(this, "hideDelay", util::Duration::millis(200)), activated_(this, "activated", false)
+    {
+        label_->getStyleClass().add("tooltip"); // beside "root", which has the colours
+        label_->setMouseTransparent(true);
+        label_->setText(text);
+    }
+
+    void Tooltip::install(Node& node, const std::shared_ptr<Tooltip>& tooltip)
+    {
+        uninstall(node);
+        if (!tooltip)
+            return;
+        auto watch = std::make_shared<Watch>();
+        watch->node = &node;
+        watch->tooltip = tooltip;
+        const auto follow = [w = watch.get()](MouseEvent& event) {
+            w->x = event.getScreenX();
+            w->y = event.getScreenY();
+            if (!w->tooltip->isShowing())
+                w->wait();
+        };
+        watch->handlers.emplace_back(node.addEventHandler(MouseEvent::MOUSE_ENTERED, follow));
+        watch->handlers.emplace_back(node.addEventHandler(MouseEvent::MOUSE_MOVED, follow));
+        watch->handlers.emplace_back(node.addEventHandler(MouseEvent::MOUSE_EXITED, [w = watch.get()](MouseEvent&) {
+            w->timer = {};
+            w->tooltip->activated_.store(false);
+            if (w->tooltip->isShowing())
+                w->timer = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(w->tooltip->getHideDelay().toMillis())), [w] { w->hide(); });
+        }));
+        watch->handlers.emplace_back(node.addEventFilter(MouseEvent::MOUSE_PRESSED, [w = watch.get()](MouseEvent&) { w->hide(); }));
+        node.getProperties()["cnaui.tooltip"] = std::move(watch);
+    }
+    void Tooltip::uninstall(Node& node) { node.getProperties().erase("cnaui.tooltip"); }
+}

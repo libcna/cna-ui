@@ -13,6 +13,7 @@ include(GoogleTest)
 add_executable(cnaui_unit_tests
     unit/ApplicationTests.cpp
     unit/ButtonTests.cpp
+    unit/MenuTests.cpp
     unit/PropertyTests.cpp
     unit/CollectionTests.cpp
     unit/EventTests.cpp
