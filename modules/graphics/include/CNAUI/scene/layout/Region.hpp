@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <limits>
+
+#include "CNAUI/scene/Parent.hpp"
+#include "CNAUI/scene/layout/Background.hpp"
+
+namespace cnaui::scene::layout
+{
+    enum class Priority { NEVER, SOMETIMES, ALWAYS };
+
+    /// A rectangular area with a size, padding, background and border. Base of all layout panes
+    /// and controls.
+    class Region : public Parent
+    {
+    public:
+        /// Default of the size properties: compute the size from the content.
+        static constexpr double USE_COMPUTED_SIZE = -1;
+        /// For the minimum or maximum: the same as the preferred size.
+        static constexpr double USE_PREF_SIZE = -std::numeric_limits<double>::infinity();
+        static constexpr double MAX_VALUE = std::numeric_limits<double>::max();
+
+        Region();
+
+        CNAUI_READ_ONLY_PROPERTY(double, Width, width)
+        CNAUI_READ_ONLY_PROPERTY(double, Height, height)
+        CNAUI_PROPERTY(geometry::Insets, Padding, padding)
+        CNAUI_PROPERTY(Background, Background, background)
+        CNAUI_PROPERTY(Border, Border, border)
+        CNAUI_PROPERTY(double, MinWidth, minWidth)
+        CNAUI_PROPERTY(double, MinHeight, minHeight)
+        CNAUI_PROPERTY(double, PrefWidth, prefWidth)
+        CNAUI_PROPERTY(double, PrefHeight, prefHeight)
+        CNAUI_PROPERTY(double, MaxWidth, maxWidth)
+        CNAUI_PROPERTY(double, MaxHeight, maxHeight)
+        /// Whether sizes and positions are rounded to whole pixels.
+        CNAUI_BOOL_PROPERTY(SnapToPixel, snapToPixel)
+        void setMinSize(double width, double height);
+        void setPrefSize(double width, double height);
+        void setMaxSize(double width, double height);
+        /// Padding plus the space taken by the border.
+        [[nodiscard]] geometry::Insets getInsets() const { return getPadding() + getBorder().getInsets(); }
+
+        [[nodiscard]] bool isResizable() const override { return true; }
+        void resize(double width, double height) override;
+        [[nodiscard]] double minWidth(double height) const override;
+        [[nodiscard]] double minHeight(double width) const override;
+        [[nodiscard]] double prefWidth(double height) const override;
+        [[nodiscard]] double prefHeight(double width) const override;
+        [[nodiscard]] double maxWidth(double height) const override;
+        [[nodiscard]] double maxHeight(double width) const override;
+        using Parent::contains;
+        [[nodiscard]] bool contains(double x, double y) const override;
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "Region"; }
+        [[nodiscard]] detail::Path2D clipOutline() const override;
+
+        [[nodiscard]] double snapSize(double value) const;
+        [[nodiscard]] double snapSpace(double value) const;
+        [[nodiscard]] double snapPosition(double value) const { return snapSpace(value); }
+        [[nodiscard]] double snappedTopInset() const { return snapSpace(getInsets().getTop()); }
+        [[nodiscard]] double snappedRightInset() const { return snapSpace(getInsets().getRight()); }
+        [[nodiscard]] double snappedBottomInset() const { return snapSpace(getInsets().getBottom()); }
+        [[nodiscard]] double snappedLeftInset() const { return snapSpace(getInsets().getLeft()); }
+
+        /// Resizes @p child within its limits to an area less @p margin and aligns it there.
+        /// @param baseline distance of the common baseline from the top, for VPos::BASELINE.
+        static void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, bool fillWidth, bool fillHeight,
+                                 geometry::HPos hpos, geometry::VPos vpos, bool snap = true);
+        /// Aligns @p child in an area without changing its size.
+        static void positionInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, geometry::HPos hpos,
+                                   geometry::VPos vpos, bool snap = true);
+
+    protected:
+        [[nodiscard]] double computeMinWidth(double height) const override;
+        [[nodiscard]] double computeMinHeight(double width) const override;
+        [[nodiscard]] double computePrefWidth(double height) const override;
+        [[nodiscard]] double computePrefHeight(double width) const override;
+        [[nodiscard]] virtual double computeMaxWidth(double) const { return MAX_VALUE; }
+        [[nodiscard]] virtual double computeMaxHeight(double) const { return MAX_VALUE; }
+        [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
+        [[nodiscard]] Bounds computeContentBounds() const override;
+        void childLayoutBoundsChanged() override { requestLayout(); }
+        [[nodiscard]] double shadowCorner() const override;
+        void paint(detail::Painter& painter) const override;
+        void paintBackground(detail::Painter& painter) const;
+
+        /// @name Sizes of children including their margin; -1 as other dimension means "any".
+        /// @{
+        [[nodiscard]] static double areaMinWidth(const Node& child, const geometry::Insets& margin, double height = -1, bool fillHeight = true);
+        [[nodiscard]] static double areaMinHeight(const Node& child, const geometry::Insets& margin, double width = -1, bool fillWidth = true);
+        [[nodiscard]] static double areaPrefWidth(const Node& child, const geometry::Insets& margin, double height = -1, bool fillHeight = true);
+        [[nodiscard]] static double areaPrefHeight(const Node& child, const geometry::Insets& margin, double width = -1, bool fillWidth = true);
+        [[nodiscard]] static double areaMaxWidth(const Node& child, const geometry::Insets& margin, double height = -1);
+        [[nodiscard]] static double areaMaxHeight(const Node& child, const geometry::Insets& margin, double width = -1);
+        /// @}
+        [[nodiscard]] static double bounded(double value, double low, double high) { return std::max(low, std::min(value, high)); }
+        [[nodiscard]] double innerWidth() const { return getWidth() - snappedLeftInset() - snappedRightInset(); }
+        [[nodiscard]] double innerHeight() const { return getHeight() - snappedTopInset() - snappedBottomInset(); }
+
+        void sizeChanged() { requestLayout(); }
+
+    private:
+        class SizeProperty final : public css::OwnedProperty<double>
+        {
+        public:
+            using OwnedProperty::OwnedProperty;
+            void store(double value) { storeValue(value); }
+        };
+        void setOutline(const std::string& svgPath);
+        SizeProperty width_, height_;
+        css::StyleableProperty<geometry::Insets> padding_;
+        css::StyleableProperty<Background> background_;
+        css::StyleableProperty<Border> border_;
+        css::StyleableProperty<double> minWidth_, minHeight_, prefWidth_, prefHeight_, maxWidth_, maxHeight_;
+        css::StyleableProperty<bool> snapToPixel_;
+        css::StyleableProperty<std::string> shape_;
+        css::StyleableProperty<bool> scaleShape_;
+        detail::Path2D outline_;
+    };
+}

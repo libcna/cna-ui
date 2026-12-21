@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cctype>
+#include <stdexcept>
+
+#include "CNAUI/scene/Node.hpp"
+#include "CNAUI/scene/input/Clipboard.hpp"
+#include "CNAUI/scene/input/KeyCombination.hpp"
+
+namespace cnaui::scene::input
+{
+    namespace
+    {
+        struct KeyNames
+        {
+            std::string_view enumerator, name;
+        };
+        constexpr KeyNames keyNames[] = {
+#define CNAUI_KEY(key, name) {#key, name},
+#include "CNAUI/scene/input/KeyCodes.inc"
+#undef CNAUI_KEY
+        };
+
+        bool same(std::string_view a, std::string_view b)
+        {
+            return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+        }
+    }
+
+    std::string_view getName(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].name; }
+    std::string_view toString(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].enumerator; }
+    KeyCode getKeyCode(std::string_view name)
+    {
+        for (std::size_t i = 0; i < std::size(keyNames); ++i)
+            if (same(keyNames[i].name, name))
+                return static_cast<KeyCode>(i);
+        return KeyCode::UNDEFINED;
+    }
+
+    geometry::Point2D PointerEvent::local() const
+    {
+        const auto* node = dynamic_cast<const Node*>(getSource());
+        return node != nullptr ? node->sceneToLocal(scene_) : scene_;
+    }
+
+    void KeyCombination::require(Modifier modifier)
+    {
+        switch (modifier)
+        {
+        case Modifier::SHORTCUT_DOWN: {
+            Modifiers probe;
+            probe.control = true;
+            (probe.shortcut() ? control_ : meta_) = true;
+            break;
+        }
+        case Modifier::CONTROL_DOWN:
+            control_ = true;
+            break;
+        case Modifier::SHIFT_DOWN:
+            shift_ = true;
+            break;
+        case Modifier::ALT_DOWN:
+            alt_ = true;
+            break;
+        case Modifier::META_DOWN:
+            meta_ = true;
+            break;
+        }
+    }
+
+    KeyCombination KeyCombination::valueOf(std::string_view text)
+    {
+        KeyCombination result;
+        std::string_view rest = text;
+        for (;;)
+        {
+            const auto plus = rest.find('+', 1); // "Ctrl++" ends with the key '+'
+            std::string_view token = rest.substr(0, plus);
+            while (!token.empty() && token.front() == ' ')
+                token.remove_prefix(1);
+            while (!token.empty() && token.back() == ' ')
+                token.remove_suffix(1);
+            if (plus == std::string_view::npos)
+            {
+                static constexpr std::pair<std::string_view, KeyCode> symbols[] = {
+                    {"+", KeyCode::PLUS}, {"-", KeyCode::MINUS}, {",", KeyCode::COMMA}, {".", KeyCode::PERIOD}, {"/", KeyCode::SLASH}, {";", KeyCode::SEMICOLON}, {"=", KeyCode::EQUALS}, {"Escape", KeyCode::ESCAPE}};
+                result.code_ = getKeyCode(token);
+                for (const auto& [symbol, code] : symbols)
+                    if (same(symbol, token))
+                        result.code_ = code;
+                for (std::size_t i = 0; i < std::size(keyNames) && result.code_ == KeyCode::UNDEFINED; ++i)
+                    if (same(keyNames[i].enumerator, token))
+                        result.code_ = static_cast<KeyCode>(i);
+                if (result.code_ == KeyCode::UNDEFINED)
+                    throw std::invalid_argument("Unknown key in combination: '" + std::string(text) + "'");
+                return result;
+            }
+            if (same(token, "shift"))
+                result.require(Modifier::SHIFT_DOWN);
+            else if (same(token, "ctrl") || same(token, "control"))
+                result.require(Modifier::CONTROL_DOWN);
+            else if (same(token, "alt"))
+                result.require(Modifier::ALT_DOWN);
+            else if (same(token, "meta") || same(token, "cmd"))
+                result.require(Modifier::META_DOWN);
+            else if (same(token, "shortcut"))
+                result.require(Modifier::SHORTCUT_DOWN);
+            else
+                throw std::invalid_argument("Unknown modifier in combination: '" + std::string(text) + "'");
+            rest.remove_prefix(plus + 1);
+        }
+    }
+
+    bool KeyCombination::match(const KeyEvent& event) const
+    {
+        return !isNull() && event.getCode() == code_ && event.isShiftDown() == shift_ && event.isControlDown() == control_ && event.isAltDown() == alt_ &&
+               event.isMetaDown() == meta_;
+    }
+
+    std::string KeyCombination::getDisplayText() const
+    {
+        if (isNull())
+            return {};
+        std::string result;
+        if (control_)
+            result += "Ctrl+";
+        if (alt_)
+            result += "Alt+";
+        if (shift_)
+            result += "Shift+";
+        if (meta_)
+            result += "Meta+";
+        static constexpr std::pair<KeyCode, std::string_view> symbols[] = {{KeyCode::PLUS, "+"}, {KeyCode::MINUS, "-"}, {KeyCode::COMMA, ","}, {KeyCode::PERIOD, "."}, {KeyCode::SLASH, "/"}, {KeyCode::EQUALS, "="}};
+        for (const auto& [code, symbol] : symbols)
+            if (code == code_)
+                return result + std::string(symbol);
+        return result + std::string(getName(code_));
+    }
+
+    Clipboard& Clipboard::getSystemClipboard()
+    {
+        static Clipboard clipboard;
+        return clipboard;
+    }
+    std::string Clipboard::getString() const { return backend_.read ? backend_.read() : text_; }
+    bool Clipboard::setContent(const ClipboardContent& content)
+    {
+        text_ = content.getString();
+        return !backend_.write || backend_.write(text_);
+    }
+}

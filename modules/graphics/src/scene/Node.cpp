@@ -1,0 +1,491 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/scene/Node.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+#include "../css/StyleEngine.hpp"
+#include "CNAUI/scene/Parent.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/stage/Window.hpp"
+
+namespace cnaui::scene
+{
+    using event::Event;
+    using input::MouseEvent;
+    using transform::Affine;
+
+    namespace
+    {
+        std::optional<std::pair<effect::Effect, css::StyleOrigin>> readEffect(const css::StyleLookup& styles, const effect::Effect&)
+        {
+            static const css::NameId name = css::nameId("-fx-effect");
+            const auto found = styles.find(name, false);
+            if (!found)
+                return std::nullopt;
+            const auto& v = found->value;
+            // dropshadow( <blur-type> , <color> , <radius> , <spread> , <offset-x> , <offset-y> )
+            if (v.kind == css::CssValue::Kind::Function && v.text == "dropshadow" && v.items.size() == 6)
+            {
+                const auto color = css::toColor(v.items[1]);
+                const auto size = [&](std::size_t i) { return css::toSize(v.items[i], styles.units()).value_or(0); };
+                if (color)
+                {
+                    effect::DropShadow shadow(size(2), size(4), size(5), *color);
+                    shadow.setSpread(size(3));
+                    return std::pair(effect::Effect(shadow), found->origin);
+                }
+            }
+            return std::pair(effect::Effect(), found->origin);
+        }
+    }
+
+    Node::Node()
+        : id_(this, "id", "", [this] { reapplyCss(); }), style_(this, "style", "",
+                                                                 [this] {
+                                                                     inlineSheet_ = getStyle().empty() ? nullptr : css::CssParser().parseInlineStyle(getStyle());
+                                                                     reapplyCss();
+                                                                 }),
+          userData_(this, "userData"), parent_(this, "parent", nullptr), scene_(this, "scene", nullptr),
+          visible_(this, this, "visible", "visibility", true,
+                   css::StyleableProperty<bool>::Reader([](const css::StyleLookup& styles, const bool&) -> std::optional<std::pair<bool, css::StyleOrigin>> {
+                       static const css::NameId name = css::nameId("visibility");
+                       const auto found = styles.find(name, true);
+                       return found ? std::optional(std::pair(found->value.isIdentifier("visible"), found->origin)) : std::nullopt;
+                   }),
+                   [this] {
+                       if (auto* parent = getParent())
+                           parent->geometryChanged();
+                       requestRepaint();
+                       if (!isVisible() && getScene() != nullptr)
+                           getScene()->checkFocusOwner();
+                   }),
+          managed_(this, this, "managed", "-fx-managed", true,
+                   [this] {
+                       if (auto* parent = getParent())
+                           parent->requestLayout();
+                   }),
+          opacity_(this, this, "opacity", "-fx-opacity", 1.0, [this] { requestRepaint(); }), cursor_(this, this, "cursor", "-fx-cursor", Cursor::DEFAULT, {}, true),
+          effect_(this, this, "effect", "-fx-effect", effect::Effect(), css::StyleableProperty<effect::Effect>::Reader(readEffect), [this] { geometryChanged(false); }),
+          clip_(*this), viewOrder_(this, this, "viewOrder", "-fx-view-order", 0.0, [this] { requestRepaint(); }),
+          layoutX_(this, "layoutX", 0.0, [this] { transformChanged(); }), layoutY_(this, "layoutY", 0.0, [this] { transformChanged(); }),
+          translateX_(this, this, "translateX", "-fx-translate-x", 0.0, [this] { transformChanged(); }),
+          translateY_(this, this, "translateY", "-fx-translate-y", 0.0, [this] { transformChanged(); }),
+          scaleX_(this, this, "scaleX", "-fx-scale-x", 1.0, [this] { transformChanged(); }), scaleY_(this, this, "scaleY", "-fx-scale-y", 1.0, [this] { transformChanged(); }),
+          rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
+          boundsInLocal_(*this, "boundsInLocal", &Node::computeBoundsInLocal), boundsInParent_(*this, "boundsInParent", &Node::computeBoundsInParent),
+          disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false), mouseTransparent_(this, "mouseTransparent", false),
+          pickOnBounds_(this, "pickOnBounds", false), hover_(this, "hover", false), pressed_(this, "pressed", false), focused_(this, "focused", false),
+          focusTraversable_(this, this, "focusTraversable", "-fx-focus-traversable", false)
+    {
+        styleClass_.subscribe([this] { reapplyCss(); });
+        transforms_.subscribe([this] {
+            transformListeners_.clear();
+            for (const auto& item : transforms_)
+                transformListeners_.emplace_back(item->addListener([this](const beans::Observable&) { transformChanged(); }));
+            transformChanged();
+        });
+    }
+
+    Node::~Node() = default;
+
+    void Node::ClipProperty::release()
+    {
+        if (current_)
+            std::erase(current_->clipping_, &owner_);
+        current_ = nullptr;
+    }
+    void Node::ClipProperty::invalidated()
+    {
+        const NodePtr now = getValue();
+        release();
+        current_ = now;
+        if (now)
+            now->clipping_.push_back(&owner_);
+        owner_.geometryChanged(false);
+    }
+
+    const geometry::Bounds& Node::LazyBounds::getValue() const
+    {
+        if (!valid_)
+        {
+            value_ = (owner_.*compute_)();
+            valid_ = true;
+        }
+        return value_;
+    }
+
+    void Node::pseudoClassStateChanged(css::PseudoClass pseudoClass, bool active)
+    {
+        const auto it = std::ranges::lower_bound(pseudoClasses_, pseudoClass.id());
+        const bool present = it != pseudoClasses_.end() && *it == pseudoClass.id();
+        if (present == active)
+            return;
+        if (active)
+            pseudoClasses_.insert(it, pseudoClass.id());
+        else
+            pseudoClasses_.erase(it);
+        reapplyCss(getScene() == nullptr || getScene()->styleEngine().affectsDescendants(pseudoClass));
+    }
+
+    bool Node::hasPseudoClass(css::PseudoClass pseudoClass) const { return std::ranges::binary_search(pseudoClasses_, pseudoClass.id()); }
+
+    void Node::reapplyCss(bool deep)
+    {
+        if (applyingCss_ || (cssDirty_ && (cssDeep_ || !deep)))
+            return;
+        cssDirty_ = true;
+        cssDeep_ = deep;
+        for (Parent* parent = getParent(); parent != nullptr && !parent->cssDirtyBelow_; parent = parent->getParent())
+            parent->cssDirtyBelow_ = true;
+        if (auto* scene = getScene())
+            scene->requestFrame();
+    }
+
+    void Node::applyCss()
+    {
+        if (auto* scene = getScene())
+            scene->styleEngine().apply(*this);
+    }
+
+    NodePtr Node::lookup(const std::string& selector)
+    {
+        const auto all = lookupAll(selector);
+        return all.empty() ? nullptr : all.front();
+    }
+
+    std::vector<NodePtr> Node::lookupAll(const std::string& selector)
+    {
+        const auto sheet = css::CssParser().parse(selector + "{}");
+        std::vector<NodePtr> result;
+        if (sheet->getRules().empty())
+            return result;
+        const auto visit = [&](const auto& self, Node& node) -> void {
+            for (const auto& candidate : sheet->getRules().front().selectors)
+                if (detail::StyleEngine::matches(candidate, node))
+                {
+                    result.push_back(node.shared_from_this());
+                    break;
+                }
+            for (const auto& child : node.childNodes())
+                self(self, *child);
+        };
+        visit(visit, *this);
+        return result;
+    }
+
+    void Node::toFront()
+    {
+        if (auto* parent = getParent())
+        {
+            const auto self = shared_from_this();
+            auto& siblings = parent->children_;
+            const int index = siblings.indexOf(self), count = siblings.size();
+            std::vector<int> order;
+            for (int i = 0; i < count; ++i)
+                if (i != index)
+                    order.push_back(i);
+            order.push_back(index);
+            if (index != count - 1)
+                siblings.permute(order);
+        }
+    }
+
+    void Node::toBack()
+    {
+        if (auto* parent = getParent())
+        {
+            auto& siblings = parent->children_;
+            const int index = siblings.indexOf(shared_from_this());
+            std::vector<int> order{index};
+            for (int i = 0; i < siblings.size(); ++i)
+                if (i != index)
+                    order.push_back(i);
+            if (index != 0)
+                siblings.permute(order);
+        }
+    }
+
+    const Affine& Node::getLocalToParentTransform() const
+    {
+        if (!localToParent_)
+        {
+            Affine m = Affine::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY());
+            if (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0)
+            {
+                const Bounds& b = getLayoutBounds();
+                const double x = b.isEmpty() ? 0 : b.getCenterX(), y = b.isEmpty() ? 0 : b.getCenterY();
+                m = m * Affine::translation(x, y) * Affine::rotation(getRotate()) * Affine::scaling(getScaleX(), getScaleY()) * Affine::translation(-x, -y);
+            }
+            for (const auto& item : transforms_)
+                m = m * item->toAffine();
+            localToParent_ = m;
+        }
+        return *localToParent_;
+    }
+
+    Affine Node::getLocalToSceneTransform() const
+    {
+        Affine m = getLocalToParentTransform();
+        for (const Parent* parent = getParent(); parent != nullptr; parent = parent->getParent())
+            m = parent->getLocalToParentTransform() * m;
+        return m;
+    }
+
+    namespace
+    {
+        geometry::Point2D inverse(const Affine& m, geometry::Point2D p) { return m.determinant() == 0 ? geometry::Point2D() : m.createInverse().transform(p); }
+    }
+    Node::Point2D Node::parentToLocal(Point2D p) const { return inverse(getLocalToParentTransform(), p); }
+    Node::Point2D Node::sceneToLocal(Point2D p) const { return inverse(getLocalToSceneTransform(), p); }
+    Node::Bounds Node::sceneToLocal(const Bounds& b) const
+    {
+        const Affine m = getLocalToSceneTransform();
+        return m.determinant() == 0 ? Bounds() : m.createInverse().transform(b);
+    }
+    Node::Point2D Node::localToScreen(Point2D p) const
+    {
+        const Point2D inScene = localToScene(p);
+        return getScene() != nullptr ? getScene()->sceneToScreen(inScene) : inScene;
+    }
+    Node::Bounds Node::localToScreen(const Bounds& b) const
+    {
+        const Bounds s = localToScene(b);
+        const Point2D origin = getScene() != nullptr ? getScene()->sceneToScreen({s.getMinX(), s.getMinY()}) : Point2D(s.getMinX(), s.getMinY());
+        return {origin.getX(), origin.getY(), s.getWidth(), s.getHeight()};
+    }
+
+    Node::Bounds Node::computeBoundsInLocal() const
+    {
+        Bounds bounds = computeContentBounds();
+        if (const auto& shadow = getEffect(); shadow && !bounds.isEmpty())
+        {
+            const Bounds grown = bounds.expanded(shadow->getRadius());
+            bounds = bounds.united({grown.getMinX() + shadow->getOffsetX(), grown.getMinY() + shadow->getOffsetY(), grown.getWidth(), grown.getHeight()});
+        }
+        if (const auto& clip = getClip())
+            bounds = bounds.intersected(clip->getBoundsInParent());
+        return bounds;
+    }
+
+    Node::Bounds Node::computeBoundsInParent() const { return getLocalToParentTransform().transform(getBoundsInLocal()); }
+
+    void Node::requestRepaint() const
+    {
+        if (auto* scene = getScene())
+            scene->requestFrame();
+        else
+            for (const Node* node : clipping_)
+                node->requestRepaint();
+    }
+
+    void Node::boundsInParentChanged()
+    {
+        const bool had = boundsInParent_.clear();
+        if (had)
+            if (auto* parent = getParent(); parent != nullptr && isVisible())
+            {
+                // Bounds of a plain parent follow from its children, those of a region do not.
+                parent->boundsInLocal_.clear();
+                const bool sized = parent->layoutBounds_.clear() && !parent->isResizable();
+                parent->boundsInParentChanged();
+                if (sized)
+                {
+                    parent->localToParent_.reset();
+                    parent->layoutBounds_.notify();
+                    if (auto* outer = parent->getParent(); outer != nullptr && parent->isManaged() && !outer->performingLayout_ && !parent->performingLayout_)
+                        outer->childLayoutBoundsChanged();
+                }
+                parent->boundsInLocal_.notify();
+            }
+        for (Node* node : clipping_)
+            node->geometryChanged(false);
+        requestRepaint();
+        if (had)
+            boundsInParent_.notify();
+    }
+
+    void Node::geometryChanged(bool layoutBoundsToo)
+    {
+        const bool hadLayout = layoutBoundsToo && layoutBounds_.clear();
+        boundsInLocal_.clear();
+        if (layoutBoundsToo && (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0))
+            localToParent_.reset(); // the pivot moved
+        boundsInParentChanged();
+        if (hadLayout)
+            layoutBounds_.notify();
+        boundsInLocal_.notify();
+        if (layoutBoundsToo && isManaged() && !isResizable())
+            if (auto* parent = getParent(); parent != nullptr && !parent->performingLayout_)
+                parent->childLayoutBoundsChanged();
+    }
+
+    void Node::transformChanged()
+    {
+        localToParent_.reset();
+        boundsInParentChanged();
+    }
+
+    double Node::minWidth(double height) const { return prefWidth(height); }
+    double Node::minHeight(double width) const { return prefHeight(width); }
+    double Node::prefWidth(double) const { return std::max(0.0, getLayoutBounds().getWidth()); }
+    double Node::prefHeight(double) const { return std::max(0.0, getLayoutBounds().getHeight()); }
+    double Node::maxWidth(double height) const { return prefWidth(height); }
+    double Node::maxHeight(double width) const { return prefHeight(width); }
+
+    void Node::relocate(double x, double y)
+    {
+        const Bounds& b = getLayoutBounds();
+        setLayoutX(x - (b.isEmpty() ? 0 : b.getMinX()));
+        setLayoutY(y - (b.isEmpty() ? 0 : b.getMinY()));
+    }
+    void Node::resizeRelocate(double x, double y, double width, double height)
+    {
+        resize(width, height);
+        relocate(x, y);
+    }
+    void Node::autosize()
+    {
+        if (!isResizable())
+            return;
+        const auto clamp = [](double value, double low, double high) { return std::max(low, std::min(value, high)); };
+        if (getContentBias() == geometry::Orientation::HORIZONTAL)
+        {
+            const double w = clamp(prefWidth(-1), minWidth(-1), maxWidth(-1));
+            resize(w, clamp(prefHeight(w), minHeight(w), maxHeight(w)));
+        }
+        else if (getContentBias() == geometry::Orientation::VERTICAL)
+        {
+            const double h = clamp(prefHeight(-1), minHeight(-1), maxHeight(-1));
+            resize(clamp(prefWidth(h), minWidth(h), maxWidth(h)), h);
+        }
+        else
+            resize(clamp(prefWidth(-1), minWidth(-1), maxWidth(-1)), clamp(prefHeight(-1), minHeight(-1), maxHeight(-1)));
+    }
+
+    void Node::requestFocus()
+    {
+        if (auto* scene = getScene())
+            scene->requestFocus(this);
+    }
+
+    void Node::setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass)
+    {
+        pseudoClassStateChanged(css::PseudoClass::getPseudoClass(pseudoClass), value);
+        property.store(value);
+    }
+
+    void Node::updateDisabled()
+    {
+        const bool now = isDisable() || (getParent() != nullptr && getParent()->isDisabled());
+        if (now == isDisabled())
+            return;
+        setStateFlag(disabled_, now, "disabled");
+        if (now && getScene() != nullptr)
+            getScene()->checkFocusOwner();
+    }
+
+    void Node::setSceneInternal(Scene* scene)
+    {
+        Scene* old = getScene();
+        if (old == scene)
+            return;
+        if (old != nullptr)
+            old->forget(*this);
+        cssDirty_ = cssDeep_ = true;
+        scene_.store(scene);
+        sceneChanged(old);
+    }
+
+    void Node::buildEventDispatchChain(event::EventDispatchChain& chain)
+    {
+        for (Node* node = this; node != nullptr; node = node->getParent())
+            chain.append(*node, *node, node->weak_from_this().lock());
+        if (auto* scene = getScene())
+            scene->buildEventDispatchChain(chain);
+    }
+
+    void Node::dispatchCapturingEvent(Event& event)
+    {
+        // MOUSE_ENTERED is for the target alone; its ancestors see MOUSE_ENTERED_TARGET.
+        const auto& type = event.getEventType();
+        const bool entered = &type == &MouseEvent::MOUSE_ENTERED, exited = &type == &MouseEvent::MOUSE_EXITED;
+        if ((!entered && !exited) || event.getTarget() == this)
+            return EventTarget::dispatchCapturingEvent(event);
+        MouseEvent copy = static_cast<MouseEvent&>(event).withType(entered ? MouseEvent::MOUSE_ENTERED_TARGET : MouseEvent::MOUSE_EXITED_TARGET);
+        EventTarget::dispatchCapturingEvent(copy);
+        if (copy.isConsumed())
+            event.consume();
+    }
+
+    void Node::dispatchBubblingEvent(Event& event)
+    {
+        const auto& type = event.getEventType();
+        const bool entered = &type == &MouseEvent::MOUSE_ENTERED, exited = &type == &MouseEvent::MOUSE_EXITED;
+        if ((!entered && !exited) || event.getTarget() == this)
+            return EventTarget::dispatchBubblingEvent(event);
+        MouseEvent copy = static_cast<MouseEvent&>(event).withType(entered ? MouseEvent::MOUSE_ENTERED_TARGET : MouseEvent::MOUSE_EXITED_TARGET);
+        EventTarget::dispatchBubblingEvent(copy);
+        if (copy.isConsumed())
+            event.consume();
+    }
+
+    detail::Path2D Node::clipOutline() const
+    {
+        detail::Path2D path;
+        if (const Bounds& b = getLayoutBounds(); !b.isEmpty())
+            path.addRect(b);
+        return path;
+    }
+
+    void Node::render(detail::Painter& painter) const
+    {
+        if (!isVisible() || getOpacity() <= 0)
+            return;
+        const detail::Painter::Scope scope(painter);
+        painter.concat(getLocalToParentTransform());
+        const Bounds& bounds = getBoundsInLocal();
+        if (bounds.isEmpty() || painter.isHidden(bounds))
+            return;
+        painter.multiplyOpacity(getOpacity());
+        if (const auto& clip = getClip())
+        {
+            detail::Path2D outline;
+            const detail::Path2D shape = clip->clipOutline();
+            const Affine& m = clip->getLocalToParentTransform();
+            const bool plain = m.isAxisAligned() && shape.isRect();
+            if (plain)
+                painter.clip(m.transform(shape.bounds()));
+            else
+            {
+                outline.append(shape, m);
+                painter.clip(outline);
+            }
+        }
+        if (const auto& shadow = getEffect())
+        {
+            const Bounds content = computeContentBounds();
+            painter.drawBoxShadow({content.getMinX() + shadow->getOffsetX(), content.getMinY() + shadow->getOffsetY(), content.getWidth(), content.getHeight()},
+                                  shadowCorner(), shadow->getRadius(), shadow->getColor());
+        }
+        paint(painter);
+    }
+
+    Node* Node::pick(Point2D inParent)
+    {
+        if (!isVisible() || isMouseTransparent())
+            return nullptr;
+        const Point2D local = parentToLocal(inParent);
+        if (!getBoundsInLocal().contains(local))
+            return nullptr;
+        if (const auto& clip = getClip(); clip && !clip->contains(clip->parentToLocal(local)))
+            return nullptr;
+        return isPickOnBounds() || contains(local) ? this : nullptr;
+    }
+
+    const std::vector<NodePtr>& Node::childNodes() const
+    {
+        static const std::vector<NodePtr> none;
+        return none;
+    }
+}

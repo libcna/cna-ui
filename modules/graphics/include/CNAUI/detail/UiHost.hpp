@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "CNAUI/detail/render/DrawList.hpp"
+#include "CNAUI/scene/Cursor.hpp"
+#include "CNAUI/scene/input/InputEvents.hpp"
+
+namespace cnaui::stage
+{
+    class PopupWindow;
+    class Stage;
+    class Window;
+}
+
+namespace cnaui::detail
+{
+    /// What a native window (or a game) does for the user interface inside it. Every method has a
+    /// harmless default, because a game keeps control over its window.
+    class HostPlatform
+    {
+    public:
+        virtual ~HostPlatform() = default;
+        virtual void setTitle(const std::string& title) { (void)title; }
+        virtual void setContentSize(double width, double height)
+        {
+            (void)width;
+            (void)height;
+        }
+        virtual void setResizable(bool resizable) { (void)resizable; }
+        virtual void setFullScreen(bool fullScreen) { (void)fullScreen; }
+        virtual void setIconified(bool iconified) { (void)iconified; }
+        virtual void setCursor(scene::Cursor cursor) { (void)cursor; }
+        /// Text input is wanted at @p area (host coordinates), or not at all.
+        virtual void setTextInput(const std::optional<geometry::Bounds>& area) { (void)area; }
+        /// The main window was hidden.
+        virtual void mainWindowHidden() {}
+    };
+
+    /// Composes the windows of one native window: the main scene and everything above it.
+    /// It routes input to them and turns them into one DrawList. Knows nothing about CNA.
+    class UiHost
+    {
+    public:
+        explicit UiHost(HostPlatform& platform) : platform_(platform) {}
+        ~UiHost();
+        UiHost(const UiHost&) = delete;
+        UiHost& operator=(const UiHost&) = delete;
+
+        [[nodiscard]] HostPlatform& platform() { return platform_; }
+        /// @param scale device pixels per unit.
+        void resize(double width, double height, double scale = 1.0);
+        [[nodiscard]] double width() const { return width_; }
+        [[nodiscard]] double height() const { return height_; }
+        [[nodiscard]] double scale() const { return scale_; }
+        void setFocused(bool focused);
+
+        /// Brings all scenes up to date. Call once per frame before frame().
+        void pulse();
+        /// The picture; painted again only when something changed.
+        [[nodiscard]] const DrawList& frame();
+        [[nodiscard]] std::uint64_t frameNumber() const { return frameNumber_; }
+
+        using Point2D = geometry::Point2D;
+        using Modifiers = scene::input::Modifiers;
+        /// Input in host coordinates. The result tells whether the user interface used it.
+        /// @{
+        bool mouseMoved(Point2D p, const Modifiers& modifiers = {});
+        bool mousePressed(Point2D p, scene::input::MouseButton button = scene::input::MouseButton::PRIMARY, const Modifiers& modifiers = {});
+        bool mouseReleased(Point2D p, scene::input::MouseButton button = scene::input::MouseButton::PRIMARY, const Modifiers& modifiers = {});
+        void mouseLeft();
+        bool scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers = {});
+        bool keyPressed(scene::input::KeyCode code, const Modifiers& modifiers = {});
+        bool keyReleased(scene::input::KeyCode code, const Modifiers& modifiers = {});
+        bool keyTyped(const std::string& text, const Modifiers& modifiers = {});
+        bool textComposed(const std::string& text, int caret);
+        /// @}
+        /// Whether the pointer is over a node or a popup, or a button pressed there is still held.
+        [[nodiscard]] bool wantsMouse(Point2D p) const;
+        /// Whether a node has the focus and uses the keyboard.
+        [[nodiscard]] bool wantsKeyboard() const;
+
+        /// The user wants to close the native window. False when the application refused.
+        bool closeRequested();
+
+        /// Called by the windows. @{
+        void add(stage::Window& window, bool main);
+        void remove(stage::Window& window);
+        void raise(stage::Window& window);
+        [[nodiscard]] stage::Window* mainWindow() const { return main_; }
+        [[nodiscard]] const std::vector<stage::Window*>& layers() const { return layers_; }
+        void requestFrame() { dirty_ = true; }
+        /// The host whose window has the focus, or the one created last; nullptr without any.
+        [[nodiscard]] static UiHost* current();
+        /// @}
+        /// The frame around stages other than the main one.
+        [[nodiscard]] static geometry::Insets frameInsets(const stage::Window& window);
+
+    private:
+        [[nodiscard]] std::vector<stage::Window*> windows() const; ///< from the bottom to the top
+        [[nodiscard]] Point2D origin(const stage::Window& window) const;
+        [[nodiscard]] geometry::Bounds outerBounds(const stage::Window& window) const;
+        [[nodiscard]] stage::Window* windowAt(Point2D p) const;
+        [[nodiscard]] stage::Window* activeWindow() const;
+        [[nodiscard]] stage::Stage* modalStage() const;
+        void updateFocus();
+        void moveFocusOfMouse(stage::Window* window);
+        void paintFrame(class Painter& painter, const stage::Window& window) const;
+        [[nodiscard]] bool isAlive(const stage::Window* window) const;
+
+        HostPlatform& platform_;
+        stage::Window* main_ = nullptr;
+        std::vector<stage::Window*> layers_;
+        double width_ = 0, height_ = 0, scale_ = 1;
+        bool focused_ = false;
+        bool dirty_ = true;
+        std::uint64_t frameNumber_ = 0;
+        DrawList list_;
+        stage::Window* mouseWindow_ = nullptr;   ///< the pointer is above it
+        stage::Window* captureWindow_ = nullptr; ///< a button was pressed there
+        stage::Stage* movedStage_ = nullptr;     ///< dragged by its title bar
+        Point2D moveOffset_;
+        bool swallowRelease_ = false;
+        scene::Cursor cursor_ = scene::Cursor::DEFAULT;
+        std::optional<geometry::Bounds> textArea_;
+    };
+}

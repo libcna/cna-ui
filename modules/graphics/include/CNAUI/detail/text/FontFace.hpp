@@ -45,9 +45,8 @@ namespace cnaui::detail
         /// Throws std::runtime_error when the data is not a scalable font.
         static std::shared_ptr<FontFace> fromFile(const std::string& path, int index = 0);
         static std::shared_ptr<FontFace> fromMemory(const void* staticData, std::size_t size);
-        ~FontFace();
-        FontFace(const FontFace&) = delete;
-        FontFace& operator=(const FontFace&) = delete;
+        /// The same font slanted and thickened artificially, for families without such a face.
+        [[nodiscard]] std::shared_ptr<FontFace> synthesized(bool bold, bool slanted) const;
 
         [[nodiscard]] const std::string& family() const { return family_; }
         [[nodiscard]] const std::string& styleName() const { return styleName_; }
@@ -65,8 +64,10 @@ namespace cnaui::detail
 
     private:
         struct Handles;
-        explicit FontFace(std::unique_ptr<Handles> handles);
-        std::unique_ptr<Handles> handles_;
+        explicit FontFace(std::shared_ptr<Handles> handles);
+        void applySynthesis(double unitsPerEm) const;
+        std::shared_ptr<Handles> handles_;
+        bool syntheticBold_ = false, syntheticSlant_ = false;
         std::string family_, styleName_;
         int weight_ = 400;
         bool italic_ = false;

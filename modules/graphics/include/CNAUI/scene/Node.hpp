@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <any>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/css/StyleableProperty.hpp"
+#include "CNAUI/detail/PropertyMacros.hpp"
+#include "CNAUI/detail/StyleMap.hpp"
+#include "CNAUI/detail/render/Painter.hpp"
+#include "CNAUI/event/EventTarget.hpp"
+#include "CNAUI/scene/Cursor.hpp"
+#include "CNAUI/scene/effect/Effect.hpp"
+#include "CNAUI/scene/input/InputEvents.hpp"
+#include "CNAUI/scene/transform/Transform.hpp"
+
+namespace cnaui::detail
+{
+    class StyleEngine;
+}
+
+namespace cnaui::scene
+{
+    class Node;
+    class Parent;
+    class Scene;
+    using NodePtr = std::shared_ptr<Node>;
+
+    /// Base class of everything in a scene graph.
+    ///
+    /// Nodes are created with std::make_shared and owned by their parent (or by you, while they
+    /// have none). They must only be used on the UI thread once they are part of a scene that is
+    /// shown. Coordinates, sizes and events work as in JavaFX.
+    class Node : public std::enable_shared_from_this<Node>, public event::EventTarget, public css::Styleable
+    {
+    public:
+        using Bounds = geometry::Bounds;
+        using Point2D = geometry::Point2D;
+
+        ~Node() override;
+        Node(const Node&) = delete;
+        Node& operator=(const Node&) = delete;
+
+        /// @name Identity and style
+        /// @{
+        CNAUI_PROPERTY(std::string, Id, id)
+        /// Inline CSS declarations.
+        CNAUI_PROPERTY(std::string, Style, style)
+        [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
+        [[nodiscard]] const collections::ObservableList<std::string>& getStyleClass() const { return styleClass_; }
+        /// Switches a pseudo-class such as `:selected` on or off.
+        void pseudoClassStateChanged(css::PseudoClass pseudoClass, bool active);
+        [[nodiscard]] bool hasPseudoClass(css::PseudoClass pseudoClass) const;
+        [[nodiscard]] const std::vector<int>& pseudoClassStates() const { return pseudoClasses_; }
+        /// The name that type selectors match; a class without its own also matches its base's.
+        [[nodiscard]] virtual std::string_view getTypeSelector() const { return "Node"; }
+        /// Brings the styles of this node and its descendants up to date right now.
+        void applyCss();
+        /// Finds the first node matching a CSS selector in this subtree, or nullptr.
+        [[nodiscard]] NodePtr lookup(const std::string& selector);
+        template <typename T>
+        [[nodiscard]] std::shared_ptr<T> lookup(const std::string& selector)
+        {
+            return std::dynamic_pointer_cast<T>(lookup(selector));
+        }
+        [[nodiscard]] std::vector<NodePtr> lookupAll(const std::string& selector);
+        CNAUI_PROPERTY(std::any, UserData, userData)
+        /// Free storage for the application and for layout constraints.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] const std::map<std::string, std::any>& getProperties() const { return properties_; }
+        /// @}
+
+        /// @name Place in the scene graph
+        /// @{
+        CNAUI_READ_ONLY_PROPERTY(Parent*, Parent, parent)
+        CNAUI_READ_ONLY_PROPERTY(Scene*, Scene, scene)
+        void toFront();
+        void toBack();
+        /// @}
+
+        /// @name Appearance
+        /// @{
+        CNAUI_BOOL_PROPERTY(Visible, visible)
+        /// Whether the parent includes this node in its layout.
+        CNAUI_BOOL_PROPERTY(Managed, managed)
+        CNAUI_PROPERTY(double, Opacity, opacity)
+        CNAUI_PROPERTY(Cursor, Cursor, cursor)
+        CNAUI_PROPERTY(effect::Effect, Effect, effect)
+        /// Only the part inside the outline of this node is shown. Outlines that are not convex
+        /// clip to their convex hull.
+        CNAUI_PROPERTY(NodePtr, Clip, clip)
+        /// Siblings with a higher view order are painted first, that is behind.
+        CNAUI_PROPERTY(double, ViewOrder, viewOrder)
+        /// @}
+
+        /// @name Position and transformation
+        /// @{
+        CNAUI_PROPERTY(double, LayoutX, layoutX)
+        CNAUI_PROPERTY(double, LayoutY, layoutY)
+        CNAUI_PROPERTY(double, TranslateX, translateX)
+        CNAUI_PROPERTY(double, TranslateY, translateY)
+        CNAUI_PROPERTY(double, ScaleX, scaleX)
+        CNAUI_PROPERTY(double, ScaleY, scaleY)
+        /// Degrees, clockwise, around the center of the layout bounds.
+        CNAUI_PROPERTY(double, Rotate, rotate)
+        [[nodiscard]] collections::ObservableList<std::shared_ptr<transform::Transform>>& getTransforms() { return transforms_; }
+        [[nodiscard]] const transform::Affine& getLocalToParentTransform() const;
+        [[nodiscard]] transform::Affine getLocalToSceneTransform() const;
+
+        [[nodiscard]] Point2D localToParent(Point2D p) const { return getLocalToParentTransform().transform(p); }
+        [[nodiscard]] Point2D parentToLocal(Point2D p) const;
+        [[nodiscard]] Point2D localToScene(Point2D p) const { return getLocalToSceneTransform().transform(p); }
+        [[nodiscard]] Point2D sceneToLocal(Point2D p) const;
+        [[nodiscard]] Bounds localToParent(const Bounds& b) const { return getLocalToParentTransform().transform(b); }
+        [[nodiscard]] Bounds localToScene(const Bounds& b) const { return getLocalToSceneTransform().transform(b); }
+        [[nodiscard]] Bounds sceneToLocal(const Bounds& b) const;
+        [[nodiscard]] Point2D localToScreen(Point2D p) const;
+        [[nodiscard]] Bounds localToScreen(const Bounds& b) const;
+        /// @}
+
+        /// @name Bounds
+        /// @{
+        CNAUI_READ_ONLY_PROPERTY(geometry::Bounds, LayoutBounds, layoutBounds)
+        CNAUI_READ_ONLY_PROPERTY(geometry::Bounds, BoundsInLocal, boundsInLocal)
+        CNAUI_READ_ONLY_PROPERTY(geometry::Bounds, BoundsInParent, boundsInParent)
+        /// Whether a point in local coordinates is on this node.
+        [[nodiscard]] virtual bool contains(double x, double y) const { return getBoundsInLocal().contains(x, y); }
+        [[nodiscard]] bool contains(Point2D p) const { return contains(p.getX(), p.getY()); }
+        /// @}
+
+        /// @name Layout
+        /// @{
+        [[nodiscard]] virtual bool isResizable() const { return false; }
+        /// Whether height depends on width (HORIZONTAL), width on height (VERTICAL) or neither.
+        [[nodiscard]] virtual std::optional<geometry::Orientation> getContentBias() const { return std::nullopt; }
+        [[nodiscard]] virtual double minWidth(double height) const;
+        [[nodiscard]] virtual double minHeight(double width) const;
+        [[nodiscard]] virtual double prefWidth(double height) const;
+        [[nodiscard]] virtual double prefHeight(double width) const;
+        [[nodiscard]] virtual double maxWidth(double height) const;
+        [[nodiscard]] virtual double maxHeight(double width) const;
+        [[nodiscard]] virtual double getBaselineOffset() const { return isResizable() ? BASELINE_OFFSET_SAME_AS_HEIGHT : getLayoutBounds().getHeight(); }
+        virtual void resize(double width, double height)
+        {
+            (void)width;
+            (void)height;
+        }
+        void relocate(double x, double y);
+        void resizeRelocate(double x, double y, double width, double height);
+        /// Gives a resizable node its preferred size.
+        void autosize();
+        static constexpr double BASELINE_OFFSET_SAME_AS_HEIGHT = -1.7976931348623157e308;
+        /// @}
+
+        /// @name Interaction
+        /// @{
+        CNAUI_BOOL_PROPERTY(Disable, disable)
+        /// True when this node or one of its ancestors is disabled.
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Disabled, disabled)
+        CNAUI_BOOL_PROPERTY(MouseTransparent, mouseTransparent)
+        /// Whether the whole bounding box reacts to the mouse instead of only the shape.
+        CNAUI_BOOL_PROPERTY(PickOnBounds, pickOnBounds)
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Hover, hover)
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Pressed, pressed)
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Focused, focused)
+        /// Whether Tab and arrow keys stop here.
+        CNAUI_BOOL_PROPERTY(FocusTraversable, focusTraversable)
+        virtual void requestFocus();
+
+        CNAUI_ON_EVENT(MouseClicked, input::MouseEvent, MOUSE_CLICKED)
+        CNAUI_ON_EVENT(MousePressed, input::MouseEvent, MOUSE_PRESSED)
+        CNAUI_ON_EVENT(MouseReleased, input::MouseEvent, MOUSE_RELEASED)
+        CNAUI_ON_EVENT(MouseMoved, input::MouseEvent, MOUSE_MOVED)
+        CNAUI_ON_EVENT(MouseDragged, input::MouseEvent, MOUSE_DRAGGED)
+        CNAUI_ON_EVENT(MouseEntered, input::MouseEvent, MOUSE_ENTERED)
+        CNAUI_ON_EVENT(MouseExited, input::MouseEvent, MOUSE_EXITED)
+        CNAUI_ON_EVENT(DragDetected, input::MouseEvent, DRAG_DETECTED)
+        CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
+        CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
+        CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
+        CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)
+        CNAUI_ON_EVENT(KeyTyped, input::KeyEvent, KEY_TYPED)
+        CNAUI_ON_EVENT(InputMethodTextChanged, input::InputMethodEvent, INPUT_METHOD_TEXT_CHANGED)
+        /// @}
+
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override;
+
+        /// The outline used when this node clips another one; the bounds by default.
+        [[nodiscard]] virtual detail::Path2D clipOutline() const;
+        /// @internal Paints this node and everything below it.
+        void render(detail::Painter& painter) const;
+        /// @internal The innermost node at a point in the coordinates of the parent.
+        [[nodiscard]] virtual Node* pick(Point2D inParent);
+        /// @internal Children in no particular order of ownership; empty for leaves.
+        [[nodiscard]] virtual const std::vector<NodePtr>& childNodes() const;
+        /// @internal Text input wants an on-screen keyboard and composition here; the box of the
+        /// caret in local coordinates.
+        [[nodiscard]] virtual std::optional<Bounds> textInputArea() const { return std::nullopt; }
+
+    protected:
+        Node();
+
+        /// Paints the node's own content in local coordinates. Parents paint their children here.
+        virtual void paint(detail::Painter& painter) const { (void)painter; }
+        [[nodiscard]] virtual Bounds computeLayoutBounds() const = 0;
+        /// Everything this node covers, without effect and clip.
+        [[nodiscard]] virtual Bounds computeContentBounds() const { return getLayoutBounds(); }
+
+        /// Corner radius of a shadow of this node.
+        [[nodiscard]] virtual double shadowCorner() const { return 0; }
+
+        /// The picture changed, but no size did.
+        void requestRepaint() const;
+        /// The shape or size changed. @p layoutBoundsToo: also the bounds that layouts look at.
+        void geometryChanged(bool layoutBoundsToo = true);
+        /// The position within the parent changed.
+        void transformChanged();
+        /// The styles must be computed again; they are at the next frame.
+        /// @param deep false when descendants cannot be affected.
+        void reapplyCss(bool deep = true);
+        [[nodiscard]] bool isApplyingCss() const { return applyingCss_; }
+
+        void dispatchCapturingEvent(event::Event& event) override;
+        void dispatchBubblingEvent(event::Event& event) override;
+        /// Called after the node has moved to another scene (or to none).
+        virtual void sceneChanged(Scene* oldScene) { (void)oldScene; }
+        virtual void setSceneInternal(Scene* scene);
+        virtual void updateDisabled();
+
+    private:
+        friend class Parent;
+        friend class Scene;
+        friend class detail::StyleEngine;
+
+        /// Bounds that are computed when somebody asks and kept until something changes.
+        class LazyBounds final : public beans::property::ReadOnlyProperty<geometry::Bounds>
+        {
+        public:
+            using Compute = Bounds (Node::*)() const;
+            LazyBounds(const Node& owner, std::string_view name, Compute compute) : owner_(owner), name_(name), compute_(compute) {}
+            [[nodiscard]] const Bounds& getValue() const override;
+            [[nodiscard]] const void* getBean() const override { return &owner_; }
+            [[nodiscard]] std::string_view getName() const override { return name_; }
+            bool clear()
+            {
+                const bool had = valid_;
+                valid_ = false;
+                return had;
+            }
+            void notify() { fireValueChangedEvent(); }
+
+        private:
+            const Node& owner_;
+            std::string_view name_;
+            Compute compute_;
+            mutable Bounds value_;
+            mutable bool valid_ = false;
+        };
+        template <typename T>
+        class Internal final : public css::OwnedProperty<T>
+        {
+        public:
+            using css::OwnedProperty<T>::OwnedProperty;
+            void store(T value) { this->storeValue(std::move(value)); }
+        };
+        [[nodiscard]] Bounds computeBoundsInLocal() const;
+        [[nodiscard]] Bounds computeBoundsInParent() const;
+        void setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass);
+        void boundsInParentChanged();
+
+        // Style state comes first: the properties below register with it.
+        std::vector<int> pseudoClasses_;
+        std::shared_ptr<const detail::StyleMap> styles_;
+        std::shared_ptr<const css::Stylesheet> inlineSheet_;
+        std::optional<std::pair<text::Font, css::StyleOrigin>> cssFont_;
+        bool cssDirty_ = true;
+        bool cssDeep_ = true;        ///< everything below as well
+        bool cssDirtyBelow_ = false; ///< some descendant
+        bool applyingCss_ = false;
+
+        css::OwnedProperty<std::string> id_, style_;
+        collections::ObservableList<std::string> styleClass_;
+        beans::property::Property<std::any> userData_;
+        std::map<std::string, std::any> properties_;
+        Internal<Parent*> parent_;
+        Internal<Scene*> scene_;
+        css::StyleableProperty<bool> visible_;
+        css::StyleableProperty<bool> managed_;
+        css::StyleableProperty<double> opacity_;
+        css::StyleableProperty<Cursor> cursor_;
+        css::StyleableProperty<effect::Effect> effect_;
+        class ClipProperty final : public beans::property::Property<NodePtr>
+        {
+        public:
+            explicit ClipProperty(Node& owner) : Property(&owner, "clip"), owner_(owner) {}
+            ~ClipProperty() override { release(); }
+
+        protected:
+            void invalidated() override;
+
+        private:
+            void release();
+            Node& owner_;
+            NodePtr current_;
+        };
+        ClipProperty clip_;
+        css::StyleableProperty<double> viewOrder_;
+        css::OwnedProperty<double> layoutX_, layoutY_;
+        css::StyleableProperty<double> translateX_, translateY_, scaleX_, scaleY_, rotate_;
+        collections::ObservableList<std::shared_ptr<transform::Transform>> transforms_;
+        std::vector<util::ScopedSubscription> transformListeners_;
+        LazyBounds layoutBounds_, boundsInLocal_, boundsInParent_;
+        css::OwnedProperty<bool> disable_;
+        Internal<bool> disabled_;
+        css::OwnedProperty<bool> mouseTransparent_, pickOnBounds_;
+        Internal<bool> hover_, pressed_, focused_;
+        css::StyleableProperty<bool> focusTraversable_;
+        mutable std::optional<transform::Affine> localToParent_;
+        std::vector<Node*> clipping_; ///< the nodes that use this one as clip
+    };
+}

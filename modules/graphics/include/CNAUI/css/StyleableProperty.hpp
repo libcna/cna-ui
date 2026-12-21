@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <functional>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/css/StyleConverter.hpp"
+
+namespace cnaui::css
+{
+    /// The declarations that apply to one node, as seen by its properties.
+    class StyleLookup
+    {
+    public:
+        virtual ~StyleLookup() = default;
+        struct Found
+        {
+            CssValue value; ///< with looked-up names already replaced
+            StyleOrigin origin;
+        };
+        /// @param inherits whether a value declared for an ancestor applies as well.
+        [[nodiscard]] virtual std::optional<Found> find(NameId property, bool inherits) const = 0;
+        [[nodiscard]] virtual const Units& units() const = 0;
+        /// The font that style sheets give to this node, by itself or inherited from an ancestor.
+        [[nodiscard]] virtual std::optional<std::pair<scene::text::Font, StyleOrigin>> font() const = 0;
+    };
+
+    /// A property that style sheets can set.
+    class StyleableBase
+    {
+    public:
+        /// Takes the value from the style sheets, or falls back when they no longer have one.
+        virtual void applyStyle(const StyleLookup& styles) = 0;
+        [[nodiscard]] virtual NameId cssName() const = 0;
+        [[nodiscard]] StyleOrigin getStyleOrigin() const { return origin_; }
+
+    protected:
+        ~StyleableBase() = default;
+        StyleOrigin origin_ = StyleOrigin::USER_AGENT;
+    };
+
+    /// Something with styleable properties. Properties register themselves on construction and live
+    /// as long as the object, because they are its members.
+    class Styleable
+    {
+    public:
+        [[nodiscard]] const std::vector<StyleableBase*>& styleableProperties() const { return properties_; }
+
+    protected:
+        ~Styleable() = default;
+
+    private:
+        template <typename T>
+        friend class StyleableProperty;
+        std::vector<StyleableBase*> properties_;
+    };
+
+    /// A property with an action of its owner that runs after each change, before the listeners.
+    template <typename T>
+    class OwnedProperty : public beans::property::Property<T>
+    {
+    public:
+        OwnedProperty(const void* bean, std::string_view name, T initial, std::function<void()> onChange = {})
+            : beans::property::Property<T>(bean, name, std::move(initial)), onChange_(std::move(onChange))
+        {
+        }
+
+    protected:
+        void invalidated() override
+        {
+            (void)this->getValue(); // stay valid, so that the next change is noticed too
+            if (onChange_)
+                onChange_();
+        }
+
+    private:
+        std::function<void()> onChange_;
+    };
+
+    /// Reader for StyleableProperty<Font>: combines -fx-font and its sub-properties.
+    [[nodiscard]] inline std::optional<std::pair<scene::text::Font, StyleOrigin>> readFont(const StyleLookup& styles, const scene::text::Font&) { return styles.font(); }
+
+    template <typename T>
+    class StyleableProperty : public OwnedProperty<T>, public StyleableBase
+    {
+    public:
+        /// Reads a value made of several declarations; returns nothing when none is present.
+        using Reader = std::function<std::optional<std::pair<T, StyleOrigin>>(const StyleLookup&, const T& initial)>;
+
+        StyleableProperty(Styleable* owner, const void* bean, std::string_view name, std::string_view cssName, T initial, std::function<void()> onChange = {},
+                          bool inherits = false)
+            : OwnedProperty<T>(bean, name, initial, std::move(onChange)), initial_(std::move(initial)), cssName_(nameId(cssName)), inherits_(inherits)
+        {
+            owner->properties_.push_back(this);
+        }
+        StyleableProperty(Styleable* owner, const void* bean, std::string_view name, std::string_view cssName, T initial, Reader reader, std::function<void()> onChange)
+            : StyleableProperty(owner, bean, name, cssName, std::move(initial), std::move(onChange))
+        {
+            reader_ = std::move(reader);
+        }
+
+        void setValue(T value) override
+        {
+            beans::property::Property<T>::setValue(std::move(value));
+            origin_ = StyleOrigin::USER;
+            saved_.reset();
+        }
+
+        [[nodiscard]] NameId cssName() const override { return cssName_; }
+
+        void applyStyle(const StyleLookup& styles) override
+        {
+            if (this->isBound())
+                return;
+            if (reader_)
+            {
+                if (auto read = reader_(styles, initial_); read && take(std::move(read->first), read->second))
+                    return;
+            }
+            else if (const auto found = styles.find(cssName_, inherits_))
+            {
+                // Types without a converter are read by a Reader.
+                if constexpr (requires { StyleConverter<T>::convert(found->value, styles.units()); })
+                    if (auto value = StyleConverter<T>::convert(found->value, styles.units()); value && take(std::move(*value), found->origin))
+                        return;
+            }
+            if (origin_ == StyleOrigin::USER)
+                return;
+            origin_ = StyleOrigin::USER_AGENT;
+            if (saved_) // an author style that hid the program's value is gone
+            {
+                this->storeValue(*std::exchange(saved_, std::nullopt));
+                origin_ = StyleOrigin::USER;
+                return;
+            }
+            this->storeValue(initial_);
+        }
+
+    private:
+        bool take(T value, StyleOrigin origin)
+        {
+            if (origin_ == StyleOrigin::USER)
+            {
+                if (origin == StyleOrigin::USER_AGENT)
+                    return true;
+                saved_ = this->getValue();
+            }
+            else if (origin == StyleOrigin::USER_AGENT && saved_)
+                return false;
+            this->storeValue(std::move(value));
+            origin_ = origin;
+            return true;
+        }
+
+        T initial_;
+        NameId cssName_;
+        bool inherits_;
+        Reader reader_;
+        std::optional<T> saved_;
+    };
+}

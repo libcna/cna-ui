@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "CNAUI/detail/render/Painter.hpp"
+#include "CNAUI/detail/text/FontFace.hpp"
+#include "CNAUI/scene/text/Font.hpp"
+
+namespace cnaui::detail
+{
+    /// Text broken into lines of positioned glyphs. All indices are byte offsets into text().
+    class TextLayout
+    {
+    public:
+        struct Span
+        {
+            std::string text;
+            scene::text::Font font;
+        };
+        struct Options
+        {
+            double wrappingWidth = 0; ///< 0: only line breaks in the text end a line
+            scene::text::TextAlignment alignment = scene::text::TextAlignment::LEFT;
+            double lineSpacing = 0;
+            int tabSize = 8;
+            friend bool operator==(const Options&, const Options&) = default;
+        };
+        struct Glyph
+        {
+            std::uint32_t id;
+            int cluster, clusterEnd;
+            double x, offsetY, advance; ///< x is relative to the line's origin and includes the offset
+            double origin;              ///< x without the glyph's own offset
+        };
+        struct Run
+        {
+            std::shared_ptr<FontFace> face;
+            double size;
+            int span;
+            bool rightToLeft;
+            double x, width;
+            std::vector<Glyph> glyphs;
+        };
+        struct Line
+        {
+            int start, end;      ///< without the line break character
+            int next;            ///< start of the following line
+            double x, y, width;  ///< y is the top
+            double ascent, height;
+            bool hardBreak;      ///< ended by a line break in the text
+            bool rightToLeft;
+            std::vector<Run> runs; ///< in visual order
+        };
+        struct Hit
+        {
+            int index;     ///< start of the character at the point
+            int insertion; ///< the caret position nearest to the point
+        };
+
+        TextLayout() : TextLayout(std::vector<Span>{}, Options()) {}
+        TextLayout(const std::string& text, const scene::text::Font& font) : TextLayout(text, font, Options()) {}
+        TextLayout(const std::string& text, const scene::text::Font& font, const Options& options) : TextLayout({Span{text, font}}, options) {}
+        TextLayout(const std::vector<Span>& spans, const Options& options);
+
+        [[nodiscard]] const std::string& text() const { return text_; }
+        [[nodiscard]] const std::vector<Line>& lines() const { return lines_; }
+        [[nodiscard]] double width() const { return width_; }
+        [[nodiscard]] double height() const { return height_; }
+        [[nodiscard]] double baseline() const { return lines_.front().ascent; }
+
+        [[nodiscard]] Hit hitTest(double x, double y) const;
+        [[nodiscard]] int lineOf(int index) const;
+        /// Zero-width box of the caret before @p index.
+        [[nodiscard]] Bounds caret(int index) const;
+        [[nodiscard]] std::vector<Bounds> range(int start, int end) const;
+
+        void paint(Painter& painter, double x, double y, const scene::paint::Paint& paint, bool underline = false, bool strikethrough = false) const;
+        /// Paints the spans whose index satisfies the caller's choice; used by TextFlow.
+        void paintSpan(Painter& painter, int span, double x, double y, const scene::paint::Paint& paint, bool underline, bool strikethrough) const;
+
+        /// Width of a single line of text.
+        [[nodiscard]] static double measure(const std::string& text, const scene::text::Font& font);
+        [[nodiscard]] static double lineHeight(const scene::text::Font& font);
+
+    private:
+        struct Item;
+        void layoutParagraph(int start, int end, int next, const std::vector<Span>& spans, const std::vector<int>& spanStarts, const Options& options);
+        void align(const Options& options);
+        [[nodiscard]] double caretX(const Line& line, int index) const;
+
+        std::string text_;
+        std::vector<Line> lines_;
+        double width_ = 0, height_ = 0;
+    };
+
+    /// Shortens @p text to @p width with an ellipsis at the end, the start or in the middle.
+    enum class Truncate { End, Start, Center, None };
+    [[nodiscard]] std::string truncateText(const std::string& text, const scene::text::Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords);
+}

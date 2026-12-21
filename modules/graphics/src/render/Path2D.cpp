@@ -96,6 +96,7 @@ namespace cnaui::detail
 
     void Path2D::addRect(const Bounds& b)
     {
+        rect_ = commands_.empty();
         moveTo(b.getMinX(), b.getMinY());
         lineTo(b.getMaxX(), b.getMinY());
         lineTo(b.getMaxX(), b.getMaxY());

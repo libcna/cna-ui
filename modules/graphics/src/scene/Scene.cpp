@@ -1,0 +1,575 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/scene/Scene.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
+#include "../css/StyleEngine.hpp"
+#include "CNAUI/stage/Window.hpp"
+
+namespace cnaui::scene
+{
+    using geometry::Point2D;
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
+
+    namespace
+    {
+        constexpr double clickSlop = 5;
+        constexpr double dragSlop = 4;
+        constexpr auto multiClickTime = std::chrono::milliseconds(500);
+    }
+
+    Scene::Scene(std::shared_ptr<Parent> root, double width, double height, const paint::Paint& fill)
+        : styleEngine_(std::make_unique<detail::StyleEngine>(*this)), root_(this, "root", std::move(root), [this] { rootChanged(); }),
+          fill_(this, "fill", fill, [this] { requestFrame(); }), cursor_(this, "cursor", Cursor::DEFAULT), width_(this, "width", std::max(0.0, width)),
+          height_(this, "height", std::max(0.0, height)), window_(this, "window", nullptr), focusOwner_(this, "focusOwner", nullptr), requestedWidth_(width),
+          requestedHeight_(height)
+    {
+        stylesheets_.subscribe([this] {
+            styleEngine_->sheetsChanged();
+            if (attachedRoot_)
+                attachedRoot_->reapplyCss();
+        });
+        rootChanged();
+    }
+
+    Scene::~Scene()
+    {
+        if (attachedRoot_)
+            attachedRoot_->setSceneInternal(nullptr);
+    }
+
+    void Scene::rootChanged()
+    {
+        const auto root = getRoot();
+        if (root == attachedRoot_)
+            return;
+        if (!root)
+        {
+            root_.set(attachedRoot_);
+            throw std::invalid_argument("Scene's root cannot be null");
+        }
+        if (root->getParent() != nullptr || (root->getScene() != nullptr && root->getScene() != this))
+            throw std::invalid_argument("The node is already inside a scene-graph and cannot be set as root");
+        if (attachedRoot_)
+        {
+            attachedRoot_->getStyleClass().remove("root");
+            attachedRoot_->setSceneInternal(nullptr);
+        }
+        attachedRoot_ = root;
+        if (!root->getStyleClass().contains("root"))
+            root->getStyleClass().add(0, "root");
+        root->setSceneInternal(this);
+        if (root->isResizable() && getWidth() > 0)
+            root->resizeRelocate(0, 0, getWidth(), getHeight());
+        root->requestLayout();
+        requestFrame();
+    }
+
+    void Scene::buildEventDispatchChain(event::EventDispatchChain& chain)
+    {
+        chain.append(*this, *this, weak_from_this().lock());
+        if (auto* window = getWindow())
+            window->buildEventDispatchChain(chain);
+    }
+
+    Point2D Scene::sceneToScreen(Point2D p) const { return getWindow() != nullptr ? p.add(getWindow()->getX(), getWindow()->getY()) : p; }
+
+    bool Scene::hasParentStylesheets() const
+    {
+        const auto any = [](const auto& self, const Node& node) -> bool {
+            if (const auto* parent = dynamic_cast<const Parent*>(&node); parent != nullptr && !parent->getStylesheets().isEmpty())
+                return true;
+            return std::ranges::any_of(node.childNodes(), [&](const NodePtr& child) { return self(self, *child); });
+        };
+        return any(any, *attachedRoot_);
+    }
+
+    // ---- Frame ------------------------------------------------------------------------------
+
+    void Scene::initializeSize()
+    {
+        if (requestedWidth_ >= 0 && requestedHeight_ >= 0)
+            return;
+        auto& root = *attachedRoot_;
+        styleEngine_->applyPending();
+        root.layout();
+        const auto fit = [](double pref, double low, double high) { return std::ceil(std::max(low, std::min(pref, high)) - 1e-6); };
+        double w = requestedWidth_, h = requestedHeight_;
+        if (w < 0)
+            w = fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1));
+        if (h < 0)
+            h = fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1));
+        requestedWidth_ = w;
+        requestedHeight_ = h;
+        resize(w, h);
+    }
+
+    void Scene::resize(double width, double height)
+    {
+        if (width == getWidth() && height == getHeight() && !attachedRoot_->isResizable())
+            return;
+        width_.store(width);
+        height_.store(height);
+        if (attachedRoot_->isResizable())
+            attachedRoot_->resizeRelocate(0, 0, width, height);
+        requestFrame();
+    }
+
+    void Scene::pulse()
+    {
+        const auto root = attachedRoot_;
+        // Layout may create nodes that need styles, and styles change sizes; this settles quickly.
+        for (int i = 0; i < 4; ++i)
+        {
+            styleEngine_->applyPending();
+            if (!root->needsLayout_.get() && !root->layoutBelow_)
+                break;
+            root->layout();
+        }
+        if (focusCheckNeeded_)
+        {
+            focusCheckNeeded_ = false;
+            if (auto* owner = getFocusOwner(); owner == nullptr || !canFocus(*owner))
+            {
+                Node* next = nullptr;
+                if (owner != nullptr)
+                {
+                    const auto nodes = traversableNodes();
+                    const bool moved = traverse(Direction::NEXT, owner);
+                    next = moved ? getFocusOwner() : nullptr;
+                    if (next == owner)
+                        next = nullptr;
+                }
+                if (next == nullptr)
+                {
+                    const auto nodes = traversableNodes();
+                    changeFocus(nodes.empty() ? nullptr : nodes.front());
+                }
+            }
+        }
+        // Nodes may have moved below a resting pointer.
+        if (frameNeeded_ && !hovered_.empty() && !buttons_.any())
+            updateHover(mouse_, {});
+    }
+
+    void Scene::paint(detail::Painter& painter)
+    {
+        frameNeeded_ = false;
+        painter.fillRect({0, 0, getWidth(), getHeight()}, getFill());
+        attachedRoot_->render(painter);
+    }
+
+    // ---- Mouse ------------------------------------------------------------------------------
+
+    Node* Scene::pick(Point2D p) const
+    {
+        Node* node = attachedRoot_->pick(p);
+        while (node != nullptr && node->isDisabled())
+            node = node->getParent();
+        return node;
+    }
+
+    bool Scene::isOverNode(Point2D p) const { return attachedRoot_->pick(p) != nullptr; }
+
+    std::vector<Node*> Scene::chainOf(Node* node)
+    {
+        std::vector<Node*> chain;
+        for (; node != nullptr; node = node->getParent())
+            chain.push_back(node);
+        std::ranges::reverse(chain);
+        return chain;
+    }
+
+    MouseEvent Scene::mouseEvent(const event::EventType<MouseEvent>& type, Point2D p, MouseButton button, const Modifiers& modifiers) const
+    {
+        const bool counted = button != MouseButton::NONE || buttons_.any();
+        return {type, p, sceneToScreen(p), button, counted ? clickCount_ : 0, modifiers, buttons_, counted && still_};
+    }
+
+    bool Scene::send(Node* target, event::Event& event)
+    {
+        event::EventTarget& to = target != nullptr ? static_cast<event::EventTarget&>(*target) : *this;
+        const auto keep = target != nullptr ? target->weak_from_this().lock() : nullptr;
+        event::Event::fireEvent(to, event);
+        return event.isConsumed();
+    }
+
+    void Scene::updateHover(Point2D p, const Modifiers& modifiers)
+    {
+        std::vector<Node*> now = chainOf(pick(p));
+        if (buttons_.any())
+        {
+            // While a button is held only the pressed node and its ancestors take part.
+            std::size_t shared = 0;
+            while (shared < now.size() && shared < pressedChain_.size() && pressedChain_[shared].lock().get() == now[shared])
+                ++shared;
+            now.resize(shared);
+        }
+        const std::vector<WeakNode> before = std::move(hovered_);
+        hovered_.clear();
+        for (Node* node : now)
+            hovered_.push_back(node->weak_from_this());
+        const std::vector<WeakNode> after = hovered_;
+
+        std::size_t shared = 0;
+        while (shared < before.size() && shared < after.size() && before[shared].lock() == after[shared].lock())
+            ++shared;
+        for (std::size_t i = shared; i < before.size(); ++i)
+            if (const auto node = before[i].lock(); node && node->getScene() == this)
+            {
+                node->setStateFlag(node->hover_, false, "hover");
+                auto event = mouseEvent(MouseEvent::MOUSE_EXITED, p, MouseButton::NONE, modifiers);
+                send(node.get(), event);
+            }
+        for (std::size_t i = shared; i < after.size(); ++i)
+            if (const auto node = after[i].lock(); node && node->getScene() == this)
+            {
+                node->setStateFlag(node->hover_, true, "hover");
+                auto event = mouseEvent(MouseEvent::MOUSE_ENTERED, p, MouseButton::NONE, modifiers);
+                send(node.get(), event);
+            }
+    }
+
+    bool Scene::mouseMoved(Point2D p, const Modifiers& modifiers)
+    {
+        mouse_ = p;
+        if (buttons_.any())
+        {
+            if (still_ && p.distance(pressPosition_) > clickSlop)
+                still_ = false;
+            updateHover(p, modifiers);
+            const auto target = pressTarget_.lock();
+            if (!target && !pressOnScene_)
+                return true;
+            auto dragged = mouseEvent(MouseEvent::MOUSE_DRAGGED, p, MouseButton::NONE, modifiers);
+            send(target.get(), dragged);
+            if (!dragDetected_ && p.distance(pressPosition_) > dragSlop)
+            {
+                dragDetected_ = true;
+                auto detected = mouseEvent(MouseEvent::DRAG_DETECTED, pressPosition_, MouseButton::NONE, modifiers);
+                send(target.get(), detected);
+            }
+            return target != nullptr;
+        }
+        updateHover(p, modifiers);
+        Node* target = pick(p);
+        const bool over = target != nullptr;
+        auto moved = mouseEvent(MouseEvent::MOUSE_MOVED, p, MouseButton::NONE, modifiers);
+        send(target, moved);
+        return over;
+    }
+
+    void Scene::mouseLeft()
+    {
+        if (buttons_.any())
+            return;
+        updateHover({-1e9, -1e9}, {});
+        hovered_.clear();
+    }
+
+    void Scene::setButton(MouseButton button, bool down)
+    {
+        if (button == MouseButton::PRIMARY)
+            buttons_.primary = down;
+        else if (button == MouseButton::SECONDARY)
+            buttons_.secondary = down;
+        else if (button == MouseButton::MIDDLE)
+            buttons_.middle = down;
+    }
+
+    bool Scene::mousePressed(Point2D p, MouseButton button, const Modifiers& modifiers)
+    {
+        if (!(p == mouse_) || hovered_.empty())
+            mouseMoved(p, modifiers);
+        const auto now = std::chrono::steady_clock::now();
+        const bool repeated = button == lastButton_ && now - pressTime_ < multiClickTime && p.distance(pressPosition_) <= clickSlop;
+        clickCount_ = repeated ? clickCount_ + 1 : 1;
+        lastButton_ = button;
+        pressTime_ = now;
+        const bool first = !buttons_.any();
+        setButton(button, true);
+        if (first)
+        {
+            pressPosition_ = p;
+            still_ = true;
+            dragDetected_ = false;
+            Node* target = pick(p);
+            pressTarget_ = target != nullptr ? target->weak_from_this() : WeakNode();
+            pressOnScene_ = target == nullptr;
+            pressedChain_.clear();
+            for (Node* node : chainOf(target))
+                pressedChain_.push_back(node->weak_from_this());
+        }
+        const auto target = pressTarget_.lock();
+        if (button == MouseButton::PRIMARY)
+            for (const auto& weak : std::vector<WeakNode>(pressedChain_))
+                if (const auto node = weak.lock())
+                    node->setStateFlag(node->pressed_, true, "pressed");
+        auto pressed = mouseEvent(MouseEvent::MOUSE_PRESSED, p, button, modifiers);
+        const bool consumed = send(target.get(), pressed);
+        if (button == MouseButton::SECONDARY && (!target || target->getScene() == this))
+        {
+            input::ContextMenuEvent request(p, sceneToScreen(p), false);
+            send(target.get(), request);
+        }
+        return consumed || target != nullptr;
+    }
+
+    bool Scene::mouseReleased(Point2D p, MouseButton button, const Modifiers& modifiers)
+    {
+        if (!(p == mouse_))
+            mouseMoved(p, modifiers);
+        setButton(button, false);
+        const auto target = pressTarget_.lock();
+        const bool hadTarget = target != nullptr;
+        if (button == MouseButton::PRIMARY)
+            for (const auto& weak : std::vector<WeakNode>(pressedChain_))
+                if (const auto node = weak.lock())
+                    node->setStateFlag(node->pressed_, false, "pressed");
+        if (target ? target->getScene() == this : pressOnScene_)
+        {
+            auto released = mouseEvent(MouseEvent::MOUSE_RELEASED, p, button, modifiers);
+            send(target.get(), released);
+            // A click belongs to the innermost node that saw both the press and the release.
+            const auto over = chainOf(pick(p));
+            Node* clicked = nullptr;
+            for (std::size_t i = 0; i < over.size() && i < pressedChain_.size() && pressedChain_[i].lock().get() == over[i]; ++i)
+                clicked = over[i];
+            if (clicked != nullptr || pressOnScene_)
+            {
+                auto click = mouseEvent(MouseEvent::MOUSE_CLICKED, p, button, modifiers);
+                send(clicked, click);
+            }
+        }
+        if (!buttons_.any())
+        {
+            pressTarget_.reset();
+            pressedChain_.clear();
+            pressOnScene_ = false;
+            updateHover(p, modifiers);
+        }
+        return hadTarget;
+    }
+
+    bool Scene::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
+    {
+        Node* target = pick(p);
+        // Shift turns a plain wheel sideways.
+        if (modifiers.shift && deltaX == 0)
+            std::swap(deltaX, deltaY);
+        input::ScrollEvent event(p, sceneToScreen(p), deltaX, deltaY, modifiers);
+        const bool over = target != nullptr;
+        return send(target, event) || over;
+    }
+
+    Cursor Scene::currentCursor() const
+    {
+        const auto& chain = buttons_.any() ? pressedChain_ : hovered_;
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+            if (const auto node = it->lock(); node && node->getCursor() != Cursor::DEFAULT)
+                return node->getCursor();
+        return getCursor();
+    }
+
+    // ---- Keyboard and focus -------------------------------------------------------------------
+
+    bool Scene::keyPressed(KeyCode code, const Modifiers& modifiers)
+    {
+        KeyEvent event(KeyEvent::KEY_PRESSED, {}, code, modifiers);
+        if (send(getFocusOwner(), event))
+            return true;
+        for (const auto& [combination, action] : std::map(accelerators_))
+            if (combination.match(event) && action)
+            {
+                action();
+                return true;
+            }
+        if (code == KeyCode::TAB && !modifiers.control && !modifiers.alt && !modifiers.meta)
+            return traverse(modifiers.shift ? Direction::PREVIOUS : Direction::NEXT);
+        return false;
+    }
+
+    bool Scene::keyReleased(KeyCode code, const Modifiers& modifiers)
+    {
+        KeyEvent event(KeyEvent::KEY_RELEASED, {}, code, modifiers);
+        return send(getFocusOwner(), event);
+    }
+
+    bool Scene::keyTyped(const std::string& text, const Modifiers& modifiers)
+    {
+        KeyEvent event(KeyEvent::KEY_TYPED, text, KeyCode::UNDEFINED, modifiers);
+        return send(getFocusOwner(), event);
+    }
+
+    bool Scene::textComposed(const std::string& text, int caret)
+    {
+        input::InputMethodEvent event(text, {}, caret);
+        return send(getFocusOwner(), event);
+    }
+
+    bool Scene::canFocus(const Node& node)
+    {
+        if (node.isDisabled())
+            return false;
+        for (const Node* at = &node; at != nullptr; at = at->getParent())
+            if (!at->isVisible())
+                return false;
+        return node.getScene() != nullptr;
+    }
+
+    void Scene::requestFocus(Node* node)
+    {
+        if (node != nullptr && node->getScene() == this && canFocus(*node))
+            changeFocus(node);
+    }
+
+    void Scene::changeFocus(Node* node)
+    {
+        Node* old = getFocusOwner();
+        if (old == node)
+            return;
+        const auto keepOld = old != nullptr ? old->weak_from_this().lock() : nullptr;
+        const auto keepNew = node != nullptr ? node->weak_from_this().lock() : nullptr;
+        const auto within = css::PseudoClass::getPseudoClass("focus-within");
+        focusOwner_.store(node);
+        if (old != nullptr)
+        {
+            old->setStateFlag(old->focused_, false, "focused");
+            for (Node* at = old; at != nullptr; at = at->getParent())
+                at->pseudoClassStateChanged(within, false);
+        }
+        if (node != nullptr && getFocusOwner() == node)
+        {
+            for (Node* at = node; at != nullptr; at = at->getParent())
+                at->pseudoClassStateChanged(within, true);
+            node->setStateFlag(node->focused_, windowFocused_ || getWindow() == nullptr, "focused");
+        }
+    }
+
+    void Scene::setWindowFocused(bool focused)
+    {
+        windowFocused_ = focused;
+        if (auto* owner = getFocusOwner())
+            owner->setStateFlag(owner->focused_, focused, "focused");
+        else if (focused)
+            checkFocusOwner();
+    }
+
+    void Scene::forget(Node& node)
+    {
+        if (getFocusOwner() == &node)
+        {
+            changeFocus(nullptr);
+            checkFocusOwner();
+        }
+        if (node.isHover())
+            node.setStateFlag(node.hover_, false, "hover");
+        if (node.isPressed())
+            node.setStateFlag(node.pressed_, false, "pressed");
+        requestFrame();
+    }
+
+    std::vector<Node*> Scene::traversableNodes() const
+    {
+        std::vector<Node*> result;
+        const auto visit = [&](const auto& self, Node& node) -> void {
+            if (!node.isVisible() || node.isDisabled())
+                return;
+            if (node.isFocusTraversable())
+                result.push_back(&node);
+            for (const auto& child : node.childNodes())
+                self(self, *child);
+        };
+        visit(visit, *attachedRoot_);
+        return result;
+    }
+
+    bool Scene::traverse(Direction direction, Node* from)
+    {
+        if (from == nullptr)
+            from = getFocusOwner();
+        const auto nodes = traversableNodes();
+        if (nodes.empty())
+            return false;
+        if (direction == Direction::NEXT || direction == Direction::PREVIOUS)
+        {
+            const auto it = std::ranges::find(nodes, from);
+            const auto count = static_cast<std::ptrdiff_t>(nodes.size());
+            std::ptrdiff_t at = it - nodes.begin();
+            if (it != nodes.end())
+                at = (at + (direction == Direction::NEXT ? 1 : count - 1)) % count;
+            else if (from != nullptr)
+            {
+                // Not traversable itself, for example just disabled: go on from its place in the tree.
+                std::vector<Node*> all;
+                const auto visit = [&](const auto& self, Node& node) -> void {
+                    all.push_back(&node);
+                    for (const auto& child : node.childNodes())
+                        self(self, *child);
+                };
+                visit(visit, *attachedRoot_);
+                const auto place = std::ranges::find(all, from);
+                at = 0;
+                for (std::ptrdiff_t i = 0; i < count; ++i)
+                    if (std::ranges::find(all, nodes[static_cast<std::size_t>(i)]) > place)
+                    {
+                        at = i;
+                        break;
+                    }
+            }
+            else
+                at = direction == Direction::NEXT ? 0 : count - 1;
+            changeFocus(nodes[static_cast<std::size_t>(at)]);
+            return true;
+        }
+        if (from == nullptr)
+            return false;
+        // The nearest node in the direction; overlap across the direction counts more than distance.
+        const auto start = from->localToScene(from->getLayoutBounds());
+        Node* best = nullptr;
+        double bestScore = std::numeric_limits<double>::infinity();
+        for (Node* node : nodes)
+        {
+            if (node == from)
+                continue;
+            const auto b = node->localToScene(node->getLayoutBounds());
+            const bool horizontal = direction == Direction::LEFT || direction == Direction::RIGHT;
+            double ahead = 0;
+            switch (direction)
+            {
+            case Direction::LEFT:
+                ahead = start.getMinX() - b.getMaxX();
+                break;
+            case Direction::RIGHT:
+                ahead = b.getMinX() - start.getMaxX();
+                break;
+            case Direction::UP:
+                ahead = start.getMinY() - b.getMaxY();
+                break;
+            default:
+                ahead = b.getMinY() - start.getMaxY();
+            }
+            if (ahead < -0.5)
+                continue;
+            const double gap = horizontal ? std::max({0.0, b.getMinY() - start.getMaxY(), start.getMinY() - b.getMaxY()})
+                                          : std::max({0.0, b.getMinX() - start.getMaxX(), start.getMinX() - b.getMaxX()});
+            const double offset = horizontal ? std::abs(b.getCenterY() - start.getCenterY()) : std::abs(b.getCenterX() - start.getCenterX());
+            const double score = ahead + gap * 10 + offset * 0.1;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = node;
+            }
+        }
+        if (best == nullptr)
+            return false;
+        changeFocus(best);
+        return true;
+    }
+}

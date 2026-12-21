@@ -1,0 +1,493 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/detail/UiHost.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+#include "CNAUI/detail/render/Painter.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/stage/PopupWindow.hpp"
+#include "CNAUI/stage/Stage.hpp"
+
+namespace cnaui::detail
+{
+    using scene::input::KeyCode;
+    using scene::input::MouseButton;
+    using scene::paint::Color;
+    using stage::PopupWindow;
+    using stage::Stage;
+    using stage::Window;
+
+    namespace
+    {
+        constexpr double titleBar = 30, border = 1;
+        std::vector<UiHost*>& hosts()
+        {
+            static std::vector<UiHost*> all;
+            return all;
+        }
+        geometry::Bounds closeButton(const geometry::Bounds& outer) { return {outer.getMaxX() - titleBar, outer.getMinY(), titleBar, titleBar}; }
+    }
+
+    UiHost::~UiHost()
+    {
+        const auto all = windows();
+        main_ = nullptr;
+        layers_.clear();
+        for (Window* window : all)
+            window->host_ = nullptr;
+        std::erase(hosts(), this);
+    }
+
+    UiHost* UiHost::current() { return hosts().empty() ? nullptr : hosts().back(); }
+
+    geometry::Insets UiHost::frameInsets(const Window& window)
+    {
+        const auto* stage = dynamic_cast<const Stage*>(&window);
+        const bool framed = stage != nullptr && !stage->isPrimary() && (stage->getStyle() == stage::StageStyle::DECORATED || stage->getStyle() == stage::StageStyle::UTILITY);
+        return framed ? geometry::Insets(titleBar, border, border, border) : geometry::Insets();
+    }
+
+    std::vector<Window*> UiHost::windows() const
+    {
+        std::vector<Window*> result;
+        if (main_ != nullptr)
+            result.push_back(main_);
+        result.insert(result.end(), layers_.begin(), layers_.end());
+        return result;
+    }
+
+    bool UiHost::isAlive(const Window* window) const { return window != nullptr && (window == main_ || std::ranges::find(layers_, window) != layers_.end()); }
+
+    UiHost::Point2D UiHost::origin(const Window& window) const
+    {
+        if (&window == main_)
+            return {};
+        const auto frame = frameInsets(window);
+        return {window.getX() + frame.getLeft(), window.getY() + frame.getTop()};
+    }
+
+    geometry::Bounds UiHost::outerBounds(const Window& window) const
+    {
+        return &window == main_ ? geometry::Bounds(0, 0, width_, height_) : geometry::Bounds(window.getX(), window.getY(), window.getWidth(), window.getHeight());
+    }
+
+    void UiHost::resize(double width, double height, double scale)
+    {
+        if (width == width_ && height == height_ && scale == scale_)
+            return;
+        width_ = width;
+        height_ = height;
+        scale_ = scale;
+        dirty_ = true;
+        if (main_ != nullptr)
+            main_->contentResized(width, height);
+    }
+
+    void UiHost::add(Window& window, bool main)
+    {
+        if (std::ranges::find(hosts(), this) == hosts().end())
+            hosts().push_back(this);
+        if (main)
+        {
+            main_ = &window;
+            if (width_ > 0 && height_ > 0)
+                window.contentResized(width_, height_);
+        }
+        else
+            layers_.push_back(&window);
+        dirty_ = true;
+        updateFocus();
+    }
+
+    void UiHost::remove(Window& window)
+    {
+        if (main_ == &window)
+            main_ = nullptr;
+        std::erase(layers_, &window);
+        if (mouseWindow_ == &window)
+            mouseWindow_ = nullptr;
+        if (captureWindow_ == &window)
+        {
+            captureWindow_ = nullptr;
+            swallowRelease_ = true;
+        }
+        if (movedStage_ == &window)
+            movedStage_ = nullptr;
+        window.setFocusedInternal(false);
+        dirty_ = true;
+        updateFocus();
+    }
+
+    void UiHost::raise(Window& window)
+    {
+        const auto it = std::ranges::find(layers_, &window);
+        if (it == layers_.end() || it + 1 == layers_.end())
+            return;
+        std::rotate(it, it + 1, layers_.end());
+        dirty_ = true;
+        updateFocus();
+    }
+
+    Window* UiHost::activeWindow() const
+    {
+        // The top stage; popups do not take the focus from their owner.
+        for (auto it = layers_.rbegin(); it != layers_.rend(); ++it)
+            if (dynamic_cast<Stage*>(*it) != nullptr)
+                return *it;
+        return main_;
+    }
+
+    Stage* UiHost::modalStage() const
+    {
+        for (auto it = layers_.rbegin(); it != layers_.rend(); ++it)
+            if (auto* stage = dynamic_cast<Stage*>(*it); stage != nullptr && stage->getModality() != stage::Modality::NONE)
+                return stage;
+        return nullptr;
+    }
+
+    void UiHost::updateFocus()
+    {
+        Window* active = activeWindow();
+        for (Window* window : windows())
+            window->setFocusedInternal(focused_ && (window == active || dynamic_cast<PopupWindow*>(window) != nullptr));
+    }
+
+    void UiHost::setFocused(bool focused)
+    {
+        if (focused_ == focused)
+            return;
+        focused_ = focused;
+        if (focused)
+        {
+            std::erase(hosts(), this);
+            hosts().push_back(this);
+        }
+        else
+            for (Window* window : std::vector<Window*>(layers_))
+                if (auto* popup = dynamic_cast<PopupWindow*>(window); isAlive(window) && popup != nullptr && popup->isAutoHide())
+                    popup->autoHidden();
+        updateFocus();
+    }
+
+    void UiHost::pulse()
+    {
+        for (Window* window : windows())
+            if (isAlive(window) && window->getScene())
+            {
+                const auto scene = window->getScene();
+                scene->pulse();
+                dirty_ = dirty_ || scene->isFrameNeeded();
+            }
+        // Cursor and text input follow from the state after the events of this frame.
+        scene::Cursor cursor = scene::Cursor::DEFAULT;
+        if (const Window* window = captureWindow_ != nullptr ? captureWindow_ : mouseWindow_; isAlive(window) && window->getScene())
+            cursor = window->getScene()->currentCursor();
+        if (cursor != cursor_)
+            platform_.setCursor(cursor_ = cursor);
+        std::optional<geometry::Bounds> area;
+        if (focused_)
+        {
+            const auto textAreaOf = [&](const Window* window) -> std::optional<geometry::Bounds> {
+                if (window == nullptr || !window->getScene())
+                    return std::nullopt;
+                const auto* owner = window->getScene()->getFocusOwner();
+                const auto local = owner != nullptr && owner->isFocused() ? owner->textInputArea() : std::nullopt;
+                if (!local)
+                    return std::nullopt;
+                const auto b = owner->localToScene(*local);
+                const Point2D o = origin(*window);
+                return geometry::Bounds(b.getMinX() + o.getX(), b.getMinY() + o.getY(), b.getWidth(), b.getHeight());
+            };
+            for (auto it = layers_.rbegin(); it != layers_.rend() && !area; ++it)
+                area = textAreaOf(*it);
+            if (!area)
+                area = textAreaOf(activeWindow());
+        }
+        if (area != textArea_)
+            platform_.setTextInput(textArea_ = area);
+    }
+
+    void UiHost::paintFrame(Painter& painter, const Window& window) const
+    {
+        const auto insets = frameInsets(window);
+        if (insets == geometry::Insets())
+            return;
+        const auto outer = outerBounds(window);
+        const auto* stage = dynamic_cast<const Stage*>(&window);
+        const bool active = window.isFocused();
+        painter.drawBoxShadow(outer, 6, 14, Color(0, 0, 0, 0.35));
+        Corners corners;
+        corners.rx = corners.ry = {6, 6, 0, 0};
+        painter.fillRoundRect(outer, corners, Color::web(active ? "#46505c" : "#7b848e"));
+        painter.fillRect({outer.getMinX() + 1, outer.getMinY() + titleBar, outer.getWidth() - 2, outer.getHeight() - titleBar - 1}, Color::WHITE);
+        const scene::text::Font font = scene::text::Font::font("System", scene::text::FontWeight::BOLD, 13);
+        const std::string title = truncateText(stage->getTitle(), font, outer.getWidth() - 2 * titleBar, "...", Truncate::End, false);
+        const TextLayout text(title, font);
+        text.paint(painter, std::round(outer.getMinX() + (outer.getWidth() - text.width()) / 2), std::round(outer.getMinY() + (titleBar - text.height()) / 2), Color::WHITE);
+        const auto close = closeButton(outer);
+        StrokeStyle style;
+        style.width = 1.6;
+        style.cap = scene::shape::StrokeLineCap::ROUND;
+        Path2D cross;
+        const double x = close.getCenterX(), y = close.getCenterY(), r = 4.5;
+        cross.moveTo(x - r, y - r);
+        cross.lineTo(x + r, y + r);
+        cross.moveTo(x + r, y - r);
+        cross.lineTo(x - r, y + r);
+        painter.stroke(cross, style, Color::WHITE, close);
+    }
+
+    const DrawList& UiHost::frame()
+    {
+        if (!dirty_)
+            return list_;
+        dirty_ = false;
+        ++frameNumber_;
+        list_.clear();
+        RenderCache::instance().beginFrame();
+        Painter painter(list_, {0, 0, std::round(width_ * scale_), std::round(height_ * scale_)}, scale_);
+        const Stage* modal = modalStage();
+        for (const Window* window : windows())
+        {
+            if (!window->getScene())
+                continue;
+            if (window == modal)
+                painter.fillRect({0, 0, width_, height_}, Color(0, 0, 0, 0.18));
+            const Painter::Scope scope(painter);
+            painter.multiplyOpacity(window->getOpacity());
+            paintFrame(painter, *window);
+            const Point2D o = origin(*window);
+            painter.concat(scene::transform::Affine::translation(o.getX(), o.getY()));
+            if (window == main_ || dynamic_cast<const Stage*>(window) != nullptr)
+                painter.clip(geometry::Bounds(0, 0, window->getScene()->getWidth(), window->getScene()->getHeight()));
+            window->getScene()->paint(painter);
+        }
+        return list_;
+    }
+
+    Window* UiHost::windowAt(Point2D p) const
+    {
+        const Stage* modal = modalStage();
+        for (auto it = layers_.rbegin(); it != layers_.rend(); ++it)
+        {
+            Window* window = *it;
+            const bool popup = dynamic_cast<PopupWindow*>(window) != nullptr;
+            // A popup covers only what its nodes cover, so that shadows let clicks through.
+            if (popup ? window->getScene() && window->getScene()->isOverNode(p - origin(*window)) : outerBounds(*window).contains(p))
+                return window;
+            if (window == modal)
+                return nullptr;
+        }
+        return main_;
+    }
+
+    bool UiHost::wantsMouse(Point2D p) const
+    {
+        if (captureWindow_ != nullptr || movedStage_ != nullptr || modalStage() != nullptr)
+            return true;
+        const Window* window = windowAt(p);
+        if (window == nullptr)
+            return false;
+        return window != main_ || (window->getScene() && window->getScene()->isOverNode(p));
+    }
+
+    bool UiHost::wantsKeyboard() const
+    {
+        const Window* window = activeWindow();
+        return window != nullptr && focused_ && window->getScene() && window->getScene()->getFocusOwner() != nullptr;
+    }
+
+    void UiHost::moveFocusOfMouse(Window* window)
+    {
+        if (window == mouseWindow_)
+            return;
+        if (isAlive(mouseWindow_) && mouseWindow_->getScene())
+            mouseWindow_->getScene()->mouseLeft();
+        mouseWindow_ = window;
+    }
+
+    bool UiHost::mouseMoved(Point2D p, const Modifiers& modifiers)
+    {
+        if (movedStage_ != nullptr)
+        {
+            movedStage_->setX(std::clamp(p.getX() - moveOffset_.getX(), titleBar - movedStage_->getWidth(), std::max(0.0, width_ - titleBar)));
+            movedStage_->setY(std::clamp(p.getY() - moveOffset_.getY(), 0.0, std::max(0.0, height_ - titleBar)));
+            return true;
+        }
+        Window* window = captureWindow_ != nullptr ? captureWindow_ : windowAt(p);
+        moveFocusOfMouse(window);
+        if (window == nullptr || !window->getScene())
+            return modalStage() != nullptr;
+        const bool over = window->getScene()->mouseMoved(p - origin(*window), modifiers);
+        return over || window != main_;
+    }
+
+    void UiHost::mouseLeft()
+    {
+        if (captureWindow_ == nullptr)
+            moveFocusOfMouse(nullptr);
+    }
+
+    bool UiHost::mousePressed(Point2D p, MouseButton button, const Modifiers& modifiers)
+    {
+        Window* window = captureWindow_ != nullptr ? captureWindow_ : windowAt(p);
+        if (captureWindow_ == nullptr)
+        {
+            // Close the popups above the clicked window, unless the click is inside one of theirs.
+            bool closed = false, swallow = false;
+            for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
+            {
+                Window* top = layers_[i];
+                if (top == window)
+                    break;
+                auto* popup = dynamic_cast<PopupWindow*>(top);
+                if (popup == nullptr || !popup->isAutoHide())
+                    continue;
+                swallow = swallow || popup->isConsumeAutoHidingEvents();
+                popup->autoHidden();
+                closed = true;
+            }
+            if (closed && swallow && dynamic_cast<PopupWindow*>(window) == nullptr)
+            {
+                swallowRelease_ = true;
+                return true;
+            }
+            if (!isAlive(window))
+                window = windowAt(p);
+        }
+        swallowRelease_ = false;
+        if (window == nullptr)
+            return modalStage() != nullptr;
+        if (dynamic_cast<Stage*>(window) != nullptr && window != main_)
+        {
+            raise(*window);
+            auto* stage = static_cast<Stage*>(window);
+            const auto frame = frameInsets(*stage);
+            const auto outer = outerBounds(*stage);
+            if (frame.getTop() > 0 && p.getY() < outer.getMinY() + frame.getTop())
+            {
+                if (button != MouseButton::PRIMARY)
+                    return true;
+                if (closeButton(outer).contains(p))
+                {
+                    swallowRelease_ = true;
+                    stage::WindowEvent request(stage::WindowEvent::WINDOW_CLOSE_REQUEST);
+                    stage->fireEvent(request);
+                    if (!request.isConsumed())
+                        stage->hide();
+                    return true;
+                }
+                movedStage_ = stage;
+                moveOffset_ = p - Point2D(stage->getX(), stage->getY());
+                return true;
+            }
+        }
+        if (!window->getScene())
+            return window != main_;
+        const auto scene = window->getScene();
+        moveFocusOfMouse(window);
+        const bool over = scene->isOverNode(p - origin(*window));
+        if (over || window != main_)
+            captureWindow_ = window;
+        const bool used = scene->mousePressed(p - origin(*window), button, modifiers);
+        return used || window != main_;
+    }
+
+    bool UiHost::mouseReleased(Point2D p, MouseButton button, const Modifiers& modifiers)
+    {
+        if (movedStage_ != nullptr)
+        {
+            movedStage_ = nullptr;
+            return true;
+        }
+        if (swallowRelease_)
+        {
+            swallowRelease_ = false;
+            mouseMoved(p, modifiers);
+            return true;
+        }
+        const bool captured = captureWindow_ != nullptr;
+        Window* window = captured ? captureWindow_ : windowAt(p);
+        if (window == nullptr || !window->getScene())
+            return false;
+        const auto scene = window->getScene();
+        scene->mouseReleased(p - origin(*window), button, modifiers);
+        if (!scene->isMouseButtonDown())
+            captureWindow_ = nullptr;
+        if (captured && captureWindow_ == nullptr)
+            mouseMoved(p, modifiers);
+        return captured;
+    }
+
+    bool UiHost::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
+    {
+        Window* window = windowAt(p);
+        if (window == nullptr || !window->getScene())
+            return modalStage() != nullptr;
+        return window->getScene()->scrolled(p - origin(*window), deltaX, deltaY, modifiers) || window != main_;
+    }
+
+    bool UiHost::keyPressed(KeyCode code, const Modifiers& modifiers)
+    {
+        // Popups see the keys first, the top one before the others.
+        for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
+        {
+            auto* popup = dynamic_cast<PopupWindow*>(layers_[i]);
+            if (popup == nullptr)
+                break;
+            const auto scene = popup->getScene();
+            if (scene && scene->getFocusOwner() != nullptr && scene->keyPressed(code, modifiers))
+                return true;
+            if (code == KeyCode::ESCAPE && isAlive(popup) && popup->isHideOnEscape() && popup->isAutoHide())
+            {
+                popup->autoHidden();
+                return true;
+            }
+        }
+        Window* window = activeWindow();
+        const auto scene = window != nullptr ? window->getScene() : nullptr;
+        return scene && scene->keyPressed(code, modifiers);
+    }
+
+    bool UiHost::keyReleased(KeyCode code, const Modifiers& modifiers)
+    {
+        for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
+            if (dynamic_cast<PopupWindow*>(layers_[i]) != nullptr && layers_[i]->getScene() && layers_[i]->getScene()->getFocusOwner() != nullptr &&
+                layers_[i]->getScene()->keyReleased(code, modifiers))
+                return true;
+        Window* window = activeWindow();
+        const auto scene = window != nullptr ? window->getScene() : nullptr;
+        return scene && scene->keyReleased(code, modifiers);
+    }
+
+    bool UiHost::keyTyped(const std::string& text, const Modifiers& modifiers)
+    {
+        for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
+            if (dynamic_cast<PopupWindow*>(layers_[i]) != nullptr && layers_[i]->getScene() && layers_[i]->getScene()->getFocusOwner() != nullptr &&
+                layers_[i]->getScene()->keyTyped(text, modifiers))
+                return true;
+        Window* window = activeWindow();
+        const auto scene = window != nullptr ? window->getScene() : nullptr;
+        return scene && scene->keyTyped(text, modifiers);
+    }
+
+    bool UiHost::textComposed(const std::string& text, int caret)
+    {
+        Window* window = activeWindow();
+        const auto scene = window != nullptr ? window->getScene() : nullptr;
+        return scene && scene->textComposed(text, caret);
+    }
+
+    bool UiHost::closeRequested()
+    {
+        if (main_ == nullptr)
+            return true;
+        stage::WindowEvent request(stage::WindowEvent::WINDOW_CLOSE_REQUEST);
+        main_->fireEvent(request);
+        if (request.isConsumed())
+            return false;
+        main_->hide();
+        return true;
+    }
+}

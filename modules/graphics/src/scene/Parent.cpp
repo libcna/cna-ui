@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/scene/Parent.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+
+#include "CNAUI/scene/Scene.hpp"
+
+namespace cnaui::scene
+{
+    Parent::Parent() : children_(*this), needsLayout_(this, "needsLayout", true)
+    {
+        stylesheets_.subscribe([this] { reapplyCss(); });
+    }
+
+    Parent::~Parent()
+    {
+        for (const auto& child : children_)
+            child->parent_.store(nullptr);
+    }
+
+    void Parent::ChildList::onProposedChange(const std::vector<NodePtr>& items, int from, int to)
+    {
+        for (std::size_t i = 0; i < items.size(); ++i)
+        {
+            const auto& item = items[i];
+            if (!item)
+                throw std::invalid_argument("Children: child node is null");
+            for (const Node* node = &owner_; node != nullptr; node = node->getParent())
+                if (node == item.get())
+                    throw std::invalid_argument("Children: cycle detected");
+            if (std::find(items.begin(), items.begin() + static_cast<std::ptrdiff_t>(i), item) != items.begin() + static_cast<std::ptrdiff_t>(i))
+                throw std::invalid_argument("Children: duplicate children added");
+            if (item->getParent() == &owner_)
+                if (const int at = indexOf(item); at >= 0 && (at < from || at >= to))
+                    throw std::invalid_argument("Children: duplicate children added");
+        }
+        for (const auto& item : items)
+            if (auto* parent = item->getParent(); parent != nullptr && parent != &owner_)
+                parent->children_.remove(item);
+    }
+
+    void Parent::ChildList::onChanged(Change& change)
+    {
+        bool structure = false;
+        while (change.next())
+        {
+            if (change.wasPermutated())
+                continue;
+            structure = true;
+            for (const auto& child : change.getRemoved())
+                if (!contains(child))
+                {
+                    child->setSceneInternal(nullptr);
+                    child->parent_.store(nullptr);
+                    child->updateDisabled();
+                }
+            for (const auto& child : change.getAddedSubList())
+            {
+                child->parent_.store(&owner_);
+                child->cssDirty_ = child->cssDeep_ = true;
+                child->setSceneInternal(owner_.getScene());
+                child->updateDisabled();
+            }
+        }
+        if (structure)
+        {
+            for (Parent* parent = &owner_; parent != nullptr && !parent->cssDirtyBelow_; parent = parent->getParent())
+                parent->cssDirtyBelow_ = true;
+            owner_.childrenChanged();
+        }
+        owner_.geometryChanged();
+        owner_.requestLayout();
+    }
+
+    void Parent::setSceneInternal(Scene* scene)
+    {
+        if (getScene() == scene)
+            return;
+        Node::setSceneInternal(scene);
+        for (const auto& child : std::vector<NodePtr>(children_.asVector()))
+            child->setSceneInternal(scene);
+    }
+
+    void Parent::updateDisabled()
+    {
+        const bool before = isDisabled();
+        Node::updateDisabled();
+        if (before != isDisabled())
+            for (const auto& child : std::vector<NodePtr>(children_.asVector()))
+                child->updateDisabled();
+    }
+
+    std::vector<Node*> Parent::getManagedChildren() const
+    {
+        std::vector<Node*> result;
+        for (const auto& child : children_)
+            if (child->isManaged())
+                result.push_back(child.get());
+        return result;
+    }
+
+    void Parent::requestLayout()
+    {
+        minWidth_.valid = minHeight_.valid = prefWidth_.valid = prefHeight_.valid = false;
+        if (performingLayout_)
+            return;
+        const bool already = needsLayout_.get();
+        needsLayout_.set(true);
+        Parent* parent = getParent();
+        if (parent != nullptr && isManaged())
+        {
+            if (!already || !parent->needsLayout_.get())
+                parent->requestLayout();
+        }
+        else if (parent != nullptr)
+            parent->markBranchForLayout();
+        if (parent != nullptr && parent->performingLayout_)
+            parent->markBranchForLayout();
+        if (auto* scene = getScene())
+            scene->requestFrame();
+    }
+
+    void Parent::markBranchForLayout()
+    {
+        for (Parent* parent = this; parent != nullptr && !parent->layoutBelow_; parent = parent->getParent())
+            parent->layoutBelow_ = true;
+    }
+
+    void Parent::layout()
+    {
+        if (performingLayout_)
+            return;
+        if (needsLayout_.get())
+        {
+            performingLayout_ = true;
+            try
+            {
+                layoutChildren();
+            }
+            catch (...)
+            {
+                performingLayout_ = false;
+                throw;
+            }
+            performingLayout_ = false;
+            needsLayout_.set(false);
+        }
+        layoutBelow_ = false;
+        for (const auto& child : std::vector<NodePtr>(children_.asVector()))
+            if (auto* parent = dynamic_cast<Parent*>(child.get()); parent != nullptr && (parent->needsLayout_.get() || parent->layoutBelow_))
+                parent->layout();
+    }
+
+    void Parent::layoutChildren()
+    {
+        for (Node* child : getManagedChildren())
+            child->autosize();
+    }
+
+    double Parent::computePrefWidth(double) const
+    {
+        double low = 0, high = 0;
+        for (const Node* child : getManagedChildren())
+        {
+            const double x = child->getLayoutBounds().getMinX() + child->getLayoutX();
+            low = std::min(low, x);
+            high = std::max(high, x + child->prefWidth(-1));
+        }
+        return high - low;
+    }
+
+    double Parent::computePrefHeight(double) const
+    {
+        double low = 0, high = 0;
+        for (const Node* child : getManagedChildren())
+        {
+            const double y = child->getLayoutBounds().getMinY() + child->getLayoutY();
+            low = std::min(low, y);
+            high = std::max(high, y + child->prefHeight(-1));
+        }
+        return high - low;
+    }
+
+    double Parent::getBaselineOffset() const
+    {
+        for (const Node* child : getManagedChildren())
+        {
+            const double offset = child->getBaselineOffset();
+            if (offset == BASELINE_OFFSET_SAME_AS_HEIGHT)
+                continue;
+            return child->getLayoutBounds().getMinY() + child->getLayoutY() + offset;
+        }
+        return Node::getBaselineOffset();
+    }
+
+    Node::Bounds Parent::childBounds() const
+    {
+        Bounds bounds;
+        for (const auto& child : children_)
+            if (child->isVisible())
+                bounds = bounds.united(child->getBoundsInParent());
+        return bounds;
+    }
+
+    bool Parent::contains(double x, double y) const
+    {
+        return std::ranges::any_of(children_, [&](const NodePtr& child) { return child->isVisible() && child->contains(child->parentToLocal({x, y})); });
+    }
+
+    std::vector<Node*> Parent::paintOrder() const
+    {
+        std::vector<Node*> order;
+        order.reserve(static_cast<std::size_t>(children_.size()));
+        bool sorted = true;
+        for (const auto& child : children_)
+        {
+            sorted = sorted && (order.empty() || order.back()->getViewOrder() >= child->getViewOrder());
+            order.push_back(child.get());
+        }
+        if (!sorted)
+            std::ranges::stable_sort(order, std::ranges::greater(), [](const Node* node) { return node->getViewOrder(); });
+        return order;
+    }
+
+    void Parent::paintChildren(detail::Painter& painter) const
+    {
+        for (const Node* child : paintOrder())
+            child->render(painter);
+    }
+
+    Node* Parent::pick(Point2D inParent)
+    {
+        if (!isVisible() || isMouseTransparent())
+            return nullptr;
+        const Point2D local = parentToLocal(inParent);
+        if (!getBoundsInLocal().contains(local))
+            return nullptr;
+        if (const auto& clip = getClip(); clip && !clip->contains(clip->parentToLocal(local)))
+            return nullptr;
+        const auto order = paintOrder();
+        for (auto it = order.rbegin(); it != order.rend(); ++it)
+            if (Node* found = (*it)->pick(local))
+                return found;
+        return Node::pick(inParent);
+    }
+}

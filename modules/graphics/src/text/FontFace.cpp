@@ -45,7 +45,7 @@ namespace cnaui::detail
 
     std::shared_ptr<FontFace> FontFace::fromFile(const std::string& path, int index)
     {
-        auto handles = std::make_unique<Handles>();
+        auto handles = std::make_shared<Handles>();
         if (FT_New_Face(freeTypeLibrary(), path.c_str(), index, &handles->face) != 0)
             throw std::runtime_error("CNAUI: cannot load font '" + path + "'");
         handles->blob = hb_blob_create_from_file(path.c_str());
@@ -54,14 +54,14 @@ namespace cnaui::detail
 
     std::shared_ptr<FontFace> FontFace::fromMemory(const void* data, std::size_t size)
     {
-        auto handles = std::make_unique<Handles>();
+        auto handles = std::make_shared<Handles>();
         if (FT_New_Memory_Face(freeTypeLibrary(), static_cast<const FT_Byte*>(data), static_cast<FT_Long>(size), 0, &handles->face) != 0)
             throw std::runtime_error("CNAUI: cannot load font from memory");
         handles->blob = hb_blob_create(static_cast<const char*>(data), static_cast<unsigned>(size), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
         return std::shared_ptr<FontFace>(new FontFace(std::move(handles)));
     }
 
-    FontFace::FontFace(std::unique_ptr<Handles> handles) : handles_(std::move(handles))
+    FontFace::FontFace(std::shared_ptr<Handles> handles) : handles_(std::move(handles))
     {
         const FT_Face face = handles_->face;
         if (!FT_IS_SCALABLE(face))
@@ -91,7 +91,28 @@ namespace cnaui::detail
         hb_ot_font_set_funcs(handles_->font);
     }
 
-    FontFace::~FontFace() = default;
+    std::shared_ptr<FontFace> FontFace::synthesized(bool bold, bool slanted) const
+    {
+        auto copy = std::shared_ptr<FontFace>(new FontFace(*this));
+        copy->syntheticBold_ = bold;
+        copy->syntheticSlant_ = slanted;
+        if (bold)
+            copy->weight_ = 700;
+        copy->italic_ = copy->italic_ || slanted;
+        return copy;
+    }
+
+    void FontFace::applySynthesis(double unitsPerEm) const
+    {
+        FT_Outline& outline = handles_->face->glyph->outline;
+        if (syntheticBold_)
+            FT_Outline_EmboldenXY(&outline, static_cast<FT_Pos>(unitsPerEm / 28), 0);
+        if (syntheticSlant_)
+        {
+            const FT_Matrix shear{0x10000, 0x3600, 0, 0x10000};
+            FT_Outline_Transform(&outline, &shear);
+        }
+    }
 
     bool FontFace::hasGlyph(char32_t codePoint) const { return FT_Get_Char_Index(handles_->face, codePoint) != 0; }
 
@@ -125,6 +146,7 @@ namespace cnaui::detail
         GlyphBitmap result;
         if (FT_Load_Glyph(face, glyph, FT_LOAD_TARGET_LIGHT | FT_LOAD_NO_BITMAP) != 0 || face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
             return result;
+        applySynthesis(pixelSize * 64);
         FT_Outline_Translate(&face->glyph->outline, subpixel * 16, 0);
         if (FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) != 0)
             return result;
@@ -152,6 +174,7 @@ namespace cnaui::detail
         } sink{{}, size / face->units_per_EM};
         if (FT_Load_Glyph(face, glyph, FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP) != 0 || face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
             return {};
+        applySynthesis(face->units_per_EM);
         FT_Outline_Funcs callbacks{};
         callbacks.move_to = [](const FT_Vector* p, void* user) {
             auto& s = *static_cast<Sink*>(user);

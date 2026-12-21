@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <compare>
+#include <string>
+#include <string_view>
+
+#include "CNAUI/scene/input/InputEvents.hpp"
+
+namespace cnaui::scene::input
+{
+    /// A key with modifiers, used for accelerators. Combines JavaFX's KeyCombination and
+    /// KeyCodeCombination; an immutable value.
+    class KeyCombination
+    {
+    public:
+        enum class ModifierValue { UP, DOWN, ANY };
+        enum class Modifier { SHORTCUT_DOWN, CONTROL_DOWN, SHIFT_DOWN, ALT_DOWN, META_DOWN };
+        static constexpr Modifier SHORTCUT_DOWN = Modifier::SHORTCUT_DOWN;
+        static constexpr Modifier CONTROL_DOWN = Modifier::CONTROL_DOWN;
+        static constexpr Modifier SHIFT_DOWN = Modifier::SHIFT_DOWN;
+        static constexpr Modifier ALT_DOWN = Modifier::ALT_DOWN;
+        static constexpr Modifier META_DOWN = Modifier::META_DOWN;
+
+        /// No combination; matches nothing.
+        KeyCombination() = default;
+        template <typename... Down>
+        explicit KeyCombination(KeyCode code, Down... down) : code_(code)
+        {
+            (require(down), ...);
+        }
+        /// Parses "Ctrl+Shift+S", "Shortcut+Plus" and the like. Throws std::invalid_argument.
+        [[nodiscard]] static KeyCombination valueOf(std::string_view text);
+        [[nodiscard]] static KeyCombination keyCombination(std::string_view text) { return valueOf(text); }
+
+        [[nodiscard]] bool match(const KeyEvent& event) const;
+        [[nodiscard]] KeyCode getCode() const { return code_; }
+        [[nodiscard]] bool isNull() const { return code_ == KeyCode::UNDEFINED; }
+        /// "Ctrl+S": what menus show.
+        [[nodiscard]] std::string getDisplayText() const;
+        friend auto operator<=>(const KeyCombination&, const KeyCombination&) = default;
+
+    private:
+        void require(Modifier modifier);
+        KeyCode code_ = KeyCode::UNDEFINED;
+        bool shift_ = false, control_ = false, alt_ = false, meta_ = false;
+    };
+    using KeyCodeCombination = KeyCombination;
+}

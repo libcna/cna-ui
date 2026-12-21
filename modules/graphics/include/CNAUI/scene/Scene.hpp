@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <chrono>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "CNAUI/scene/Parent.hpp"
+#include "CNAUI/scene/input/KeyCombination.hpp"
+
+namespace cnaui::stage
+{
+    class Window;
+}
+namespace cnaui::detail
+{
+    class StyleEngine;
+    class UiHost;
+}
+
+namespace cnaui::scene
+{
+    enum class Direction { NEXT, PREVIOUS, UP, DOWN, LEFT, RIGHT };
+
+    /// The content of a window: a tree of nodes with style sheets, focus and input handling.
+    class Scene : public event::EventTarget, public std::enable_shared_from_this<Scene>
+    {
+    public:
+        /// @param width, height negative: as large as the root wants to be.
+        explicit Scene(std::shared_ptr<Parent> root, double width = -1, double height = -1, const paint::Paint& fill = paint::Color::WHITE);
+        ~Scene() override;
+        Scene(const Scene&) = delete;
+        Scene& operator=(const Scene&) = delete;
+
+        CNAUI_PROPERTY(std::shared_ptr<Parent>, Root, root)
+        CNAUI_PROPERTY(paint::Paint, Fill, fill)
+        CNAUI_PROPERTY(Cursor, Cursor, cursor)
+        CNAUI_READ_ONLY_PROPERTY(double, Width, width)
+        CNAUI_READ_ONLY_PROPERTY(double, Height, height)
+        CNAUI_READ_ONLY_PROPERTY(stage::Window*, Window, window)
+        CNAUI_READ_ONLY_PROPERTY(Node*, FocusOwner, focusOwner)
+        /// See Parent::getStylesheets().
+        [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
+        /// Actions for keys that no node consumed.
+        [[nodiscard]] std::map<input::KeyCombination, std::function<void()>>& getAccelerators() { return accelerators_; }
+        [[nodiscard]] NodePtr lookup(const std::string& selector) const { return getRoot()->lookup(selector); }
+        template <typename T>
+        [[nodiscard]] std::shared_ptr<T> lookup(const std::string& selector) const
+        {
+            return std::dynamic_pointer_cast<T>(lookup(selector));
+        }
+
+        CNAUI_ON_EVENT(MouseClicked, input::MouseEvent, MOUSE_CLICKED)
+        CNAUI_ON_EVENT(MousePressed, input::MouseEvent, MOUSE_PRESSED)
+        CNAUI_ON_EVENT(MouseReleased, input::MouseEvent, MOUSE_RELEASED)
+        CNAUI_ON_EVENT(MouseMoved, input::MouseEvent, MOUSE_MOVED)
+        CNAUI_ON_EVENT(MouseDragged, input::MouseEvent, MOUSE_DRAGGED)
+        CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
+        CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
+        CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)
+        CNAUI_ON_EVENT(KeyTyped, input::KeyEvent, KEY_TYPED)
+
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override;
+        [[nodiscard]] geometry::Point2D sceneToScreen(geometry::Point2D p) const;
+
+        /// Moves the focus from @p from (or the focus owner). False when there is nowhere to go.
+        bool traverse(Direction direction, Node* from = nullptr);
+
+        /// @name Used by the window that shows the scene
+        /// @{
+        /// Brings styles and layout up to date.
+        void pulse();
+        /// Whether something changed since the last call of paint().
+        [[nodiscard]] bool isFrameNeeded() const { return frameNeeded_; }
+        void requestFrame() { frameNeeded_ = true; }
+        void paint(detail::Painter& painter);
+        void resize(double width, double height);
+        /// Sizes a scene without a given size to its content.
+        void initializeSize();
+
+        using Modifiers = input::Modifiers;
+        /// These return whether a node reacted to the input; see docs/architecture/cna-integration.md.
+        bool mouseMoved(geometry::Point2D p, const Modifiers& modifiers);
+        bool mousePressed(geometry::Point2D p, input::MouseButton button, const Modifiers& modifiers);
+        bool mouseReleased(geometry::Point2D p, input::MouseButton button, const Modifiers& modifiers);
+        void mouseLeft();
+        bool scrolled(geometry::Point2D p, double deltaX, double deltaY, const Modifiers& modifiers);
+        bool keyPressed(input::KeyCode code, const Modifiers& modifiers);
+        bool keyReleased(input::KeyCode code, const Modifiers& modifiers);
+        bool keyTyped(const std::string& text, const Modifiers& modifiers);
+        bool textComposed(const std::string& text, int caret);
+        /// Whether a point is on a node, that is not on the empty background.
+        [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
+        [[nodiscard]] bool isMouseButtonDown() const { return buttons_.any(); }
+        [[nodiscard]] Cursor currentCursor() const;
+        void setWindowFocused(bool focused);
+        /// @}
+
+        /// @internal
+        [[nodiscard]] detail::StyleEngine& styleEngine() { return *styleEngine_; }
+        void requestFocus(Node* node);
+        void checkFocusOwner() { focusCheckNeeded_ = true; requestFrame(); }
+        void forget(Node& node);
+        [[nodiscard]] bool hasParentStylesheets() const;
+        void setWindowInternal(stage::Window* window) { window_.store(window); }
+
+    private:
+        template <typename T>
+        class Internal final : public css::OwnedProperty<T>
+        {
+        public:
+            using css::OwnedProperty<T>::OwnedProperty;
+            void store(T value) { this->storeValue(std::move(value)); }
+        };
+        using WeakNode = std::weak_ptr<Node>;
+
+        void rootChanged();
+        [[nodiscard]] Node* pick(geometry::Point2D p) const;
+        [[nodiscard]] static std::vector<Node*> chainOf(Node* node);
+        void updateHover(geometry::Point2D p, const Modifiers& modifiers);
+        [[nodiscard]] input::MouseEvent mouseEvent(const event::EventType<input::MouseEvent>& type, geometry::Point2D p, input::MouseButton button, const Modifiers& modifiers) const;
+        bool send(Node* target, event::Event& event);
+        void setButton(input::MouseButton button, bool down);
+        void changeFocus(Node* node);
+        [[nodiscard]] static bool canFocus(const Node& node);
+        [[nodiscard]] std::vector<Node*> traversableNodes() const;
+
+        std::unique_ptr<detail::StyleEngine> styleEngine_;
+        css::OwnedProperty<std::shared_ptr<Parent>> root_;
+        std::shared_ptr<Parent> attachedRoot_;
+        css::OwnedProperty<paint::Paint> fill_;
+        css::OwnedProperty<Cursor> cursor_;
+        Internal<double> width_, height_;
+        Internal<stage::Window*> window_;
+        Internal<Node*> focusOwner_;
+        collections::ObservableList<std::string> stylesheets_;
+        std::map<input::KeyCombination, std::function<void()>> accelerators_;
+        double requestedWidth_, requestedHeight_;
+
+        bool frameNeeded_ = true;
+        bool focusCheckNeeded_ = false;
+        bool windowFocused_ = false;
+        std::vector<WeakNode> hovered_, pressedChain_; ///< from the root to the innermost node
+        WeakNode pressTarget_;
+        input::MouseEvent::Buttons buttons_;
+        geometry::Point2D mouse_, pressPosition_;
+        std::chrono::steady_clock::time_point pressTime_;
+        input::MouseButton lastButton_ = input::MouseButton::NONE;
+        int clickCount_ = 0;
+        bool still_ = false;
+        bool dragDetected_ = false;
+        bool pressOnScene_ = false;
+    };
+}

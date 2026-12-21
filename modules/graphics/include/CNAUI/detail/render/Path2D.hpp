@@ -38,6 +38,8 @@ namespace cnaui::detail
         void append(const Path2D& other, const Affine& transform);
 
         [[nodiscard]] bool empty() const { return commands_.empty(); }
+        /// Whether this is exactly one rectangle made by addRect().
+        [[nodiscard]] bool isRect() const { return rect_ && commands_.size() == 5; }
         [[nodiscard]] Point2D currentPoint() const { return points_.empty() ? Point2D() : points_.back(); }
         /// Tight box around the curves, empty for an empty path.
         [[nodiscard]] Bounds bounds() const;
@@ -51,6 +53,7 @@ namespace cnaui::detail
         std::vector<Command> commands_;
         std::vector<Point2D> points_;
         Point2D start_;
+        bool rect_ = false;
     };
 
     [[nodiscard]] bool isConvex(const std::vector<Point2D>& polygon);

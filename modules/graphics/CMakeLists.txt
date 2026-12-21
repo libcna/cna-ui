@@ -1,10 +1,18 @@
 # SPDX-License-Identifier: MIT
 cnaui_add_module(graphics
     SOURCES
-        src/render/DrawList.cpp src/render/Path2D.cpp src/render/PathRasterizer.cpp src/render/RenderCache.cpp
+        src/render/DrawList.cpp src/render/Path2D.cpp src/render/SvgPath.cpp src/render/PathRasterizer.cpp src/render/RenderCache.cpp
         src/render/Painter.cpp
-        src/scene/Transform.cpp src/scene/Paint.cpp src/scene/Image.cpp
-        src/text/FontFace.cpp
+        src/css/CssParser.cpp src/css/StyleConverter.cpp src/css/StyleEngine.cpp
+        src/layout/Boxes.cpp src/layout/GridPane.cpp src/layout/Panes.cpp src/layout/Region.cpp
+        src/scene/Image.cpp src/scene/Input.cpp src/scene/Node.cpp src/scene/Paint.cpp src/scene/Parent.cpp
+        src/scene/Scene.cpp src/scene/Transform.cpp src/scene/UiHost.cpp src/scene/UiThread.cpp src/scene/Window.cpp
+        src/text/BundledFonts.cpp src/text/FontDatabase.cpp src/text/FontFace.cpp src/text/TextLayout.cpp
+        src/text/Unicode.cpp
     PUBLIC cnaui::base
     PRIVATE Freetype::Freetype $<BUILD_INTERFACE:cnaui_harfbuzz>)
 target_include_directories(cnaui_graphics SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/stb")
+set(fonts "${PROJECT_SOURCE_DIR}/third_party/dejavu")
+set_source_files_properties(src/text/BundledFonts.cpp PROPERTIES
+    COMPILE_DEFINITIONS "CNAUI_FONT_DIR=\"${fonts}\""
+    OBJECT_DEPENDS "${fonts}/DejaVuSans.ttf;${fonts}/DejaVuSans-Bold.ttf")
