@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: MIT
+// Expected values marked "JavaFX 21" were observed by running the same steps on OpenJFX 21.0.5.
+#include <gtest/gtest.h>
+
+#include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/collections/FXCollections.hpp"
+#include "CNAUI/util/Duration.hpp"
+
+using namespace cnaui;
+using namespace cnaui::beans;
+using namespace cnaui::beans::property;
+using cnaui::beans::binding::Bindings;
+
+TEST(Property, InvalidationIsLazy) // JavaFX 21: 1, 2, 2
+{
+    IntegerProperty a(1);
+    int count = 0;
+    a.addListener([&](const Observable&) { ++count; });
+    a.set(2);
+    a.set(3);
+    EXPECT_EQ(count, 1);
+    EXPECT_EQ(a.get(), 3);
+    a.set(4);
+    EXPECT_EQ(count, 2);
+    a.set(4);
+    EXPECT_EQ(count, 2);
+}
+
+TEST(Property, ChangeListenerGetsOldAndNewValue)
+{
+    StringProperty name(nullptr, "name", "a");
+    std::vector<std::string> log;
+    name.addListener([&](const value::ObservableValue<std::string>& source, const std::string& old, const std::string& now) {
+        EXPECT_EQ(&source, &name);
+        log.push_back(old + ">" + now);
+    });
+    name.set("b");
+    name.set("b");
+    name.set("c");
+    EXPECT_EQ(log, (std::vector<std::string>{"a>b", "b>c"}));
+}
+
+TEST(Property, SubscribeVariants)
+{
+    IntegerProperty a(1);
+    int runs = 0, last = 0, delta = 0;
+    a.subscribe([&] { ++runs; });
+    auto s = a.subscribe([&](int v) { last = v; });
+    a.subscribe([&](int o, int n) { delta = n - o; });
+    EXPECT_EQ(last, 1);
+    a.set(5);
+    EXPECT_EQ(runs, 1);
+    EXPECT_EQ(last, 5);
+    EXPECT_EQ(delta, 4);
+    s.unsubscribe();
+    s.unsubscribe();
+    a.set(6);
+    EXPECT_EQ(last, 5);
+}
+
+TEST(Property, SubscriptionsAreRaiiOnlyWhenScoped)
+{
+    IntegerProperty a(0);
+    int count = 0;
+    {
+        util::ScopedSubscription scoped = a.addListener([&](const auto&, const int&, const int&) { ++count; });
+        a.set(1);
+    }
+    a.set(2);
+    EXPECT_EQ(count, 1);
+    util::Subscription late;
+    {
+        IntegerProperty shortLived(0);
+        late = shortLived.addListener([&](const auto&, const int&, const int&) { ++count; });
+        EXPECT_TRUE(late.isActive());
+    }
+    EXPECT_FALSE(late.isActive());
+    late.unsubscribe();
+}
+
+TEST(Property, ListenersMayRemoveThemselvesAndOthers)
+{
+    IntegerProperty a(0);
+    std::string log;
+    util::Subscription first, second;
+    first = a.addListener([&](const auto&, const int&, const int&) {
+        log += "1";
+        first.unsubscribe();
+        second.unsubscribe();
+        a.addListener([&](const auto&, const int&, const int&) { log += "3"; });
+    });
+    second = a.addListener([&](const auto&, const int&, const int&) { log += "2"; });
+    a.set(1);
+    EXPECT_EQ(log, "1");
+    a.set(2);
+    EXPECT_EQ(log, "13");
+}
+
+TEST(Property, BindFollowsAndRejectsSet) // JavaFX 21: "A bound value cannot be set.", 77 after unbind
+{
+    IntegerProperty a(1), b(9);
+    b.bind(a);
+    EXPECT_TRUE(b.isBound());
+    EXPECT_EQ(b.get(), 1);
+    EXPECT_THROW(b.set(3), std::runtime_error);
+    a.set(77);
+    b.unbind();
+    EXPECT_EQ(b.get(), 77);
+    a.set(1);
+    EXPECT_EQ(b.get(), 77);
+    EXPECT_THROW(b.bind(b), std::invalid_argument);
+}
+
+TEST(Property, SourceDestroyedBeforeBoundProperty)
+{
+    DoubleProperty target;
+    {
+        DoubleProperty source(1.0);
+        target.bind(source);
+        source.set(42.0); // not read before the source goes away
+    }
+    EXPECT_FALSE(target.isBound());
+    EXPECT_EQ(target.get(), 42.0);
+}
+
+TEST(Property, BoundPropertyDestroyedBeforeSource)
+{
+    DoubleProperty source(1.0);
+    {
+        DoubleProperty target;
+        target.bind(source);
+    }
+    source.set(2.0);
+    EXPECT_EQ(source.get(), 2.0);
+}
+
+TEST(Property, BindConvertsNumbers)
+{
+    IntegerProperty i(3);
+    DoubleProperty d;
+    d.bind(i);
+    EXPECT_EQ(d.get(), 3.0);
+}
+
+TEST(Property, BidirectionalBinding) // JavaFX 21: both 6
+{
+    IntegerProperty a(5), b(6);
+    a.bindBidirectional(b);
+    EXPECT_EQ(a.get(), 6);
+    a.set(7);
+    EXPECT_EQ(b.get(), 7);
+    b.set(8);
+    EXPECT_EQ(a.get(), 8);
+    a.unbindBidirectional(b);
+    a.set(1);
+    EXPECT_EQ(b.get(), 8);
+    {
+        IntegerProperty c(3);
+        a.bindBidirectional(c);
+    }
+    a.set(4);
+    EXPECT_EQ(a.get(), 4);
+}
+
+TEST(Bindings, ChainKeepsIntermediatesAlive)
+{
+    DoubleProperty width(10), height(4), area;
+    area.bind(width.multiply(height)->add(1.0));
+    EXPECT_EQ(area.get(), 41.0);
+    width.set(20);
+    EXPECT_EQ(area.get(), 81.0);
+}
+
+TEST(Bindings, FreezesWhenDependencyDies)
+{
+    auto a = std::make_unique<IntegerProperty>(2);
+    IntegerProperty b(3);
+    auto sum = a->add(b);
+    EXPECT_EQ(sum->get(), 5);
+    a->set(10);
+    a.reset();
+    b.set(100);
+    EXPECT_EQ(sum->get(), 13);
+}
+
+TEST(Bindings, Operators)
+{
+    IntegerProperty i(7);
+    BooleanProperty t(true), f(false);
+    StringProperty s("ab");
+    EXPECT_EQ(i.divide(2)->get(), 3);
+    EXPECT_EQ(i.divide(2.0)->get(), 3.5);
+    EXPECT_EQ(i.negate()->get(), -7);
+    EXPECT_TRUE(i.greaterThan(6)->get());
+    EXPECT_FALSE(i.lessThanOrEqualTo(6)->get());
+    EXPECT_TRUE(i.isEqualTo(7)->get());
+    EXPECT_FALSE(t.and_(f)->get());
+    EXPECT_TRUE(t.or_(f)->get());
+    EXPECT_TRUE(f.not_()->get());
+    EXPECT_EQ(s.concat("cd")->get(), "abcd");
+    EXPECT_EQ(s.length()->get(), 2);
+    EXPECT_FALSE(s.isEmpty()->get());
+    EXPECT_EQ(i.asString()->get(), "7");
+    EXPECT_THROW((void)i.divide(0)->get(), std::domain_error);
+    auto text = Bindings::concat("n=", i, ", s=", s, ", half=", i.divide(2.0));
+    EXPECT_EQ(text->get(), "n=7, s=ab, half=3.5");
+    i.set(8);
+    EXPECT_EQ(text->get(), "n=8, s=ab, half=4");
+    auto choice = Bindings::when(t).then("yes").otherwise("no");
+    EXPECT_EQ(choice->get(), "yes");
+    t.set(false);
+    EXPECT_EQ(choice->get(), "no");
+    EXPECT_EQ(Bindings::max(i, IntegerProperty(3))->get(), 8);
+}
+
+TEST(Bindings, LazyEvaluation)
+{
+    IntegerProperty a(1);
+    int computed = 0;
+    auto b = Bindings::createIntegerBinding([&] { ++computed; return a.get() * 2; }, a);
+    EXPECT_EQ(computed, 0);
+    EXPECT_EQ(b->get(), 2);
+    a.set(2);
+    a.set(3);
+    EXPECT_EQ(computed, 1);
+    EXPECT_EQ(b->get(), 6);
+    EXPECT_EQ(computed, 2);
+}
+
+TEST(ListProperty, ReportsContentChanges)
+{
+    ListProperty<int> list(collections::FXCollections::observableArrayList<int>(1, 2));
+    int count = 0;
+    list.subscribe([&] { ++count; });
+    EXPECT_EQ(list.getSize(), 2);
+    list->add(3);
+    EXPECT_EQ(count, 1);
+    auto old = list.get();
+    list.set(collections::FXCollections::observableArrayList<int>());
+    EXPECT_EQ(count, 2);
+    (void)list.get();
+    old->add(9);
+    EXPECT_EQ(count, 2);
+}
+
+TEST(Duration, ParseAndCompare)
+{
+    using util::Duration;
+    EXPECT_EQ(Duration::valueOf("1.5s").toMillis(), 1500);
+    EXPECT_EQ(Duration::valueOf("2m"), Duration::minutes(2));
+    EXPECT_THROW((void)Duration::valueOf("5"), std::invalid_argument);
+    EXPECT_TRUE(Duration::INDEFINITE.isIndefinite());
+    EXPECT_EQ(Duration::UNKNOWN, Duration::UNKNOWN);
+    EXPECT_EQ(Duration::millis(250).toString(), "250 ms");
+}

@@ -1,0 +1,31 @@
+{
+  "version": 4,
+  "cmakeMinimumRequired": {"major": 3, "minor": 23, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "base", "hidden": true, "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+      }
+    },
+    {
+      "name": "default", "displayName": "CNAUI with CNA (RelWithDebInfo)", "inherits": "base",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo"}
+    },
+    {
+      "name": "asan", "displayName": "Backend-independent modules with ASan + UBSan", "inherits": "base",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "CNAUI_BUILD_CNA": "OFF", "CNAUI_SANITIZE": "ON"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "default", "configurePreset": "default", "jobs": 8},
+    {"name": "asan", "configurePreset": "asan", "jobs": 4}
+  ],
+  "testPresets": [
+    {"name": "default", "configurePreset": "default", "output": {"outputOnFailure": true}},
+    {"name": "asan", "configurePreset": "asan", "output": {"outputOnFailure": true}}
+  ]
+}
