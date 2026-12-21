@@ -24,7 +24,7 @@ CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11 xvfb-run -a build/tests/cnau
 
 ## Examples
 
-The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `menus-sliders`, `embedded-game`. CNA chooses the renderer; set
+The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `menus-sliders`, `panes`, `embedded-game`. CNA chooses the renderer; set
 `CNA_GRAPHICS_RENDERER=OPENGLES3` if no window appears.
 
 ## Compatibility table

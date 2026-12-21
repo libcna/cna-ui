@@ -83,7 +83,8 @@ namespace cnaui::scene::control
     {
         getStyleClass().setAll("separator");
         showOrientation(*this, Orientation::HORIZONTAL);
-        setOrientation(orientation);
+        if (orientation != Orientation::HORIZONTAL)
+            setOrientation(orientation);
     }
     SkinPtr Separator::createDefaultSkin() { return std::make_shared<SeparatorSkin>(*this); }
 

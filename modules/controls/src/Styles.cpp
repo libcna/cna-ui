@@ -169,6 +169,67 @@ namespace cnaui::scene::control
     -fx-padding: 0.4em 0.65em 0.4em 0.65em;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 8, 0, 0, 2);
 }
+
+.menu-button, .split-menu-button {
+    -fx-background-color: transparent, -fx-outer-border, -fx-color;
+    -fx-background-insets: 0, 0, 1;
+    -fx-background-radius: 5, 4, 3;
+    -fx-text-fill: -fx-text-base-color;
+}
+.menu-button { -fx-padding: 0.333em 0.5em 0.333em 0.667em; }
+.split-menu-button { -fx-padding: 0.333em 0 0.333em 0.667em; }
+.menu-button:hover, .split-menu-button:hover { -fx-color: -fx-hover-base; }
+.menu-button:armed, .menu-button:showing, .split-menu-button:armed { -fx-color: -fx-pressed-base; }
+.menu-button:focused, .split-menu-button:focused { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
+.menu-button:disabled, .split-menu-button:disabled { -fx-opacity: 0.45; }
+.menu-button > .arrow-button { -fx-padding: 0 0 0 0.5em; }
+.split-menu-button > .arrow-button { -fx-padding: 0 0.5em 0 0.5em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: -3 0 -3 0, -3 0 -3 1; -fx-background-radius: 0 3 3 0; }
+.split-menu-button > .arrow-button:hover { -fx-color: -fx-hover-base; }
+.split-menu-button:showing > .arrow-button { -fx-color: -fx-pressed-base; }
+.arrow-button > .arrow, .tab-down-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+
+.split-pane { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
+.split-pane-divider { -fx-background-color: -fx-box-border, derive(-fx-background, -4%); -fx-padding: 0 2 0 2; }
+.split-pane-divider:horizontal { -fx-background-insets: 0, 0 1 0 1; }
+.split-pane-divider:vertical { -fx-background-insets: 0, 1 0 1 0; -fx-padding: 2 0 2 0; }
+.split-pane-divider > .grabber { -fx-background-color: derive(-fx-box-border, -15%); -fx-background-radius: 1; -fx-padding: 10 1 10 1; }
+.split-pane-divider:vertical > .grabber { -fx-padding: 1 10 1 10; }
+.split-pane-divider:hover > .grabber { -fx-background-color: -fx-accent; }
+
+.titled-pane { -fx-text-fill: -fx-text-base-color; }
+.titled-pane > .title { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 1; -fx-background-radius: 3 3 0 0, 2 2 0 0; -fx-padding: 0.333em 0.75em 0.333em 0.75em; }
+.titled-pane:collapsed > .title { -fx-background-radius: 3, 2; }
+.titled-pane > .title:hover { -fx-color: -fx-hover-base; }
+.titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
+.titled-pane > .title > .title-row > .arrow-button { -fx-padding: 0 0.5em 0 0; }
+.titled-pane > .title > .title-row > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+.titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0.833em; -fx-alignment: top-left; }
+.titled-pane:disabled { -fx-opacity: 0.45; }
+
+.tool-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.333em 0.5em 0.417em 0.5em; }
+.tool-bar:vertical { -fx-background-insets: 0, 0 1 0 0; -fx-padding: 0.5em 0.417em 0.5em 0.333em; }
+.tool-bar > .container { -fx-spacing: 0.333em; }
+.tool-bar-overflow-button { -fx-padding: 0 4 0 6; }
+.tool-bar:vertical > .tool-bar-overflow-button { -fx-padding: 6 0 4 0; }
+.tool-bar-overflow-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L4,4 L0,8 L1,8 L5,4 L1,0 z M5,0 L9,4 L5,8 L6,8 L10,4 L6,0 z"; -fx-max-width: 10; -fx-max-height: 8; -fx-padding: 4 5 4 5; }
+.tool-bar-overflow { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1; -fx-background-radius: 5, 4; -fx-padding: 6; -fx-spacing: 6; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2); }
+
+.tab-header-area { -fx-padding: 0.417em 0.417em 0 0.417em; }
+.tab-pane:bottom > .tab-header-area { -fx-padding: 0 0.417em 0.417em 0.417em; }
+.tab-header-background { -fx-background-color: -fx-box-border, derive(-fx-background, -7%); -fx-background-insets: 0, 0 0 1 0; }
+.tab-pane:bottom > .tab-header-area > .tab-header-background { -fx-background-insets: 0, 1 0 0 0; }
+.tab { -fx-background-color: transparent; -fx-padding: 0.333em 0.833em 0.333em 0.833em; }
+.tab:hover { -fx-background-color: derive(-fx-background, -14%); -fx-background-radius: 4 4 0 0; }
+.tab:selected { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1 1 0 1; -fx-background-radius: 4 4 0 0, 3 3 0 0; }
+.tab:selected:bottom { -fx-background-insets: 0, 0 1 1 1; -fx-background-radius: 0 0 4 4, 0 0 3 3; }
+.tab:hover:bottom { -fx-background-radius: 0 0 4 4; }
+.tab:disabled > .tab-label { -fx-opacity: 0.45; }
+.tab-pane:focused > .tab-header-area > .headers-region > .tab:selected > .tab-label { -fx-text-fill: derive(-fx-focus-color, -15%); }
+.tab-content-area { -fx-background-color: -fx-background; }
+.tab-close-button { -fx-background-color: -fx-mark-color; -fx-shape: "M0,1 L1,0 L4,3 L7,0 L8,1 L5,4 L8,7 L7,8 L4,5 L1,8 L0,7 L3,4 z"; -fx-padding: 4; -fx-max-width: 8; -fx-max-height: 8; }
+.tab-close-button:hover { -fx-background-color: #d0393b; }
+.tab-down-button { -fx-padding: 0 6 0 6; }
+.tab-down-button > .arrow { -fx-max-width: 8; -fx-max-height: 4; }
 )css";
     }
 

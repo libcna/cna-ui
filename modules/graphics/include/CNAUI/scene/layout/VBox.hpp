@@ -9,7 +9,7 @@ namespace cnaui::scene::layout
     class VBox : public detail_layout::LinePane
     {
     public:
-        VBox() : VBox(0.0) {}
+        VBox() : LinePane(false, "fillWidth", "-fx-fill-width") {} // leaves the spacing to style sheets
         explicit VBox(double spacing) : LinePane(false, "fillWidth", "-fx-fill-width") { setSpacing(spacing); }
         template <typename... Children>
             requires(sizeof...(Children) >= 1 && (std::convertible_to<Children, NodePtr> && ...))

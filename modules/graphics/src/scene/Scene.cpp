@@ -263,12 +263,12 @@ namespace cnaui::scene
             const auto target = pressTarget_.lock();
             if (!target && !pressOnScene_)
                 return true;
-            auto dragged = mouseEvent(MouseEvent::MOUSE_DRAGGED, p, MouseButton::NONE, modifiers);
+            auto dragged = mouseEvent(MouseEvent::MOUSE_DRAGGED, p, lastButton_, modifiers);
             send(target.get(), dragged);
             if (!dragDetected_ && p.distance(pressPosition_) > dragSlop)
             {
                 dragDetected_ = true;
-                auto detected = mouseEvent(MouseEvent::DRAG_DETECTED, pressPosition_, MouseButton::NONE, modifiers);
+                auto detected = mouseEvent(MouseEvent::DRAG_DETECTED, pressPosition_, lastButton_, modifiers);
                 send(target.get(), detected);
             }
             return target != nullptr;

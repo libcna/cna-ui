@@ -44,7 +44,7 @@ namespace cnaui::scene::layout
     class HBox : public detail_layout::LinePane
     {
     public:
-        HBox() : HBox(0.0) {}
+        HBox() : LinePane(true, "fillHeight", "-fx-fill-height") {} // leaves the spacing to style sheets
         explicit HBox(double spacing) : LinePane(true, "fillHeight", "-fx-fill-height") { setSpacing(spacing); }
         template <typename... Children>
             requires(sizeof...(Children) >= 1 && (std::convertible_to<Children, NodePtr> && ...))

@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: MIT
+#include "UiFixture.hpp"
+
+#include "CNAUI/scene/control/Accordion.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/SplitMenuButton.hpp"
+#include "CNAUI/scene/control/SplitPane.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/ToolBar.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using namespace cnaui::scene::layout;
+
+class Panes : public cnaui::test::UiTest
+{
+protected:
+    static std::shared_ptr<Region> box(double w = 100, double h = 50)
+    {
+        auto result = std::make_shared<Region>();
+        result->setPrefSize(w, h);
+        result->setMinSize(10, 10);
+        return result;
+    }
+    /// A pane that gives its child exactly this size.
+    std::shared_ptr<Pane> sized(const std::shared_ptr<Region>& child, double w, double h)
+    {
+        child->setMinSize(w, h);
+        child->setPrefSize(w, h);
+        child->setMaxSize(w, h);
+        return std::make_shared<Pane>(child);
+    }
+};
+
+TEST_F(Panes, SplitPaneDividers) // numbers observed in JavaFX 21, whose dividers are as thick as ours
+{
+    auto a = box(), b = box(), c = box();
+    auto split = std::make_shared<SplitPane>(a, b, c);
+    EXPECT_EQ(split->getDividerPositions(), (std::vector<double>{0.5, 0.5}));
+    show(sized(split, 400, 100), 900, 300);
+    split->setDividerPositions(0.2, 0.5);
+    frame();
+    EXPECT_NEAR(split->getDividerPositions()[0], 0.2, 0.003);
+    EXPECT_NEAR(split->getDividerPositions()[1], 0.5, 0.003);
+    split->setMinWidth(800);
+    split->setMaxWidth(800);
+    frame();
+    EXPECT_NEAR(split->getDividerPositions()[0], 0.267, 0.003);
+    EXPECT_NEAR(split->getDividerPositions()[1], 0.584, 0.003);
+    SplitPane::setResizableWithParent(*a, false);
+    split->setMinWidth(400);
+    split->setMaxWidth(400);
+    frame();
+    EXPECT_NEAR(split->getDividerPositions()[0], 0.535, 0.003);
+    EXPECT_NEAR(split->getDividerPositions()[1], 0.668, 0.003);
+    split->setDividerPosition(0, 0.9); // stops at the next one
+    frame();
+    EXPECT_NEAR(split->getDividerPositions()[0], 0.628, 0.003);
+    EXPECT_NEAR(split->getDividerPositions()[1], 0.668, 0.003);
+    EXPECT_EQ(b->getWidth(), 10);
+    const auto bars = split->lookupAll(".split-pane-divider");
+    const auto from = center(*bars.at(0));
+    drag(from, {from.getX() - 100, from.getY()});
+    frame();
+    EXPECT_NEAR(b->getWidth(), 110, 1);
+    split->getItems().add(box());
+    EXPECT_EQ(split->getDividers().size(), 3);
+    split->getItems().clear();
+    frame();
+    EXPECT_EQ(split->getDividers().size(), 0);
+}
+
+TEST_F(Panes, TitledPaneAndAccordion)
+{
+    auto one = std::make_shared<TitledPane>("one", box()), two = std::make_shared<TitledPane>("two", box(120, 70));
+    auto accordion = std::make_shared<Accordion>(one, two);
+    EXPECT_TRUE(one->isExpanded() && two->isExpanded());
+    EXPECT_EQ(accordion->getExpandedPane(), nullptr);
+    one->setExpanded(false);
+    two->setExpanded(false);
+    show(sized(accordion, 200, 250));
+    const double title = one->getHeight();
+    EXPECT_NEAR(title, 26, 2);
+    accordion->setExpandedPane(one);
+    EXPECT_TRUE(one->isExpanded());
+    for (int i = 0; i < 30; ++i)
+        frame();
+    EXPECT_EQ(one->getHeight(), 250 - title);
+    click(*two->lookup(".title"));
+    EXPECT_FALSE(one->isExpanded());
+    EXPECT_EQ(accordion->getExpandedPane(), two);
+    frame(std::chrono::milliseconds(80));
+    frame(std::chrono::milliseconds(80));
+    EXPECT_GT(one->getHeight(), title);
+    EXPECT_GT(two->getHeight(), title); // on the way
+    EXPECT_NEAR(one->getHeight() + two->getHeight(), 250, 0.01);
+    for (int i = 0; i < 30; ++i)
+        frame();
+    EXPECT_EQ(one->getHeight(), title);
+    type(KeyCode::SPACE);
+    EXPECT_FALSE(two->isExpanded());
+    EXPECT_EQ(accordion->getExpandedPane(), nullptr);
+    type(KeyCode::UP);
+    EXPECT_TRUE(one->isFocused());
+    one->setCollapsible(false);
+    type(KeyCode::SPACE);
+    EXPECT_FALSE(one->isExpanded());
+    accordion->setExpandedPane(two);
+    accordion->getPanes().remove(two);
+    EXPECT_EQ(accordion->getExpandedPane(), nullptr);
+}
+
+TEST_F(Panes, TabSelection)
+{
+    auto a = std::make_shared<Tab>("a", box()), b = std::make_shared<Tab>("b", box(200, 80)), c = std::make_shared<Tab>("c");
+    auto pane = std::make_shared<TabPane>();
+    EXPECT_EQ(pane->getSelectionModel()->getSelectedIndex(), -1);
+    pane->getTabs().addAll(a, b, c);
+    const auto model = pane->getSelectionModel();
+    EXPECT_EQ(model->getSelectedIndex(), 0);
+    EXPECT_TRUE(a->isSelected());
+    show(sized(pane, 400, 200));
+    std::string log;
+    b->setOnSelectionChanged([&](const cnaui::event::Event&) { log += b->isSelected() ? "b+ " : "b- "; });
+    const auto tabs = pane->lookupAll(".tab");
+    click(*tabs.at(1));
+    EXPECT_EQ(model->getSelectedItem(), b);
+    EXPECT_TRUE(b->getContent()->getParent()->isVisible());
+    EXPECT_FALSE(a->getContent()->getParent()->isVisible());
+    type(KeyCode::RIGHT);
+    EXPECT_EQ(model->getSelectedIndex(), 2);
+    type(KeyCode::RIGHT);
+    EXPECT_EQ(model->getSelectedIndex(), 0);
+    EXPECT_EQ(log, "b+ b- ");
+    b->setDisable(true);
+    type(KeyCode::TAB, {.control = true});
+    EXPECT_EQ(model->getSelectedIndex(), 2);
+    b->setDisable(false);
+    model->select(1);
+    pane->getTabs().remove(b);
+    EXPECT_EQ(model->getSelectedItem(), a);
+    EXPECT_EQ(b->getTabPane(), nullptr);
+    EXPECT_FALSE(b->isSelected());
+    model->select(1);
+    pane->getTabs().add(0, b);
+    EXPECT_EQ(model->getSelectedIndex(), 2);
+    pane->getTabs().remove(c);
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    EXPECT_EQ(model->getSelectedItem(), a);
+    pane->getTabs().clear();
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    EXPECT_EQ(model->getSelectedItem(), nullptr);
+}
+
+TEST_F(Panes, TabClosing)
+{
+    auto a = std::make_shared<Tab>("a"), b = std::make_shared<Tab>("b");
+    auto pane = std::make_shared<TabPane>(a, b);
+    show(sized(pane, 400, 200));
+    std::string log;
+    bool allow = false;
+    a->setOnCloseRequest([&](cnaui::event::Event& event) {
+        log += "request ";
+        if (!allow)
+            event.consume();
+    });
+    a->setOnClosed([&](cnaui::event::Event&) { log += "closed "; });
+    click(*pane->lookup(".tab-close-button"));
+    EXPECT_EQ(pane->getTabs().size(), 2);
+    allow = true;
+    click(*pane->lookup(".tab-close-button"));
+    EXPECT_EQ(pane->getTabs().size(), 1);
+    EXPECT_EQ(log, "request request closed ");
+    EXPECT_TRUE(b->isSelected());
+    b->setClosable(false);
+    frame();
+    EXPECT_FALSE(pane->lookup(".tab-close-button")->isVisible());
+    // At the side the row of tabs is turned around.
+    pane->setSide(cnaui::geometry::Side::LEFT);
+    frame();
+    const auto box = pane->lookup(".tab-header-area")->getBoundsInParent();
+    EXPECT_NEAR(box.getMinX(), 0, 0.01);
+    EXPECT_NEAR(box.getHeight(), 200, 0.01);
+    click(center(*pane->lookup(".tab")));
+    EXPECT_TRUE(pane->isFocused());
+}
+
+TEST_F(Panes, ToolBarOverflow)
+{
+    std::string log;
+    auto bar = std::make_shared<ToolBar>();
+    for (const char* name : {"one", "two", "three", "four"})
+    {
+        auto button = std::make_shared<Button>(name);
+        button->setOnAction([&log, name](const cnaui::event::ActionEvent&) { log += name; });
+        bar->getItems().add(button);
+    }
+    bar->setMaxWidth(140); // room for two
+    show(std::make_shared<VBox>(bar));
+    const auto more = bar->lookup(".tool-bar-overflow-button");
+    EXPECT_TRUE(more->isVisible());
+    const auto last = bar->getItems().get(3);
+    EXPECT_NE(last->getScene(), scene.get());
+    EXPECT_GT(bar->getItems().get(1)->getLayoutX(), bar->getItems().get(0)->getLayoutBounds().getWidth() + 3); // spacing
+    click(*more);
+    frame();
+    ASSERT_NE(last->getScene(), nullptr);
+    const auto at = last->localToScreen(last->getLayoutBounds());
+    click(Point2D(at.getCenterX(), at.getCenterY()));
+    EXPECT_EQ(log, "four");
+    bar->setMaxWidth(Region::MAX_VALUE);
+    frame();
+    frame();
+    EXPECT_FALSE(more->isVisible());
+    EXPECT_EQ(last->getScene(), scene.get());
+}
+
+TEST_F(Panes, MenuButtons)
+{
+    std::string log;
+    auto item = std::make_shared<MenuItem>("item");
+    item->setOnAction([&] { log += "item "; });
+    auto menu = std::make_shared<MenuButton>("menu", nullptr, item);
+    auto item2 = std::make_shared<MenuItem>("other");
+    auto split = std::make_shared<SplitMenuButton>(item2);
+    split->setText("split");
+    split->setOnAction([&] { log += "split "; });
+    menu->setOnShowing([&] { log += "showing "; });
+    menu->setOnHidden([&] { log += "hidden "; });
+    show(std::make_shared<VBox>(menu, split));
+    click(*menu);
+    EXPECT_TRUE(menu->isShowing());
+    type(KeyCode::DOWN);
+    type(KeyCode::ENTER);
+    EXPECT_FALSE(menu->isShowing());
+    EXPECT_EQ(log, "showing hidden item ");
+    log.clear();
+    click(split->localToScene(Point2D(10, 10)));
+    EXPECT_EQ(log, "split ");
+    EXPECT_FALSE(split->isShowing());
+    click(*split->lookup(".arrow-button"));
+    EXPECT_TRUE(split->isShowing());
+    click(*split->lookup(".arrow-button")); // the click outside of the menu closes it
+    EXPECT_FALSE(split->isShowing());
+    EXPECT_EQ(log, "split ");
+}

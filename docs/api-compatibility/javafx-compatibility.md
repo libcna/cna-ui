@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 372 |
+| Planned | 360 |
 | Intentionally omitted | 156 |
-| Partially implemented | 134 |
-| Implemented | 86 |
+| Partially implemented | 142 |
+| Implemented | 90 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by name.
+Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,11 +489,11 @@ Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (37 of 124)
+## javafx.scene.control → cnaui::scene::control (49 of 124)
 
 | Class | Status | Details |
 |---|---|---|
-| Accordion | Planned |  |
+| Accordion | Partially implemented | missing: `getInitialFocusTraversable` |
 | Alert | Planned |  |
 | Alert.AlertType | Planned |  |
 | Button | Implemented |  |
@@ -532,7 +532,7 @@ Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by 
 | ListView.EditEvent | Planned |  |
 | Menu | Implemented |  |
 | MenuBar | Partially implemented | missing: `getInitialFocusTraversable`, `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| MenuButton | Planned |  |
+| MenuButton | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
 | MenuItem | Partially implemented | missing: `MENU_VALIDATION_EVENT`, `getOnMenuValidation`, `getParentPopup`, `getProperties`, `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `onMenuValidationProperty`, `parentPopupProperty`, `setOnMenuValidation`, `setParentMenu`, `setParentPopup`; `getCssMetaData`: not needed, properties register themselves |
 | MultipleSelectionModel | Planned |  |
 | OverrunStyle | Implemented |  |
@@ -550,10 +550,10 @@ Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by 
 | ScrollPane.ScrollBarPolicy | Implemented |  |
 | ScrollToEvent | Planned |  |
 | SelectionMode | Planned |  |
-| SelectionModel | Planned |  |
+| SelectionModel | Implemented |  |
 | Separator | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SeparatorMenuItem | Implemented |  |
-| SingleSelectionModel | Planned |  |
+| SingleSelectionModel | Implemented |  |
 | Skin | Partially implemented | missing: `getNode`, `getSkinnable`, `install` |
 | SkinBase | Partially implemented | missing: `getNode`, `layoutInArea`, `positionInArea`, `pseudoClassStateChanged`, `registerInvalidationListener`, `registerListChangeListener`, `snapPosition`, `snapPositionX`, `snapPositionY`, `snapSize`, `snapSizeX`, `snapSizeY`, `snapSpace`, `snapSpaceX`, `snapSpaceY`, `snappedBottomInset`, `snappedLeftInset`, `snappedRightInset`, `snappedTopInset`, `unregisterChangeListeners`, `unregisterInvalidationListeners`, `unregisterListChangeListeners`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Skinnable | Planned |  |
@@ -564,12 +564,12 @@ Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by 
 | SpinnerValueFactory.DoubleSpinnerValueFactory | Planned |  |
 | SpinnerValueFactory.IntegerSpinnerValueFactory | Planned |  |
 | SpinnerValueFactory.ListSpinnerValueFactory | Planned |  |
-| SplitMenuButton | Planned |  |
-| SplitPane | Planned |  |
-| SplitPane.Divider | Planned |  |
-| Tab | Planned |  |
-| TabPane | Planned |  |
-| TabPane.TabClosingPolicy | Planned |  |
+| SplitMenuButton | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| SplitPane | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| SplitPane.Divider | Implemented |  |
+| Tab | Partially implemented | missing: `disabledProperty`, `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`, `hasProperties`, `isDisabled`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TabPane | Partially implemented | missing: `STYLE_CLASS_FLOATING`, `getTabDragPolicy`, `isRotateGraphic`, `rotateGraphicProperty`, `setRotateGraphic`, `setTabDragPolicy`, `tabDragPolicyProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TabPane.TabClosingPolicy | Implemented |  |
 | TabPane.TabDragPolicy | Planned |  |
 | TableCell | Planned |  |
 | TableColumn | Planned |  |
@@ -593,11 +593,11 @@ Of the members of the classes that exist in CNAUI, 2606 of 3677 (70 %) exist by 
 | TextInputControl | Partially implemented | missing: `getContent`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextInputControl.Content | Planned |  |
 | TextInputDialog | Planned |  |
-| TitledPane | Planned |  |
+| TitledPane | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Toggle | Partially implemented | missing: `getProperties`, `getUserData`, `setUserData`, `toggleGroupProperty` |
 | ToggleButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ToggleGroup | Partially implemented | missing: `getProperties`, `getUserData`, `hasProperties`, `setUserData` |
-| ToolBar | Planned |  |
+| ToolBar | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeCell | Planned |  |
 | TreeItem | Planned |  |

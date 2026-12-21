@@ -1,0 +1,473 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/Skin.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/ToggleGroup.hpp"
+#include "CNAUI/scene/control/Tooltip.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+
+namespace cnaui::scene::control
+{
+    using geometry::Side;
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
+
+    namespace
+    {
+        constexpr double MAX_VALUE = layout::Region::MAX_VALUE;
+        css::PseudoClass pseudo(const char* name) { return css::PseudoClass::getPseudoClass(name); }
+        std::shared_ptr<layout::StackPane> part(const char* styleClass)
+        {
+            auto result = std::make_shared<layout::StackPane>();
+            result->getStyleClass().setAll(styleClass);
+            return result;
+        }
+        void showSide(Node& node, Side side)
+        {
+            node.pseudoClassStateChanged(pseudo("top"), side == Side::TOP);
+            node.pseudoClassStateChanged(pseudo("right"), side == Side::RIGHT);
+            node.pseudoClassStateChanged(pseudo("bottom"), side == Side::BOTTOM);
+            node.pseudoClassStateChanged(pseudo("left"), side == Side::LEFT);
+        }
+
+        class TabSelectionModel final : public SingleSelectionModel<TabPtr>
+        {
+        public:
+            explicit TabSelectionModel(const TabPane& pane) : pane_(pane) {}
+
+        protected:
+            [[nodiscard]] TabPtr getModelItem(int index) const override { return pane_.getTabs().get(index); }
+            [[nodiscard]] int getItemCount() const override { return pane_.getTabs().size(); }
+
+        private:
+            const TabPane& pane_;
+        };
+
+        /// The row of tabs. At the left or right side the whole row is rotated, so it always lays
+        /// out its tabs from left to right.
+        class TabRow final : public layout::Region
+        {
+            struct TabNode final : layout::Region
+            {
+                TabNode(TabRow& forRow, const TabPtr& forTab) : row(forRow), tab(forTab), label(std::make_shared<Label>()), close(part("tab-close-button"))
+                {
+                    getStyleClass().setAll(tab->getStyleClass().asVector());
+                    setId(tab->getId());
+                    setStyle(tab->getStyle());
+                    label->getStyleClass().add("tab-label");
+                    label->setMouseTransparent(true);
+                    label->textProperty().bind(tab->textProperty());
+                    label->graphicProperty().bind(tab->graphicProperty());
+                    disableProperty().bind(tab->disableProperty());
+                    getChildren().setAll(label, close);
+                    const auto update = [this] { requestLayout(); };
+                    watches.emplace_back(tab->closableProperty().subscribe([this, update] { (void)tab->isClosable(); update(); }));
+                    watches.emplace_back(tab->tooltipProperty().subscribe([this] { Tooltip::install(*this, tab->getTooltip()); }));
+                    if (tab->getTooltip())
+                        Tooltip::install(*this, tab->getTooltip());
+                    addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent& event) {
+                        auto& pane = row.pane_;
+                        pane.requestFocus();
+                        if (event.getButton() == MouseButton::PRIMARY)
+                            pane.getSelectionModel()->select(tab);
+                        else if (event.getButton() == MouseButton::MIDDLE && closes())
+                            row.closeTab(TabPtr(tab));
+                    });
+                    addEventHandler(input::ContextMenuEvent::CONTEXT_MENU_REQUESTED, [this](input::ContextMenuEvent& event) {
+                        if (!tab->getContextMenu())
+                            return;
+                        tab->getContextMenu()->show(*this, event.getScreenX(), event.getScreenY());
+                        event.consume();
+                    });
+                    close->addEventHandler(MouseEvent::MOUSE_PRESSED, [](MouseEvent& event) { event.consume(); });
+                    close->addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent& event) {
+                        event.consume();
+                        if (event.getButton() == MouseButton::PRIMARY && close->isHover())
+                            row.closeTab(TabPtr(tab));
+                    });
+                }
+                [[nodiscard]] bool closes() const
+                {
+                    const auto policy = row.pane_.getTabClosingPolicy();
+                    return tab->isClosable() && (policy == TabPane::TabClosingPolicy::ALL_TABS || (policy == TabPane::TabClosingPolicy::SELECTED_TAB && tab->isSelected()));
+                }
+                [[nodiscard]] double computePrefWidth(double) const override
+                {
+                    const double text = std::clamp(std::ceil(label->prefWidth(-1)), row.pane_.getTabMinWidth(), std::max(row.pane_.getTabMinWidth(), row.pane_.getTabMaxWidth()));
+                    return snappedLeftInset() + text + (closes() ? std::ceil(close->prefWidth(-1)) + GAP : 0) + snappedRightInset();
+                }
+                [[nodiscard]] double computePrefHeight(double) const override
+                {
+                    const double height = snappedTopInset() + std::ceil(std::max(label->prefHeight(-1), close->prefHeight(-1))) + snappedBottomInset();
+                    return std::clamp(height, row.pane_.getTabMinHeight(), std::max(row.pane_.getTabMinHeight(), row.pane_.getTabMaxHeight()));
+                }
+                void layoutChildren() override
+                {
+                    const double x = snappedLeftInset(), y = snappedTopInset(), h = innerHeight();
+                    const double cw = closes() ? std::ceil(close->prefWidth(-1)) : 0, w = innerWidth() - (cw > 0 ? cw + GAP : 0);
+                    close->setVisible(cw > 0);
+                    layoutInArea(*label, x, y, w, h, 0, {}, false, false, geometry::HPos::CENTER, geometry::VPos::CENTER);
+                    layoutInArea(*close, x + w + GAP, y, cw, h, 0, {}, false, false, geometry::HPos::CENTER, geometry::VPos::CENTER);
+                }
+                static constexpr double GAP = 6;
+                TabRow& row;
+                TabPtr tab;
+                std::shared_ptr<Label> label;
+                std::shared_ptr<layout::StackPane> close;
+                std::vector<util::ScopedSubscription> watches;
+            };
+
+        public:
+            explicit TabRow(TabPane& pane)
+                : pane_(pane), background_(part("tab-header-background")), strip_(std::make_shared<layout::Pane>()), clip_(std::make_shared<layout::Region>()), more_(part("tab-down-button")), menu_(std::make_shared<ContextMenu>())
+            {
+                getStyleClass().setAll("tab-header-area");
+                strip_->getStyleClass().setAll("headers-region");
+                strip_->setClip(clip_);
+                more_->getChildren().add(part("arrow"));
+                more_->addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent&) { openMenu(); });
+                getChildren().setAll(background_, strip_, more_);
+                addEventHandler(input::ScrollEvent::SCROLL, [this](input::ScrollEvent& event) {
+                    offset_ += event.getDeltaY() != 0 ? event.getDeltaY() : event.getDeltaX();
+                    requestLayout();
+                    event.consume();
+                });
+                rebuild();
+            }
+            void rebuild()
+            {
+                std::vector<std::shared_ptr<TabNode>> nodes;
+                for (const auto& tab : pane_.getTabs())
+                {
+                    const auto old = std::ranges::find_if(nodes_, [&](const auto& node) { return node->tab == tab; });
+                    nodes.push_back(old != nodes_.end() ? *old : std::make_shared<TabNode>(*this, tab));
+                }
+                nodes_ = std::move(nodes);
+                strip_->getChildren().setAll(std::vector<NodePtr>(nodes_.begin(), nodes_.end()));
+                update();
+            }
+            void update()
+            {
+                for (const auto& node : nodes_)
+                {
+                    node->pseudoClassStateChanged(pseudo("selected"), node->tab->isSelected());
+                    showSide(*node, pane_.getSide());
+                    node->requestLayout();
+                }
+                reveal_ = true;
+                requestLayout();
+            }
+
+        protected:
+            [[nodiscard]] double computePrefWidth(double) const override { return snappedLeftInset() + tabsWidth() + snappedRightInset(); }
+            [[nodiscard]] double computePrefHeight(double) const override
+            {
+                double height = 0;
+                for (const auto& node : nodes_)
+                    height = std::max(height, node->prefHeight(-1));
+                return snappedTopInset() + height + snappedBottomInset();
+            }
+            void layoutChildren() override
+            {
+                background_->resizeRelocate(0, 0, getWidth(), getHeight());
+                const double x = snappedLeftInset(), y = snappedTopInset(), h = innerHeight(), wanted = tabsWidth();
+                const bool over = wanted > innerWidth();
+                const double button = over ? std::ceil(more_->prefWidth(-1)) : 0, w = std::max(0.0, innerWidth() - button);
+                more_->setVisible(over);
+                // At the left the row runs upwards, but the first tab belongs to the top.
+                const bool mirrored = pane_.getSide() == Side::LEFT;
+                more_->resizeRelocate(mirrored ? x : x + w, y, button, h);
+                strip_->resizeRelocate(mirrored ? x + button : x, y, w, h);
+                clip_->resize(w, h);
+                double at = 0;
+                for (const auto& node : nodes_)
+                {
+                    const double width = node->prefWidth(-1);
+                    if (reveal_ && node->tab->isSelected())
+                        offset_ = std::max(std::min(offset_, w - at - width), -at); // the start matters more than the end
+                    at += width;
+                }
+                reveal_ = false;
+                offset_ = std::clamp(offset_, std::min(0.0, w - wanted), 0.0);
+                at = offset_;
+                for (const auto& node : nodes_)
+                {
+                    const double width = node->prefWidth(-1), height = node->prefHeight(-1);
+                    node->resizeRelocate(mirrored ? w - at - width : at, pane_.getSide() == Side::BOTTOM ? 0 : h - height, width, height);
+                    at += width;
+                }
+            }
+
+        private:
+            [[nodiscard]] double tabsWidth() const
+            {
+                double width = 0;
+                for (const auto& node : nodes_)
+                    width += node->prefWidth(-1);
+                return width;
+            }
+            void closeTab(const TabPtr& tab)
+            {
+                event::Event request(Tab::TAB_CLOSE_REQUEST_EVENT);
+                tab->fireEvent(request);
+                if (request.isConsumed() || !pane_.getTabs().contains(tab))
+                    return;
+                const auto keep = pane_.shared_from_this();
+                pane_.getTabs().remove(tab);
+                tab->fireEvent(event::Event(Tab::CLOSED_EVENT));
+            }
+            void openMenu()
+            {
+                std::vector<MenuItemPtr> items;
+                auto group = std::make_shared<ToggleGroup>();
+                for (const auto& tab : pane_.getTabs())
+                {
+                    auto item = std::make_shared<RadioMenuItem>(tab->getText());
+                    item->setMnemonicParsing(false);
+                    item->setToggleGroup(group);
+                    item->setSelected(tab->isSelected());
+                    item->setDisable(tab->isDisable());
+                    item->setOnAction([this, tab] { pane_.getSelectionModel()->select(tab); });
+                    items.push_back(std::move(item));
+                }
+                menu_->getItems().setAll(items);
+                menu_->show(*more_, Side::BOTTOM, 0, 0);
+            }
+            TabPane& pane_;
+            std::shared_ptr<layout::StackPane> background_;
+            std::shared_ptr<layout::Pane> strip_;
+            std::shared_ptr<layout::Region> clip_;
+            std::shared_ptr<layout::StackPane> more_;
+            std::shared_ptr<ContextMenu> menu_;
+            std::vector<std::shared_ptr<TabNode>> nodes_;
+            double offset_ = 0;
+            bool reveal_ = true;
+        };
+
+        class TabPaneSkin final : public SkinBase<TabPane>
+        {
+            struct Page
+            {
+                TabPtr tab;
+                std::shared_ptr<layout::StackPane> area;
+                util::ScopedSubscription content;
+            };
+
+        public:
+            explicit TabPaneSkin(TabPane& pane) : SkinBase(pane), row_(std::make_shared<TabRow>(pane))
+            {
+                keep(pane.getTabs().subscribe([this] { rebuild(); }));
+                registerChangeListener(pane.sideProperty(), [this] { update(); });
+                registerChangeListener(pane.tabClosingPolicyProperty(), [this] { update(); });
+                for (auto* property : {&pane.tabMinWidthProperty(), &pane.tabMaxWidthProperty(), &pane.tabMinHeightProperty(), &pane.tabMaxHeightProperty()})
+                    registerChangeListener(*property, [this] { update(); });
+                consumeMouseEvents(false);
+                keep(pane.addEventHandler(KeyEvent::KEY_PRESSED, [this, &pane](KeyEvent& event) {
+                    const auto& m = event.modifiers();
+                    const auto code = event.getCode();
+                    int step = 0;
+                    if (m.control && (code == KeyCode::TAB || code == KeyCode::PAGE_DOWN || code == KeyCode::PAGE_UP))
+                        step = code == KeyCode::PAGE_UP || (code == KeyCode::TAB && m.shift) ? -1 : 1;
+                    else if (pane.isFocused() && !m.control && !m.alt && !m.meta)
+                    {
+                        if (code == KeyCode::RIGHT || code == KeyCode::DOWN)
+                            step = 1;
+                        else if (code == KeyCode::LEFT || code == KeyCode::UP)
+                            step = -1;
+                        else if (code == KeyCode::HOME || code == KeyCode::END)
+                        {
+                            move(code == KeyCode::HOME ? -1 : pane.getTabs().size(), code == KeyCode::HOME ? 1 : -1);
+                            return event.consume();
+                        }
+                    }
+                    if (step == 0)
+                        return;
+                    move(pane.getSelectionModel()->getSelectedIndex(), step);
+                    event.consume();
+                }));
+                rebuild();
+            }
+            [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override
+            {
+                double width = 0;
+                for (const auto& page : pages_)
+                    width = std::max(width, page.area->prefWidth(-1));
+                return l + r + (vertical() ? width + rowHeight() : std::max(width, row_->prefWidth(-1)));
+            }
+            [[nodiscard]] double computePrefHeight(double, double t, double, double b, double) const override
+            {
+                double height = 0;
+                for (const auto& page : pages_)
+                    height = std::max(height, page.area->prefHeight(-1));
+                return t + b + (vertical() ? std::max(height, row_->prefWidth(-1)) : height + rowHeight());
+            }
+            [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 0; }
+            [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 0; }
+            [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return MAX_VALUE; }
+            [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return MAX_VALUE; }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                const Side side = getSkinnable().getSide();
+                const double rh = std::min(rowHeight(), vertical() ? w : h);
+                const double length = vertical() ? h : w;
+                row_->resize(length, rh);
+                row_->setRotate(side == Side::LEFT ? -90 : side == Side::RIGHT ? 90 : 0);
+                // A node turns around its middle.
+                const double cx = side == Side::LEFT ? x + rh / 2 : side == Side::RIGHT ? x + w - rh / 2 : x + w / 2;
+                const double cy = side == Side::TOP ? y + rh / 2 : side == Side::BOTTOM ? y + h - rh / 2 : y + h / 2;
+                row_->relocate(cx - length / 2, cy - rh / 2);
+                const double px = x + (side == Side::LEFT ? rh : 0), py = y + (side == Side::TOP ? rh : 0);
+                for (const auto& page : pages_)
+                    page.area->resizeRelocate(px, py, vertical() ? w - rh : w, vertical() ? h : h - rh);
+            }
+            void update()
+            {
+                for (const auto& page : pages_)
+                    page.area->setVisible(page.tab->isSelected());
+                row_->update();
+                control().requestLayout();
+            }
+
+        private:
+            [[nodiscard]] bool vertical() const { return getSkinnable().getSide() == Side::LEFT || getSkinnable().getSide() == Side::RIGHT; }
+            [[nodiscard]] double rowHeight() const { return pages_.empty() ? 0 : control().snapSize(row_->prefHeight(-1)); }
+            void move(int from, int step)
+            {
+                auto& pane = getSkinnable();
+                const int count = pane.getTabs().size();
+                for (int i = 0, at = from; i < count; ++i)
+                {
+                    at = ((at + step) % count + count) % count;
+                    if (!pane.getTabs().get(at)->isDisable())
+                        return pane.getSelectionModel()->select(at);
+                }
+            }
+            void rebuild()
+            {
+                std::vector<Page> pages;
+                for (const auto& tab : getSkinnable().getTabs())
+                {
+                    if (const auto old = std::ranges::find_if(pages_, [&](const Page& page) { return page.tab == tab; }); old != pages_.end())
+                    {
+                        pages.push_back(std::move(*old));
+                        old->tab = nullptr;
+                        continue;
+                    }
+                    auto area = part("tab-content-area");
+                    const auto fill = [raw = area.get(), t = tab.get()] {
+                        raw->getChildren().clear();
+                        if (t->getContent())
+                            raw->getChildren().add(t->getContent());
+                    };
+                    fill();
+                    pages.push_back({tab, area, util::ScopedSubscription(tab->contentProperty().subscribe(fill))});
+                }
+                for (const auto& page : pages_)
+                    if (page.tab)
+                        page.area->getChildren().clear(); // the content may go to another place
+                pages_ = std::move(pages);
+                std::vector<NodePtr> children;
+                for (const auto& page : pages_)
+                    children.push_back(page.area);
+                children.push_back(row_);
+                getChildren().setAll(children);
+                row_->rebuild();
+                update();
+            }
+            std::shared_ptr<TabRow> row_;
+            std::vector<Page> pages_;
+        };
+    }
+
+    // ---- Tab ----------------------------------------------------------------------------------
+
+    Tab::Tab(const std::string& text, NodePtr content)
+        : text_(this, "text", text), graphic_(this, "graphic", nullptr), content_(this, "content", std::move(content)), id_(this, "id", ""), style_(this, "style", ""), tooltip_(this, "tooltip", nullptr),
+          contextMenu_(this, "contextMenu", nullptr), closable_(this, "closable", true), disable_(this, "disable", false), userData_(this, "userData", std::any()), selected_(this, "selected", false),
+          tabPane_(this, "tabPane", nullptr), styleClass_{"tab"}
+    {
+    }
+    void Tab::buildEventDispatchChain(event::EventDispatchChain& chain) { chain.append(*this, *this, weak_from_this().lock()); }
+
+    // ---- TabPane ------------------------------------------------------------------------------
+
+    TabPane::TabPane()
+        : selectionModel_(this, "selectionModel", nullptr,
+                          [this] {
+                              selection_ = {};
+                              if (getSelectionModel())
+                                  selection_ = getSelectionModel()->selectedItemProperty().subscribe([this] { selectionChanged(); });
+                              selectionChanged();
+                          }),
+          side_(this, "side", Side::TOP, [this] { showSide(*this, getSide()); }), tabClosingPolicy_(this, "tabClosingPolicy", TabClosingPolicy::SELECTED_TAB),
+          tabMinWidth_(this, this, "tabMinWidth", "-fx-tab-min-width", 0), tabMaxWidth_(this, this, "tabMaxWidth", "-fx-tab-max-width", MAX_VALUE),
+          tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE)
+    {
+        getStyleClass().setAll("tab-pane");
+        setFocusTraversable(true);
+        showSide(*this, Side::TOP);
+        setSelectionModel(std::make_shared<TabSelectionModel>(*this));
+        tabs_.addListener([this](collections::ObservableList<TabPtr>::Change& change) {
+            while (change.next())
+            {
+                for (const auto& tab : change.getRemoved())
+                    if (!tabs_.contains(tab))
+                        tab->tabPane_.store(nullptr);
+                for (const auto& tab : change.getAddedSubList())
+                    tab->tabPane_.store(this);
+            }
+            const auto& model = getSelectionModel();
+            if (!model)
+                return;
+            const auto usable = [this](int index) { return index >= 0 && index < tabs_.size() && !tabs_.get(index)->isDisable(); };
+            const int was = model->getSelectedIndex(), now = tabs_.indexOf(model->getSelectedItem());
+            if (now >= 0)
+            {
+                if (now != was)
+                    model->select(now);
+                return;
+            }
+            // The one before the removed tab, or else any other.
+            for (int i = std::min(std::max(was - 1, 0), tabs_.size() - 1); i >= 0; --i)
+                if (usable(i))
+                    return model->select(i);
+            for (int i = 0; i < tabs_.size(); ++i)
+                if (usable(i))
+                    return model->select(i);
+            model->clearSelection();
+        });
+    }
+    TabPane::~TabPane()
+    {
+        for (const auto& tab : tabs_)
+        {
+            tab->tabPane_.store(nullptr);
+            tab->selected_.store(false);
+        }
+    }
+    void TabPane::selectionChanged()
+    {
+        const TabPtr next = getSelectionModel() ? getSelectionModel()->getSelectedItem() : nullptr;
+        if (next == shownTab_)
+            return;
+        const TabPtr old = std::exchange(shownTab_, next);
+        if (old)
+            old->selected_.store(false);
+        if (next)
+            next->selected_.store(true);
+        if (auto* skin = dynamic_cast<TabPaneSkin*>(getSkin().get()))
+            skin->update();
+        if (old)
+            old->fireEvent(event::Event(Tab::SELECTION_CHANGED_EVENT));
+        if (next)
+            next->fireEvent(event::Event(Tab::SELECTION_CHANGED_EVENT));
+    }
+    SkinPtr TabPane::createDefaultSkin() { return std::make_shared<TabPaneSkin>(*this); }
+}

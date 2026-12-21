@@ -8,9 +8,11 @@
 #include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/MenuBar.hpp"
+#include "CNAUI/scene/control/MenuButton.hpp"
 #include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/Tooltip.hpp"
+#include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "Styles.hpp"
 
@@ -669,6 +671,114 @@ namespace cnaui::scene::control
 
     MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); }
     SkinPtr MenuBar::createDefaultSkin() { return std::make_shared<MenuBarSkin>(*this); }
+
+    // ---- MenuButton ---------------------------------------------------------------------------
+
+    namespace
+    {
+        /// The label, and an arrow at the end.
+        template <typename Base>
+        class MenuButtonSkin final : public Base
+        {
+        public:
+            explicit MenuButtonSkin(MenuButton& button) : Base(button), arrow_(std::make_shared<layout::StackPane>())
+            {
+                constexpr bool split = std::is_same_v<Base, ButtonSkin>;
+                auto arrow = std::make_shared<layout::Region>();
+                arrow->getStyleClass().setAll("arrow");
+                arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
+                arrow_->getStyleClass().setAll("arrow-button");
+                arrow_->getChildren().add(arrow);
+                arrow_->setMouseTransparent(!split);
+                this->extraChildren_ = {arrow_};
+                this->updateChildren();
+                const auto press = [&button](MouseEvent& event) {
+                    event.consume();
+                    if (event.getButton() != MouseButton::PRIMARY)
+                        return;
+                    button.requestFocus();
+                    button.isShowing() ? button.hide() : button.show();
+                };
+                this->keep(split ? arrow_->addEventHandler(MouseEvent::MOUSE_PRESSED, press) : button.addEventHandler(MouseEvent::MOUSE_PRESSED, press));
+                this->keep(button.addEventHandler(KeyEvent::KEY_PRESSED, [&button](KeyEvent& event) {
+                    const auto code = event.getCode();
+                    if (code == KeyCode::DOWN || code == KeyCode::UP || (!split && (code == KeyCode::SPACE || code == KeyCode::ENTER)))
+                    {
+                        button.show();
+                        event.consume();
+                    }
+                }));
+            }
+            [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return Base::computeMinWidth(h, t, r, b, l) + arrowWidth(); }
+            [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return Base::computePrefWidth(h, t, r, b, l) + arrowWidth(); }
+            [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override { return Base::computePrefHeight(w < 0 ? -1 : std::max(0.0, w - arrowWidth()), t, r, b, l); }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                const double aw = arrowWidth();
+                this->layoutLabelInArea(x, y, std::max(0.0, w - aw), h);
+                arrow_->resizeRelocate(x + w - aw, y, aw, h);
+            }
+
+        private:
+            [[nodiscard]] double arrowWidth() const { return this->control().snapSize(arrow_->prefWidth(-1)); }
+            std::shared_ptr<layout::StackPane> arrow_;
+        };
+    }
+
+    MenuButton::MenuButton(const std::string& text, NodePtr graphic)
+        : ButtonBase(text, std::move(graphic)), showing_(this, "showing", false, [this] { pseudoClassStateChanged(pseudo("showing"), isShowing()); }), popupSide_(this, "popupSide", Side::BOTTOM)
+    {
+        getStyleClass().setAll("menu-button");
+    }
+    MenuButton::~MenuButton()
+    {
+        popupState_ = {};
+        if (popup_)
+            popup_->hide();
+    }
+    void MenuButton::fire() { show(); }
+    void MenuButton::show()
+    {
+        if (isDisabled() || isShowing() || getScene() == nullptr || getScene()->getWindow() == nullptr)
+            return;
+        fireEvent(event::Event(ON_SHOWING)); // may fill the menu
+        if (items_.isEmpty())
+            return;
+        if (!popup_)
+        {
+            popup_ = std::make_shared<ContextMenu>();
+            popup_->showItemsOf(items_);
+            popupState_ = popup_->showingProperty().subscribe([this] {
+                if (!popup_->isShowing())
+                    setShowing(false);
+            });
+        }
+        showing_.store(true);
+        popup_->show(*this, getPopupSide(), 0, 0);
+        fireEvent(event::Event(ON_SHOWN));
+    }
+    void MenuButton::hide()
+    {
+        if (popup_)
+            popup_->hide();
+    }
+    void MenuButton::setShowing(bool showing)
+    {
+        if (showing == isShowing())
+            return;
+        fireEvent(event::Event(ON_HIDING));
+        showing_.store(showing);
+        fireEvent(event::Event(ON_HIDDEN));
+    }
+    SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<LabeledSkin>>(*this); }
+
+    SplitMenuButton::SplitMenuButton() { getStyleClass().setAll("split-menu-button"); }
+    void SplitMenuButton::fire()
+    {
+        if (!isDisabled())
+            fireEvent(ActionEvent());
+    }
+    SkinPtr SplitMenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<ButtonSkin>>(*this); }
 
     // ---- Tooltip ------------------------------------------------------------------------------
 
