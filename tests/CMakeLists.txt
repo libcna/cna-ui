@@ -16,3 +16,14 @@ add_executable(cnaui_unit_tests
     unit/EventTests.cpp)
 target_link_libraries(cnaui_unit_tests PRIVATE cnaui::base gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
+
+if(CNAUI_BUILD_CNA)
+    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp)
+    target_include_directories(cnaui_render_tests PRIVATE support "${PROJECT_SOURCE_DIR}/modules/cna-adapter/src")
+    target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_FONT="${PROJECT_SOURCE_DIR}/third_party/dejavu/DejaVuSans.ttf")
+    target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna gtest_main cnaui_build_flags)
+    cna_deploy_runtime(cnaui_render_tests)
+    # Deterministic and without a display. Set CNA_GRAPHICS_RENDERER=OPENGLES3 to try a real GPU.
+    gtest_discover_tests(cnaui_render_tests DISCOVERY_MODE PRE_TEST
+        PROPERTIES ENVIRONMENT "CNA_GRAPHICS_RENDERER=SOFTWARE;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+endif()

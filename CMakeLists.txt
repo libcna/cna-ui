@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-cmake_minimum_required(VERSION 3.23)
+cmake_minimum_required(VERSION 3.25)
 
 project(CNAUI VERSION 0.1.0 DESCRIPTION "Native C++ JavaFX-inspired UI framework" LANGUAGES C CXX)
 
@@ -7,6 +7,8 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Programs that link libcna.so are linked with -z nocopyreloc, which needs position independent code.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(CNAUI_BUILD_CNA "Build the CNA adapter (standalone applications and the in-game UiComponent)" ON)
 option(CNAUI_BUILD_TESTS "Build the CNAUI tests" ${PROJECT_IS_TOP_LEVEL})

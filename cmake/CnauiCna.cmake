@@ -29,5 +29,5 @@ if(NOT TARGET CNA)
     endif()
     # CNA would otherwise write its SDL build cache into its own checkout.
     set(CNA_SDL_PREBUILT_ROOT "${CMAKE_BINARY_DIR}/cna-sdl-prebuilt" CACHE PATH "CNA's SDL build cache")
-    add_subdirectory("${CNAUI_CNA_ROOT}" CNA EXCLUDE_FROM_ALL)
+    add_subdirectory("${CNAUI_CNA_ROOT}" CNA EXCLUDE_FROM_ALL SYSTEM)
 endif()
