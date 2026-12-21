@@ -1,0 +1,564 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/Alert.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/ChoiceDialog.hpp"
+#include "CNAUI/scene/control/Hyperlink.hpp"
+#include "CNAUI/scene/control/TextInputDialog.hpp"
+#include "CNAUI/scene/layout/GridPane.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+
+namespace cnaui::scene::control
+{
+    using ButtonData = ButtonBar::ButtonData;
+
+    // ---- ButtonBar ----------------------------------------------------------------------------
+
+    char getTypeCode(ButtonData data) { return "LRHEYNXBIACOU+_"[static_cast<std::size_t>(data)]; }
+    bool isCancelButton(ButtonData data) { return data == ButtonData::NO || data == ButtonData::CANCEL_CLOSE; }
+    bool isDefaultButton(ButtonData data) { return data == ButtonData::YES || data == ButtonData::NEXT_FORWARD || data == ButtonData::FINISH || data == ButtonData::OK_DONE; }
+
+    namespace
+    {
+        constexpr const char* DATA_KEY = "cnaui.ButtonBar.data";
+        constexpr const char* UNIFORM_KEY = "cnaui.ButtonBar.uniform";
+        constexpr double GAP = 10;
+
+        class ButtonBarSkin final : public SkinBase<ButtonBar>
+        {
+        public:
+            explicit ButtonBarSkin(ButtonBar& bar) : SkinBase(bar)
+            {
+                keep(bar.getButtons().subscribe([this] { update(); }));
+                registerChangeListener(bar.buttonOrderProperty(), [this] { this->control().requestLayout(); });
+                registerChangeListener(bar.buttonMinWidthProperty(), [this] { this->control().requestLayout(); });
+                update();
+            }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                double width = 0;
+                int count = 0;
+                for (const auto& each : arrange())
+                    if (each.node != nullptr)
+                    {
+                        width += each.width;
+                        ++count;
+                    }
+                return left + width + std::max(0, count) * GAP + right; // one gap more for the free width
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
+            {
+                double height = 0;
+                for (const auto& button : getSkinnable().getButtons())
+                    if (button->isManaged())
+                        height = std::max(height, std::ceil(button->prefHeight(-1)));
+                return top + height + bottom;
+            }
+            [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return computePrefWidth(h, t, r, b, l); }
+            [[nodiscard]] double computeMinHeight(double w, double t, double r, double b, double l) const override { return computePrefHeight(w, t, r, b, l); }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                const auto items = arrange();
+                double used = 0;
+                int growing = 0, count = 0;
+                for (const auto& each : items)
+                {
+                    used += each.width;
+                    growing += each.node == nullptr;
+                    count += each.node != nullptr;
+                }
+                const double rest = std::max(0.0, w - used - std::max(0, count - 1) * GAP);
+                double at = x + (growing == 0 ? rest : 0);
+                bool first = true;
+                for (const auto& each : items)
+                {
+                    if (each.node == nullptr)
+                    {
+                        at += rest / growing;
+                        continue;
+                    }
+                    if (!first)
+                        at += GAP;
+                    first = false;
+                    const double height = std::min(h, std::ceil(each.node->prefHeight(each.width)));
+                    each.node->resizeRelocate(std::round(at), std::round(y + (h - height) / 2), each.width, height);
+                    at += each.width;
+                }
+            }
+
+        private:
+            struct Item
+            {
+                Node* node; ///< null for free width
+                double width;
+            };
+            void update()
+            {
+                getChildren().setAll(getSkinnable().getButtons().asVector());
+                control().requestLayout();
+            }
+            /// The buttons from the left to the right.
+            [[nodiscard]] std::vector<Item> arrange() const
+            {
+                const auto& bar = getSkinnable();
+                double uniform = bar.getButtonMinWidth();
+                std::vector<Node*> nodes;
+                for (const auto& button : const_cast<ButtonBar&>(bar).getButtons())
+                    if (button->isManaged())
+                    {
+                        nodes.push_back(button.get());
+                        if (ButtonBar::isButtonUniformSize(button))
+                            uniform = std::max(uniform, std::ceil(button->prefWidth(-1)));
+                    }
+                const auto item = [&](Node* node) { return Item{node, ButtonBar::isButtonUniformSize(node->shared_from_this()) ? uniform : std::max(bar.getButtonMinWidth(), std::ceil(node->prefWidth(-1)))}; };
+                std::vector<Item> result;
+                if (bar.getButtonOrder().empty())
+                {
+                    for (auto* node : nodes)
+                        result.push_back(item(node));
+                    return result;
+                }
+                for (const char code : bar.getButtonOrder())
+                {
+                    if (code == '+' && (result.empty() || result.back().node != nullptr))
+                        result.push_back({nullptr, 0});
+                    for (auto* node : nodes)
+                        if (getTypeCode(ButtonBar::getButtonData(node->shared_from_this())) == code)
+                            result.push_back(item(node));
+                }
+                return result;
+            }
+        };
+    }
+
+    ButtonBar::ButtonBar(std::string buttonOrder) : buttonOrder_(this, "buttonOrder", std::move(buttonOrder)), buttonMinWidth_(this, "buttonMinWidth", 85)
+    {
+        getStyleClass().setAll("button-bar");
+        setFocusTraversable(false);
+    }
+    const char* ButtonBar::defaultOrder()
+    {
+#if defined(_WIN32)
+        return BUTTON_ORDER_WINDOWS;
+#elif defined(__APPLE__)
+        return BUTTON_ORDER_MAC_OS;
+#else
+        return BUTTON_ORDER_LINUX;
+#endif
+    }
+    SkinPtr ButtonBar::createDefaultSkin() { return std::make_shared<ButtonBarSkin>(*this); }
+    void ButtonBar::setButtonData(const NodePtr& button, ButtonData data)
+    {
+        button->getProperties().insert_or_assign(DATA_KEY, data);
+        if (auto* parent = button->getParent())
+            parent->requestLayout();
+    }
+    ButtonData ButtonBar::getButtonData(const NodePtr& button)
+    {
+        const auto& all = button->getProperties();
+        const auto value = all.find(DATA_KEY);
+        const auto* data = value != all.end() ? std::any_cast<ButtonData>(&value->second) : nullptr;
+        return data != nullptr ? *data : ButtonData::OTHER;
+    }
+    void ButtonBar::setButtonUniformSize(const NodePtr& button, bool uniform) { button->getProperties().insert_or_assign(UNIFORM_KEY, uniform); }
+    bool ButtonBar::isButtonUniformSize(const NodePtr& button)
+    {
+        const auto& all = button->getProperties();
+        const auto value = all.find(UNIFORM_KEY);
+        const auto* uniform = value != all.end() ? std::any_cast<bool>(&value->second) : nullptr;
+        return uniform == nullptr || *uniform;
+    }
+
+    // ---- ButtonType ---------------------------------------------------------------------------
+
+    ButtonType::ButtonType(std::string text, ButtonData data) : data_(std::make_shared<const Data>(Data{std::move(text), data})) {}
+    const ButtonType ButtonType::APPLY("Apply", ButtonData::APPLY);
+    const ButtonType ButtonType::OK("OK", ButtonData::OK_DONE);
+    const ButtonType ButtonType::CANCEL("Cancel", ButtonData::CANCEL_CLOSE);
+    const ButtonType ButtonType::CLOSE("Close", ButtonData::CANCEL_CLOSE);
+    const ButtonType ButtonType::YES("Yes", ButtonData::YES);
+    const ButtonType ButtonType::NO("No", ButtonData::NO);
+    const ButtonType ButtonType::FINISH("Finish", ButtonData::FINISH);
+    const ButtonType ButtonType::NEXT("Next", ButtonData::NEXT_FORWARD);
+    const ButtonType ButtonType::PREVIOUS("Previous", ButtonData::BACK_PREVIOUS);
+
+    // ---- DialogPane ---------------------------------------------------------------------------
+
+    DialogPane::DialogPane()
+        : header_(this, "header", nullptr, [this] { rebuild(); }), headerText_(this, "headerText", "", [this] { rebuild(); }), graphic_(this, "graphic", nullptr, [this] { rebuild(); }),
+          content_(this, "content", nullptr, [this] { rebuild(); }), contentText_(this, "contentText", "", [this] { contentLabel_->setText(getContentText()); }),
+          expandableContent_(this, "expandableContent", nullptr, [this] { rebuild(); }), expanded_(this, "expanded", false, [this] { rebuild(); }), contentLabel_(std::make_shared<Label>())
+    {
+        getStyleClass().setAll("dialog-pane");
+        contentLabel_->getStyleClass().add("content");
+        contentLabel_->setWrapText(true);
+        contentLabel_->setPrefWidth(360);
+        buttonTypes_.subscribe([this] { updateButtons(); });
+        rebuild();
+    }
+
+    NodePtr DialogPane::lookupButton(const ButtonType& type) const
+    {
+        for (const auto& [each, node] : buttons_)
+            if (each == type)
+                return node;
+        return nullptr;
+    }
+    NodePtr DialogPane::createButton(const ButtonType& type)
+    {
+        auto button = std::make_shared<Button>(type.getText());
+        const auto data = type.getButtonData();
+        ButtonBar::setButtonData(button, data);
+        button->setCancelButton(isCancelButton(data));
+        button->addEventHandler(event::ActionEvent::ACTION, [this, type](event::ActionEvent& event) {
+            if (!event.isConsumed() && dialog_ != nullptr)
+                dialog_->finish(type);
+        });
+        return button;
+    }
+    NodePtr DialogPane::createButtonBar()
+    {
+        auto bar = std::make_shared<ButtonBar>();
+        bar->setMaxWidth(1e9);
+        return bar;
+    }
+    NodePtr DialogPane::createDetailsButton()
+    {
+        auto link = std::make_shared<Hyperlink>(isExpanded() ? "Hide Details" : "Show Details");
+        link->getStyleClass().setAll("hyperlink", "details-button");
+        link->getStyleClass().add(isExpanded() ? "less" : "more");
+        link->setOnAction([this, raw = link.get()] {
+            raw->setVisited(false);
+            setExpanded(!isExpanded());
+        });
+        return link;
+    }
+
+    void DialogPane::updateButtons()
+    {
+        const auto old = std::move(buttons_);
+        buttons_.clear();
+        bool hasDefault = false;
+        for (const auto& type : buttonTypes_)
+        {
+            const auto known = std::ranges::find_if(old, [&](const auto& each) { return each.first == type; });
+            auto node = known != old.end() ? known->second : createButton(type);
+            if (auto* button = dynamic_cast<Button*>(node.get()))
+            {
+                const bool chosen = !hasDefault && isDefaultButton(type.getButtonData());
+                button->setDefaultButton(chosen);
+                hasDefault = hasDefault || chosen;
+            }
+            buttons_.emplace_back(type, std::move(node));
+        }
+        rebuild();
+    }
+
+    void DialogPane::rebuild()
+    {
+        const auto part = [](std::shared_ptr<layout::Region> region, const char* name) {
+            region->getStyleClass().setAll(name);
+            return region;
+        };
+        // Header: the text at the left, the graphic at the right.
+        if (getHeader())
+            top_ = getHeader();
+        else if (!getHeaderText().empty())
+        {
+            auto panel = std::make_shared<layout::GridPane>();
+            panel->getStyleClass().setAll("header-panel");
+            auto text = std::make_shared<Label>(getHeaderText());
+            text->setWrapText(true);
+            text->setMaxSize(1e9, 1e9);
+            layout::GridPane::setHgrow(text, layout::Priority::ALWAYS);
+            layout::GridPane::setVgrow(text, layout::Priority::ALWAYS);
+            auto holder = std::make_shared<layout::StackPane>();
+            holder->getStyleClass().setAll("graphic-container");
+            NodePtr graphic = getGraphic();
+            if (!graphic) // has a look only in alerts
+                graphic = part(std::make_shared<layout::StackPane>(part(std::make_shared<layout::Region>(), "mark")), "alert-icon");
+            holder->getChildren().add(graphic);
+            panel->add(text, 0, 0);
+            panel->add(holder, 1, 0);
+            top_ = panel;
+        }
+        else
+            top_ = nullptr;
+        middle_ = getContent() ? getContent() : NodePtr(contentLabel_);
+        if (getContent() && !getContent()->getStyleClass().contains("content"))
+            getContent()->getStyleClass().add("content");
+
+        details_ = getExpandableContent() ? createDetailsButton() : nullptr;
+        if (!bar_)
+            bar_ = createButtonBar();
+        if (auto* bar = dynamic_cast<ButtonBar*>(bar_.get()))
+        {
+            std::vector<NodePtr> nodes;
+            if (details_)
+            {
+                ButtonBar::setButtonData(details_, ButtonData::HELP_2);
+                ButtonBar::setButtonUniformSize(details_, false);
+                nodes.push_back(details_);
+            }
+            for (const auto& [type, node] : buttons_)
+                nodes.push_back(node);
+            bar->getButtons().setAll(std::move(nodes));
+        }
+        bar_->setVisible(!buttons_.empty() || details_);
+        std::vector<NodePtr> children;
+        if (top_)
+            children.push_back(top_);
+        children.push_back(middle_);
+        if (getExpandableContent())
+        {
+            if (!getExpandableContent()->getStyleClass().contains("expandable-content"))
+                getExpandableContent()->getStyleClass().add("expandable-content");
+            getExpandableContent()->setVisible(isExpanded());
+            children.push_back(getExpandableContent());
+        }
+        children.push_back(bar_);
+        getChildren().setAll(std::move(children));
+        if (getScene() != nullptr && getScene()->getWindow() != nullptr && getScene()->getWindow()->isShowing() && getScene()->getRoot().get() == this)
+            getScene()->getWindow()->sizeToScene();
+    }
+
+    std::vector<Node*> DialogPane::parts() const
+    {
+        std::vector<Node*> result;
+        for (const auto& node : {top_, middle_, getExpandableContent(), bar_})
+            if (node && node->isVisible() && node->isManaged())
+                result.push_back(node.get());
+        return result;
+    }
+    double DialogPane::computeMinWidth(double) const { return computePrefWidth(-1); }
+    double DialogPane::computeMinHeight(double width) const { return computePrefHeight(width); }
+    double DialogPane::computePrefWidth(double) const
+    {
+        double width = 0;
+        for (const auto* part : parts())
+            width = std::max(width, std::ceil(part->prefWidth(-1)));
+        return width + getInsets().getLeft() + getInsets().getRight();
+    }
+    double DialogPane::computePrefHeight(double width) const
+    {
+        const double inner = (width < 0 ? computePrefWidth(-1) : width) - getInsets().getLeft() - getInsets().getRight();
+        double height = 0;
+        for (const auto* part : parts())
+            height += std::ceil(part->prefHeight(inner));
+        return height + getInsets().getTop() + getInsets().getBottom();
+    }
+    void DialogPane::layoutChildren()
+    {
+        const auto insets = getInsets();
+        const double w = std::max(0.0, getWidth() - insets.getLeft() - insets.getRight());
+        const auto all = parts();
+        double fixed = insets.getTop() + insets.getBottom();
+        const Node* growing = getExpandableContent() && isExpanded() ? getExpandableContent().get() : middle_.get();
+        for (const auto* part : all)
+            if (part != growing)
+                fixed += std::ceil(part->prefHeight(w));
+        double y = insets.getTop();
+        for (auto* part : all)
+        {
+            const double h = part == growing ? std::max(0.0, getHeight() - fixed) : std::ceil(part->prefHeight(w));
+            part->resizeRelocate(insets.getLeft(), y, w, h);
+            y += h;
+        }
+    }
+    void DialogPane::focusFirst()
+    {
+        const std::function<Node*(Node&)> search = [&](Node& node) -> Node* {
+            if (!node.isVisible() || node.isDisabled())
+                return nullptr;
+            if (node.isFocusTraversable())
+                return &node;
+            if (auto* parent = dynamic_cast<Parent*>(&node))
+                for (const auto& child : parent->getChildrenUnmodifiable())
+                    if (auto* found = search(*child))
+                        return found;
+            return nullptr;
+        };
+        if (auto* found = search(*middle_))
+            return found->requestFocus();
+        for (const auto& [type, node] : buttons_)
+            if (const auto* button = dynamic_cast<Button*>(node.get()); button != nullptr && button->isDefaultButton())
+                return node->requestFocus();
+        if (!buttons_.empty())
+            buttons_.front().second->requestFocus();
+    }
+
+    // ---- Dialog -------------------------------------------------------------------------------
+
+    DialogBase::DialogBase()
+        : dialogPane_(this, "dialogPane", nullptr, [this] {
+              if (installed_)
+                  installed_->setDialog(nullptr);
+              installed_ = getDialogPane();
+              if (!installed_)
+                  return;
+              installed_->setDialog(this);
+              stage_.setScene(std::make_shared<Scene>(installed_));
+          })
+    {
+        stage_.initModality(stage::Modality::APPLICATION_MODAL);
+        stage_.setResizable(false);
+        stage_.setOnCloseRequest([this](stage::WindowEvent& event) {
+            event.consume();
+            close();
+        });
+        stage_.addEventHandler(stage::WindowEvent::WINDOW_HIDDEN, [this](stage::WindowEvent&) { fireEvent(DialogEvent(DialogEvent::DIALOG_HIDDEN)); });
+        setDialogPane(std::make_shared<DialogPane>());
+    }
+    DialogBase::~DialogBase()
+    {
+        if (installed_)
+            installed_->setDialog(nullptr);
+        if (stage_.isShowing())
+        {
+            closing_ = true;
+            stage_.hide();
+        }
+    }
+    void DialogBase::open()
+    {
+        forgetResult();
+        fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWING));
+        const auto scene = stage_.getScene();
+        // Like the window it belongs to.
+        if (stage_.getOwner() != nullptr && stage_.getOwner()->getScene())
+            for (const auto& sheet : stage_.getOwner()->getScene()->getStylesheets())
+                if (!scene->getStylesheets().contains(sheet))
+                    scene->getStylesheets().add(sheet);
+        scene->setOnKeyPressed([this](input::KeyEvent& event) { // no cancel button has used it
+            if (event.getCode() != input::KeyCode::ESCAPE)
+                return;
+            event.consume();
+            close();
+        });
+    }
+    void DialogBase::show()
+    {
+        if (isShowing())
+            return stage_.toFront();
+        open();
+        stage_.show();
+        getDialogPane()->focusFirst();
+        fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWN));
+    }
+    void DialogBase::waitUntilClosed()
+    {
+        if (isShowing())
+            throw std::logic_error("Dialog.showAndWait: the dialog is already showing");
+        open();
+        const util::ScopedSubscription shown(stage_.addEventHandler(stage::WindowEvent::WINDOW_SHOWN, [this](stage::WindowEvent&) {
+            getDialogPane()->focusFirst();
+            fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWN));
+        }));
+        stage_.showAndWait();
+    }
+    void DialogBase::finish(const std::optional<ButtonType>& button)
+    {
+        if (!isShowing() || closing_)
+            return;
+        auto used = button;
+        if (!used && !hasResult())
+        {
+            const auto& types = getDialogPane()->getButtonTypes();
+            for (const auto& type : types) // the button that means the same as closing the window
+                if (type.getButtonData() == ButtonData::CANCEL_CLOSE || (!used && isCancelButton(type.getButtonData())))
+                    used = type;
+            if (!used && types.size() != 1)
+                return;
+        }
+        closing_ = true;
+        if (used || !hasResult())
+            takeResult(used);
+        closing_ = false;
+        closeNow();
+    }
+    void DialogBase::closeNow()
+    {
+        if (closing_)
+            return;
+        closing_ = true;
+        fireEvent(DialogEvent(DialogEvent::DIALOG_HIDING));
+        DialogEvent request(DialogEvent::DIALOG_CLOSE_REQUEST);
+        fireEvent(request);
+        closing_ = false;
+        if (!request.isConsumed())
+            stage_.hide();
+    }
+
+    // ---- Dialogs for common questions ---------------------------------------------------------
+
+    Alert::Alert(AlertType type, const std::string& contentText, std::vector<ButtonType> buttons) : alertType_(this, "alertType", type, [this] { typeChanged(); })
+    {
+        getDialogPane()->getStyleClass().add("alert");
+        setContentText(contentText);
+        ownButtons_ = !buttons.empty();
+        if (ownButtons_)
+            getButtonTypes().setAll(std::move(buttons));
+        typeChanged();
+    }
+    void Alert::typeChanged()
+    {
+        struct Look
+        {
+            const char *style, *text;
+            std::vector<ButtonType> buttons;
+        };
+        const std::array<Look, 5> looks{{{"", "", {}},
+                                         {"information", "Message", {ButtonType::OK}},
+                                         {"warning", "Warning", {ButtonType::OK}},
+                                         {"confirmation", "Confirmation", {ButtonType::OK, ButtonType::CANCEL}},
+                                         {"error", "Error", {ButtonType::OK}}}};
+        const auto& look = looks[static_cast<std::size_t>(getAlertType())];
+        auto& classes = getDialogPane()->getStyleClass();
+        for (const auto& each : looks)
+            if (*each.style != '\0')
+                classes.remove(each.style);
+        if (*look.style != '\0')
+            classes.add(look.style);
+        // What the application has set itself stays.
+        if (getTitle() == shownTitle_)
+            setTitle(shownTitle_ = look.text);
+        if (getHeaderText() == shownHeader_)
+            setHeaderText(shownHeader_ = look.text);
+        if (!ownButtons_ && getButtonTypes().asVector() == shownButtons_)
+            getButtonTypes().setAll(shownButtons_ = look.buttons);
+    }
+
+    void showDialogInput(DialogPane& pane, const NodePtr& input)
+    {
+        auto grid = std::make_shared<layout::GridPane>();
+        auto label = std::make_shared<Label>();
+        label->textProperty().bind(pane.contentTextProperty());
+        label->managedProperty().bind(label->textProperty().isNotEmpty());
+        label->visibleProperty().bind(label->managedProperty());
+        label->setMinWidth(layout::Region::USE_PREF_SIZE);
+        grid->setHgap(10);
+        grid->setMaxWidth(1e9);
+        grid->setAlignment(geometry::Pos::CENTER_LEFT);
+        layout::GridPane::setHgrow(input, layout::Priority::ALWAYS);
+        grid->add(label, 0, 0);
+        grid->add(input, 1, 0);
+        pane.setContent(grid);
+    }
+
+    TextInputDialog::TextInputDialog(const std::string& defaultValue) : editor_(std::make_shared<TextField>(defaultValue)), defaultValue_(defaultValue)
+    {
+        editor_->setMaxWidth(1e9);
+        setTitle("Confirmation");
+        setHeaderText("Confirmation");
+        getDialogPane()->getStyleClass().add("text-input-dialog");
+        getDialogPane()->getButtonTypes().addAll(ButtonType::OK, ButtonType::CANCEL);
+        showDialogInput(*getDialogPane(), editor_);
+        setResultConverter([this](const std::optional<ButtonType>& button) {
+            return button && button->getButtonData() == ButtonData::OK_DONE ? std::optional(editor_->getText()) : std::nullopt;
+        });
+    }
+}

@@ -309,6 +309,25 @@ namespace cnaui::scene::control
 .tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell > .tree-table-cell:selected { -fx-background: -fx-selection-bar; }
 .table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell > .table-cell:focused,
 .tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell > .tree-table-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
+
+.dialog-pane { -fx-background-color: -fx-background; -fx-padding: 0; }
+.dialog-pane > .content, .dialog-pane > .expandable-content { -fx-padding: 0.833em; }
+.dialog-pane > .label.content { -fx-alignment: top-left; }
+.dialog-pane > .header-panel { -fx-background-color: -fx-box-border, linear-gradient(-fx-control-inner-background, derive(-fx-control-inner-background, -4%)); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.833em; }
+.dialog-pane > .header-panel > .label { -fx-font-size: 1.167em; -fx-alignment: center-left; }
+.dialog-pane > .header-panel > .graphic-container { -fx-padding: 0 0 0 0.833em; -fx-min-height: 4em; }
+.dialog-pane > .button-bar { -fx-padding: 0.833em; }
+.dialog-pane > .button-bar > .details-button { -fx-padding: 0.25em 0.333em 0.25em 0; }
+.alert > .header-panel > .graphic-container > .alert-icon { -fx-min-width: 48; -fx-min-height: 48; -fx-max-width: 48; -fx-max-height: 48; -fx-background-radius: 24; }
+.alert-icon > .mark { -fx-background-color: white; }
+.alert.information > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
+.alert.confirmation > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
+.alert.warning > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #e59a17; }
+.alert.error > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #cf3a34; }
+.alert.information .mark { -fx-shape: "M0,0 h5 v5 h-5 z M0,8 h5 v18 h-5 z"; -fx-max-width: 5; -fx-max-height: 26; -fx-min-width: 5; -fx-min-height: 26; }
+.alert.warning .mark { -fx-shape: "M0,0 h5 v18 h-5 z M0,21 h5 v5 h-5 z"; -fx-max-width: 5; -fx-max-height: 26; -fx-min-width: 5; -fx-min-height: 26; }
+.alert.error .mark { -fx-shape: "M0,3 L3,0 L10,7 L17,0 L20,3 L13,10 L20,17 L17,20 L10,13 L3,20 L0,17 L7,10 z"; -fx-max-width: 20; -fx-max-height: 20; -fx-min-width: 20; -fx-min-height: 20; }
+.alert.confirmation .mark { -fx-shape: "M0,7 C0,3 3,0 8,0 C13,0 16,3 16,7 C16,12 10.5,12 10.5,18 L5.5,18 C5.5,11 11,11 11,7 C11,5.5 10,4.5 8,4.5 C6,4.5 5,5.5 5,7 z M5.5,21 h5 v5 h-5 z"; -fx-max-width: 16; -fx-max-height: 26; -fx-min-width: 16; -fx-min-height: 26; }
 )css";
     }
 

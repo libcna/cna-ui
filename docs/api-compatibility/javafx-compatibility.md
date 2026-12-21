@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 308 |
-| Partially implemented | 171 |
+| Planned | 298 |
+| Partially implemented | 175 |
 | Intentionally omitted | 156 |
-| Implemented | 113 |
+| Implemented | 119 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 3496 of 4783 (73 %) exist by name.
+Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,25 +489,25 @@ Of the members of the classes that exist in CNAUI, 3496 of 4783 (73 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (84 of 124)
+## javafx.scene.control → cnaui::scene::control (94 of 124)
 
 | Class | Status | Details |
 |---|---|---|
 | Accordion | Partially implemented | missing: `getInitialFocusTraversable` |
-| Alert | Planned |  |
-| Alert.AlertType | Planned |  |
+| Alert | Implemented |  |
+| Alert.AlertType | Implemented |  |
 | Button | Implemented |  |
-| ButtonBar | Planned |  |
-| ButtonBar.ButtonData | Planned |  |
+| ButtonBar | Partially implemented | missing: `getInitialFocusTraversable` |
+| ButtonBar.ButtonData | Partially implemented | missing: `getTypeCode`, `isCancelButton`, `isDefaultButton` |
 | ButtonBase | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
-| ButtonType | Planned |  |
+| ButtonType | Implemented |  |
 | Cell | Partially implemented | missing: `getInitialFocusTraversable`, `isItemChanged` |
 | CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | CheckBoxTreeItem | Planned |  |
 | CheckBoxTreeItem.TreeModificationEvent | Planned |  |
 | CheckMenuItem | Implemented |  |
 | ChoiceBox | Partially implemented | missing: `ON_HIDDEN`, `ON_HIDING`, `ON_SHOWING`, `ON_SHOWN`, `getOnHidden`, `getOnHiding`, `getOnShowing`, `getOnShown`, `onHiddenProperty`, `onHidingProperty`, `onShowingProperty`, `onShownProperty`, `setOnHidden`, `setOnHiding`, `setOnShowing`, `setOnShown`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ChoiceDialog | Planned |  |
+| ChoiceDialog | Implemented |  |
 | ColorPicker | Planned |  |
 | ComboBox | Partially implemented | missing: `editorProperty`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -518,9 +518,9 @@ Of the members of the classes that exist in CNAUI, 3496 of 4783 (73 %) exist by 
 | CustomMenuItem | Implemented |  |
 | DateCell | Planned |  |
 | DatePicker | Planned |  |
-| Dialog | Planned |  |
-| DialogEvent | Planned |  |
-| DialogPane | Planned |  |
+| Dialog | Implemented |  |
+| DialogEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
+| DialogPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | FocusModel | Implemented |  |
 | Hyperlink | Partially implemented | missing: `getInitialCursor`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | IndexRange | Partially implemented | missing: `VALUE_DELIMITER` |
@@ -592,7 +592,7 @@ Of the members of the classes that exist in CNAUI, 3496 of 4783 (73 %) exist by 
 | TextFormatter.Change | Planned |  |
 | TextInputControl | Partially implemented | missing: `getContent`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextInputControl.Content | Planned |  |
-| TextInputDialog | Planned |  |
+| TextInputDialog | Implemented |  |
 | TitledPane | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Toggle | Partially implemented | missing: `getProperties`, `getUserData`, `setUserData`, `toggleGroupProperty` |
 | ToggleButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |

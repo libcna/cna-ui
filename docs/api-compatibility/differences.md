@@ -43,6 +43,10 @@ page describes what is different although the name is the same.
   rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
   needs reflection and is not available.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
+- **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
+  `const std::optional<ButtonType>&`. The methods of the enum `ButtonBar.ButtonData` are free functions: `getTypeCode(data)`,
+  `isCancelButton(data)`, `isDefaultButton(data)`. A `Dialog` is an object with an owner, usually a local variable; destroying it
+  closes it.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

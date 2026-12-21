@@ -270,12 +270,14 @@ namespace cnaui::stage
             throw std::logic_error("Stage already visible");
         show();
         auto& platform = host()->platform();
-        while (isShowing())
+        for (bool ran = false; isShowing(); ran = true)
             if (!platform.runNestedFrame())
             {
                 if (!isShowing())
-                    break; // the application ended meanwhile
+                    break;
                 hide();
+                if (ran)
+                    break; // the application is ending
                 throw std::logic_error("Stage.showAndWait needs a standalone application; use show() and setOnHidden() inside a game");
             }
     }

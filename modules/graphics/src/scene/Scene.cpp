@@ -2,6 +2,8 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 
+#include "CNAUI/detail/UiHost.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -80,7 +82,13 @@ namespace cnaui::scene
             window->buildEventDispatchChain(chain);
     }
 
-    Point2D Scene::sceneToScreen(Point2D p) const { return getWindow() != nullptr ? p.add(getWindow()->getX(), getWindow()->getY()) : p; }
+    Point2D Scene::sceneToScreen(Point2D p) const
+    {
+        if (getWindow() == nullptr)
+            return p;
+        const auto frame = detail::UiHost::frameInsets(*getWindow()); // the scene begins below the title bar
+        return p.add(getWindow()->getX() + frame.getLeft(), getWindow()->getY() + frame.getTop());
+    }
 
     bool Scene::hasParentStylesheets() const
     {
