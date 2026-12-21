@@ -142,6 +142,20 @@ TEST(Property, BindConvertsNumbers)
     EXPECT_EQ(d.get(), 3.0);
 }
 
+TEST(Property, BidirectionalBindingEndedByAListener)
+{
+    Property<int> a(nullptr, "a", 1), b(nullptr, "b", 1);
+    a.bindBidirectional(b);
+    const auto end = b.subscribe([&](int now) {
+        if (now == 2)
+            a.unbindBidirectional(b);
+    });
+    a.set(2);
+    EXPECT_EQ(b.get(), 2);
+    a.set(3);
+    EXPECT_EQ(b.get(), 2);
+}
+
 TEST(Property, BidirectionalBinding) // JavaFX 21: both 6
 {
     IntegerProperty a(5), b(6);

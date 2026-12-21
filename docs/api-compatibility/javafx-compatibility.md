@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 298 |
-| Partially implemented | 175 |
+| Planned | 275 |
+| Partially implemented | 179 |
 | Intentionally omitted | 156 |
-| Implemented | 119 |
+| Implemented | 138 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by name.
+Of the members of the classes that exist in CNAUI, 3834 of 5139 (74 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (94 of 124)
+## javafx.scene.control → cnaui::scene::control (100 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -503,12 +503,12 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | ButtonType | Implemented |  |
 | Cell | Partially implemented | missing: `getInitialFocusTraversable`, `isItemChanged` |
 | CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| CheckBoxTreeItem | Planned |  |
-| CheckBoxTreeItem.TreeModificationEvent | Planned |  |
+| CheckBoxTreeItem | Implemented |  |
+| CheckBoxTreeItem.TreeModificationEvent | Implemented |  |
 | CheckMenuItem | Implemented |  |
 | ChoiceBox | Partially implemented | missing: `ON_HIDDEN`, `ON_HIDING`, `ON_SHOWING`, `ON_SHOWN`, `getOnHidden`, `getOnHiding`, `getOnShowing`, `getOnShown`, `onHiddenProperty`, `onHidingProperty`, `onShowingProperty`, `onShownProperty`, `setOnHidden`, `setOnHiding`, `setOnShowing`, `setOnShown`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ChoiceDialog | Implemented |  |
-| ColorPicker | Planned |  |
+| ColorPicker | Implemented |  |
 | ComboBox | Partially implemented | missing: `editorProperty`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ConstrainedColumnResizeBase | Planned |  |
@@ -516,8 +516,8 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | ContextMenu | Partially implemented | missing: `createDefaultSkin` |
 | Control | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | CustomMenuItem | Implemented |  |
-| DateCell | Planned |  |
-| DatePicker | Planned |  |
+| DateCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| DatePicker | Partially implemented | missing: `chronologyProperty`, `editorProperty`, `getChronology`, `setChronology`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | Dialog | Implemented |  |
 | DialogEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | DialogPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
@@ -536,7 +536,7 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | MenuItem | Partially implemented | missing: `MENU_VALIDATION_EVENT`, `getOnMenuValidation`, `getParentPopup`, `getProperties`, `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `onMenuValidationProperty`, `parentPopupProperty`, `setOnMenuValidation`, `setParentMenu`, `setParentPopup`; `getCssMetaData`: not needed, properties register themselves |
 | MultipleSelectionModel | Implemented |  |
 | OverrunStyle | Implemented |  |
-| Pagination | Planned |  |
+| Pagination | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PopupControl | Planned |  |
 | PopupControl.CSSBridge | Planned |  |
@@ -618,30 +618,30 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | TreeView | Partially implemented | missing: `getNodeLevel`, `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
-## javafx.scene.control.cell → cnaui::scene::control::cell (2 of 21)
+## javafx.scene.control.cell → cnaui::scene::control::cell (18 of 21)
 
 | Class | Status | Details |
 |---|---|---|
-| CheckBoxListCell | Planned |  |
-| CheckBoxTableCell | Planned |  |
-| CheckBoxTreeCell | Planned |  |
-| CheckBoxTreeTableCell | Planned |  |
-| ChoiceBoxListCell | Planned |  |
-| ChoiceBoxTableCell | Planned |  |
-| ChoiceBoxTreeCell | Planned |  |
-| ChoiceBoxTreeTableCell | Planned |  |
-| ComboBoxListCell | Planned |  |
-| ComboBoxTableCell | Planned |  |
-| ComboBoxTreeCell | Planned |  |
-| ComboBoxTreeTableCell | Planned |  |
+| CheckBoxListCell | Implemented |  |
+| CheckBoxTableCell | Implemented |  |
+| CheckBoxTreeCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| CheckBoxTreeTableCell | Implemented |  |
+| ChoiceBoxListCell | Implemented |  |
+| ChoiceBoxTableCell | Implemented |  |
+| ChoiceBoxTreeCell | Implemented |  |
+| ChoiceBoxTreeTableCell | Implemented |  |
+| ComboBoxListCell | Implemented |  |
+| ComboBoxTableCell | Implemented |  |
+| ComboBoxTreeCell | Implemented |  |
+| ComboBoxTreeTableCell | Implemented |  |
 | MapValueFactory | Planned |  |
-| ProgressBarTableCell | Planned |  |
-| ProgressBarTreeTableCell | Planned |  |
+| ProgressBarTableCell | Implemented |  |
+| ProgressBarTreeTableCell | Implemented |  |
 | PropertyValueFactory | Planned |  |
 | TextFieldListCell | Implemented |  |
 | TextFieldTableCell | Implemented |  |
-| TextFieldTreeCell | Planned |  |
-| TextFieldTreeTableCell | Planned |  |
+| TextFieldTreeCell | Implemented |  |
+| TextFieldTreeTableCell | Implemented |  |
 | TreeItemPropertyValueFactory | Planned |  |
 
 ## javafx.scene.control.skin → cnaui::scene::control::skin (9 of 58)
@@ -942,7 +942,7 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | StringConverter | Implemented |  |
 | Subscription | Partially implemented | missing: `EMPTY`; `and`: C++ keyword, therefore and_ |
 
-## javafx.util.converter → cnaui::util::converter (6 of 21)
+## javafx.util.converter → cnaui::util::converter (7 of 21)
 
 | Class | Status | Details |
 |---|---|---|
@@ -959,7 +959,7 @@ Of the members of the classes that exist in CNAUI, 3659 of 4953 (73 %) exist by 
 | FloatStringConverter | Implemented |  |
 | FormatStringConverter | Planned |  |
 | IntegerStringConverter | Implemented |  |
-| LocalDateStringConverter | Planned |  |
+| LocalDateStringConverter | Implemented |  |
 | LocalDateTimeStringConverter | Planned |  |
 | LocalTimeStringConverter | Planned |  |
 | LongStringConverter | Implemented |  |

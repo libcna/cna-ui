@@ -98,10 +98,18 @@ namespace cnaui::beans::property
             unbindBidirectional(other);
             setValue(other.getValue());
             auto link = std::make_shared<Link>(Link{this, &other, false});
+            // A listener may end the link while a value passes through it, so each pass holds it.
+            const std::weak_ptr<Link> weak = link;
             link->subscriptions[0] = this->addListener(value::ChangeListener<T>(
-                [link = link.get()](const auto&, const T& old, const T& now) { link->propagate(link->first, link->second, old, now); }));
+                [weak](const auto&, const T& old, const T& now) {
+                    if (const auto held = weak.lock())
+                        held->propagate(held->first, held->second, old, now);
+                }));
             link->subscriptions[1] = other.addListener(value::ChangeListener<T>(
-                [link = link.get()](const auto&, const T& old, const T& now) { link->propagate(link->second, link->first, old, now); }));
+                [weak](const auto&, const T& old, const T& now) {
+                    if (const auto held = weak.lock())
+                        held->propagate(held->second, held->first, old, now);
+                }));
             links_.push_back(link);
             other.links_.push_back(link);
         }

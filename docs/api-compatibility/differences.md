@@ -47,6 +47,12 @@ page describes what is different although the name is the same.
   `const std::optional<ButtonType>&`. The methods of the enum `ButtonBar.ButtonData` are free functions: `getTypeCode(data)`,
   `isCancelButton(data)`, `isDefaultButton(data)`. A `Dialog` is an object with an owner, usually a local variable; destroying it
   closes it.
+- **Dates.** `java.time.LocalDate` is `std::chrono::year_month_day`, and a value that is not `ok()` stands for `null`. A
+  `DatePicker` writes dates as `2024-02-29`, because CNAUI knows no locales; set a `LocalDateStringConverter` with another pattern.
+  Weeks start on Monday, the names of months and days are English, and there is no `Chronology`.
+- **Colour picker.** The palette and the dialog for custom colours are CNAUI's own. The dialog does not block the caller.
+- **Cells with editors.** A `ComboBoxListCell` and its relatives commit when the popup closes or on Enter. The callback of a
+  `CheckBoxListCell` or `CheckBoxTableCell` returns a property, a shared observable or a value, like a cell value factory.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

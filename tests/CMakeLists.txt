@@ -20,6 +20,7 @@ add_executable(cnaui_unit_tests
     unit/CollectionTests.cpp
     unit/DialogTests.cpp
     unit/EventTests.cpp
+    unit/PickerTests.cpp
     unit/LayoutTests.cpp
     unit/SceneTests.cpp
     unit/ShapeTests.cpp

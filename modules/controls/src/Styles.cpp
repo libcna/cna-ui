@@ -328,6 +328,37 @@ namespace cnaui::scene::control
 .alert.warning .mark { -fx-shape: "M0,0 h5 v18 h-5 z M0,21 h5 v5 h-5 z"; -fx-max-width: 5; -fx-max-height: 26; -fx-min-width: 5; -fx-min-height: 26; }
 .alert.error .mark { -fx-shape: "M0,3 L3,0 L10,7 L17,0 L20,3 L13,10 L20,17 L17,20 L10,13 L3,20 L0,17 L7,10 z"; -fx-max-width: 20; -fx-max-height: 20; -fx-min-width: 20; -fx-min-height: 20; }
 .alert.confirmation .mark { -fx-shape: "M0,7 C0,3 3,0 8,0 C13,0 16,3 16,7 C16,12 10.5,12 10.5,18 L5.5,18 C5.5,11 11,11 11,7 C11,5.5 10,4.5 8,4.5 C6,4.5 5,5.5 5,7 z M5.5,21 h5 v5 h-5 z"; -fx-max-width: 16; -fx-max-height: 26; -fx-min-width: 16; -fx-min-height: 26; }
+
+.date-picker-popup, .color-palette { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2); }
+.month-year-pane { -fx-background-color: -fx-color; -fx-padding: 0.5em; -fx-alignment: center; }
+.month-year-pane > .spinner { -fx-background-color: transparent; -fx-alignment: center; }
+.month-year-pane > .spinner > .button { -fx-background-color: transparent; -fx-padding: 0.25em 0.4em 0.25em 0.4em; }
+.month-year-pane > .spinner > .button:hover { -fx-background-color: derive(-fx-color, -10%); }
+.left-button > .left-arrow, .left-arrow-button > .left-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M4,0 L0,4 L4,8 z"; -fx-padding: 4 2 4 2; }
+.right-button > .right-arrow, .right-arrow-button > .right-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+.calendar-grid { -fx-padding: 0.25em; -fx-hgap: 1; -fx-vgap: 1; }
+.day-name-cell, .week-number-cell { -fx-alignment: center; -fx-font-size: 0.85em; -fx-text-fill: derive(-fx-text-background-color, 40%); -fx-padding: 0.25em; }
+.date-cell { -fx-alignment: center; -fx-background: -fx-control-inner-background; -fx-background-color: -fx-background; -fx-text-fill: -fx-text-background-color; -fx-padding: 0.333em 0.583em 0.333em 0.583em; -fx-min-width: 2.5em; }
+.date-cell.previous-month, .date-cell.next-month { -fx-opacity: 0.5; }
+.date-cell.today { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1; }
+.date-cell:hover { -fx-background: derive(-fx-accent, 75%); }
+.date-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
+.date-cell:selected { -fx-background: -fx-selection-bar; }
+.date-cell:disabled { -fx-opacity: 0.3; }
+.date-picker > .date-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-min-width: 7em; }
+
+.color-picker > .color-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-pref-width: 8.5em; -fx-graphic-text-gap: 0.5em; -fx-text-fill: -fx-text-base-color; }
+.picker-color { -fx-background-color: -fx-box-border; -fx-padding: 1; -fx-max-width: 14; -fx-max-height: 14; }
+.color-palette { -fx-padding: 0.833em; -fx-spacing: 0.5em; }
+.color-picker-grid { -fx-hgap: 0; -fx-vgap: 0; }
+.color-square { -fx-padding: 1; -fx-background-color: -fx-box-border; }
+.color-square:hover, .color-square:selected { -fx-background-color: -fx-focus-color, -fx-control-inner-background, -fx-box-border; -fx-background-insets: -2, -1, 0; -fx-view-order: -1; }
+
+.pagination > .pagination-control { -fx-alignment: center; -fx-padding: 0.4em 0 0.4em 0; -fx-spacing: 0.25em; }
+.pagination-control > .control-box { -fx-alignment: center; -fx-spacing: 2; }
+.control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 2em; -fx-min-height: 2em; }
+.pagination.bullet > .pagination-control > .control-box > .number-button { -fx-min-width: 1em; -fx-min-height: 1em; -fx-max-width: 1em; -fx-max-height: 1em; -fx-background-radius: 1em; -fx-text-fill: transparent; -fx-font-size: 0.6em; }
+.pagination:focused > .pagination-control > .control-box > .number-button:selected { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; -fx-color: -fx-accent; }
 )css";
     }
 

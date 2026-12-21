@@ -44,6 +44,8 @@ namespace cnaui::scene::control::skin
                 using input::KeyCode;
                 auto& c = getSkinnable();
                 const auto code = event.getCode();
+                if (c.isShowing() && popupKeyPressed(event))
+                    return event.consume();
                 if (code == KeyCode::F4 || (event.isAltDown() && (code == KeyCode::DOWN || code == KeyCode::UP)))
                     c.isShowing() ? c.hide() : c.show();
                 else if (c.isShowing() && code == KeyCode::ESCAPE)
@@ -89,6 +91,8 @@ namespace cnaui::scene::control::skin
         [[nodiscard]] virtual std::shared_ptr<TextField> editor() const = 0;
         /// Takes the text of the editor over as the value. Text that means nothing is replaced.
         virtual void commitEditor() = 0;
+        /// Keys for the open popup; they come before all others.
+        virtual bool popupKeyPressed(input::KeyEvent&) { return false; }
         /// Keys that the control handles itself.
         virtual bool keyPressed(input::KeyEvent&) { return false; }
         /// Called before the popup is shown, and when it has its styles, to give the content its size.

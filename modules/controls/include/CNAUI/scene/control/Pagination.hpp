@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <limits>
+
+#include "CNAUI/scene/control/Control.hpp"
+#include "CNAUI/util/Callback.hpp"
+
+namespace cnaui::scene::control
+{
+    /// Shows one of many pages and buttons to go to the others.
+    class Pagination : public Control
+    {
+    public:
+        /// Style class for dots in place of numbers.
+        static constexpr const char* STYLE_CLASS_BULLET = "bullet";
+        /// Page count for "nobody knows how many".
+        static constexpr int INDETERMINATE = std::numeric_limits<int>::max();
+        /// Makes the content of a page. Nothing means that there is no such page.
+        using PageFactory = util::Callback<int, NodePtr>;
+        explicit Pagination(int pageCount = INDETERMINATE, int currentPageIndex = 0);
+        CNAUI_PROPERTY(int, PageCount, pageCount)
+        CNAUI_PROPERTY(int, CurrentPageIndex, currentPageIndex)
+        /// How many pages have a button at the same time.
+        CNAUI_PROPERTY(int, MaxPageIndicatorCount, maxPageIndicatorCount)
+        CNAUI_PROPERTY(PageFactory, PageFactory, pageFactory)
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "Pagination"; }
+
+    protected:
+        [[nodiscard]] SkinPtr createDefaultSkin() override;
+
+    private:
+        css::OwnedProperty<int> pageCount_, currentPageIndex_;
+        css::StyleableProperty<int> maxPageIndicatorCount_;
+        css::OwnedProperty<PageFactory> pageFactory_;
+    };
+}
