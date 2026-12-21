@@ -85,6 +85,41 @@ namespace cnaui::scene::control
 .radio-button > .radio > .dot { -fx-padding: 4; -fx-background-radius: 1em; -fx-background-color: null; }
 .radio-button:selected > .radio { -fx-control-inner-background: -fx-accent; }
 .radio-button:selected > .radio > .dot { -fx-background-color: -fx-light-text-color; }
+
+.text-input {
+    -fx-text-fill: -fx-text-inner-color;
+    -fx-prompt-text-fill: derive(-fx-control-inner-background, -45%);
+    -fx-highlight-fill: -fx-accent;
+    -fx-highlight-text-fill: -fx-light-text-color;
+    -fx-background-color: transparent, -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 0, 1;
+    -fx-background-radius: 5, 4, 3;
+    -fx-padding: 0.333em 0.583em 0.333em 0.583em;
+    -fx-cursor: text;
+}
+.text-input:focused {
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: -2, 0, 1;
+}
+.text-input:readonly { -fx-background-color: transparent, -fx-box-border, derive(-fx-control-inner-background, -3%); }
+.text-input:disabled { -fx-opacity: 0.45; }
+.text-area { -fx-padding: 1; }
+.text-area > .scroll-pane { -fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0; -fx-border-color: null; }
+.text-area > .scroll-pane > .viewport > .content { -fx-padding: 0.25em 0.583em 0.25em 0.583em; }
+
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar > .track { -fx-background-color: derive(-fx-background, -5%); }
+.scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 5.5; }
+.scroll-bar > .thumb:hover { -fx-background-color: derive(-fx-base, -36%); }
+.scroll-bar > .thumb:pressed { -fx-background-color: -fx-accent; }
+
+.scroll-pane {
+    -fx-background-color: -fx-box-border, -fx-background;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+}
+.scroll-pane:focused { -fx-background-color: -fx-focus-color, -fx-background; }
+.scroll-pane > .corner { -fx-background-color: derive(-fx-background, -5%); }
 )css";
     }
 

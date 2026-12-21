@@ -80,6 +80,15 @@ namespace cnaui::css
         std::function<void()> onChange_;
     };
 
+    /// A property that only its owner changes. Hand it out as ReadOnlyProperty.
+    template <typename T>
+    class StoredProperty final : public OwnedProperty<T>
+    {
+    public:
+        using OwnedProperty<T>::OwnedProperty;
+        void store(T value) { this->storeValue(std::move(value)); }
+    };
+
     /// Reader for StyleableProperty<Font>: combines -fx-font and its sub-properties.
     [[nodiscard]] inline std::optional<std::pair<scene::text::Font, StyleOrigin>> readFont(const StyleLookup& styles, const scene::text::Font&) { return styles.font(); }
 

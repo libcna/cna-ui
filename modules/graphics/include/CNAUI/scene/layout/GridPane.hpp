@@ -71,7 +71,19 @@ namespace cnaui::scene::layout
         void add(NodePtr child, int columnIndex, int rowIndex, int columnSpan = 1, int rowSpan = 1);
         /// Adds children side by side at the end of a row, or below each other in a column.
         void addRow(int rowIndex, const std::vector<NodePtr>& children);
+        template <typename... Nodes>
+            requires(sizeof...(Nodes) > 0 && (std::is_convertible_v<Nodes, NodePtr> && ...))
+        void addRow(int rowIndex, Nodes... nodes)
+        {
+            addRow(rowIndex, std::vector<NodePtr>{NodePtr(std::move(nodes))...});
+        }
         void addColumn(int columnIndex, const std::vector<NodePtr>& children);
+        template <typename... Nodes>
+            requires(sizeof...(Nodes) > 0 && (std::is_convertible_v<Nodes, NodePtr> && ...))
+        void addColumn(int columnIndex, Nodes... nodes)
+        {
+            addColumn(columnIndex, std::vector<NodePtr>{NodePtr(std::move(nodes))...});
+        }
 
         CNAUI_PROPERTY(double, Hgap, hgap)
         CNAUI_PROPERTY(double, Vgap, vgap)

@@ -7,8 +7,8 @@ properties and bindings, CSS and controls with replaceable skins. It is native C
 CNAUI is an independent project. It is not affiliated with or endorsed by Oracle or the OpenJFX project, and contains none of
 their code.
 
-**Status: early development.** Scene graph, layout, CSS, text, shapes, windows, labels and buttons work. Text input, lists,
-tables, animation and FXML do not exist yet. The exact state, class by class, is in
+**Status: early development.** Scene graph, layout, CSS, text, shapes, windows, labels, buttons, text input and scrolling
+work. Lists, tables, menus, animation and FXML do not exist yet. The exact state, class by class, is in
 [docs/api-compatibility/javafx-compatibility.md](docs/api-compatibility/javafx-compatibility.md).
 
 ## An application

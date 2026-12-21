@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 
 #include <algorithm>
@@ -302,7 +303,7 @@ namespace cnaui::scene
     {
         if (!(p == mouse_) || hovered_.empty())
             mouseMoved(p, modifiers);
-        const auto now = std::chrono::steady_clock::now();
+        const auto now = detail::UiThread::instance().frameTime();
         const bool repeated = button == lastButton_ && now - pressTime_ < multiClickTime && p.distance(pressPosition_) <= clickSlop;
         clickCount_ = repeated ? clickCount_ + 1 : 1;
         lastButton_ = button;

@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 394 |
+| Planned | 385 |
 | Intentionally omitted | 156 |
-| Partially implemented | 118 |
-| Implemented | 80 |
+| Partially implemented | 126 |
+| Implemented | 81 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by name.
+Of the members of the classes that exist in CNAUI, 2428 of 3463 (70 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (15 of 124)
+## javafx.scene.control → cnaui::scene::control (24 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -523,7 +523,7 @@ Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by 
 | DialogPane | Planned |  |
 | FocusModel | Planned |  |
 | Hyperlink | Partially implemented | missing: `getInitialCursor`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| IndexRange | Planned |  |
+| IndexRange | Partially implemented | missing: `VALUE_DELIMITER` |
 | IndexedCell | Planned |  |
 | Label | Partially implemented | missing: `getInitialFocusTraversable` |
 | Labeled | Partially implemented | missing: `getInitialAlignment`, `getLabelPadding`, `labelPaddingProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
@@ -537,7 +537,7 @@ Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by 
 | MultipleSelectionModel | Planned |  |
 | OverrunStyle | Implemented |  |
 | Pagination | Planned |  |
-| PasswordField | Planned |  |
+| PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PopupControl | Planned |  |
 | PopupControl.CSSBridge | Planned |  |
 | ProgressBar | Planned |  |
@@ -545,9 +545,9 @@ Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by 
 | RadioButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | RadioMenuItem | Planned |  |
 | ResizeFeaturesBase | Planned |  |
-| ScrollBar | Planned |  |
-| ScrollPane | Planned |  |
-| ScrollPane.ScrollBarPolicy | Planned |  |
+| ScrollBar | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| ScrollPane | Partially implemented | missing: `getInitialFocusTraversable`, `setViewportBounds`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ScrollPane.ScrollBarPolicy | Implemented |  |
 | ScrollToEvent | Planned |  |
 | SelectionMode | Planned |  |
 | SelectionModel | Planned |  |
@@ -586,11 +586,11 @@ Of the members of the classes that exist in CNAUI, 2251 of 3256 (69 %) exist by 
 | TableView.ResizeFeatures | Planned |  |
 | TableView.TableViewFocusModel | Planned |  |
 | TableView.TableViewSelectionModel | Planned |  |
-| TextArea | Planned |  |
-| TextField | Planned |  |
-| TextFormatter | Planned |  |
+| TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`, `getScrollLeft`, `getScrollTop`, `scrollLeftProperty`, `scrollTopProperty`, `setScrollLeft`, `setScrollTop`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TextField | Partially implemented | missing: `getCharacters`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TextFormatter | Partially implemented | missing: `IDENTITY_STRING_CONVERTER` |
 | TextFormatter.Change | Planned |  |
-| TextInputControl | Planned |  |
+| TextInputControl | Partially implemented | missing: `getContent`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextInputControl.Content | Planned |  |
 | TextInputDialog | Planned |  |
 | TitledPane | Planned |  |

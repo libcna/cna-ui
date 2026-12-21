@@ -1,0 +1,593 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+
+#include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/detail/text/Unicode.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/PasswordField.hpp"
+#include "CNAUI/scene/control/ScrollPane.hpp"
+#include "CNAUI/scene/control/Skin.hpp"
+#include "CNAUI/scene/control/TextArea.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+
+namespace cnaui::scene::control
+{
+    using detail::TextLayout;
+    using geometry::Bounds;
+    using geometry::HPos;
+    using geometry::Point2D;
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
+
+    /// Shows the text of a control with selection, caret and the text being composed.
+    ///
+    /// What is shown differs from the control's text for passwords and during a composition;
+    /// toShown() and fromShown() translate positions.
+    class TextView final : public layout::Region
+    {
+    public:
+        explicit TextView(TextInputControl& control) : control_(control)
+        {
+            getStyleClass().add("content");
+            setMouseTransparent(true);
+        }
+        std::string composed;
+        int composedCaret = 0;
+        bool caretVisible = false;
+
+        [[nodiscard]] bool wraps() const
+        {
+            const auto* area = dynamic_cast<const TextArea*>(&control_);
+            return area != nullptr && area->isWrapText();
+        }
+        [[nodiscard]] std::optional<geometry::Orientation> getContentBias() const override { return wraps() ? std::optional(geometry::Orientation::HORIZONTAL) : std::nullopt; }
+
+        [[nodiscard]] const TextLayout& arranged() const { return arranged(wraps() ? std::max(1.0, innerWidth() - CARET) : 0); }
+        [[nodiscard]] const TextLayout& arranged(double width) const
+        {
+            std::string text = shownText();
+            if (!layout_ || layout_->text() != text || layoutFont_ != control_.getFont() || layoutWidth_ != width)
+            {
+                TextLayout::Options options;
+                options.wrappingWidth = width;
+                layoutFont_ = control_.getFont();
+                layoutWidth_ = width;
+                layout_.emplace(text, layoutFont_, options);
+            }
+            return *layout_;
+        }
+
+        [[nodiscard]] int toShown(int position) const
+        {
+            int result = position;
+            if (control_.isMasked())
+            {
+                int count = 0;
+                for (int at = 0; at < position; at = detail::nextGrapheme(control_.getText(), at))
+                    ++count;
+                result = count * DOT_LENGTH;
+            }
+            return !composed.empty() && position > control_.getCaretPosition() ? result + static_cast<int>(composed.size()) : result;
+        }
+        [[nodiscard]] int fromShown(int position) const
+        {
+            if (!composed.empty())
+            {
+                const int start = toShown(control_.getCaretPosition());
+                if (position > start)
+                    position = std::max(start, position - static_cast<int>(composed.size()));
+            }
+            if (!control_.isMasked())
+                return position;
+            int at = 0;
+            for (int count = position / DOT_LENGTH; count > 0; --count)
+                at = detail::nextGrapheme(control_.getText(), at);
+            return at;
+        }
+        [[nodiscard]] int shownCaret() const { return toShown(control_.getCaretPosition()) + (composed.empty() ? 0 : composedCaret); }
+
+        /// Position in the text at a point of this node.
+        [[nodiscard]] int positionAt(Point2D p) const
+        {
+            const auto at = textOrigin();
+            return fromShown(arranged().hitTest(p.getX() - at.getX(), p.getY() - at.getY()).insertion);
+        }
+        /// Box of the caret in this node.
+        [[nodiscard]] Bounds caretBox() const
+        {
+            const auto box = arranged().caret(shownCaret());
+            const auto at = textOrigin();
+            return {at.getX() + box.getMinX(), at.getY() + box.getMinY(), CARET, box.getHeight()};
+        }
+        [[nodiscard]] Point2D textOrigin() const
+        {
+            const auto* field = dynamic_cast<const TextField*>(&control_);
+            double x = 0;
+            if (field != nullptr)
+            {
+                const double free = getWidth() - CARET - arranged().width();
+                const auto pos = getHpos(field->getAlignment());
+                x = free <= 0 || pos == HPos::LEFT ? 0 : pos == HPos::RIGHT ? free : std::floor(free / 2);
+            }
+            return {snappedLeftInset() + x, snappedTopInset()};
+        }
+        using Region::requestRepaint;
+        static constexpr double CARET = 1;
+
+    protected:
+        [[nodiscard]] double computePrefWidth(double) const override { return snappedLeftInset() + std::ceil(arranged(0).width()) + CARET + snappedRightInset(); }
+        [[nodiscard]] double computePrefHeight(double width) const override
+        {
+            const double inner = width - snappedLeftInset() - snappedRightInset() - CARET;
+            return snappedTopInset() + arranged(wraps() && width > 0 ? std::max(1.0, inner) : 0).height() + snappedBottomInset();
+        }
+        [[nodiscard]] double computeMinWidth(double) const override { return CARET; }
+        [[nodiscard]] double computeMinHeight(double width) const override { return computePrefHeight(width); }
+
+        void paint(detail::Painter& painter) const override
+        {
+            Region::paint(painter);
+            const auto& text = arranged();
+            const auto origin = textOrigin();
+            const double x = origin.getX(), y = origin.getY();
+            if (text.text().empty() && !control_.getPromptText().empty())
+            {
+                const auto& prompt = control_.promptTextFill_.get();
+                if (const auto* color = prompt.asColor(); color == nullptr || color->getOpacity() > 0)
+                {
+                    TextLayout::Options options;
+                    options.wrappingWidth = layoutWidth_;
+                    TextLayout(control_.getPromptText(), control_.getFont(), options).paint(painter, x, y, prompt);
+                }
+            }
+            const auto selection = control_.getSelection();
+            const bool selected = selection.getLength() > 0 && composed.empty() && !control_.isDisabled();
+            std::vector<Bounds> boxes;
+            if (selected)
+                for (const auto& box : text.range(toShown(selection.getStart()), toShown(selection.getEnd())))
+                    boxes.emplace_back(x + box.getMinX(), y + box.getMinY(), box.getWidth(), box.getHeight());
+            text.paint(painter, x, y, control_.textFill_.get());
+            for (const auto& box : boxes)
+            {
+                painter.fillRect(box, control_.highlightFill_.get());
+                detail::Painter::Scope scope(painter);
+                painter.clip(box);
+                text.paint(painter, x, y, control_.highlightTextFill_.get());
+            }
+            if (!composed.empty())
+            {
+                const int start = toShown(control_.getCaretPosition());
+                for (const auto& box : text.range(start, start + static_cast<int>(composed.size())))
+                    painter.fillRect(Bounds(x + box.getMinX(), y + box.getMaxY() - 1, box.getWidth(), 1), control_.textFill_.get());
+            }
+            if (caretVisible)
+                painter.fillRect(caretBox(), control_.textFill_.get());
+        }
+
+    private:
+        static constexpr const char* DOT = "\u25CF";
+        static constexpr int DOT_LENGTH = 3;
+        [[nodiscard]] std::string shownText() const
+        {
+            std::string text = control_.getText();
+            int caret = control_.getCaretPosition();
+            if (control_.isMasked())
+            {
+                std::string dots;
+                int caretDots = 0;
+                for (int at = 0; at < static_cast<int>(text.size()); at = detail::nextGrapheme(text, at))
+                {
+                    dots += DOT;
+                    caretDots += at < caret ? DOT_LENGTH : 0;
+                }
+                text = std::move(dots);
+                caret = caretDots;
+            }
+            return composed.empty() ? text : text.insert(static_cast<std::size_t>(caret), composed);
+        }
+        TextInputControl& control_;
+        mutable std::optional<TextLayout> layout_;
+        mutable text::Font layoutFont_;
+        mutable double layoutWidth_ = 0;
+    };
+
+    /// What fields and areas have in common: keys, mouse, caret.
+    class TextInputSkin : public SkinBase<TextInputControl>
+    {
+    public:
+        explicit TextInputSkin(TextInputControl& control) : SkinBase(control), view_(std::make_shared<TextView>(control))
+        {
+            auto& c = control;
+            consumeMouseEvents(true);
+            for (auto* property : {&c.textProperty(), &c.promptTextProperty()})
+                registerChangeListener(*property, [this] { changed(); });
+            registerChangeListener(c.fontProperty(), [this] { changed(); });
+            registerChangeListener(c.caretPositionProperty(), [this] {
+                if (!moving_)
+                    column_.reset();
+                changed();
+            });
+            registerChangeListener(c.anchorProperty(), [this] { changed(); });
+            registerChangeListener(c.focusedProperty(), [this, &c] {
+                if (!c.isFocused())
+                {
+                    compose({}, 0);
+                    c.commitValue();
+                }
+                changed();
+            });
+            keep(c.addEventHandler(MouseEvent::MOUSE_PRESSED, [this, &c](MouseEvent& event) {
+                if (!c.isFocused())
+                    c.requestFocus();
+                if (event.getButton() == MouseButton::SECONDARY && c.getSelection().getLength() > 0)
+                    return;
+                const int at = positionAt(event);
+                if (event.getButton() == MouseButton::PRIMARY && event.getClickCount() == 2 && !c.isMasked())
+                    selectWord(at);
+                else if (event.getButton() == MouseButton::PRIMARY && event.getClickCount() >= 2)
+                    selectLine(at);
+                else if (event.isShiftDown())
+                    c.extendSelection(at);
+                else
+                    c.positionCaret(at);
+            }));
+            keep(c.addEventHandler(MouseEvent::MOUSE_DRAGGED, [this, &c](MouseEvent& event) {
+                if (event.isPrimaryButtonDown() && !event.isStillSincePress())
+                    c.selectPositionCaret(positionAt(event));
+            }));
+            keep(c.addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
+                if (keyPressed(event))
+                    event.consume();
+            }));
+            keep(c.addEventHandler(KeyEvent::KEY_TYPED, [this, &c](KeyEvent& event) {
+                if ((event.isControlDown() && !event.isAltDown()) || event.isMetaDown())
+                    return;
+                compose({}, 0);
+                if (c.isEditable() && !event.getCharacter().empty())
+                {
+                    c.typeText(event.getCharacter());
+                    event.consume();
+                }
+            }));
+            keep(c.addEventHandler(input::InputMethodEvent::INPUT_METHOD_TEXT_CHANGED, [this, &c](input::InputMethodEvent& event) {
+                if (!c.isEditable())
+                    return;
+                if (!event.getComposed().empty() && c.getSelection().getLength() > 0)
+                    c.replaceSelection({});
+                compose(event.getComposed(), event.getCaretPosition());
+                event.consume();
+            }));
+        }
+
+        /// The caret in the coordinates of the control.
+        [[nodiscard]] Bounds caretArea() const { return control().sceneToLocal(view_->localToScene(view_->caretBox())); }
+
+    protected:
+        [[nodiscard]] TextInputControl& input() const { return getSkinnable(); }
+        virtual void showCaret() = 0;
+        virtual bool keyPressedHere(KeyEvent& event) = 0;
+        [[nodiscard]] double columnWidth() const { return TextLayout::measure("W", input().getFont()); }
+        [[nodiscard]] double lineHeight() const { return TextLayout::lineHeight(input().getFont()); }
+        void move(int position, bool select) { select ? input().selectPositionCaret(position) : input().positionCaret(position); }
+
+        /// Moves by lines and stays in the column where the movement began.
+        void moveVertically(double by, bool select)
+        {
+            const auto box = view_->caretBox();
+            const double x = column_.value_or(box.getMinX());
+            const auto& lines = view_->arranged().lines();
+            const double top = view_->textOrigin().getY();
+            const double y = box.getCenterY() + by;
+            const int at = y < top ? 0 : y >= top + lines.back().y + lines.back().height ? input().getLength() : view_->positionAt({x, y});
+            moving_ = true;
+            move(at, select);
+            moving_ = false;
+            column_ = x;
+        }
+        [[nodiscard]] const TextLayout::Line& caretLine() const
+        {
+            const auto& text = view_->arranged();
+            return text.lines()[static_cast<std::size_t>(text.lineOf(view_->shownCaret()))];
+        }
+
+        std::shared_ptr<TextView> view_;
+
+    private:
+        [[nodiscard]] int positionAt(const MouseEvent& event) const { return view_->positionAt(view_->sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()))); }
+        void selectWord(int at)
+        {
+            auto& c = input();
+            const auto& text = c.getText();
+            const auto kind = [&](int i) { return detail::isWordCharacter(detail::decodeAt(text, i).value); };
+            if (at >= c.getLength())
+                at = detail::previousGrapheme(text, c.getLength());
+            if (c.getLength() == 0)
+                return;
+            const bool word = kind(at);
+            int start = at, end = at;
+            while (start > 0 && text[static_cast<std::size_t>(start - 1)] != '\n' && kind(detail::previousGrapheme(text, start)) == word)
+                start = detail::previousGrapheme(text, start);
+            while (end < c.getLength() && text[static_cast<std::size_t>(end)] != '\n' && kind(end) == word)
+                end = detail::nextGrapheme(text, end);
+            c.selectRange(start, end);
+        }
+        void selectLine(int at)
+        {
+            const auto& text = input().getText();
+            const auto start = at == 0 ? std::string::npos : text.rfind('\n', static_cast<std::size_t>(at - 1));
+            const auto end = text.find('\n', static_cast<std::size_t>(at));
+            input().selectRange(start == std::string::npos ? 0 : static_cast<int>(start) + 1, end == std::string::npos ? input().getLength() : static_cast<int>(end));
+        }
+        void compose(const std::string& text, int caret)
+        {
+            if (view_->composed == text && view_->composedCaret == caret)
+                return;
+            view_->composed = text;
+            view_->composedCaret = std::clamp(caret, 0, static_cast<int>(text.size()));
+            changed();
+        }
+        void changed()
+        {
+            view_->requestLayout();
+            view_->requestRepaint();
+            control().requestLayout();
+            blink(true);
+        }
+        void blink(bool visible)
+        {
+            const auto& c = input();
+            const bool active = c.isFocused() && !c.isDisabled() && c.displayCaret_.get();
+            view_->caretVisible = active && visible && (c.getSelection().getLength() == 0 || !view_->composed.empty());
+            view_->requestRepaint();
+            blinking_ = active ? util::ScopedSubscription(detail::UiThread::instance().schedule(std::chrono::milliseconds(500), [this, visible] { blink(!visible); })) : util::ScopedSubscription();
+        }
+
+        bool keyPressed(KeyEvent& event)
+        {
+            auto& c = input();
+            const KeyCode code = event.getCode();
+            const bool shift = event.isShiftDown(), shortcut = event.isShortcutDown(), editable = c.isEditable();
+            if (event.isAltDown())
+                return false;
+            if (shortcut)
+                switch (code)
+                {
+                case KeyCode::A: c.selectAll(); return true;
+                case KeyCode::C:
+                case KeyCode::INSERT: c.copy(); return true;
+                case KeyCode::X:
+                    if (editable)
+                        c.cut();
+                    return true;
+                case KeyCode::V:
+                    if (editable)
+                        c.paste();
+                    return true;
+                case KeyCode::Z:
+                    if (editable)
+                        shift ? c.redo() : c.undo();
+                    return true;
+                case KeyCode::Y:
+                    if (editable)
+                        c.redo();
+                    return true;
+                case KeyCode::LEFT: shift ? c.selectPreviousWord() : c.previousWord(); return true;
+                case KeyCode::RIGHT: shift ? c.selectEndOfNextWord() : c.endOfNextWord(); return true;
+                case KeyCode::HOME: move(0, shift); return true;
+                case KeyCode::END: move(c.getLength(), shift); return true;
+                case KeyCode::BACK_SPACE:
+                case KeyCode::DELETE:
+                    if (editable && c.getSelection().getLength() == 0)
+                    {
+                        const int from = c.getCaretPosition();
+                        const bool back = code == KeyCode::BACK_SPACE;
+                        const int to = c.isMasked() ? (back ? 0 : c.getLength()) : back ? detail::previousWord(c.getText(), from) : detail::endOfWord(c.getText(), from);
+                        c.deleteText(std::min(from, to), std::max(from, to));
+                    }
+                    else if (editable)
+                        c.replaceSelection({});
+                    return true;
+                default: return keyPressedHere(event);
+                }
+            switch (code)
+            {
+            case KeyCode::LEFT: shift ? c.selectBackward() : c.backward(); return true;
+            case KeyCode::RIGHT: shift ? c.selectForward() : c.forward(); return true;
+            case KeyCode::BACK_SPACE: (void)c.deletePreviousChar(); return true;
+            case KeyCode::DELETE:
+                if (shift && editable)
+                    c.cut();
+                else
+                    (void)c.deleteNextChar();
+                return true;
+            case KeyCode::INSERT:
+                if (shift && editable)
+                    c.paste();
+                return shift;
+            // The characters come as KEY_TYPED. Shortcuts of the scene must not take them.
+            case KeyCode::SPACE: return true;
+            default: return keyPressedHere(event);
+            }
+        }
+
+        std::optional<double> column_;
+        bool moving_ = false;
+        util::ScopedSubscription blinking_;
+    };
+
+    std::optional<Bounds> TextInputControl::textInputArea() const
+    {
+        const auto skin = std::dynamic_pointer_cast<TextInputSkin>(getSkin());
+        return skin && isEditable() ? std::optional(skin->caretArea()) : std::nullopt;
+    }
+
+    namespace
+    {
+        class TextFieldSkin final : public TextInputSkin
+        {
+        public:
+            explicit TextFieldSkin(TextField& field) : TextInputSkin(field), frame_(std::make_shared<Frame>()), clip_(std::make_shared<layout::Region>())
+            {
+                frame_->getChildren().add(view_);
+                frame_->setClip(clip_);
+                frame_->setMouseTransparent(true);
+                getChildren().setAll(frame_);
+                registerChangeListener(field.focusedProperty(), [&field] {
+                    if (field.isFocused())
+                        field.selectRange(field.getLength(), 0); // a click moves the caret afterwards
+                    else
+                        field.deselect();
+                });
+            }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                return left + std::ceil(field().getPrefColumnCount() * columnWidth()) + right;
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + lineHeight() + bottom; }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + columnWidth() + right; }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + lineHeight() + bottom; }
+            [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
+            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + TextLayout("x", input().getFont()).baseline(); }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                const double line = lineHeight();
+                const auto pos = getVpos(field().getAlignment());
+                const double free = h - line;
+                frame_->resizeRelocate(x, y + std::round(pos == geometry::VPos::TOP ? 0 : pos == geometry::VPos::BOTTOM ? free : free / 2), w, line);
+                clip_->resize(w, line);
+                view_->resize(std::max(w, view_->prefWidth(-1)), line);
+                showCaret();
+            }
+
+        protected:
+            void showCaret() override
+            {
+                const double width = frame_->getWidth(), whole = view_->getWidth();
+                const auto caret = view_->caretBox();
+                double offset = view_->getLayoutX();
+                if (caret.getMaxX() + offset > width)
+                    offset = width - caret.getMaxX();
+                if (caret.getMinX() + offset < 0)
+                    offset = -caret.getMinX();
+                view_->relocate(std::clamp(std::round(offset), std::min(0.0, width - whole), 0.0), 0);
+            }
+            bool keyPressedHere(KeyEvent& event) override
+            {
+                auto& f = field();
+                switch (event.getCode())
+                {
+                case KeyCode::HOME:
+                case KeyCode::UP: move(0, event.isShiftDown()); return true;
+                case KeyCode::END:
+                case KeyCode::DOWN: move(f.getLength(), event.isShiftDown()); return true;
+                case KeyCode::ENTER:
+                {
+                    const auto keep = f.shared_from_this();
+                    f.commitValue();
+                    event::ActionEvent action;
+                    const bool handled = static_cast<bool>(f.getOnAction());
+                    f.fireEvent(action);
+                    return handled || action.isConsumed(); // otherwise it is for the default button
+                }
+                case KeyCode::ESCAPE:
+                    if (f.getTextFormatter())
+                        f.cancelEdit();
+                    return false;
+                default: return false;
+                }
+            }
+
+        private:
+            struct Frame final : layout::Pane
+            {
+                void layoutChildren() override {}
+            };
+            [[nodiscard]] TextField& field() const { return static_cast<TextField&>(control()); }
+            std::shared_ptr<Frame> frame_;
+            std::shared_ptr<layout::Region> clip_;
+        };
+
+        class TextAreaSkin final : public TextInputSkin
+        {
+        public:
+            explicit TextAreaSkin(TextArea& area) : TextInputSkin(area), scroll_(std::make_shared<ScrollPane>(view_))
+            {
+                scroll_->setFocusTraversable(false);
+                scroll_->setFitToHeight(true);
+                scroll_->fitToWidthProperty().bind(area.wrapTextProperty());
+                getChildren().setAll(scroll_);
+                registerChangeListener(area.caretPositionProperty(), [this] { reveal_ = true; });
+                registerChangeListener(area.wrapTextProperty(), [this] { view_->requestLayout(); });
+            }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                const auto inner = view_->getInsets();
+                return left + std::ceil(area().getPrefColumnCount() * columnWidth()) + inner.getLeft() + inner.getRight() + right;
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
+            {
+                const auto inner = view_->getInsets();
+                return top + std::ceil(area().getPrefRowCount() * lineHeight()) + inner.getTop() + inner.getBottom() + bottom;
+            }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + 4 * columnWidth() + right; }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + 2 * lineHeight() + bottom; }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                scroll_->resizeRelocate(x, y, w, h);
+                scroll_->layout();
+                if (std::exchange(reveal_, false))
+                    showCaret();
+            }
+
+        protected:
+            void showCaret() override
+            {
+                const auto box = view_->caretBox();
+                const geometry::Insets inner(view_->snappedTopInset(), view_->snappedRightInset(), view_->snappedBottomInset(), view_->snappedLeftInset());
+                scroll_->reveal({box.getMinX() - inner.getLeft(), box.getMinY() - inner.getTop(), box.getWidth() + inner.getLeft() + inner.getRight(), box.getHeight() + inner.getTop() + inner.getBottom()});
+            }
+            bool keyPressedHere(KeyEvent& event) override
+            {
+                auto& a = area();
+                const bool shift = event.isShiftDown();
+                const double page = std::max(lineHeight(), scroll_->getViewportBounds().getHeight() - lineHeight());
+                switch (event.getCode())
+                {
+                case KeyCode::UP: moveVertically(-lineHeight(), shift); return true;
+                case KeyCode::DOWN: moveVertically(lineHeight(), shift); return true;
+                case KeyCode::PAGE_UP: moveVertically(-page, shift); return true;
+                case KeyCode::PAGE_DOWN: moveVertically(page, shift); return true;
+                case KeyCode::HOME: move(view_->fromShown(caretLine().start), shift); return true;
+                case KeyCode::END: move(view_->fromShown(caretLine().end), shift); return true;
+                case KeyCode::ENTER:
+                    if (a.isEditable())
+                        a.replaceSelection("\n");
+                    return a.isEditable();
+                case KeyCode::TAB:
+                    if (shift || event.isControlDown() || !a.isEditable())
+                    {
+                        // Tab belongs to the text; Ctrl+Tab and Shift+Tab leave it.
+                        if (auto* scene = a.getScene(); scene != nullptr && event.isControlDown())
+                            return scene->traverse(shift ? Direction::PREVIOUS : Direction::NEXT);
+                        return false;
+                    }
+                    a.replaceSelection("\t");
+                    return true;
+                default: return false;
+                }
+            }
+
+        private:
+            [[nodiscard]] TextArea& area() const { return static_cast<TextArea&>(control()); }
+            std::shared_ptr<ScrollPane> scroll_;
+            bool reveal_ = false;
+        };
+    }
+
+    SkinPtr TextField::createDefaultSkin() { return std::make_shared<TextFieldSkin>(*this); }
+    SkinPtr TextArea::createDefaultSkin() { return std::make_shared<TextAreaSkin>(*this); }
+}
