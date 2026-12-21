@@ -683,7 +683,7 @@ namespace cnaui::scene::control
         public:
             explicit MenuButtonSkin(MenuButton& button) : Base(button), arrow_(std::make_shared<layout::StackPane>())
             {
-                constexpr bool split = std::is_same_v<Base, ButtonSkin>;
+                constexpr bool split = std::is_same_v<Base, skin::ButtonSkin>;
                 auto arrow = std::make_shared<layout::Region>();
                 arrow->getStyleClass().setAll("arrow");
                 arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
@@ -770,7 +770,7 @@ namespace cnaui::scene::control
         showing_.store(showing);
         fireEvent(event::Event(ON_HIDDEN));
     }
-    SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<LabeledSkin>>(*this); }
+    SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<skin::LabeledSkin>>(*this); }
 
     SplitMenuButton::SplitMenuButton() { getStyleClass().setAll("split-menu-button"); }
     void SplitMenuButton::fire()
@@ -778,7 +778,7 @@ namespace cnaui::scene::control
         if (!isDisabled())
             fireEvent(ActionEvent());
     }
-    SkinPtr SplitMenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<ButtonSkin>>(*this); }
+    SkinPtr SplitMenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<skin::ButtonSkin>>(*this); }
 
     // ---- Tooltip ------------------------------------------------------------------------------
 

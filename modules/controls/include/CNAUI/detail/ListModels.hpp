@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: MIT
+// Selection and focus over a list of rows, shared by the controls with cells.
+#pragma once
+
+#include <functional>
+#include <optional>
+
+#include "CNAUI/scene/control/FocusModel.hpp"
+#include "CNAUI/scene/control/MultipleSelectionModel.hpp"
+
+namespace cnaui::detail
+{
+    /// Where the indexes of a list have gone in a change.
+    class IndexShift
+    {
+    public:
+        template <typename Change>
+        static IndexShift of(Change& change, int oldSize)
+        {
+            IndexShift result;
+            while (change.next())
+            {
+                if (change.wasUpdated())
+                    continue;
+                Part part{change.getFrom(), change.getTo(), change.getRemovedSize(), {}};
+                if (change.wasPermutated())
+                {
+                    for (int i = part.from; i < part.to; ++i)
+                        part.moved.push_back(change.getPermutation(i));
+                    part.removed = part.to - part.from;
+                }
+                else if (part.removed == oldSize && oldSize > 1)
+                    result.everything_ = true;
+                result.parts_.push_back(std::move(part));
+            }
+            change.reset();
+            return result;
+        }
+        /// All items were replaced by others.
+        [[nodiscard]] bool everything() const { return everything_; }
+        /// The new index, or nothing if the item was removed. An item that was replaced by another one keeps its place.
+        [[nodiscard]] std::optional<int> operator()(int index) const
+        {
+            int removedBefore = 0;
+            return go(index, removedBefore) ? std::optional(index) : std::nullopt;
+        }
+        /// Where a removed item would be now.
+        [[nodiscard]] int place(int index) const
+        {
+            int unused = 0;
+            (void)go(index, unused);
+            return index;
+        }
+
+    private:
+        struct Part
+        {
+            int from, to, removed;
+            std::vector<int> moved;
+        };
+        bool go(int& index, int&) const
+        {
+            bool alive = true;
+            for (const Part& p : parts_)
+            {
+                if (index < p.from)
+                    break;
+                const int added = p.to - p.from;
+                if (index >= p.from + p.removed)
+                    index += added - p.removed;
+                else if (!p.moved.empty())
+                    index = p.moved[static_cast<std::size_t>(index - p.from)];
+                else if (added != p.removed)
+                {
+                    index = p.from;
+                    alive = false;
+                }
+                if (!alive)
+                    break;
+            }
+            return alive;
+        }
+        std::vector<Part> parts_;
+        bool everything_ = false;
+    };
+
+    /// The usual implementation of a multiple selection. The owner reports changes of its items.
+    template <typename T>
+    class RowSelectionModel : public scene::control::MultipleSelectionModel<T>
+    {
+        using Base = scene::control::MultipleSelectionModel<T>;
+        using Mode = scene::control::SelectionMode;
+
+    public:
+        using Base::select;
+        using Base::selectIndices;
+        [[nodiscard]] const collections::ObservableList<int>& getSelectedIndices() const override { return indices_; }
+        [[nodiscard]] collections::ObservableList<int>& getSelectedIndices() override { return indices_; }
+        [[nodiscard]] const collections::ObservableList<T>& getSelectedItems() const override { return items_; }
+        [[nodiscard]] collections::ObservableList<T>& getSelectedItems() override { return items_; }
+
+        void clearAndSelect(int index) override
+        {
+            if (index < 0 || index >= getItemCount())
+                return clearSelection();
+            store({index}, index);
+            focus(index);
+        }
+        void select(int index) override
+        {
+            if (index == -1)
+                return clearSelection();
+            if (index < 0 || index >= getItemCount())
+                return;
+            if (this->getSelectionMode() == Mode::SINGLE)
+                store({index}, index);
+            else
+                store(with({index}), index);
+            focus(index);
+        }
+        void selectItem(const T& item) override
+        {
+            for (int i = 0; i < getItemCount(); ++i)
+                if (valuesEqual(getModelItem(i), item))
+                    return select(i);
+            this->setSelectedIndex(-1);
+            this->setSelectedItem(item);
+        }
+        void selectIndices(const std::vector<int>& indices) override
+        {
+            std::vector<int> valid;
+            for (const int index : indices)
+                if (index >= 0 && index < getItemCount())
+                    valid.push_back(index);
+            if (valid.empty())
+                return;
+            if (this->getSelectionMode() == Mode::SINGLE)
+                return select(valid.back());
+            store(with(valid), valid.back());
+            focus(valid.back());
+        }
+        void selectAll() override
+        {
+            const int count = getItemCount();
+            if (this->getSelectionMode() == Mode::SINGLE || count == 0)
+                return;
+            std::vector<int> all(static_cast<std::size_t>(count));
+            for (int i = 0; i < count; ++i)
+                all[static_cast<std::size_t>(i)] = i;
+            const int focused = getFocusedIndex();
+            store(std::move(all), focused >= 0 && focused < count ? focused : count - 1);
+            if (focused < 0)
+                focus(count - 1);
+        }
+        void clearSelection(int index) override
+        {
+            if (!isSelected(index))
+                return;
+            auto rest = indices_.asVector();
+            std::erase(rest, index);
+            const int lead = rest.empty() ? -1 : this->getSelectedIndex();
+            store(std::move(rest), lead);
+        }
+        void clearSelection() override
+        {
+            store({}, -1);
+        }
+        [[nodiscard]] bool isSelected(int index) const override { return std::ranges::binary_search(indices_.asVector(), index); }
+        [[nodiscard]] bool isEmpty() const override { return indices_.isEmpty(); }
+        void selectPrevious() override { step(getFocusedIndex() < 0 ? getItemCount() - 1 : getFocusedIndex() - 1); }
+        void selectNext() override { step(getFocusedIndex() + 1); }
+        void selectFirst() override { step(0); }
+        void selectLast() override { step(getItemCount() - 1); }
+
+        /// Moves the selection along with its items. When all selected items are gone, the one
+        /// before them is selected.
+        void itemsChanged(const IndexShift& shift)
+        {
+            if (indices_.isEmpty())
+            {
+                if (this->getSelectedIndex() == -1 && !valuesEqual(this->getSelectedItem(), T())) // an item from outside may have come
+                    for (int i = 0; i < getItemCount(); ++i)
+                        if (valuesEqual(getModelItem(i), this->getSelectedItem()))
+                            return select(i);
+                return;
+            }
+            if (shift.everything() || getItemCount() == 0)
+                return clearSelection();
+            std::vector<int> kept;
+            for (const int index : indices_)
+                if (const auto now = shift(index))
+                    kept.push_back(*now);
+            if (kept.empty())
+            {
+                const int index = std::clamp(shift.place(indices_.getFirst()) - 1, 0, getItemCount() - 1);
+                return clearAndSelect(index);
+            }
+            std::ranges::sort(kept);
+            const auto lead = shift(this->getSelectedIndex());
+            store(kept, lead && std::ranges::find(kept, *lead) != kept.end() ? *lead : kept.back());
+        }
+
+    protected:
+        [[nodiscard]] virtual int getItemCount() const = 0;
+        [[nodiscard]] virtual T getModelItem(int index) const = 0;
+        [[nodiscard]] virtual int getFocusedIndex() const = 0;
+        virtual void focus(int index) = 0;
+        void selectionModeChanged() override
+        {
+            if (this->getSelectionMode() == Mode::SINGLE && indices_.size() > 1)
+                store({this->getSelectedIndex()}, this->getSelectedIndex());
+        }
+
+    private:
+        void step(int index)
+        {
+            if (index < 0 || index >= getItemCount())
+                return;
+            if (this->getSelectionMode() == Mode::SINGLE)
+                clearAndSelect(index);
+            else
+                select(index);
+        }
+        [[nodiscard]] std::vector<int> with(const std::vector<int>& more) const
+        {
+            auto all = indices_.asVector();
+            all.insert(all.end(), more.begin(), more.end());
+            std::ranges::sort(all);
+            const auto rest = std::ranges::unique(all);
+            all.erase(rest.begin(), rest.end());
+            return all;
+        }
+        void store(std::vector<int> indices, int lead)
+        {
+            std::vector<T> items;
+            for (const int index : indices)
+                items.push_back(getModelItem(index));
+            const T item = lead >= 0 ? getModelItem(lead) : T();
+            const bool same = indices == indices_.asVector();
+            if (!same)
+                indices_.setAll(std::move(indices));
+            if (!same || !std::ranges::equal(items, items_.asVector(), [](const T& a, const T& b) { return valuesEqual(a, b); }))
+                items_.setAll(std::move(items));
+            this->setSelectedIndex(lead);
+            this->setSelectedItem(item);
+        }
+        collections::ObservableList<int> indices_;
+        collections::ObservableList<T> items_;
+    };
+
+    /// Focus that moves along with its item.
+    template <typename T>
+    class RowFocusModel : public scene::control::FocusModel<T>
+    {
+    public:
+        void itemsChanged(const IndexShift& shift)
+        {
+            const int count = this->getItemCount(), old = this->getFocusedIndex();
+            if (count == 0)
+                return this->focus(-1);
+            if (old < 0 || shift.everything())
+                return this->focus(0);
+            const auto now = shift(old);
+            this->focus(now ? *now : std::clamp(shift.place(old) - 1, 0, count - 1));
+        }
+    };
+}

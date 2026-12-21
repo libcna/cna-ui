@@ -148,7 +148,7 @@ namespace cnaui::scene
 
         bool frameNeeded_ = true;
         bool focusCheckNeeded_ = false;
-        bool windowFocused_ = false;
+        bool traversing_ = false, windowFocused_ = false;
         bool overlay_ = false;
         std::vector<WeakNode> hovered_, pressedChain_; ///< from the root to the innermost node
         WeakNode pressTarget_;

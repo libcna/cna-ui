@@ -168,6 +168,10 @@ namespace cnaui::scene
         CNAUI_READ_ONLY_BOOL_PROPERTY(Hover, hover)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Pressed, pressed)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Focused, focused)
+        /// Focused by the keyboard, so that the focus should be easy to see.
+        CNAUI_READ_ONLY_BOOL_PROPERTY(FocusVisible, focusVisible)
+        /// Whether this node or one below it is focused.
+        CNAUI_READ_ONLY_BOOL_PROPERTY(FocusWithin, focusWithin)
         /// Whether Tab and arrow keys stop here.
         CNAUI_BOOL_PROPERTY(FocusTraversable, focusTraversable)
         virtual void requestFocus();
@@ -321,7 +325,7 @@ namespace cnaui::scene
         css::OwnedProperty<bool> disable_;
         Internal<bool> disabled_;
         css::OwnedProperty<bool> mouseTransparent_, pickOnBounds_;
-        Internal<bool> hover_, pressed_, focused_;
+        Internal<bool> hover_, pressed_, focused_, focusVisible_, focusWithin_;
         css::StyleableProperty<bool> focusTraversable_;
         mutable std::optional<transform::Affine> localToParent_;
         std::vector<Node*> clipping_; ///< the nodes that use this one as clip

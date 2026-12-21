@@ -8,6 +8,11 @@
 
 namespace cnaui::scene::control
 {
+    namespace skin
+    {
+        class LabeledSkin;
+    }
+
     /// Place of the graphic relative to the text.
     enum class ContentDisplay { TOP, RIGHT, BOTTOM, LEFT, CENTER, GRAPHIC_ONLY, TEXT_ONLY };
     /// How text that is too wide is shortened.
@@ -41,7 +46,7 @@ namespace cnaui::scene::control
         explicit Labeled(const std::string& text = {}, NodePtr graphic = nullptr);
 
     private:
-        friend class LabeledSkin;
+        friend class skin::LabeledSkin;
         class ReadOnlyFlag final : public css::OwnedProperty<bool>
         {
         public:

@@ -4,7 +4,7 @@
 #include "CNAUI/scene/control/ButtonBase.hpp"
 #include "CNAUI/scene/control/skin/LabeledSkin.hpp"
 
-namespace cnaui::scene::control
+namespace cnaui::scene::control::skin
 {
     /// Skin of buttons: a label that reacts to the mouse, Space and Enter.
     class ButtonSkin : public LabeledSkin

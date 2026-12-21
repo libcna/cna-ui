@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include "CNAUI/collections/FXCollections.hpp"
+#include "CNAUI/detail/DefaultConverter.hpp"
+#include "CNAUI/detail/ListModels.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/event/ActionEvent.hpp"
+#include "CNAUI/geometry/Enums.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/RadioMenuItem.hpp"
+#include "CNAUI/scene/control/SingleSelectionModel.hpp"
+#include "CNAUI/scene/control/Skin.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+
+namespace cnaui::scene::control
+{
+    namespace skin
+    {
+        template <typename T>
+        class ChoiceBoxSkin;
+    }
+
+    /// Lets the user choose one of a few items from a menu.
+    template <typename T>
+    class ChoiceBox : public Control
+    {
+    public:
+        using ItemsPtr = std::shared_ptr<collections::ObservableList<T>>;
+        ChoiceBox() : ChoiceBox(std::make_shared<collections::ObservableList<T>>()) {}
+        explicit ChoiceBox(ItemsPtr items)
+            : items_(this, "items", nullptr, [this] { itemsReplaced(); }), selectionModel_(this, "selectionModel", nullptr, [this] { watchSelection(); }), value_(this, "value", T(), [this] { valueChanged(); }),
+              converter_(this, "converter", detail::defaultConverter<T>()),
+              showing_(this, "showing", false, [this] { this->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("showing"), isShowing()); })
+        {
+            this->getStyleClass().setAll("choice-box");
+            this->setFocusTraversable(true);
+            setSelectionModel(std::make_shared<Selection>(*this));
+            setItems(std::move(items));
+        }
+        [[nodiscard]] beans::property::Property<ItemsPtr>& itemsProperty() { return items_; }
+        [[nodiscard]] collections::ObservableList<T>& getItems() const { return *items_.get(); }
+        void setItems(ItemsPtr items) { items_.set(items ? std::move(items) : std::make_shared<collections::ObservableList<T>>()); }
+        CNAUI_PROPERTY(std::shared_ptr<SingleSelectionModel<T>>, SelectionModel, selectionModel)
+        CNAUI_PROPERTY(T, Value, value)
+        CNAUI_PROPERTY(std::shared_ptr<util::StringConverter<T>>, Converter, converter)
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Showing, showing)
+        CNAUI_ON_EVENT(Action, event::ActionEvent, ACTION)
+        void show()
+        {
+            if (!this->isDisabled())
+                showing_.store(true);
+        }
+        void hide() { showing_.store(false); }
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "ChoiceBox"; }
+
+    protected:
+        [[nodiscard]] SkinPtr createDefaultSkin() override { return std::make_shared<skin::ChoiceBoxSkin<T>>(*this); }
+
+    private:
+        class Selection final : public SingleSelectionModel<T>
+        {
+        public:
+            explicit Selection(const ChoiceBox& box) : box_(box) {}
+
+        protected:
+            [[nodiscard]] T getModelItem(int index) const override { return box_.getItems().get(index); }
+            [[nodiscard]] int getItemCount() const override { return box_.getItems().size(); }
+
+        private:
+            const ChoiceBox& box_;
+        };
+        void watchSelection()
+        {
+            selection_ = {};
+            if (const auto& model = getSelectionModel())
+                selection_ = model->selectedItemProperty().subscribe([this, raw = model.get()] { setValue(raw->getSelectedItem()); });
+        }
+        void valueChanged()
+        {
+            if (const auto model = getSelectionModel(); model && !detail::valuesEqual(model->getSelectedItem(), getValue()))
+                detail::valuesEqual(getValue(), T()) ? model->clearSelection() : model->selectItem(getValue());
+            this->fireEvent(event::ActionEvent());
+        }
+        void itemsReplaced()
+        {
+            changes_ = getItems().subscribe([this] {
+                // The value stays, whether it still belongs to the items or not.
+                if (const auto model = getSelectionModel(); model && !detail::valuesEqual(getValue(), T()))
+                    model->selectItem(T(getValue()));
+            });
+            if (const auto model = getSelectionModel(); model && model->getSelectedIndex() >= 0)
+                model->clearSelection();
+        }
+        css::OwnedProperty<ItemsPtr> items_;
+        css::OwnedProperty<std::shared_ptr<SingleSelectionModel<T>>> selectionModel_;
+        css::OwnedProperty<T> value_;
+        css::OwnedProperty<std::shared_ptr<util::StringConverter<T>>> converter_;
+        css::StoredProperty<bool> showing_;
+        util::ScopedSubscription selection_, changes_;
+    };
+
+    namespace skin
+    {
+        template <typename T>
+        class ChoiceBoxSkin : public SkinBase<ChoiceBox<T>>
+        {
+        public:
+            explicit ChoiceBoxSkin(ChoiceBox<T>& box) : SkinBase<ChoiceBox<T>>(box), label_(std::make_shared<Label>()), arrow_(std::make_shared<layout::StackPane>()), menu_(std::make_shared<ContextMenu>())
+            {
+                auto arrow = std::make_shared<layout::Region>();
+                arrow->getStyleClass().setAll("arrow");
+                arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
+                arrow_->getStyleClass().setAll("open-button");
+                arrow_->getChildren().add(arrow);
+                label_->setMouseTransparent(true);
+                this->getChildren().setAll(label_, arrow_);
+                this->registerChangeListener(box.valueProperty(), [this] { update(); });
+                this->registerChangeListener(box.converterProperty(), [this] { update(); });
+                this->registerChangeListener(box.showingProperty(), [this] { getSkinnable().isShowing() ? open() : menu_->hide(); });
+                this->keep(menu_->showingProperty().subscribe([this] {
+                    if (!menu_->isShowing())
+                        getSkinnable().hide();
+                }));
+                this->keep(box.addEventHandler(input::MouseEvent::MOUSE_PRESSED, [&box](input::MouseEvent& event) {
+                    if (event.getButton() != input::MouseButton::PRIMARY)
+                        return;
+                    box.requestFocus();
+                    box.isShowing() ? box.hide() : box.show();
+                }));
+                this->keep(box.addEventHandler(input::KeyEvent::KEY_PRESSED, [&box](input::KeyEvent& event) {
+                    using input::KeyCode;
+                    if (const auto code = event.getCode(); code == KeyCode::DOWN || code == KeyCode::UP || code == KeyCode::SPACE || code == KeyCode::ENTER)
+                    {
+                        box.show();
+                        event.consume();
+                    }
+                }));
+                update();
+            }
+            ~ChoiceBoxSkin() override { menu_->hide(); }
+            using SkinBase<ChoiceBox<T>>::getSkinnable;
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                double width = 0; // enough for every item
+                for (const auto& item : getSkinnable().getItems())
+                    width = std::max(width, detail::TextLayout::measure(text(item), label_->getFont()));
+                return left + std::ceil(std::max(width, label_->prefWidth(-1))) + arrow_->prefWidth(-1) + right;
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(std::max(label_->prefHeight(-1), arrow_->prefHeight(-1))) + bottom; }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrow_->prefWidth(-1) + 20 + right; }
+            [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
+            [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return this->control().prefWidth(-1); }
+            [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
+            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + label_->getBaselineOffset(); }
+            void layoutChildren(double x, double y, double w, double h) override
+            {
+                const double aw = arrow_->prefWidth(-1);
+                label_->resizeRelocate(x, y, std::max(0.0, w - aw), h);
+                arrow_->resizeRelocate(x + w - aw, y, aw, h);
+            }
+
+        private:
+            [[nodiscard]] std::string text(const T& item) const { return getSkinnable().getConverter() ? getSkinnable().getConverter()->toString(item) : detail::itemText(item); }
+            [[nodiscard]] bool nothing() const { return detail::valuesEqual(getSkinnable().getValue(), T()) && getSkinnable().getSelectionModel()->getSelectedIndex() < 0; }
+            void update()
+            {
+                label_->setText(nothing() ? std::string() : text(getSkinnable().getValue()));
+                this->control().requestLayout();
+            }
+            void open()
+            {
+                auto& box = getSkinnable();
+                if (box.getScene() == nullptr || box.getScene()->getWindow() == nullptr || box.getItems().isEmpty())
+                    return box.hide();
+                std::vector<MenuItemPtr> items;
+                auto group = std::make_shared<ToggleGroup>();
+                for (int i = 0; i < box.getItems().size(); ++i)
+                {
+                    auto item = std::make_shared<RadioMenuItem>(text(box.getItems().get(i)));
+                    item->setMnemonicParsing(false);
+                    item->setToggleGroup(group);
+                    item->setSelected(box.getSelectionModel()->isSelected(i));
+                    item->setOnAction([&box, i] { box.getSelectionModel()->select(i); });
+                    items.push_back(std::move(item));
+                }
+                menu_->getItems().setAll(std::move(items));
+                menu_->show(box, geometry::Side::BOTTOM, 0, 0);
+            }
+            std::shared_ptr<Label> label_;
+            std::shared_ptr<layout::StackPane> arrow_;
+            std::shared_ptr<ContextMenu> menu_;
+        };
+    }
+}

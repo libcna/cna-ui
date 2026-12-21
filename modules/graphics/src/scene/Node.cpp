@@ -75,7 +75,7 @@ namespace cnaui::scene
           rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
           boundsInLocal_(*this, "boundsInLocal", &Node::computeBoundsInLocal), boundsInParent_(*this, "boundsInParent", &Node::computeBoundsInParent),
           disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false), mouseTransparent_(this, "mouseTransparent", false),
-          pickOnBounds_(this, "pickOnBounds", false), hover_(this, "hover", false), pressed_(this, "pressed", false), focused_(this, "focused", false),
+          pickOnBounds_(this, "pickOnBounds", false), hover_(this, "hover", false), pressed_(this, "pressed", false), focused_(this, "focused", false), focusVisible_(this, "focusVisible", false), focusWithin_(this, "focusWithin", false),
           focusTraversable_(this, this, "focusTraversable", "-fx-focus-traversable", false)
     {
         styleClass_.subscribe([this] { reapplyCss(); });

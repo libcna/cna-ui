@@ -455,19 +455,20 @@ namespace cnaui::scene
             return;
         const auto keepOld = old != nullptr ? old->weak_from_this().lock() : nullptr;
         const auto keepNew = node != nullptr ? node->weak_from_this().lock() : nullptr;
-        const auto within = css::PseudoClass::getPseudoClass("focus-within");
         focusOwner_.store(node);
         if (old != nullptr)
         {
             old->setStateFlag(old->focused_, false, "focused");
+            old->setStateFlag(old->focusVisible_, false, "focus-visible");
             for (Node* at = old; at != nullptr; at = at->getParent())
-                at->pseudoClassStateChanged(within, false);
+                at->setStateFlag(at->focusWithin_, false, "focus-within");
         }
         if (node != nullptr && getFocusOwner() == node)
         {
             for (Node* at = node; at != nullptr; at = at->getParent())
-                at->pseudoClassStateChanged(within, true);
+                at->setStateFlag(at->focusWithin_, true, "focus-within");
             node->setStateFlag(node->focused_, windowFocused_ || getWindow() == nullptr, "focused");
+            node->setStateFlag(node->focusVisible_, traversing_, "focus-visible");
         }
     }
 
@@ -516,6 +517,12 @@ namespace cnaui::scene
         const auto nodes = traversableNodes();
         if (nodes.empty())
             return false;
+        struct Reset
+        {
+            bool& flag;
+            ~Reset() { flag = false; }
+        } reset{traversing_};
+        traversing_ = true;
         if (direction == Direction::NEXT || direction == Direction::PREVIOUS)
         {
             const auto it = std::ranges::find(nodes, from);

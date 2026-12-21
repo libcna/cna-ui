@@ -28,7 +28,7 @@ namespace cnaui::scene::control
     }
     void ButtonBase::arm() { armed_.store(true); }
     void ButtonBase::disarm() { armed_.store(false); }
-    SkinPtr ButtonBase::createDefaultSkin() { return std::make_shared<ButtonSkin>(*this); }
+    SkinPtr ButtonBase::createDefaultSkin() { return std::make_shared<skin::ButtonSkin>(*this); }
 
     // ---- Button -------------------------------------------------------------------------------
 
@@ -176,7 +176,7 @@ namespace cnaui::scene::control
             }
         };
     }
-    SkinPtr ToggleButton::createDefaultSkin() { return std::make_shared<GroupSkin<ButtonSkin>>(*this); }
+    SkinPtr ToggleButton::createDefaultSkin() { return std::make_shared<GroupSkin<skin::ButtonSkin>>(*this); }
 
     RadioButton::RadioButton(const std::string& text) : ToggleButton(text)
     {
@@ -188,7 +188,7 @@ namespace cnaui::scene::control
         if (!getToggleGroup() || !isSelected())
             ToggleButton::fire();
     }
-    SkinPtr RadioButton::createDefaultSkin() { return std::make_shared<GroupSkin<MarkedButtonSkin>>(*this, "radio", "dot"); }
+    SkinPtr RadioButton::createDefaultSkin() { return std::make_shared<GroupSkin<skin::MarkedButtonSkin>>(*this, "radio", "dot"); }
 
     CheckBox::CheckBox(const std::string& text)
         : ButtonBase(text), selected_(this, "selected", false, [this] { pseudoClassStateChanged(pseudo("selected"), isSelected()); }),
@@ -229,7 +229,7 @@ namespace cnaui::scene::control
         }
         fireEvent(ActionEvent());
     }
-    SkinPtr CheckBox::createDefaultSkin() { return std::make_shared<MarkedButtonSkin>(*this, "box", "mark"); }
+    SkinPtr CheckBox::createDefaultSkin() { return std::make_shared<skin::MarkedButtonSkin>(*this, "box", "mark"); }
 
     Hyperlink::Hyperlink(const std::string& text, NodePtr graphic)
         : ButtonBase(text, std::move(graphic)), visited_(this, "visited", false, [this] { pseudoClassStateChanged(pseudo("visited"), isVisited()); })
@@ -244,8 +244,16 @@ namespace cnaui::scene::control
         setVisited(true);
         fireEvent(ActionEvent());
     }
+}
 
-    // ---- Skins --------------------------------------------------------------------------------
+// ---- Skins ------------------------------------------------------------------------------------
+
+namespace cnaui::scene::control::skin
+{
+    using input::KeyCode;
+    using input::KeyEvent;
+    using input::MouseButton;
+    using input::MouseEvent;
 
     ButtonSkin::ButtonSkin(ButtonBase& control) : LabeledSkin(control)
     {

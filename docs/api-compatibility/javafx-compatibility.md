@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 360 |
+| Planned | 333 |
 | Intentionally omitted | 156 |
-| Partially implemented | 142 |
-| Implemented | 90 |
+| Partially implemented | 154 |
+| Implemented | 105 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by name.
+Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -445,7 +445,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Planned |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `focusVisibleProperty`, `focusWithinProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnDragDone`, `getOnDragDropped`, `getOnDragEntered`, `getOnDragExited`, `getOnDragOver`, `getOnMouseDragEntered`, `getOnMouseDragExited`, `getOnMouseDragOver`, `getOnMouseDragReleased`, `getOnScrollFinished`, `getOnScrollStarted`, `getPseudoClassStates`, `getStyleableParent`, `hasProperties`, `inputMethodRequestsProperty`, `intersects`, `isCache`, `isFocusVisible`, `isFocusWithin`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onDragDoneProperty`, `onDragDroppedProperty`, `onDragEnteredProperty`, `onDragExitedProperty`, `onDragOverProperty`, `onMouseDragEnteredProperty`, `onMouseDragExitedProperty`, `onMouseDragOverProperty`, `onMouseDragReleasedProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `screenToLocal`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnDragDone`, `setOnDragDropped`, `setOnDragEntered`, `setOnDragExited`, `setOnDragOver`, `setOnMouseDragEntered`, `setOnMouseDragExited`, `setOnMouseDragOver`, `setOnMouseDragReleased`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `snapshot`, `startDragAndDrop`, `startFullDrag`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnDragDone`, `getOnDragDropped`, `getOnDragEntered`, `getOnDragExited`, `getOnDragOver`, `getOnMouseDragEntered`, `getOnMouseDragExited`, `getOnMouseDragOver`, `getOnMouseDragReleased`, `getOnScrollFinished`, `getOnScrollStarted`, `getPseudoClassStates`, `getStyleableParent`, `hasProperties`, `inputMethodRequestsProperty`, `intersects`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onDragDoneProperty`, `onDragDroppedProperty`, `onDragEnteredProperty`, `onDragExitedProperty`, `onDragOverProperty`, `onMouseDragEnteredProperty`, `onMouseDragExitedProperty`, `onMouseDragOverProperty`, `onMouseDragReleasedProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `screenToLocal`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnDragDone`, `setOnDragDropped`, `setOnDragEntered`, `setOnDragExited`, `setOnDragOver`, `setOnMouseDragEntered`, `setOnMouseDragExited`, `setOnMouseDragOver`, `setOnMouseDragReleased`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `snapshot`, `startDragAndDrop`, `startFullDrag`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | missing: `requestParentLayout`, `setNeedsLayout`, `updateBounds`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (49 of 124)
+## javafx.scene.control → cnaui::scene::control (62 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -501,16 +501,16 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | ButtonBar.ButtonData | Planned |  |
 | ButtonBase | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
 | ButtonType | Planned |  |
-| Cell | Planned |  |
+| Cell | Partially implemented | missing: `getInitialFocusTraversable`, `isItemChanged` |
 | CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | CheckBoxTreeItem | Planned |  |
 | CheckBoxTreeItem.TreeModificationEvent | Planned |  |
 | CheckMenuItem | Implemented |  |
-| ChoiceBox | Planned |  |
+| ChoiceBox | Partially implemented | missing: `ON_HIDDEN`, `ON_HIDING`, `ON_SHOWING`, `ON_SHOWN`, `getOnHidden`, `getOnHiding`, `getOnShowing`, `getOnShown`, `onHiddenProperty`, `onHidingProperty`, `onShowingProperty`, `onShownProperty`, `setOnHidden`, `setOnHiding`, `setOnShowing`, `setOnShown`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ChoiceDialog | Planned |  |
 | ColorPicker | Planned |  |
-| ComboBox | Planned |  |
-| ComboBoxBase | Planned |  |
+| ComboBox | Partially implemented | missing: `editorProperty`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ConstrainedColumnResizeBase | Planned |  |
 | ContentDisplay | Implemented |  |
 | ContextMenu | Partially implemented | missing: `createDefaultSkin` |
@@ -521,20 +521,20 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | Dialog | Planned |  |
 | DialogEvent | Planned |  |
 | DialogPane | Planned |  |
-| FocusModel | Planned |  |
+| FocusModel | Implemented |  |
 | Hyperlink | Partially implemented | missing: `getInitialCursor`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | IndexRange | Partially implemented | missing: `VALUE_DELIMITER` |
-| IndexedCell | Planned |  |
+| IndexedCell | Implemented |  |
 | Label | Partially implemented | missing: `getInitialFocusTraversable` |
 | Labeled | Partially implemented | missing: `getInitialAlignment`, `getLabelPadding`, `labelPaddingProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| ListCell | Planned |  |
-| ListView | Planned |  |
-| ListView.EditEvent | Planned |  |
+| ListCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListView | Partially implemented | missing: `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListView.EditEvent | Implemented |  |
 | Menu | Implemented |  |
 | MenuBar | Partially implemented | missing: `getInitialFocusTraversable`, `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | MenuButton | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
 | MenuItem | Partially implemented | missing: `MENU_VALIDATION_EVENT`, `getOnMenuValidation`, `getParentPopup`, `getProperties`, `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `onMenuValidationProperty`, `parentPopupProperty`, `setOnMenuValidation`, `setParentMenu`, `setParentPopup`; `getCssMetaData`: not needed, properties register themselves |
-| MultipleSelectionModel | Planned |  |
+| MultipleSelectionModel | Implemented |  |
 | OverrunStyle | Implemented |  |
 | Pagination | Planned |  |
 | PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -549,7 +549,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | ScrollPane | Partially implemented | missing: `getInitialFocusTraversable`, `setViewportBounds`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ScrollPane.ScrollBarPolicy | Implemented |  |
 | ScrollToEvent | Planned |  |
-| SelectionMode | Planned |  |
+| SelectionMode | Implemented |  |
 | SelectionModel | Implemented |  |
 | Separator | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SeparatorMenuItem | Implemented |  |
@@ -559,8 +559,8 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | Skinnable | Planned |  |
 | Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Planned |  |
-| Spinner | Planned |  |
-| SpinnerValueFactory | Planned |  |
+| Spinner | Partially implemented | missing: `STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL`, `STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL`, `STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_VERTICAL`, `editorProperty`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| SpinnerValueFactory | Implemented |  |
 | SpinnerValueFactory.DoubleSpinnerValueFactory | Planned |  |
 | SpinnerValueFactory.IntegerSpinnerValueFactory | Planned |  |
 | SpinnerValueFactory.ListSpinnerValueFactory | Planned |  |
@@ -618,7 +618,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | TreeView | Planned |  |
 | TreeView.EditEvent | Planned |  |
 
-## javafx.scene.control.cell → cnaui::scene::control::cell (0 of 21)
+## javafx.scene.control.cell → cnaui::scene::control::cell (1 of 21)
 
 | Class | Status | Details |
 |---|---|---|
@@ -638,26 +638,26 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | ProgressBarTableCell | Planned |  |
 | ProgressBarTreeTableCell | Planned |  |
 | PropertyValueFactory | Planned |  |
-| TextFieldListCell | Planned |  |
+| TextFieldListCell | Implemented |  |
 | TextFieldTableCell | Planned |  |
 | TextFieldTreeCell | Planned |  |
 | TextFieldTreeTableCell | Planned |  |
 | TreeItemPropertyValueFactory | Planned |  |
 
-## javafx.scene.control.skin → cnaui::scene::control::skin (0 of 58)
+## javafx.scene.control.skin → cnaui::scene::control::skin (7 of 58)
 
 | Class | Status | Details |
 |---|---|---|
 | AccordionSkin | Planned |  |
 | ButtonBarSkin | Planned |  |
-| ButtonSkin | Planned |  |
+| ButtonSkin | Implemented |  |
 | CellSkinBase | Planned |  |
 | CheckBoxSkin | Planned |  |
-| ChoiceBoxSkin | Planned |  |
+| ChoiceBoxSkin | Implemented |  |
 | ColorPickerSkin | Planned |  |
 | ComboBoxBaseSkin | Planned |  |
-| ComboBoxListViewSkin | Planned |  |
-| ComboBoxPopupControl | Planned |  |
+| ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `install`, `show` |
 | ContextMenuSkin | Planned |  |
 | DateCellSkin | Planned |  |
 | DatePickerSkin | Planned |  |
@@ -665,7 +665,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | LabelSkin | Planned |  |
 | LabeledSkinBase | Planned |  |
 | ListCellSkin | Planned |  |
-| ListViewSkin | Planned |  |
+| ListViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | MenuBarSkin | Planned |  |
 | MenuButtonSkin | Planned |  |
 | MenuButtonSkinBase | Planned |  |
@@ -678,7 +678,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | ScrollPaneSkin | Planned |  |
 | SeparatorSkin | Planned |  |
 | SliderSkin | Planned |  |
-| SpinnerSkin | Planned |  |
+| SpinnerSkin | Partially implemented | missing: `install` |
 | SplitMenuButtonSkin | Planned |  |
 | SplitPaneSkin | Planned |  |
 | TabPaneSkin | Planned |  |
@@ -705,7 +705,7 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | TreeTableViewSkin | Planned |  |
 | TreeViewSkin | Planned |  |
 | VirtualContainerBase | Planned |  |
-| VirtualFlow | Planned |  |
+| VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setHeight`, `setPannable`, `setPosition`, `setWidth` |
 
 ## javafx.scene.effect → cnaui::scene::effect (2 of 25)
 
@@ -942,27 +942,27 @@ Of the members of the classes that exist in CNAUI, 2780 of 3882 (71 %) exist by 
 | StringConverter | Implemented |  |
 | Subscription | Partially implemented | missing: `EMPTY`; `and`: C++ keyword, therefore and_ |
 
-## javafx.util.converter → cnaui::util::converter (0 of 21)
+## javafx.util.converter → cnaui::util::converter (6 of 21)
 
 | Class | Status | Details |
 |---|---|---|
 | BigDecimalStringConverter | Planned |  |
 | BigIntegerStringConverter | Planned |  |
-| BooleanStringConverter | Planned |  |
+| BooleanStringConverter | Implemented |  |
 | ByteStringConverter | Planned |  |
 | CharacterStringConverter | Planned |  |
 | CurrencyStringConverter | Planned |  |
 | DateStringConverter | Planned |  |
 | DateTimeStringConverter | Planned |  |
-| DefaultStringConverter | Planned |  |
-| DoubleStringConverter | Planned |  |
-| FloatStringConverter | Planned |  |
+| DefaultStringConverter | Implemented |  |
+| DoubleStringConverter | Implemented |  |
+| FloatStringConverter | Implemented |  |
 | FormatStringConverter | Planned |  |
-| IntegerStringConverter | Planned |  |
+| IntegerStringConverter | Implemented |  |
 | LocalDateStringConverter | Planned |  |
 | LocalDateTimeStringConverter | Planned |  |
 | LocalTimeStringConverter | Planned |  |
-| LongStringConverter | Planned |  |
+| LongStringConverter | Implemented |  |
 | NumberStringConverter | Planned |  |
 | PercentageStringConverter | Planned |  |
 | ShortStringConverter | Planned |  |

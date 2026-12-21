@@ -45,7 +45,7 @@ A standalone application skips the drawing altogether when nothing changed.
 | 3 | scene graph, layout | done |
 | 4 | shapes, text, images, canvas | done; limits in [rendering.md](rendering.md) |
 | 5 | CSS | done; limits in [differences.md](../api-compatibility/differences.md) |
-| 6 | controls | labels, buttons, text input, scrolling, menus, tooltips, sliders, progress, tabs, split and titled panes, tool bars |
+| 6 | controls | labels, buttons, text input, scrolling, menus, tooltips, sliders, progress, tabs, split and titled panes, tool bars, lists, combo and choice boxes, spinners |
 | 7 | animation | – |
 | 8 | FXML | – |
 | 9 | evaluation of media and web | – |

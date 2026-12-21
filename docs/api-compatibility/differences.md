@@ -30,6 +30,13 @@ page describes what is different although the name is the same.
 - **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
   the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
   a control says so. There are no transitions and no `@import`.
+- **No value.** Items of `ListView<T>`, `ComboBox<T>` and others are values, not references. Where JavaFX has `null` (no selected
+  item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
+  value too, such as the number 0, ask `getSelectedIndex()` or `isEmpty()`.
+- **`select(int)`** always means an index. In a control with `int` items, `selectItem(value)` selects a value.
+- **Spinner value factories** are classes of their own (`IntegerSpinnerValueFactory`), not members of `SpinnerValueFactory`.
+- **Editors.** In an editable `ComboBox` and in a `Spinner` the text field itself has the focus, so `isFocusWithin()` of the control
+  is true and `isFocused()` is not. Text that the converter cannot read is replaced by the last value; `commitValue()` throws.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

@@ -230,6 +230,53 @@ namespace cnaui::scene::control
 .tab-close-button:hover { -fx-background-color: #d0393b; }
 .tab-down-button { -fx-padding: 0 6 0 6; }
 .tab-down-button > .arrow { -fx-max-width: 8; -fx-max-height: 4; }
+
+.list-view, .table-view, .tree-view, .tree-table-view { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
+.list-view:focused, .table-view:focused, .tree-view:focused, .tree-table-view:focused { -fx-background-color: -fx-focus-color, -fx-control-inner-background; }
+.list-cell, .tree-cell { -fx-padding: 0.292em 0.583em 0.292em 0.583em; -fx-background: -fx-control-inner-background; -fx-text-fill: -fx-text-background-color; }
+.list-cell:odd { -fx-background: -fx-control-inner-background-alt; }
+.list-cell, .list-cell:odd { -fx-background-color: -fx-background; }
+.list-cell:filled:selected, .tree-cell:filled:selected { -fx-background: -fx-selection-bar-non-focused; -fx-background-color: -fx-background; }
+.list-view:focused > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected,
+.tree-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-cell:filled:selected { -fx-background: -fx-selection-bar; }
+.list-view:focused > .virtual-flow > .clipped-container > .sheet > .list-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
+.list-view:horizontal > .virtual-flow > .clipped-container > .sheet > .list-cell { -fx-alignment: center; }
+.list-view:disabled, .table-view:disabled, .tree-view:disabled { -fx-opacity: 0.45; }
+.cell:editing { -fx-padding: 0; }
+.cell:editing > .text-field { -fx-padding: 0.2em 0.5em 0.2em 0.5em; }
+
+.combo-box-base, .choice-box {
+    -fx-background-color: transparent, -fx-outer-border, -fx-color;
+    -fx-background-insets: 0, 0, 1;
+    -fx-background-radius: 5, 4, 3;
+    -fx-text-fill: -fx-text-base-color;
+}
+.combo-box-base:hover, .choice-box:hover { -fx-color: -fx-hover-base; }
+.combo-box-base:showing, .choice-box:showing { -fx-color: -fx-pressed-base; }
+.combo-box-base:focused, .choice-box:focused, .combo-box-base:editable:focus-within { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
+.combo-box-base:disabled, .choice-box:disabled, .spinner:disabled { -fx-opacity: 0.45; }
+.combo-box-base > .arrow-button, .choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0.667em; }
+.combo-box-base:editable > .arrow-button { -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 0 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
+.combo-box-base > .list-cell { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-background-color: transparent; -fx-background: -fx-color; -fx-text-fill: -fx-text-base-color; }
+.combo-box-base > .text-field { -fx-background-color: -fx-control-inner-background; -fx-background-insets: 1 0 1 1; -fx-background-radius: 3 0 0 3; }
+.choice-box { -fx-padding: 0 0 0 0.667em; }
+.choice-box > .label { -fx-padding: 0.333em 0 0.333em 0; -fx-text-fill: -fx-text-base-color; }
+.open-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+.combo-box-list { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2); }
+.combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell, .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:odd { -fx-background: -fx-control-inner-background; }
+.combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover { -fx-background: derive(-fx-accent, 75%); }
+.combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected { -fx-background: -fx-selection-bar; }
+
+.spinner { -fx-background-color: transparent, -fx-outer-border, -fx-control-inner-background; -fx-background-insets: 0, 0, 1; -fx-background-radius: 5, 4, 3; }
+.spinner:focus-within { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background; -fx-background-insets: -2, 0, 1; }
+.spinner > .text-field { -fx-background-color: transparent; }
+.spinner > .increment-arrow-button, .spinner > .decrement-arrow-button { -fx-background-color: -fx-outer-border, -fx-color; -fx-padding: 0.25em 0.667em 0.25em 0.667em; }
+.spinner > .increment-arrow-button { -fx-background-insets: 1 1 0 0, 1 1 0 1; -fx-background-radius: 0 3 0 0; }
+.spinner > .decrement-arrow-button { -fx-background-insets: 0 1 1 0, 1 1 1 1; -fx-background-radius: 0 0 3 0; }
+.spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button:hover { -fx-color: -fx-hover-base; }
+.spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed { -fx-color: -fx-pressed-base; }
+.increment-arrow-button > .increment-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,4 L4,0 L8,4 z"; -fx-padding: 2 4 2 4; }
+.decrement-arrow-button > .decrement-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 )css";
     }
 

@@ -41,15 +41,23 @@ namespace cnaui::scene::control
     Label::Label(const std::string& text, NodePtr graphic) : Labeled(text, std::move(graphic)), labelFor_(this, "labelFor", nullptr) { getStyleClass().add("label"); }
     SkinPtr Label::createDefaultSkin()
     {
-        class LabelSkin final : public LabeledSkin
+        class LabelSkin final : public skin::LabeledSkin
         {
         public:
-            explicit LabelSkin(Labeled& label) : LabeledSkin(label) { consumeMouseEvents(false); }
+            explicit LabelSkin(Labeled& label) : skin::LabeledSkin(label) { consumeMouseEvents(false); }
         };
         return std::make_shared<LabelSkin>(*this);
     }
+}
 
-    // ---- Skin ---------------------------------------------------------------------------------
+// ---- Skin -------------------------------------------------------------------------------------
+
+namespace cnaui::scene::control::skin
+{
+    using detail::TextLayout;
+    using geometry::HPos;
+    using geometry::Pos;
+    using geometry::VPos;
 
     LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>())
     {

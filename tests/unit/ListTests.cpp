@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: MIT
+// Numbers and orders were observed in JavaFX 21 unless a comment says otherwise.
+#include "UiFixture.hpp"
+
+#include "CNAUI/scene/control/ChoiceBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/control/cell/TextFieldListCell.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using namespace cnaui::scene::layout;
+using cnaui::collections::FXCollections;
+using Indices = std::vector<int>;
+
+class Lists : public cnaui::test::UiTest
+{
+protected:
+    static std::shared_ptr<ListView<std::string>> make(int count)
+    {
+        auto view = std::make_shared<ListView<std::string>>();
+        for (int i = 0; i < count; ++i)
+            view->getItems().add("i" + std::to_string(i));
+        return view;
+    }
+    void showList(const std::shared_ptr<ListView<std::string>>& view)
+    {
+        view->setMinHeight(200);
+        view->setMaxHeight(200);
+        show(std::make_shared<VBox>(view));
+        view->requestFocus();
+        frame();
+    }
+    template <typename T>
+    static std::shared_ptr<ListCell<T>> cell(ListView<T>& view, int index)
+    {
+        for (const auto& node : view.lookupAll(".list-cell"))
+            if (auto found = std::dynamic_pointer_cast<ListCell<T>>(node); found && found->getIndex() == index && found->isVisible())
+                return found;
+        return nullptr;
+    }
+    void expect(const ListView<std::string>& view, int lead, const Indices& all, int focus, const char* what)
+    {
+        EXPECT_EQ(view.getSelectionModel()->getSelectedIndex(), lead) << what;
+        EXPECT_EQ(view.getSelectionModel()->getSelectedItem(), lead < 0 ? "" : view.getItems().get(lead)) << what;
+        EXPECT_EQ(view.getSelectionModel()->getSelectedIndices().asVector(), all) << what;
+        EXPECT_EQ(view.getFocusModel()->getFocusedIndex(), focus) << what;
+    }
+};
+
+TEST_F(Lists, KeyboardSelection)
+{
+    auto view = make(50);
+    showList(view);
+    const Modifiers shift{.shift = true}, control{.control = true};
+    EXPECT_EQ(cell(*view, 0)->getText(), "i0");
+    EXPECT_NEAR(cell(*view, 0)->getHeight(), 24, 1);
+    expect(*view, -1, {}, 0, "initial");
+    type(KeyCode::END);
+    expect(*view, 49, {49}, 49, "end");
+    EXPECT_NE(cell(*view, 49), nullptr);
+    EXPECT_EQ(cell(*view, 0), nullptr);
+    type(KeyCode::HOME);
+    expect(*view, 0, {0}, 0, "home");
+    type(KeyCode::PAGE_DOWN);
+    const int page = view->getSelectionModel()->getSelectedIndex();
+    EXPECT_NEAR(page, 7, 1); // to the last visible one
+    type(KeyCode::PAGE_DOWN);
+    EXPECT_GE(view->getSelectionModel()->getSelectedIndex(), 2 * page - 1);
+    type(KeyCode::HOME);
+    type(KeyCode::UP);
+    expect(*view, 0, {0}, 0, "up at the start");
+    view->getSelectionModel()->setSelectionMode(SelectionMode::MULTIPLE);
+    type(KeyCode::DOWN, shift);
+    type(KeyCode::DOWN, shift);
+    expect(*view, 2, {0, 1, 2}, 2, "shift down");
+    type(KeyCode::UP, shift);
+    expect(*view, 1, {0, 1}, 1, "shift up");
+    type(KeyCode::DOWN, control);
+    expect(*view, 1, {0, 1}, 2, "control down");
+    type(KeyCode::DOWN, control);
+    type(KeyCode::SPACE, control);
+    expect(*view, 3, {0, 1, 3}, 3, "control space");
+    type(KeyCode::A, control);
+    EXPECT_EQ(view->getSelectionModel()->getSelectedIndices().size(), 50);
+    EXPECT_EQ(view->getSelectionModel()->getSelectedIndex(), 3);
+    type(KeyCode::DOWN);
+    expect(*view, 4, {4}, 4, "down after all");
+}
+
+TEST_F(Lists, MouseSelection)
+{
+    auto view = make(50);
+    view->getSelectionModel()->setSelectionMode(SelectionMode::MULTIPLE);
+    showList(view);
+    const auto pick = [&](int index, const Modifiers& modifiers = {}) {
+        const auto at = center(*cell(*view, index));
+        host.mouseMoved(at, modifiers);
+        host.mousePressed(at, MouseButton::PRIMARY, modifiers);
+        host.mouseReleased(at, MouseButton::PRIMARY, modifiers);
+        frame(std::chrono::milliseconds(600)); // no double clicks
+    };
+    pick(2);
+    expect(*view, 2, {2}, 2, "click");
+    EXPECT_TRUE(cell(*view, 2)->isSelected());
+    pick(4, {.control = true});
+    expect(*view, 4, {2, 4}, 4, "control click");
+    pick(4, {.control = true});
+    EXPECT_EQ(view->getSelectionModel()->getSelectedIndices().asVector(), (Indices{2}));
+    pick(5, {.shift = true});
+    expect(*view, 5, {4, 5}, 5, "shift click");
+    pick(1, {.shift = true});
+    expect(*view, 1, {1, 2, 3, 4}, 1, "shift click back");
+}
+
+TEST_F(Lists, SelectionFollowsTheItems)
+{
+    auto view = make(50);
+    auto& items = view->getItems();
+    const auto model = view->getSelectionModel();
+    model->setSelectionMode(SelectionMode::MULTIPLE);
+    model->clearAndSelect(3);
+    model->selectIndices(5, 7);
+    expect(*view, 7, {3, 5, 7}, 7, "indices");
+    items.add(0, "new");
+    expect(*view, 8, {4, 6, 8}, 8, "insert");
+    items.removeAt(4);
+    expect(*view, 7, {5, 7}, 7, "remove one");
+    items.removeAll("i5", "i7");
+    expect(*view, 4, {4}, 4, "remove the rest");
+    items.setAll("x", "y", "z");
+    expect(*view, -1, {}, 0, "set all");
+    model->select(1);
+    items.set(1, "w");
+    expect(*view, 1, {1}, 1, "set");
+    model->clearAndSelect(0);
+    FXCollections::reverse(items);
+    expect(*view, 2, {2}, 2, "reverse");
+    items.clear();
+    expect(*view, -1, {}, -1, "clear");
+
+    auto other = make(5);
+    other->getSelectionModel()->select(4);
+    other->getItems().removeAt(4);
+    expect(*other, 3, {3}, 3, "remove the last");
+    other->getSelectionModel()->select(0);
+    other->getItems().removeAt(0);
+    expect(*other, 0, {0}, 0, "remove the first");
+    other->getSelectionModel()->select("nope");
+    EXPECT_EQ(other->getSelectionModel()->getSelectedIndex(), -1);
+    EXPECT_EQ(other->getSelectionModel()->getSelectedItem(), "nope");
+    other->setItems(FXCollections::observableArrayList<std::string>("a", "b"));
+    expect(*other, -1, {}, 0, "new list");
+}
+
+TEST_F(Lists, OnlyVisibleCellsExist)
+{
+    static int made = 0;
+    made = 0;
+    struct Big final : ListCell<int>
+    {
+        Big() { ++made; }
+        void updateItem(const int& item, bool empty) override
+        {
+            ListCell::updateItem(item, empty);
+            setText(empty ? "" : "number " + std::to_string(item));
+            setPrefHeight(empty ? 20 : 20 + item % 3 * 10); // cells of different sizes
+        }
+    };
+    std::vector<int> numbers(200000);
+    std::iota(numbers.begin(), numbers.end(), 0);
+    auto view = std::make_shared<ListView<int>>(FXCollections::observableArrayList<int>(std::move(numbers)));
+    view->setCellFactory([](ListView<int>&) { return std::make_shared<Big>(); });
+    view->setMinHeight(200);
+    view->setMaxHeight(200);
+    show(std::make_shared<VBox>(view));
+    const auto contiguous = [&] {
+        std::map<int, Big*> cells;
+        for (const auto& node : view->lookupAll(".list-cell"))
+            if (auto* c = dynamic_cast<Big*>(node.get()); c->isVisible())
+                cells[c->getIndex()] = c;
+        double at = cells.begin()->second->getLayoutY();
+        EXPECT_LE(at, 0);
+        for (const auto& [index, c] : cells)
+        {
+            EXPECT_EQ(c->getLayoutY(), at);
+            EXPECT_EQ(c->getText(), "number " + std::to_string(index));
+            at += c->getHeight();
+        }
+        EXPECT_GE(at, 198);
+        return cells.begin()->first;
+    };
+    EXPECT_EQ(contiguous(), 0);
+    view->scrollTo(150000);
+    frame();
+    EXPECT_EQ(contiguous(), 150000);
+    for (int i = 0; i < 5; ++i)
+        host.scrolled(center(*view), 0, 40);
+    frame();
+    EXPECT_NEAR(contiguous(), 149993, 1);
+    auto bar = std::dynamic_pointer_cast<ScrollBar>(view->lookup(".scroll-bar"));
+    EXPECT_NEAR(bar->getValue(), 0.75, 0.001);
+    bar->setValue(1);
+    frame();
+    EXPECT_NE(cell(*view, 199999), nullptr);
+    EXPECT_GT(contiguous(), 199985);
+    bar->setValue(0);
+    frame();
+    EXPECT_EQ(contiguous(), 0);
+    EXPECT_LT(made, 40);
+}
+
+TEST_F(Lists, EditingInATextField)
+{
+    auto view = make(3);
+    std::string log;
+    view->setCellFactory(cell::TextFieldListCell<std::string>::forListView());
+    view->setOnEditStart([&](const auto& event) { log += "start" + std::to_string(event.getIndex()) + " "; });
+    view->setOnEditCancel([&](const auto& event) { log += "cancel" + std::to_string(event.getIndex()) + " "; });
+    showList(view);
+    view->getSelectionModel()->select(1);
+    type(KeyCode::F2);
+    EXPECT_EQ(view->getEditingIndex(), -1); // not editable yet
+    view->setEditable(true);
+    type(KeyCode::F2);
+    EXPECT_EQ(view->getEditingIndex(), 1);
+    type(KeyCode::ESCAPE);
+    EXPECT_EQ(view->getEditingIndex(), -1);
+    EXPECT_TRUE(view->isFocused());
+    type(KeyCode::ENTER);
+    type("new");
+    type(KeyCode::ENTER);
+    EXPECT_EQ(view->getItems().asVector(), (std::vector<std::string>{"i0", "new", "i2"}));
+    EXPECT_EQ(cell(*view, 1)->getText(), "new");
+    EXPECT_EQ(view->getEditingIndex(), -1);
+    EXPECT_EQ(log, "start1 cancel1 start1 ");
+}
+
+TEST_F(Lists, ComboBoxSelection)
+{
+    auto box = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    std::string log;
+    box->setOnAction([&](const cnaui::event::ActionEvent&) { log += "[" + box->getValue() + "]"; });
+    show(std::make_shared<VBox>(box));
+    box->requestFocus();
+    const auto model = box->getSelectionModel();
+    type(KeyCode::DOWN);
+    EXPECT_EQ(box->getValue(), "a");
+    EXPECT_FALSE(box->isShowing());
+    type(KeyCode::DOWN);
+    type(KeyCode::UP);
+    EXPECT_EQ(log, "[a][b][a]");
+    type(KeyCode::F4);
+    EXPECT_TRUE(box->isShowing());
+    type(KeyCode::ESCAPE);
+    EXPECT_FALSE(box->isShowing());
+    box->setValue("b");
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    box->getItems().remove("b");
+    EXPECT_EQ(box->getValue(), "a");
+    box->getItems().remove("a");
+    EXPECT_EQ(box->getValue(), "");
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    box->setValue("q");
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    box->getItems().add("q");
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    box->getItems().setAll("q", "a");
+    EXPECT_EQ(box->getValue(), "");
+    box->getItems().setAll("x", "y", "z");
+    click(*box);
+    ASSERT_TRUE(box->isShowing());
+    frame();
+    const auto at = box->localToScreen(box->getLayoutBounds());
+    click(Point2D(at.getMinX() + 15, at.getMaxY() + 1 + 24 * 1.5)); // the second row
+    EXPECT_FALSE(box->isShowing());
+    EXPECT_EQ(box->getValue(), "y");
+}
+
+TEST_F(Lists, EditableComboBox)
+{
+    auto box = std::make_shared<ComboBox<int>>(FXCollections::observableArrayList<int>(1, 2, 3));
+    box->setEditable(true);
+    show(std::make_shared<VBox>(box));
+    box->setValue(2);
+    EXPECT_EQ(box->getEditor()->getText(), "2");
+    box->requestFocus();
+    EXPECT_TRUE(box->getEditor()->isFocused());
+    box->getEditor()->setText("7");
+    EXPECT_EQ(box->getValue(), 2);
+    type(KeyCode::ENTER);
+    EXPECT_EQ(box->getValue(), 7);
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), -1);
+    box->getEditor()->setText("x");
+    type(KeyCode::ENTER);
+    EXPECT_EQ(box->getValue(), 7);
+    EXPECT_EQ(box->getEditor()->getText(), "7");
+    box->getEditor()->setText("three");
+    EXPECT_THROW(box->commitValue(), std::invalid_argument);
+}
+
+TEST_F(Lists, ChoiceBoxSelection)
+{
+    auto box = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    show(std::make_shared<VBox>(box));
+    box->requestFocus();
+    type(KeyCode::DOWN);
+    EXPECT_TRUE(box->isShowing());
+    type(KeyCode::DOWN);
+    type(KeyCode::DOWN);
+    type(KeyCode::ENTER);
+    EXPECT_FALSE(box->isShowing());
+    EXPECT_EQ(box->getValue(), "b");
+    box->getItems().add(0, "z");
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), 2);
+    box->getItems().remove("b");
+    EXPECT_EQ(box->getValue(), "b"); // the value stays
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), -1);
+}
+
+TEST_F(Lists, SpinnerValues)
+{
+    auto spinner = std::make_shared<Spinner<int>>(0, 10, 5, 2);
+    show(std::make_shared<VBox>(spinner));
+    spinner->requestFocus();
+    type(KeyCode::UP);
+    EXPECT_EQ(spinner->getValue(), 7);
+    EXPECT_EQ(spinner->getEditor()->getText(), "7");
+    type(KeyCode::DOWN);
+    type(KeyCode::DOWN);
+    EXPECT_EQ(spinner->getValue(), 3);
+    spinner->getValueFactory()->setWrapAround(true);
+    spinner->decrement(3);
+    EXPECT_EQ(spinner->getValue(), 8);
+    spinner->getValueFactory()->setValue(99);
+    EXPECT_EQ(spinner->getValue(), 10);
+    spinner->setEditable(true);
+    spinner->getEditor()->setText("4");
+    spinner->commitValue();
+    EXPECT_EQ(spinner->getValue(), 4);
+    spinner->getEditor()->setText("x");
+    EXPECT_THROW(spinner->commitValue(), std::invalid_argument);
+    type(KeyCode::ENTER);
+    EXPECT_EQ(spinner->getEditor()->getText(), "4");
+    press(center(*spinner->lookup(".increment-arrow-button")));
+    EXPECT_EQ(spinner->getValue(), 6);
+    frame(std::chrono::milliseconds(310)); // held: it repeats
+    EXPECT_EQ(spinner->getValue(), 8);
+    release(center(*spinner->lookup(".increment-arrow-button")));
+    frame(std::chrono::milliseconds(310));
+    EXPECT_EQ(spinner->getValue(), 8);
+
+    Spinner<double> real(0.0, 1.0, 0.5, 0.1);
+    real.increment();
+    EXPECT_EQ(real.getEditor()->getText(), "0.6");
+    real.getValueFactory()->setValue(0.123456);
+    EXPECT_EQ(real.getEditor()->getText(), "0.12");
+    Spinner<std::string> names(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    names.increment();
+    EXPECT_EQ(names.getValue(), "b");
+    names.decrement(5);
+    EXPECT_EQ(names.getValue(), "a");
+}

@@ -5,7 +5,7 @@
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/text/Text.hpp"
 
-namespace cnaui::scene::control
+namespace cnaui::scene::control::skin
 {
     /// Shows the text and the graphic of a Labeled. Base class of the skins of labels and buttons.
     class LabeledSkin : public SkinBase<Labeled>
