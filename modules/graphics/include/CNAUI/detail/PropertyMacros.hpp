@@ -33,7 +33,7 @@
 #define CNAUI_ON_EVENT(Name, EventClass, TYPE)                                                                                      \
     [[nodiscard]] ::cnaui::beans::property::Property<::cnaui::event::EventHandler<EventClass>>& on##Name##Property()                \
     {                                                                                                                               \
-        return eventHandlerProperty(EventClass::TYPE, "on" #Name);                                                                  \
+        return this->eventHandlerProperty(EventClass::TYPE, "on" #Name);                                                             \
     }                                                                                                                               \
-    [[nodiscard]] ::cnaui::event::EventHandler<EventClass> getOn##Name() const { return getEventHandler(EventClass::TYPE); }        \
+    [[nodiscard]] ::cnaui::event::EventHandler<EventClass> getOn##Name() const { return this->getEventHandler(EventClass::TYPE); }  \
     void setOn##Name(::cnaui::event::EventHandler<EventClass> handler) { on##Name##Property().set(std::move(handler)); }

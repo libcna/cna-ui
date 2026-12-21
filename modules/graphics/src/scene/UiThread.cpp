@@ -5,7 +5,8 @@ namespace cnaui::detail
 {
     UiThread& UiThread::instance()
     {
-        static UiThread thread;
+        // Never destroyed, for threads of the application may still use it while the program ends.
+        static auto& thread = *new UiThread;
         return thread;
     }
 

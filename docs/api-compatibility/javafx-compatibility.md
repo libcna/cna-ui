@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 255 |
-| Partially implemented | 183 |
+| Planned | 250 |
+| Partially implemented | 184 |
+| Implemented | 158 |
 | Intentionally omitted | 156 |
-| Implemented | 154 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4039 of 5366 (75 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4202 of 5534 (75 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -268,16 +268,16 @@ Of the members of the classes that exist in CNAUI, 4039 of 5366 (75 %) exist by 
 | SortedList | Partially implemented | missing: `sourceChanged` |
 | TransformationList | Partially implemented | missing: `getSourceIndexFor`, `isInTransformationChain`, `sourceChanged` |
 
-## javafx.concurrent → cnaui::concurrent (0 of 6)
+## javafx.concurrent → cnaui::concurrent (5 of 6)
 
 | Class | Status | Details |
 |---|---|---|
-| ScheduledService | Planned |  |
-| Service | Planned |  |
-| Task | Planned |  |
-| Worker | Planned |  |
+| ScheduledService | Implemented |  |
+| Service | Implemented |  |
+| Task | Implemented |  |
+| Worker | Implemented |  |
 | Worker.State | Planned |  |
-| WorkerStateEvent | Planned |  |
+| WorkerStateEvent | Partially implemented | missing: `WORKER_STATE_CANCELLED`, `WORKER_STATE_READY`, `WORKER_STATE_RUNNING`, `WORKER_STATE_SCHEDULED`, `WORKER_STATE_SUCCEEDED` |
 
 ## javafx.css → cnaui::css (11 of 42)
 

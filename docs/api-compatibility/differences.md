@@ -57,6 +57,10 @@ page describes what is different although the name is the same.
   itself; a property that is destroyed is left out. Animations and timers belong to the UI thread. One that is made with
   `std::make_shared` keeps itself alive while it runs; any other ends with its owner. `FillTransition` has optional colors in
   place of `null`. There is no `z` and no `RotateTransition.axis`.
+- **Tasks.** A `Task` is made with `std::make_shared` and started with `std::thread([task] { task->run(); })`. C++ cannot interrupt
+  a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
+  stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a
+  `ScheduledService` must call that of the base class. Its running state changes before the event, not after it.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

@@ -41,7 +41,7 @@ A standalone application skips the drawing altogether when nothing changed.
 |---|---|---|
 | 0 | audit, documentation | done |
 | 1 | standalone and embedded application, stage, scene, button, text, mouse | done |
-| 2 | properties, bindings, collections, events | done except `Task`/`Service` |
+| 2 | properties, bindings, collections, events | done, with tasks and services |
 | 3 | scene graph, layout | done |
 | 4 | shapes, text, images, canvas | done; limits in [rendering.md](rendering.md) |
 | 5 | CSS | done; limits in [differences.md](../api-compatibility/differences.md) |
