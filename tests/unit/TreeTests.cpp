@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: MIT
+// The expected rows were observed in JavaFX 21.
+#include "UiFixture.hpp"
+
+#include "CNAUI/scene/control/TreeView.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using namespace cnaui::scene::layout;
+using Item = TreeItem<std::string>;
+
+class Trees : public cnaui::test::UiTest
+{
+protected:
+    void SetUp() override
+    {
+        root->getChildren().addAll(a, b);
+        a->getChildren().addAll(a1, a2);
+        view = std::make_shared<TreeView<std::string>>(root);
+        view->setMinHeight(200);
+        view->setMaxHeight(200);
+        show(std::make_shared<VBox>(view));
+        view->requestFocus();
+        frame();
+    }
+    void expect(const std::shared_ptr<Item>& item, int row, int count, const char* what)
+    {
+        EXPECT_EQ(view->getSelectionModel()->getSelectedItem(), item) << what;
+        EXPECT_EQ(view->getSelectionModel()->getSelectedIndex(), row) << what;
+        EXPECT_EQ(view->getExpandedItemCount(), count) << what;
+    }
+    std::shared_ptr<TreeCell<std::string>> cell(const std::string& text)
+    {
+        for (const auto& node : view->lookupAll(".tree-cell"))
+            if (auto found = std::dynamic_pointer_cast<TreeCell<std::string>>(node); found && found->isVisible() && found->getText() == text)
+                return found;
+        return nullptr;
+    }
+    std::shared_ptr<Item> root = std::make_shared<Item>("root"), a = std::make_shared<Item>("a"), b = std::make_shared<Item>("b"), a1 = std::make_shared<Item>("a1"), a2 = std::make_shared<Item>("a2");
+    std::shared_ptr<TreeView<std::string>> view;
+};
+
+TEST_F(Trees, ExpandingAndSelection)
+{
+    EXPECT_FALSE(root->isLeaf());
+    EXPECT_TRUE(b->isLeaf());
+    expect(nullptr, -1, 1, "initial");
+    std::string log;
+    const auto watch = root->addEventHandler(Item::treeNotificationEvent(), [&](Item::TreeModificationEvent& event) {
+        log += event.getTreeItem()->getValue() + (event.wasExpanded() ? "+" : event.wasCollapsed() ? "-" : event.wasRemoved() ? " lost" : "") + " ";
+    });
+    root->setExpanded(true);
+    a->setExpanded(true);
+    view->getSelectionModel()->select(a2);
+    expect(a2, 3, 5, "a2");
+    a->setExpanded(false);
+    expect(a, 1, 3, "parent closed");
+    a->setExpanded(true);
+    view->getSelectionModel()->select(b);
+    a->setExpanded(false);
+    expect(b, 2, 3, "closed above");
+    a->setExpanded(true);
+    expect(b, 4, 5, "opened above");
+    a->getChildren().remove(a1);
+    expect(b, 3, 4, "removed above");
+    view->getSelectionModel()->select(a);
+    root->getChildren().remove(a);
+    expect(root, 0, 2, "removed");
+    EXPECT_EQ(a->getParent(), nullptr);
+    view->getSelectionModel()->select(b);
+    view->setShowRoot(false);
+    expect(b, 0, 1, "without root");
+    EXPECT_EQ(view->getRow(b), 0);
+    EXPECT_EQ(view->getTreeItemLevel(b), 1);
+    EXPECT_EQ(log, "root+ a+ a- a+ a- a+ a lost root lost ");
+}
+
+TEST_F(Trees, Keyboard)
+{
+    type(KeyCode::HOME);
+    type(KeyCode::RIGHT); // opens
+    expect(root, 0, 3, "right");
+    type(KeyCode::RIGHT); // to the first child
+    expect(a, 1, 3, "right again");
+    type(KeyCode::RIGHT);
+    type(KeyCode::DOWN);
+    expect(a1, 2, 5, "down");
+    type(KeyCode::LEFT); // to the parent
+    expect(a, 1, 5, "left");
+    type(KeyCode::LEFT); // closes
+    expect(a, 1, 3, "left again");
+    type(KeyCode::HOME);
+    type(KeyCode::MULTIPLY);
+    expect(root, 0, 5, "multiply");
+    type(KeyCode::SUBTRACT);
+    expect(root, 0, 1, "subtract");
+}
+
+TEST_F(Trees, MouseAndCells)
+{
+    const auto arrow = cell("root")->lookup(".tree-disclosure-node");
+    click(*arrow);
+    EXPECT_TRUE(root->isExpanded());
+    expect(nullptr, -1, 3, "the arrow does not select");
+    EXPECT_FALSE(cell("b")->lookup(".tree-disclosure-node")->isVisible());
+    EXPECT_GT(cell("a")->lookup(".text")->getLayoutX(), cell("root")->lookup(".text")->getLayoutX() + 10);
+    click(*cell("a"));
+    click(*cell("a")); // a double click opens
+    expect(a, 1, 5, "double click");
+    b->setValue("renamed");
+    frame();
+    EXPECT_NE(cell("renamed"), nullptr);
+    b->getChildren().add(std::make_shared<Item>("new"));
+    frame();
+    EXPECT_TRUE(cell("renamed")->lookup(".tree-disclosure-node")->isVisible());
+}

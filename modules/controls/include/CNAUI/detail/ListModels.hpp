@@ -36,19 +36,30 @@ namespace cnaui::detail
             change.reset();
             return result;
         }
+        /// For lists that are not an ObservableList: the new index of every old one (or -1), and for
+        /// those that are gone the index after the item that takes the selection over.
+        static IndexShift ofRows(std::vector<int> now, std::vector<int> places)
+        {
+            IndexShift result;
+            result.now_ = std::move(now);
+            result.places_ = std::move(places);
+            return result;
+        }
         /// All items were replaced by others.
         [[nodiscard]] bool everything() const { return everything_; }
         /// The new index, or nothing if the item was removed. An item that was replaced by another one keeps its place.
         [[nodiscard]] std::optional<int> operator()(int index) const
         {
-            int removedBefore = 0;
-            return go(index, removedBefore) ? std::optional(index) : std::nullopt;
+            if (!now_.empty())
+                return index >= 0 && index < static_cast<int>(now_.size()) && now_[static_cast<std::size_t>(index)] >= 0 ? std::optional(now_[static_cast<std::size_t>(index)]) : std::nullopt;
+            return go(index) ? std::optional(index) : std::nullopt;
         }
         /// Where a removed item would be now.
         [[nodiscard]] int place(int index) const
         {
-            int unused = 0;
-            (void)go(index, unused);
+            if (!places_.empty())
+                return index >= 0 && index < static_cast<int>(places_.size()) ? places_[static_cast<std::size_t>(index)] : 0;
+            (void)go(index);
             return index;
         }
 
@@ -58,7 +69,7 @@ namespace cnaui::detail
             int from, to, removed;
             std::vector<int> moved;
         };
-        bool go(int& index, int&) const
+        bool go(int& index) const
         {
             bool alive = true;
             for (const Part& p : parts_)
@@ -81,6 +92,7 @@ namespace cnaui::detail
             return alive;
         }
         std::vector<Part> parts_;
+        std::vector<int> now_, places_;
         bool everything_ = false;
     };
 
@@ -211,6 +223,22 @@ namespace cnaui::detail
                 store({this->getSelectedIndex()}, this->getSelectedIndex());
         }
 
+        /// Makes this the selection; @p lead is the one selected last.
+        void store(std::vector<int> indices, int lead)
+        {
+            std::vector<T> items;
+            for (const int index : indices)
+                items.push_back(getModelItem(index));
+            const T item = lead >= 0 ? getModelItem(lead) : T();
+            const bool same = indices == indices_.asVector();
+            if (!same)
+                indices_.setAll(std::move(indices));
+            if (!same || !std::ranges::equal(items, items_.asVector(), [](const T& a, const T& b) { return valuesEqual(a, b); }))
+                items_.setAll(std::move(items));
+            this->setSelectedIndex(lead);
+            this->setSelectedItem(item);
+        }
+
     private:
         void step(int index)
         {
@@ -229,20 +257,6 @@ namespace cnaui::detail
             const auto rest = std::ranges::unique(all);
             all.erase(rest.begin(), rest.end());
             return all;
-        }
-        void store(std::vector<int> indices, int lead)
-        {
-            std::vector<T> items;
-            for (const int index : indices)
-                items.push_back(getModelItem(index));
-            const T item = lead >= 0 ? getModelItem(lead) : T();
-            const bool same = indices == indices_.asVector();
-            if (!same)
-                indices_.setAll(std::move(indices));
-            if (!same || !std::ranges::equal(items, items_.asVector(), [](const T& a, const T& b) { return valuesEqual(a, b); }))
-                items_.setAll(std::move(items));
-            this->setSelectedIndex(lead);
-            this->setSelectedItem(item);
         }
         collections::ObservableList<int> indices_;
         collections::ObservableList<T> items_;

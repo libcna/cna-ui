@@ -277,6 +277,12 @@ namespace cnaui::scene::control
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed { -fx-color: -fx-pressed-base; }
 .increment-arrow-button > .increment-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,4 L4,0 L8,4 z"; -fx-padding: 2 4 2 4; }
 .decrement-arrow-button > .decrement-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+
+.tree-cell, .tree-table-row-cell { -fx-indent: 1em; }
+.tree-cell { -fx-background-color: -fx-background; -fx-padding: 0.25em 0.583em 0.25em 0.25em; }
+.tree-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
+.tree-disclosure-node { -fx-padding: 0 7 0 7; }
+.tree-disclosure-node > .arrow { -fx-background-color: derive(-fx-text-background-color, 30%); -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
 )css";
     }
 

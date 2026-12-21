@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 333 |
+| Planned | 326 |
+| Partially implemented | 160 |
 | Intentionally omitted | 156 |
-| Partially implemented | 154 |
-| Implemented | 105 |
+| Implemented | 106 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by name.
+Of the members of the classes that exist in CNAUI, 3180 of 4380 (72 %) exist by name.
 
 ## javafx.animation → cnaui::animation (0 of 20)
 
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (62 of 124)
+## javafx.scene.control → cnaui::scene::control (67 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -599,9 +599,9 @@ Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by 
 | ToggleGroup | Partially implemented | missing: `getProperties`, `getUserData`, `hasProperties`, `setUserData` |
 | ToolBar | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TreeCell | Planned |  |
-| TreeItem | Planned |  |
-| TreeItem.TreeModificationEvent | Planned |  |
+| TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeItem | Partially implemented | missing: `parentProperty` |
+| TreeItem.TreeModificationEvent | Partially implemented | missing: `getNewValue`, `wasPermutated` |
 | TreeSortMode | Planned |  |
 | TreeTableCell | Planned |  |
 | TreeTableColumn | Planned |  |
@@ -615,8 +615,8 @@ Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by 
 | TreeTableView.ResizeFeatures | Planned |  |
 | TreeTableView.TreeTableViewFocusModel | Planned |  |
 | TreeTableView.TreeTableViewSelectionModel | Planned |  |
-| TreeView | Planned |  |
-| TreeView.EditEvent | Planned |  |
+| TreeView | Partially implemented | missing: `getNodeLevel`, `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeView.EditEvent | Implemented |  |
 
 ## javafx.scene.control.cell → cnaui::scene::control::cell (1 of 21)
 
@@ -644,7 +644,7 @@ Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by 
 | TextFieldTreeTableCell | Planned |  |
 | TreeItemPropertyValueFactory | Planned |  |
 
-## javafx.scene.control.skin → cnaui::scene::control::skin (7 of 58)
+## javafx.scene.control.skin → cnaui::scene::control::skin (9 of 58)
 
 | Class | Status | Details |
 |---|---|---|
@@ -699,11 +699,11 @@ Of the members of the classes that exist in CNAUI, 3067 of 4246 (72 %) exist by 
 | ToggleButtonSkin | Planned |  |
 | ToolBarSkin | Planned |  |
 | TooltipSkin | Planned |  |
-| TreeCellSkin | Planned |  |
+| TreeCellSkin | Partially implemented | missing: `getIndent`, `indentProperty`, `setIndent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableCellSkin | Planned |  |
 | TreeTableRowSkin | Planned |  |
 | TreeTableViewSkin | Planned |  |
-| TreeViewSkin | Planned |  |
+| TreeViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | VirtualContainerBase | Planned |  |
 | VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setHeight`, `setPannable`, `setPosition`, `setWidth` |
 
