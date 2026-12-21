@@ -11,6 +11,7 @@ endif()
 include(GoogleTest)
 
 add_executable(cnaui_unit_tests
+    unit/AnimationTests.cpp
     unit/ApplicationTests.cpp
     unit/ButtonTests.cpp
     unit/ListTests.cpp

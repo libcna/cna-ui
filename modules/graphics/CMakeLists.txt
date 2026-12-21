@@ -3,6 +3,7 @@ cnaui_add_module(graphics
     SOURCES
         src/render/DrawList.cpp src/render/Path2D.cpp src/render/SvgPath.cpp src/render/PathRasterizer.cpp src/render/RenderCache.cpp
         src/render/Painter.cpp
+        src/animation/Animation.cpp src/animation/Transitions.cpp
         src/css/CssParser.cpp src/css/StyleConverter.cpp src/css/StyleEngine.cpp
         src/layout/Boxes.cpp src/layout/GridPane.cpp src/layout/Panes.cpp src/layout/Region.cpp
         src/scene/Canvas.cpp src/scene/Image.cpp src/scene/ImageView.cpp src/scene/Input.cpp src/scene/Node.cpp src/scene/Paint.cpp src/scene/Parent.cpp

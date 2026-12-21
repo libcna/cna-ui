@@ -19,8 +19,10 @@ namespace cnaui::detail
     void UiThread::detach()
     {
         attached_ = false;
+        timers_.clear(); // running animations own themselves through their timers
+        std::vector<std::function<void()>> actions;
         const std::scoped_lock lock(mutex_);
-        posted_.clear();
+        actions.swap(posted_);
     }
 
     void UiThread::post(std::function<void()> action)

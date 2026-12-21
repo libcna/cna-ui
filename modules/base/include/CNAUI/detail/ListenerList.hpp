@@ -57,6 +57,11 @@ namespace cnaui::detail
             return {state_, id};
         }
 
+        void clear()
+        {
+            if (const auto state = state_)
+                state->clear();
+        }
         [[nodiscard]] bool empty() const { return !state_ || state_->entries.empty(); }
         [[nodiscard]] std::size_t size() const { return state_ ? state_->entries.size() : 0; }
 

@@ -53,6 +53,10 @@ page describes what is different although the name is the same.
 - **Colour picker.** The palette and the dialog for custom colours are CNAUI's own. The dialog does not block the caller.
 - **Cells with editors.** A `ComboBoxListCell` and its relatives commit when the popup closes or on Enter. The callback of a
   `CheckBoxListCell` or `CheckBoxTableCell` returns a property, a shared observable or a value, like a cell value factory.
+- **Animation.** Interpolators are shared pointers: `Interpolator::LINEAR->interpolate(a, b, 0.5)`. A `KeyValue` takes the property
+  itself; a property that is destroyed is left out. Animations and timers belong to the UI thread. One that is made with
+  `std::make_shared` keeps itself alive while it runs; any other ends with its owner. `FillTransition` has optional colors in
+  place of `null`. There is no `z` and no `RotateTransition.axis`.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

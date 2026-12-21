@@ -6,38 +6,38 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 275 |
-| Partially implemented | 179 |
+| Planned | 255 |
+| Partially implemented | 183 |
 | Intentionally omitted | 156 |
-| Implemented | 138 |
+| Implemented | 154 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 3834 of 5139 (74 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4039 of 5366 (75 %) exist by name.
 
-## javafx.animation → cnaui::animation (0 of 20)
+## javafx.animation → cnaui::animation (20 of 20)
 
 | Class | Status | Details |
 |---|---|---|
-| Animation | Planned |  |
-| Animation.Status | Planned |  |
-| AnimationTimer | Planned |  |
-| FadeTransition | Planned |  |
-| FillTransition | Planned |  |
-| Interpolatable | Planned |  |
-| Interpolator | Planned |  |
-| KeyFrame | Planned |  |
-| KeyValue | Planned |  |
-| ParallelTransition | Planned |  |
-| PathTransition | Planned |  |
-| PathTransition.OrientationType | Planned |  |
-| PauseTransition | Planned |  |
-| RotateTransition | Planned |  |
-| ScaleTransition | Planned |  |
-| SequentialTransition | Planned |  |
-| StrokeTransition | Planned |  |
-| Timeline | Planned |  |
-| Transition | Planned |  |
-| TranslateTransition | Planned |  |
+| Animation | Implemented |  |
+| Animation.Status | Implemented |  |
+| AnimationTimer | Implemented |  |
+| FadeTransition | Implemented |  |
+| FillTransition | Implemented |  |
+| Interpolatable | Implemented |  |
+| Interpolator | Implemented |  |
+| KeyFrame | Implemented |  |
+| KeyValue | Implemented |  |
+| ParallelTransition | Implemented |  |
+| PathTransition | Implemented |  |
+| PathTransition.OrientationType | Implemented |  |
+| PauseTransition | Implemented |  |
+| RotateTransition | Partially implemented | `axisProperty`, `getAxis`, `setAxis`: two dimensions only |
+| ScaleTransition | Partially implemented | missing: `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty` |
+| SequentialTransition | Implemented |  |
+| StrokeTransition | Implemented |  |
+| Timeline | Implemented |  |
+| Transition | Partially implemented | missing: `getCachedInterpolator` |
+| TranslateTransition | Partially implemented | missing: `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty` |
 
 ## javafx.application → cnaui::application (3 of 11)
 
