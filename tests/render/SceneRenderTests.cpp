@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: MIT
+#include "RenderFixture.hpp"
+
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/canvas/Canvas.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/shape/Circle.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/scene/text/Text.hpp"
+
+using namespace cnaui::scene;
+using cnaui::scene::paint::Color;
+
+namespace
+{
+    class SceneRender : public cnaui::test::RenderTest
+    {
+    protected:
+        auto show(const std::shared_ptr<Parent>& root, int w, int h)
+        {
+            Scene scene(root, w, h);
+            scene.pulse();
+            return paint(w, h, [&](cnaui::detail::Painter& painter) { scene.paint(painter); });
+        }
+    };
+}
+
+TEST_F(SceneRender, NodesAreTransformedClippedAndLayered)
+{
+    auto pane = std::make_shared<layout::Pane>();
+    auto red = std::make_shared<shape::Rectangle>(10, 10, 40, 40);
+    red->setFill(Color::RED);
+    auto blue = std::make_shared<shape::Rectangle>(0, 0, 40, 40);
+    blue->setFill(Color::BLUE);
+    blue->setTranslateX(30);
+    blue->setClip(std::make_shared<shape::Rectangle>(0, 0, 40, 20));
+    pane->getChildren().addAll(red, blue);
+    const auto picture = show(pane, 100, 60);
+    EXPECT_GT(picture.red(20, 20), 250);
+    EXPECT_GT(picture.blue(40, 15), 250);
+    EXPECT_LT(picture.red(40, 15), 5);
+    EXPECT_GT(picture.red(40, 25), 250); // the blue one is clipped there
+    EXPECT_LT(picture.blue(40, 25), 5);
+    EXPECT_GT(picture.green(90, 50), 250); // white background
+}
+
+TEST_F(SceneRender, CssBackgroundAndBorder)
+{
+    auto pane = std::make_shared<layout::Pane>();
+    pane->setStyle("-fx-background-color: blue, lime; -fx-background-insets: 0, 10; -fx-border-color: red; -fx-border-width: 3");
+    const auto picture = show(pane, 60, 60);
+    EXPECT_GT(picture.red(1, 30), 250);
+    EXPECT_GT(picture.blue(6, 30), 250);
+    EXPECT_GT(picture.green(30, 30), 250);
+}
+
+TEST_F(SceneRender, CanvasClearsPartly)
+{
+    auto canvas = std::make_shared<canvas::Canvas>(50, 50);
+    auto& g = canvas->getGraphicsContext2D();
+    g.setFill(Color::RED);
+    g.fillRect(0, 0, 50, 50);
+    g.clearRect(10, 10, 10, 10);
+    g.setFill(Color::BLUE);
+    g.beginPath();
+    g.moveTo(30, 30);
+    g.lineTo(48, 30);
+    g.lineTo(48, 48);
+    g.closePath();
+    g.fill();
+    const auto picture = show(std::make_shared<layout::Pane>(canvas), 50, 50);
+    EXPECT_LT(picture.green(5, 5), 5);
+    EXPECT_GT(picture.green(15, 15), 250);
+    EXPECT_LT(picture.green(25, 25), 5);
+    EXPECT_GT(picture.blue(45, 35), 250);
+    EXPECT_LT(picture.blue(33, 45), 5);
+}

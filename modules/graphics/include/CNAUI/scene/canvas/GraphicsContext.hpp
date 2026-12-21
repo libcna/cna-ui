@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "CNAUI/scene/Node.hpp"
+#include "CNAUI/scene/image/Image.hpp"
+#include "CNAUI/scene/text/Font.hpp"
+
+namespace cnaui::scene::canvas
+{
+    class Canvas;
+
+    /// Draws on a Canvas.
+    ///
+    /// The canvas has no bitmap: it keeps the commands and repeats them. Commands that a later one
+    /// hides completely, by clearRect() or an opaque fillRect(), are forgotten, so an animation
+    /// that starts each frame with one of these does not grow. A program that only ever adds makes
+    /// its canvas slower and slower.
+    class GraphicsContext
+    {
+    public:
+        [[nodiscard]] Canvas& getCanvas() const { return canvas_; }
+
+        /// @name State
+        /// @{
+        void save();
+        void restore();
+        void setFill(const paint::Paint& paint) { state_.fill = paint; }
+        [[nodiscard]] const paint::Paint& getFill() const { return state_.fill; }
+        void setStroke(const paint::Paint& paint) { state_.stroke = paint; }
+        [[nodiscard]] const paint::Paint& getStroke() const { return state_.stroke; }
+        void setLineWidth(double width);
+        [[nodiscard]] double getLineWidth() const { return state_.line.width; }
+        void setLineCap(shape::StrokeLineCap cap) { state_.line.cap = cap; }
+        [[nodiscard]] shape::StrokeLineCap getLineCap() const { return state_.line.cap; }
+        void setLineJoin(shape::StrokeLineJoin join) { state_.line.join = join; }
+        [[nodiscard]] shape::StrokeLineJoin getLineJoin() const { return state_.line.join; }
+        void setMiterLimit(double limit) { state_.line.miterLimit = limit; }
+        [[nodiscard]] double getMiterLimit() const { return state_.line.miterLimit; }
+        void setLineDashes(std::vector<double> dashes) { state_.line.dashes = std::move(dashes); }
+        [[nodiscard]] const std::vector<double>& getLineDashes() const { return state_.line.dashes; }
+        void setLineDashOffset(double offset) { state_.line.dashOffset = offset; }
+        [[nodiscard]] double getLineDashOffset() const { return state_.line.dashOffset; }
+        void setGlobalAlpha(double alpha) { state_.alpha = alpha; }
+        [[nodiscard]] double getGlobalAlpha() const { return state_.alpha; }
+        void setFont(const text::Font& font) { state_.font = font; }
+        [[nodiscard]] const text::Font& getFont() const { return state_.font; }
+        void setTextAlign(text::TextAlignment align) { state_.textAlign = align; }
+        [[nodiscard]] text::TextAlignment getTextAlign() const { return state_.textAlign; }
+        void setTextBaseline(geometry::VPos baseline) { state_.textBaseline = baseline; }
+        [[nodiscard]] geometry::VPos getTextBaseline() const { return state_.textBaseline; }
+        void setFillRule(shape::FillRule rule) { state_.fillRule = rule; }
+        [[nodiscard]] shape::FillRule getFillRule() const { return state_.fillRule; }
+        /// @}
+
+        /// @name Transformation
+        /// @{
+        void translate(double x, double y) { transform(transform::Affine::translation(x, y)); }
+        void rotate(double degrees) { transform(transform::Affine::rotation(degrees)); }
+        void scale(double x, double y) { transform(transform::Affine::scaling(x, y)); }
+        void transform(const transform::Affine& t) { state_.transform = state_.transform * t; }
+        void setTransform(const transform::Affine& t) { state_.transform = t; }
+        [[nodiscard]] const transform::Affine& getTransform() const { return state_.transform; }
+        /// @}
+
+        /// @name Figures
+        /// @{
+        void clearRect(double x, double y, double w, double h);
+        void fillRect(double x, double y, double w, double h);
+        void strokeRect(double x, double y, double w, double h);
+        void fillRoundRect(double x, double y, double w, double h, double arcWidth, double arcHeight);
+        void strokeRoundRect(double x, double y, double w, double h, double arcWidth, double arcHeight);
+        void fillOval(double x, double y, double w, double h);
+        void strokeOval(double x, double y, double w, double h);
+        void fillArc(double x, double y, double w, double h, double startAngle, double arcExtent, shape::ArcType closure);
+        void strokeArc(double x, double y, double w, double h, double startAngle, double arcExtent, shape::ArcType closure);
+        void strokeLine(double x1, double y1, double x2, double y2);
+        void fillPolygon(const std::vector<double>& x, const std::vector<double>& y);
+        void strokePolygon(const std::vector<double>& x, const std::vector<double>& y);
+        void strokePolyline(const std::vector<double>& x, const std::vector<double>& y);
+        void fillText(const std::string& text, double x, double y);
+        /// @param maxWidth wider text is compressed to it.
+        void fillText(const std::string& text, double x, double y, double maxWidth);
+        void drawImage(const std::shared_ptr<image::Image>& image, double x, double y);
+        void drawImage(const std::shared_ptr<image::Image>& image, double x, double y, double w, double h);
+        void drawImage(const std::shared_ptr<image::Image>& image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
+        /// @}
+
+        /// @name The current path
+        /// @{
+        void beginPath() { path_ = {}; }
+        void moveTo(double x, double y);
+        void lineTo(double x, double y);
+        void quadraticCurveTo(double cx, double cy, double x, double y);
+        void bezierCurveTo(double c1x, double c1y, double c2x, double c2y, double x, double y);
+        void arcTo(double x1, double y1, double x2, double y2, double radius);
+        void arc(double centerX, double centerY, double radiusX, double radiusY, double startAngle, double length);
+        void rect(double x, double y, double w, double h);
+        void appendSVGPath(const std::string& data);
+        void closePath() { path_.close(); }
+        void fill();
+        void stroke();
+        /// Restricts all drawing until restore() to the convex hull of the path.
+        void clip();
+        /// @}
+
+        /// @internal
+        [[nodiscard]] std::size_t commandCount() const { return commands_.size(); }
+
+    private:
+        friend class Canvas;
+        using Bounds = geometry::Bounds;
+        struct State
+        {
+            transform::Affine transform;
+            paint::Paint fill = paint::Color::BLACK, stroke = paint::Color::BLACK;
+            detail::StrokeStyle line;
+            double alpha = 1;
+            text::Font font;
+            text::TextAlignment textAlign = text::TextAlignment::LEFT;
+            geometry::VPos textBaseline = geometry::VPos::BASELINE;
+            shape::FillRule fillRule = shape::FillRule::NON_ZERO;
+            std::vector<detail::Path2D> clips; ///< in the coordinates of the canvas
+        };
+        struct Command
+        {
+            std::function<void(detail::Painter&)> draw;
+            std::vector<Bounds> visible; ///< what later clears left over
+        };
+        explicit GraphicsContext(Canvas& canvas) : canvas_(canvas) {}
+        void record(std::function<void(detail::Painter&)> draw);
+        void replay(detail::Painter& painter) const;
+        void hide(const Bounds& area);
+        void fillPath(const detail::Path2D& path);
+        void strokePath(const detail::Path2D& path);
+        [[nodiscard]] detail::Path2D localPath() const;
+        [[nodiscard]] Bounds all() const;
+
+        Canvas& canvas_;
+        State state_;
+        std::vector<State> saved_;
+        detail::Path2D path_; ///< in the coordinates of the canvas
+        std::vector<Command> commands_;
+    };
+}

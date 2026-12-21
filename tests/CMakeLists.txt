@@ -16,12 +16,13 @@ add_executable(cnaui_unit_tests
     unit/EventTests.cpp
     unit/LayoutTests.cpp
     unit/SceneTests.cpp
+    unit/ShapeTests.cpp
     unit/TextTests.cpp)
 target_link_libraries(cnaui_unit_tests PRIVATE cnaui::graphics gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
 
 if(CNAUI_BUILD_CNA)
-    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp)
+    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp render/SceneRenderTests.cpp)
     target_include_directories(cnaui_render_tests PRIVATE support "${PROJECT_SOURCE_DIR}/modules/cna-adapter/src")
     target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_FONT="${PROJECT_SOURCE_DIR}/third_party/dejavu/DejaVuSans.ttf")
     target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna gtest_main cnaui_build_flags)

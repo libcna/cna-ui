@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+
+#include "CNAUI/detail/render/SvgPath.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
+#include "CNAUI/scene/shape/Circle.hpp"
+#include "CNAUI/scene/shape/CubicCurve.hpp"
+#include "CNAUI/scene/shape/Ellipse.hpp"
+#include "CNAUI/scene/shape/Line.hpp"
+#include "CNAUI/scene/shape/Path.hpp"
+#include "CNAUI/scene/shape/Polygon.hpp"
+#include "CNAUI/scene/shape/Polyline.hpp"
+#include "CNAUI/scene/shape/QuadCurve.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/scene/shape/SVGPath.hpp"
+
+namespace cnaui::scene::shape
+{
+    using detail::Path2D;
+
+    namespace
+    {
+        std::optional<std::pair<std::vector<double>, css::StyleOrigin>> readDashes(const css::StyleLookup& styles, const std::vector<double>&)
+        {
+            static const css::NameId name = css::nameId("-fx-stroke-dash-array");
+            const auto found = styles.find(name, false);
+            if (!found)
+                return std::nullopt;
+            std::vector<double> dashes;
+            for (const auto* part : found->value.parts())
+                if (const auto size = css::toSize(*part, styles.units()))
+                    dashes.push_back(*size);
+            return std::pair(dashes, found->origin);
+        }
+    }
+
+    Shape::Shape(paint::Paint fill, paint::Paint stroke)
+        : fill_(this, this, "fill", "-fx-fill", std::move(fill), [this] { requestRepaint(); }), stroke_(this, this, "stroke", "-fx-stroke", std::move(stroke), [this] { geometryChanged(); }),
+          strokeWidth_(this, this, "strokeWidth", "-fx-stroke-width", 1.0, [this] { geometryChanged(); }),
+          strokeType_(this, this, "strokeType", "-fx-stroke-type", StrokeType::CENTERED, [this] { geometryChanged(); }),
+          strokeLineCap_(this, this, "strokeLineCap", "-fx-stroke-line-cap", StrokeLineCap::SQUARE, [this] { geometryChanged(); }),
+          strokeLineJoin_(this, this, "strokeLineJoin", "-fx-stroke-line-join", StrokeLineJoin::MITER, [this] { geometryChanged(); }),
+          strokeMiterLimit_(this, this, "strokeMiterLimit", "-fx-stroke-miter-limit", 10.0, [this] { geometryChanged(); }),
+          strokeDashOffset_(this, this, "strokeDashOffset", "-fx-stroke-dash-offset", 0.0, [this] { requestRepaint(); }),
+          cssDashes_(this, this, "strokeDashArray", "-fx-stroke-dash-array", std::vector<double>(), css::StyleableProperty<std::vector<double>>::Reader(readDashes), [this] { requestRepaint(); }),
+          smooth_(this, this, "smooth", "-fx-smooth", true)
+    {
+        strokeDashArray_.subscribe([this] { requestRepaint(); });
+    }
+
+    const Path2D& Shape::path() const
+    {
+        if (!path_)
+            path_ = outline();
+        return *path_;
+    }
+
+    void Shape::shapeChanged()
+    {
+        path_.reset();
+        geometryChanged();
+    }
+
+    detail::StrokeStyle Shape::strokeStyle() const
+    {
+        detail::StrokeStyle style;
+        style.width = getStrokeWidth();
+        style.type = getStrokeType();
+        style.cap = getStrokeLineCap();
+        style.join = getStrokeLineJoin();
+        style.miterLimit = getStrokeMiterLimit();
+        style.dashes = strokeDashArray_.isEmpty() ? cssDashes_.get() : strokeDashArray_.asVector();
+        style.dashOffset = getStrokeDashOffset();
+        return style;
+    }
+
+    double Shape::strokeReach() const
+    {
+        return !hasStroke() || getStrokeType() == StrokeType::INSIDE ? 0 : getStrokeType() == StrokeType::OUTSIDE ? getStrokeWidth() : getStrokeWidth() / 2;
+    }
+
+    Node::Bounds Shape::computeLayoutBounds() const
+    {
+        Bounds box = path().bounds();
+        const double reach = strokeReach();
+        if (box.isEmpty() || reach <= 0)
+            return box;
+        box = box.expanded(reach);
+        if (getStrokeLineJoin() != StrokeLineJoin::MITER || path().isRect())
+            return box;
+        // Sharp corners reach further than half the stroke width.
+        for (const auto& line : path().flatten(transform::Affine()))
+        {
+            const std::size_t n = line.points.size();
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                if (n < 3 || (!line.closed && (i == 0 || i + 1 == n)))
+                    continue;
+                const Point2D p = line.points[i], a = (p - line.points[(i + n - 1) % n]).normalize(), b = (line.points[(i + 1) % n] - p).normalize();
+                const double sine = std::sqrt(std::max(0.0, (1 - (a.getX() * -b.getX() + a.getY() * -b.getY())) / 2)); // of half the inner angle
+                if (sine < 1e-6 || sine > 0.98 || 1 / sine > getStrokeMiterLimit())
+                    continue;
+                const Point2D out = (a - b).normalize(), tip = p + out * (reach / sine);
+                box = box.united(Bounds(tip.getX(), tip.getY(), 0, 0));
+            }
+        }
+        return box;
+    }
+
+    bool Shape::contains(double x, double y) const
+    {
+        if (!getBoundsInLocal().contains(x, y))
+            return false;
+        if (isPickOnBounds() || (getFill().isVisible() && path().contains(x, y, fillRule() == FillRule::EVEN_ODD)))
+            return true;
+        if (!hasStroke())
+            return false;
+        const Point2D p(x, y);
+        const double reach = strokeReach(), inside = getStrokeType() == StrokeType::OUTSIDE ? 0 : getStrokeType() == StrokeType::INSIDE ? getStrokeWidth() : reach;
+        const double limit = path().contains(x, y) ? inside : reach;
+        for (const auto& line : path().flatten(transform::Affine()))
+        {
+            const std::size_t n = line.points.size();
+            for (std::size_t i = 0; i + (line.closed ? 0 : 1) < n; ++i)
+            {
+                const Point2D a = line.points[i], d = line.points[(i + 1) % n] - a, v = p - a;
+                const double length2 = d.getX() * d.getX() + d.getY() * d.getY();
+                const double t = length2 > 0 ? std::clamp((v.getX() * d.getX() + v.getY() * d.getY()) / length2, 0.0, 1.0) : 0;
+                if (p.distance(a + d * t) <= limit)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    void Shape::paint(detail::Painter& painter) const
+    {
+        const Bounds area = path().bounds();
+        if (getFill().isVisible())
+            painter.fill(path(), getFill(), fillRule(), &area);
+        if (hasStroke())
+            painter.stroke(path(), strokeStyle(), getStroke(), area);
+    }
+
+    // ---- Figures ------------------------------------------------------------------------------
+
+    Path2D Rectangle::outline() const
+    {
+        Path2D p;
+        const Bounds box(getX(), getY(), getWidth(), getHeight());
+        if (getWidth() < 0 || getHeight() < 0)
+            return p;
+        const double rx = std::min(getArcWidth() / 2, getWidth() / 2), ry = std::min(getArcHeight() / 2, getHeight() / 2);
+        if (rx > 0 && ry > 0)
+            p.addRoundRect(box, rx, ry);
+        else
+            p.addRect(box);
+        return p;
+    }
+
+    void Rectangle::paint(detail::Painter& painter) const
+    {
+        const auto style = strokeStyle();
+        const double rx = getArcWidth() / 2, ry = getArcHeight() / 2;
+        const bool round = rx > 0 && ry > 0;
+        const Bounds box(getX(), getY(), getWidth(), getHeight());
+        if (box.isEmpty() || !style.dashes.empty() || (!round && style.join != StrokeLineJoin::MITER))
+        {
+            Shape::paint(painter);
+            return;
+        }
+        detail::Corners corners;
+        if (round)
+        {
+            corners.rx.fill(rx);
+            corners.ry.fill(ry);
+            corners = corners.fitted(box.getWidth(), box.getHeight());
+        }
+        if (getFill().isVisible())
+            painter.fillRoundRect(box, corners, getFill());
+        if (hasStroke())
+        {
+            const double reach = strokeReach();
+            painter.fillFrame(box.expanded(reach), round ? corners.grown(reach, reach, reach, reach) : corners, geometry::Insets(style.width), getStroke());
+        }
+    }
+
+    Path2D Circle::outline() const
+    {
+        Path2D p;
+        if (getRadius() >= 0)
+            p.addEllipse(getCenterX(), getCenterY(), getRadius(), getRadius());
+        return p;
+    }
+    Path2D Ellipse::outline() const
+    {
+        Path2D p;
+        if (getRadiusX() >= 0 && getRadiusY() >= 0)
+            p.addEllipse(getCenterX(), getCenterY(), getRadiusX(), getRadiusY());
+        return p;
+    }
+    Path2D Line::outline() const
+    {
+        Path2D p;
+        p.moveTo(getStartX(), getStartY());
+        p.lineTo(getEndX(), getEndY());
+        return p;
+    }
+    Path2D Arc::outline() const
+    {
+        Path2D p;
+        p.addArc(getCenterX(), getCenterY(), getRadiusX(), getRadiusY(), getStartAngle(), getLength());
+        if (getType() == ArcType::ROUND)
+            p.lineTo(getCenterX(), getCenterY());
+        if (getType() != ArcType::OPEN)
+            p.close();
+        return p;
+    }
+    Path2D QuadCurve::outline() const
+    {
+        Path2D p;
+        p.moveTo(getStartX(), getStartY());
+        p.quadTo(getControlX(), getControlY(), getEndX(), getEndY());
+        return p;
+    }
+    Path2D CubicCurve::outline() const
+    {
+        Path2D p;
+        p.moveTo(getStartX(), getStartY());
+        p.cubicTo(getControlX1(), getControlY1(), getControlX2(), getControlY2(), getEndX(), getEndY());
+        return p;
+    }
+    Path2D SVGPath::outline() const { return detail::parseSvgPath(getContent()); }
+
+    namespace
+    {
+        Path2D connected(const collections::ObservableList<double>& points, bool closed)
+        {
+            Path2D p;
+            for (int i = 0; i + 1 < points.size(); i += 2)
+                i == 0 ? p.moveTo(points.get(0), points.get(1)) : p.lineTo(points.get(i), points.get(i + 1));
+            if (closed && !p.empty())
+                p.close();
+            return p;
+        }
+    }
+    Path2D Polygon::outline() const { return connected(points_, true); }
+    Path2D Polyline::outline() const { return connected(points_, false); }
+
+    // ---- Path ---------------------------------------------------------------------------------
+
+    void MoveTo::addTo(Path2D& path) const
+    {
+        const auto p = point(path, getX(), getY());
+        path.moveTo(p.getX(), p.getY());
+    }
+    void LineTo::addTo(Path2D& path) const
+    {
+        const auto p = point(path, getX(), getY());
+        path.lineTo(p.getX(), p.getY());
+    }
+    void HLineTo::addTo(Path2D& path) const { path.lineTo(point(path, getX(), 0).getX(), path.currentPoint().getY()); }
+    void VLineTo::addTo(Path2D& path) const { path.lineTo(path.currentPoint().getX(), point(path, 0, getY()).getY()); }
+    void QuadCurveTo::addTo(Path2D& path) const
+    {
+        const auto c = point(path, getControlX(), getControlY()), p = point(path, getX(), getY());
+        path.quadTo(c.getX(), c.getY(), p.getX(), p.getY());
+    }
+    void CubicCurveTo::addTo(Path2D& path) const
+    {
+        const auto c1 = point(path, getControlX1(), getControlY1()), c2 = point(path, getControlX2(), getControlY2()), p = point(path, getX(), getY());
+        path.cubicTo(c1.getX(), c1.getY(), c2.getX(), c2.getY(), p.getX(), p.getY());
+    }
+    void ArcTo::addTo(Path2D& path) const
+    {
+        const auto p = point(path, getX(), getY());
+        path.arcTo(getRadiusX(), getRadiusY(), getXAxisRotation(), isLargeArcFlag(), isSweepFlag(), p.getX(), p.getY());
+    }
+
+    Path::Path() : Shape({}, paint::Color::BLACK), fillRule_(this, this, "fillRule", "-fx-fill-rule", shape::FillRule::NON_ZERO, [this] { requestRepaint(); })
+    {
+        elements_.subscribe([this] {
+            listeners_.clear();
+            for (const auto& element : elements_)
+                listeners_.emplace_back(element->subscribe([this] { shapeChanged(); }));
+            shapeChanged();
+        });
+    }
+
+    Path2D Path::outline() const
+    {
+        Path2D p;
+        for (const auto& element : elements_)
+            element->addTo(p);
+        return p;
+    }
+}
