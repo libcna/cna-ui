@@ -29,6 +29,20 @@ namespace cnaui::scene::layout
         [[nodiscard]] double getTopRight() const { return radii_[1]; }
         [[nodiscard]] double getBottomRight() const { return radii_[2]; }
         [[nodiscard]] double getBottomLeft() const { return radii_[3]; }
+        /// @name JavaFX's names. Corners are round: both radii of a corner are the same here.
+        /// @{
+#define CNAUI_CORNER(name, index)                                                             \
+    [[nodiscard]] double get##name##HorizontalRadius() const { return radii_[index]; }        \
+    [[nodiscard]] double get##name##VerticalRadius() const { return radii_[index]; }          \
+    [[nodiscard]] bool is##name##HorizontalRadiusAsPercentage() const { return percent_; }    \
+    [[nodiscard]] bool is##name##VerticalRadiusAsPercentage() const { return percent_; }
+        CNAUI_CORNER(TopLeft, 0)
+        CNAUI_CORNER(TopRight, 1)
+        CNAUI_CORNER(BottomRight, 2)
+        CNAUI_CORNER(BottomLeft, 3)
+#undef CNAUI_CORNER
+        [[nodiscard]] bool isUniform() const { return radii_[0] == radii_[1] && radii_[1] == radii_[2] && radii_[2] == radii_[3]; }
+        /// @}
         [[nodiscard]] detail::Corners corners(double width, double height) const;
         friend constexpr bool operator==(const CornerRadii&, const CornerRadii&) = default;
 
@@ -61,6 +75,12 @@ namespace cnaui::scene::layout
         bool contain = false, cover = false;
         static constexpr double AUTO = -1;
         static const BackgroundSize DEFAULT;
+        [[nodiscard]] double getWidth() const { return width; }
+        [[nodiscard]] double getHeight() const { return height; }
+        [[nodiscard]] bool isWidthAsPercentage() const { return widthAsPercentage; }
+        [[nodiscard]] bool isHeightAsPercentage() const { return heightAsPercentage; }
+        [[nodiscard]] bool isContain() const { return contain; }
+        [[nodiscard]] bool isCover() const { return cover; }
         friend bool operator==(const BackgroundSize&, const BackgroundSize&) = default;
     };
     inline constexpr BackgroundSize BackgroundSize::DEFAULT{};
@@ -70,6 +90,10 @@ namespace cnaui::scene::layout
         double x = 0, y = 0;
         bool xAsPercentage = true, yAsPercentage = true;
         static const BackgroundPosition DEFAULT, CENTER;
+        [[nodiscard]] double getHorizontalPosition() const { return x; }
+        [[nodiscard]] double getVerticalPosition() const { return y; }
+        [[nodiscard]] bool isHorizontalAsPercentage() const { return xAsPercentage; }
+        [[nodiscard]] bool isVerticalAsPercentage() const { return yAsPercentage; }
         friend bool operator==(const BackgroundPosition&, const BackgroundPosition&) = default;
     };
     inline constexpr BackgroundPosition BackgroundPosition::DEFAULT{};
@@ -81,6 +105,11 @@ namespace cnaui::scene::layout
         BackgroundRepeat repeatX = BackgroundRepeat::REPEAT, repeatY = BackgroundRepeat::REPEAT;
         BackgroundPosition position;
         BackgroundSize size;
+        [[nodiscard]] const std::shared_ptr<image::Image>& getImage() const { return image; }
+        [[nodiscard]] BackgroundRepeat getRepeatX() const { return repeatX; }
+        [[nodiscard]] BackgroundRepeat getRepeatY() const { return repeatY; }
+        [[nodiscard]] const BackgroundPosition& getPosition() const { return position; }
+        [[nodiscard]] const BackgroundSize& getSize() const { return size; }
         friend bool operator==(const BackgroundImage&, const BackgroundImage&) = default;
     };
 
@@ -139,6 +168,20 @@ namespace cnaui::scene::layout
             : paints(std::move(sides)), style(strokeStyle), radii(cornerRadii), widths(strokeWidths), insets(strokeInsets)
         {
         }
+        static const BorderWidths THIN, MEDIUM, THICK, DEFAULT_WIDTHS;
+        [[nodiscard]] const paint::Paint& getTopStroke() const { return paints[0]; }
+        [[nodiscard]] const paint::Paint& getRightStroke() const { return paints[1]; }
+        [[nodiscard]] const paint::Paint& getBottomStroke() const { return paints[2]; }
+        [[nodiscard]] const paint::Paint& getLeftStroke() const { return paints[3]; }
+        /// All sides have the same style.
+        [[nodiscard]] BorderStrokeStyle getTopStyle() const { return style; }
+        [[nodiscard]] BorderStrokeStyle getRightStyle() const { return style; }
+        [[nodiscard]] BorderStrokeStyle getBottomStyle() const { return style; }
+        [[nodiscard]] BorderStrokeStyle getLeftStyle() const { return style; }
+        [[nodiscard]] const CornerRadii& getRadii() const { return radii; }
+        [[nodiscard]] const BorderWidths& getWidths() const { return widths; }
+        [[nodiscard]] const geometry::Insets& getInsets() const { return insets; }
+        [[nodiscard]] bool isStrokeUniform() const { return paints[0] == paints[1] && paints[1] == paints[2] && paints[2] == paints[3]; }
         friend bool operator==(const BorderStroke&, const BorderStroke&) = default;
         std::array<paint::Paint, 4> paints;
         BorderStrokeStyle style;
@@ -146,6 +189,11 @@ namespace cnaui::scene::layout
         BorderWidths widths;
         geometry::Insets insets;
     };
+
+    inline constexpr BorderWidths BorderStroke::THIN{1};
+    inline constexpr BorderWidths BorderStroke::MEDIUM{3};
+    inline constexpr BorderWidths BorderStroke::THICK{5};
+    inline constexpr BorderWidths BorderStroke::DEFAULT_WIDTHS{1};
 
     class Border
     {

@@ -20,7 +20,10 @@ namespace cnaui::scene::input
     [[nodiscard]] std::string_view toString(KeyCode code);
     /// Inverse of getName(); UNDEFINED for unknown names.
     [[nodiscard]] KeyCode getKeyCode(std::string_view name);
-    [[nodiscard]] constexpr bool isArrowKey(KeyCode code) { return code >= KeyCode::LEFT && code <= KeyCode::DOWN; }
+    [[nodiscard]] constexpr bool isArrowKey(KeyCode code) 
+    {
+        return (code >= KeyCode::LEFT && code <= KeyCode::DOWN) || code == KeyCode::KP_UP || code == KeyCode::KP_DOWN || code == KeyCode::KP_LEFT || code == KeyCode::KP_RIGHT;
+    }
     [[nodiscard]] constexpr bool isLetterKey(KeyCode code) { return code >= KeyCode::A && code <= KeyCode::Z; }
     [[nodiscard]] constexpr bool isDigitKey(KeyCode code)
     {
@@ -29,7 +32,31 @@ namespace cnaui::scene::input
     [[nodiscard]] constexpr bool isFunctionKey(KeyCode code) { return code >= KeyCode::F1 && code <= KeyCode::F24; }
     [[nodiscard]] constexpr bool isModifierKey(KeyCode code)
     {
-        return code == KeyCode::SHIFT || code == KeyCode::CONTROL || code == KeyCode::ALT || code == KeyCode::META || code == KeyCode::WINDOWS || code == KeyCode::COMMAND;
+        return code == KeyCode::SHIFT || code == KeyCode::CONTROL || code == KeyCode::ALT || code == KeyCode::META || code == KeyCode::WINDOWS || code == KeyCode::COMMAND || code == KeyCode::ALT_GRAPH;
     }
-    [[nodiscard]] constexpr bool isNavigationKey(KeyCode code) { return code >= KeyCode::PAGE_UP && code <= KeyCode::DOWN; }
+    [[nodiscard]] constexpr bool isNavigationKey(KeyCode code) { return (code >= KeyCode::PAGE_UP && code <= KeyCode::DOWN) || isArrowKey(code); }
+    [[nodiscard]] constexpr bool isKeypadKey(KeyCode code)
+    {
+        return (code >= KeyCode::NUMPAD0 && code <= KeyCode::NUMPAD9) || (isArrowKey(code) && !(code >= KeyCode::LEFT && code <= KeyCode::DOWN));
+    }
+    [[nodiscard]] constexpr bool isWhitespaceKey(KeyCode code) { return code == KeyCode::ENTER || code == KeyCode::TAB || code == KeyCode::SPACE; }
+    [[nodiscard]] constexpr bool isMediaKey(KeyCode code)
+    {
+        switch (code)
+        {
+        case KeyCode::EJECT_TOGGLE:
+        case KeyCode::PLAY:
+        case KeyCode::RECORD:
+        case KeyCode::FAST_FWD:
+        case KeyCode::REWIND:
+        case KeyCode::TRACK_PREV:
+        case KeyCode::TRACK_NEXT:
+        case KeyCode::CHANNEL_UP:
+        case KeyCode::CHANNEL_DOWN:
+        case KeyCode::VOLUME_UP:
+        case KeyCode::VOLUME_DOWN:
+        case KeyCode::MUTE: return true;
+        default: return false;
+        }
+    }
 }

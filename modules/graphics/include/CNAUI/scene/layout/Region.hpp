@@ -59,6 +59,12 @@ namespace cnaui::scene::layout
         [[nodiscard]] double snapSize(double value) const;
         [[nodiscard]] double snapSpace(double value) const;
         [[nodiscard]] double snapPosition(double value) const { return snapSpace(value); }
+        [[nodiscard]] double snapSizeX(double value) const { return snapSize(value); }
+        [[nodiscard]] double snapSizeY(double value) const { return snapSize(value); }
+        [[nodiscard]] double snapSpaceX(double value) const { return snapSpace(value); }
+        [[nodiscard]] double snapSpaceY(double value) const { return snapSpace(value); }
+        [[nodiscard]] double snapPositionX(double value) const { return snapPosition(value); }
+        [[nodiscard]] double snapPositionY(double value) const { return snapPosition(value); }
         [[nodiscard]] double snappedTopInset() const { return snapSpace(getInsets().getTop()); }
         [[nodiscard]] double snappedRightInset() const { return snapSpace(getInsets().getRight()); }
         [[nodiscard]] double snappedBottomInset() const { return snapSpace(getInsets().getBottom()); }

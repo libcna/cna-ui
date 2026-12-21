@@ -72,6 +72,16 @@ namespace cnaui::beans::value
         template <typename F>
         [[nodiscard]] auto map(F function) const;
 
+        /// Follows the observable that @p function returns for the value: a shared_ptr or a pointer to
+        /// it. The function must return the same observable for the same value.
+        template <typename F>
+        [[nodiscard]] auto flatMap(F function) const;
+        /// The value, or @p other while the value is an empty optional or pointer.
+        template <typename U>
+        [[nodiscard]] auto orElse(U other) const;
+        /// Follows this value while @p condition is true and keeps the last value otherwise.
+        [[nodiscard]] auto when(const ObservableValue<bool>& condition) const;
+
         template <typename U>
         [[nodiscard]] auto add(const U& other) const requires NumericValue<T>;
         template <typename U>

@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Compares the names of CNAUI's public API with those of JavaFX.
+
+Only names are compared, taken from the class files with javap (part of the JDK); no JavaFX source
+is read. The result is docs/api-compatibility/javafx-compatibility.md.
+
+usage: tools/api_compat.py <directory with the OpenJFX jars> [--missing CLASS]
+"""
+import collections
+import glob
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RULES = os.path.join(ROOT, "tools", "api_compat_rules.txt")
+OUTPUT = os.path.join(ROOT, "docs", "api-compatibility", "javafx-compatibility.md")
+MODULES = ["base", "graphics", "controls", "application", "fxml"]
+# Members every Java object has, and names that exist only because of the Java language.
+IGNORED = {"toString", "equals", "hashCode", "clone", "finalize", "valueOf", "values", "compareTo", "iterator"}
+
+
+def java_api(directory):
+    """{'scene.control.Button': (kind, {member, ...})}"""
+    jars = glob.glob(os.path.join(directory, "*.jar"))
+    if not jars:
+        sys.exit("no jars in " + directory)
+    names = set()
+    for jar in jars:
+        for line in subprocess.run(["jar", "tf", jar], capture_output=True, text=True, check=True).stdout.split():
+            if line.startswith("javafx/") and line.endswith(".class") and not re.search(r"\$\d|module-info|package-info", line):
+                names.add(line[:-6].replace("/", "."))
+    text = subprocess.run(["javap", "-protected", "-cp", ":".join(jars), *sorted(names)], capture_output=True, text=True, check=True).stdout
+    api = {}
+    current = None
+    for line in text.splitlines():
+        head = re.match(r"((?:\w+ )*)(class|interface|enum) (javafx\.[\w.$]+)", line)
+        if head:
+            current = None
+            if "public" in head[1] or "protected" in head[1]:
+                name = head[3][len("javafx."):].replace("$", ".")
+                current = api[name] = ("enum" if "java.lang.Enum" in line else head[2], set())
+            continue
+        if current is None or not line.startswith("  "):
+            continue
+        declaration = re.sub(r"<[^()]*>", "", line.strip().rstrip(";"))
+        member = re.search(r"([\w.$]+)\(", declaration) or re.search(r"([\w$]+)$", declaration)
+        if not member or "." in member[1] or "$" in member[1]:
+            continue  # constructors have the full class name
+        if member[1] not in IGNORED:
+            current[1].add(member[1])
+    return api
+
+
+def headers():
+    files = []
+    for module in MODULES:
+        base = os.path.join(ROOT, "modules", module, "include")
+        for path in glob.glob(os.path.join(base, "CNAUI", "**", "*.hpp"), recursive=True):
+            relative = os.path.relpath(path, base)
+            if "/detail/" not in relative:
+                files.append(relative)
+    return sorted(files)
+
+
+def cpp_api():
+    """{'scene::control::Button': (bases, {member, ...})}, and names of the namespaces' functions."""
+    source = "".join(f"#include <{name}>\n" for name in headers())
+    command = ["g++", "-std=c++23", "-E", "-x", "c++", "-"]
+    for module in MODULES:
+        command.append("-I" + os.path.join(ROOT, "modules", module, "include"))
+    text = subprocess.run(command, input=source, capture_output=True, text=True, check=True).stdout
+    kept, own = [], False
+    for line in text.splitlines():
+        marker = re.match(r'# \d+ "([^"]*)"', line)
+        if marker:
+            own = "/CNAUI/" in marker[1]
+        elif own:
+            kept.append(line)
+    text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', "\n".join(kept))
+    tokens = re.findall(r"\w+|::|\S", text)
+    classes, functions, aliases = {}, collections.defaultdict(set), {}
+    stack = []  # (kind, name)
+    statement = []
+
+    def scope():
+        return "::".join(name for _, name in stack if name)
+
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        kind = stack[-1][0] if stack else "namespace"
+        if token == "{":
+            words = [w for w in statement]
+            entry = ("block", "")
+            if "namespace" in words and "(" not in words:
+                entry = ("namespace", "".join(words[words.index("namespace") + 1:]))
+            elif kind in ("namespace", "class") and "enum" in words and "(" not in words:
+                rest = [w for w in words[words.index("enum") + 1:] if w not in ("class", "struct")]
+                entry = ("enum", rest[0] if rest else "")
+            elif kind in ("namespace", "class") and ("class" in words or "struct" in words):
+                # skip template<class T>
+                depth, at = 0, None
+                for i, w in enumerate(words):
+                    depth += w == "<"
+                    depth -= w == ">"
+                    if depth == 0 and w in ("class", "struct"):
+                        at = i
+                        break
+                if at is not None and "(" not in words[:at]:
+                    entry = ("class", words[at + 1] if at + 1 < len(words) else "")
+                    head = words[at + 2:]
+                    if ":" in head:
+                        bases, depth, name = [], 0, []
+                        for w in head[head.index(":") + 1:] + [","]:
+                            depth += w == "<"
+                            if depth == 0 and w == ",":
+                                bases.append("".join(name))
+                                name = []
+                            elif depth == 0 and w not in ("public", "private", "protected", "virtual"):
+                                name.append(w)
+                            depth -= w == ">"
+                    else:
+                        bases = []
+                    specialised = "<" in head[:head.index(":")] if ":" in head else "<" in head
+            if entry[0] == "block" and kind in ("namespace", "class"):
+                note(statement, kind, scope(), classes, functions, aliases)
+                depth, index = 1, index + 1
+                while depth:  # function bodies and initialisers are of no interest
+                    depth += tokens[index] == "{"
+                    depth -= tokens[index] == "}"
+                    index += 1
+                if kind == "class" and statement and ")" not in statement and index < len(tokens) and tokens[index] == ";":
+                    index += 1
+                # constructor initialisers: more than one brace group may follow
+                while index < len(tokens) and tokens[index] in (",",) and kind == "class":
+                    index += 1
+                statement = []
+                continue
+            stack.append(entry)
+            if entry[0] in ("class", "enum") and entry[1]:
+                members = classes.setdefault(scope(), ([], set()))
+                if entry[0] == "class" and not specialised:
+                    members[0].extend(bases)
+            statement = []
+        elif token == "}":
+            if stack[-1][0] == "enum":
+                enumerator(statement, classes[scope()][1])
+            if stack:
+                stack.pop()
+            statement = []
+        elif kind == "enum" and token == ",":
+            enumerator(statement, classes[scope()][1])
+            statement = []
+        elif token == ";":
+            note(statement, kind, scope(), classes, functions, aliases)
+            statement = []
+        elif token == ":" and kind == "class" and statement and statement[-1] in ("public", "private", "protected"):
+            statement = []
+        else:
+            statement.append(token)
+        index += 1
+    return classes, functions, aliases
+
+
+def enumerator(statement, members):
+    if statement and re.match(r"\w", statement[0]):
+        members.add(statement[0])
+
+
+def note(statement, kind, scope, classes, functions, aliases):
+    """Remembers what a declaration declares."""
+    if not statement or statement[0] in ("friend", "static_assert", "namespace"):
+        return
+    if statement[0] == "using":
+        if "=" in statement:
+            aliases[scope + "::" + statement[1]] = "".join(statement[3:])
+        elif kind == "class":
+            classes[scope][1].add(statement[-1])
+        return
+    depth, name = 0, None
+    for i, word in enumerate(statement):
+        if word == "=" and depth == 0:
+            break
+        if word in "<[":
+            depth += 1
+        elif word in ">]":
+            depth = max(0, depth - 1)
+        elif depth == 0 and word == "(":
+            break
+        elif depth == 0 and re.match(r"[A-Za-z]\w*$", word):
+            name = word
+    if name is None:
+        return
+    if kind == "class":
+        classes[scope][1].add(name)
+    elif kind == "namespace":
+        functions[scope].add(name)
+
+
+def rules():
+    """Lines 'status | pattern | reason'; the pattern matches 'package.Class' or 'package.Class#member'."""
+    result = []
+    with open(RULES, encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                status, pattern, reason = (part.strip() for part in line.split(" | ", 2))
+                result.append((status, re.compile(pattern + "$"), reason))
+    return result
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    java = java_api(sys.argv[1])
+    classes, functions, aliases = cpp_api()
+    decided = rules()
+
+    def members(name, seen=()):
+        """Own and inherited members of a C++ class given by its full name."""
+        if name in aliases and name not in classes:
+            target = re.sub(r"<.*", "", aliases[name])
+            return members(resolve(target, name.rsplit("::", 1)[0]), (*seen, name)) if name not in seen else set()
+        if name not in classes or name in seen:
+            return set()
+        bases, own = classes[name]
+        result = set(own)
+        for base in bases:
+            result |= members(resolve(base, name.rsplit("::", 1)[0]), (*seen, name))
+        return result
+
+    def resolve(name, scope):
+        name = name.removeprefix("::")
+        while True:
+            candidate = f"{scope}::{name}" if scope else name
+            if candidate in classes or candidate in aliases:
+                return candidate
+            if not scope:
+                return name
+            scope = scope.rpartition("::")[0]
+
+    def rule(key):
+        return next(((status, reason) for status, pattern, reason in decided if pattern.match(key)), None)
+
+    packages = collections.defaultdict(list)
+    totals = collections.Counter()
+    found = wanted = 0
+    for name, (kind, java_members) in sorted(java.items()):
+        cpp = "cnaui::" + name.replace(".", "::")
+        package = ".".join(p for p in name.split(".") if p[0].islower())
+        known = cpp in classes or cpp in aliases
+        verdict = rule(name)
+        if known:
+            present = members(cpp) | functions.get(cpp.rsplit("::", 1)[0], set()) if kind == "enum" else members(cpp)
+            missing, notes = [], collections.OrderedDict()
+            for member in sorted(java_members - present):
+                reason = rule(name + "#" + member)
+                if reason:
+                    notes.setdefault(reason[1], []).append(member)
+                else:
+                    missing.append(member)
+            wanted += len(java_members)
+            found += len(java_members & present)
+            status = "Partially implemented" if missing or notes else "Implemented"
+            details = []
+            if missing:
+                details.append("missing: " + ", ".join(f"`{m}`" for m in missing))
+            details += [", ".join(f"`{m}`" for m in names) + ": " + reason for reason, names in notes.items()]
+            if verdict:
+                details.append(verdict[1])
+            if len(sys.argv) > 3 and re.fullmatch(sys.argv[3], name):
+                print(name, *missing)
+        else:
+            status, reason = verdict or ("Planned", "")
+            details = [reason] if reason else []
+        totals[status] += 1
+        packages[package].append((name[len(package) + 1:], status, "; ".join(details)))
+
+    with open(OUTPUT, "w", encoding="utf-8") as out:
+        out.write("# JavaFX compatibility\n\n")
+        out.write("Generated by `tools/api_compat.py`; do not edit. The baseline is JavaFX 21. The script compares *names* of public and\n")
+        out.write("protected members, including inherited ones on the CNAUI side. It cannot see different parameters or behaviour;\n")
+        out.write("those are described in [differences.md](differences.md). “Implemented” here means that every name exists.\n\n")
+        out.write("| Status | Classes |\n|---|---:|\n")
+        for status, count in totals.most_common():
+            out.write(f"| {status} | {count} |\n")
+        out.write(f"\nOf the members of the classes that exist in CNAUI, {found} of {wanted} ({100 * found // max(wanted, 1)} %) exist by name.\n")
+        for package, entries in sorted(packages.items()):
+            done = sum(1 for e in entries if e[1].endswith("mplemented"))
+            out.write(f"\n## javafx.{package} → cnaui::{package.replace('.', '::')} ({done} of {len(entries)})\n\n| Class | Status | Details |\n|---|---|---|\n")
+            for name, status, details in entries:
+                out.write(f"| {name} | {status} | {details} |\n")
+    if len(sys.argv) <= 3:
+        print(dict(totals), f"members {found}/{wanted}")
+
+
+main()

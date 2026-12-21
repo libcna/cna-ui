@@ -1,0 +1,14 @@
+# Decisions
+
+| | |
+|---|---|
+| 1 | [Independent implementation of the JavaFX API](0001-independent-implementation.md) |
+| 2 | [Nodes are held by shared_ptr](0002-nodes-are-shared-pointers.md) |
+| 3 | [One concrete class template for properties](0003-concrete-property-classes.md) |
+| 4 | [The core does not know CNA](0004-toolkit-as-link-seam.md) |
+| 5 | [Repaint the whole scene into a draw list](0005-retained-scene-full-repaint.md) |
+| 6 | [Paths are rasterized on the CPU](0006-cpu-rasterized-paths.md) |
+| 7 | [Stages share the one CNA window](0007-windows-inside-one-window.md) |
+| 8 | [The game asks whether input was used](0008-input-is-reported-not-taken.md) |
+| 9 | [Text positions are UTF-8 byte offsets](0009-utf8-byte-offsets.md) |
+| 10 | [An own default style sheet](0010-own-default-style-sheet.md) |

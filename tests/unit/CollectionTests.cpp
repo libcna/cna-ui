@@ -121,3 +121,113 @@ TEST(ObservableSet, Changes)
     EXPECT_EQ(added, 1);
     EXPECT_EQ(removed, 3);
 }
+
+#include "CNAUI/beans/binding/Bindings.hpp"
+#include "CNAUI/collections/transformation/FilteredList.hpp"
+#include "CNAUI/collections/transformation/SortedList.hpp"
+
+TEST(TransformationListTest, FilterFollowsSourceAndPredicate)
+{
+    using namespace cnaui::collections;
+    auto source = FXCollections::observableArrayList<int>(1, 2, 3, 4, 5, 6);
+    transformation::FilteredList<int> even(source, [](int i) { return i % 2 == 0; });
+    EXPECT_EQ(even.asVector(), (std::vector<int>{2, 4, 6}));
+    int reports = 0;
+    even.addListener([&](ObservableList<int>::Change& change) {
+        ++reports;
+        ASSERT_TRUE(change.next());
+        EXPECT_EQ(change.getFrom(), 1);
+        EXPECT_EQ(change.getRemoved(), std::vector<int>{4});
+    });
+    source->remove(4);
+    EXPECT_EQ(reports, 1);
+    source->add(7);
+    EXPECT_EQ(reports, 1);
+    EXPECT_EQ(even.getSourceIndex(1), 4);
+    EXPECT_EQ(even.getViewIndex(0), -1);
+    EXPECT_THROW(even.add(8), std::logic_error);
+    EXPECT_THROW(even.sort(), std::logic_error);
+    transformation::FilteredList<int> all(source);
+    EXPECT_EQ(all.size(), 6);
+    all.setPredicate([](int i) { return i > 5; });
+    EXPECT_EQ(all.asVector(), (std::vector<int>{6, 7}));
+}
+
+TEST(TransformationListTest, SortFollowsSourceAndComparator)
+{
+    using namespace cnaui::collections;
+    auto source = FXCollections::observableArrayList<std::string>("pear", "fig", "apple");
+    transformation::SortedList<std::string> sorted(source, std::less<>());
+    EXPECT_EQ(sorted.getFirst(), "apple");
+    source->add("banana");
+    EXPECT_EQ(sorted.asVector(), (std::vector<std::string>{"apple", "banana", "fig", "pear"}));
+    sorted.setComparator([](const std::string& a, const std::string& b) { return static_cast<int>(a.size()) - static_cast<int>(b.size()); });
+    EXPECT_EQ(sorted.asVector(), (std::vector<std::string>{"fig", "pear", "apple", "banana"}));
+    EXPECT_EQ(sorted.getSourceIndex(0), 1);
+    sorted.setComparator(nullptr);
+    EXPECT_EQ(sorted.asVector(), source->asVector());
+}
+
+TEST(FXCollectionsTest, RotateAndReplace)
+{
+    using namespace cnaui::collections;
+    auto list = FXCollections::observableArrayList<int>(1, 2, 3, 1);
+    FXCollections::rotate(*list, 1);
+    EXPECT_EQ(list->asVector(), (std::vector<int>{1, 1, 2, 3}));
+    EXPECT_TRUE(FXCollections::replaceAll(*list, 1, 9));
+    EXPECT_EQ(list->asVector(), (std::vector<int>{9, 9, 2, 3}));
+}
+
+TEST(BindingsTest, FlatMapFollowsTheInnerValue)
+{
+    using namespace cnaui::beans::property;
+    struct Person
+    {
+        StringProperty name;
+        explicit Person(const char* n) : name(nullptr, "name", n) {}
+    };
+    auto ann = std::make_shared<Person>("Ann"), bob = std::make_shared<Person>("Bob");
+    ObjectProperty<std::shared_ptr<Person>> selected(nullptr, "selected", ann);
+    auto name = selected.flatMap([](const std::shared_ptr<Person>& p) { return p ? &p->name : nullptr; });
+    StringProperty shown;
+    shown.bind(name);
+    int changes = 0;
+    shown.subscribe([&](const std::string&, const std::string&) { ++changes; });
+    EXPECT_EQ(shown.get(), "Ann");
+    ann->name.set("Anna");
+    EXPECT_EQ(shown.get(), "Anna");
+    selected.set(bob);
+    EXPECT_EQ(shown.get(), "Bob");
+    ann->name.set("Nobody");
+    EXPECT_EQ(shown.get(), "Bob");
+    selected.set(nullptr);
+    EXPECT_EQ(shown.get(), "");
+    EXPECT_EQ(changes, 3);
+}
+
+TEST(BindingsTest, WhenFormatAndCollections)
+{
+    using namespace cnaui::beans::property;
+    using cnaui::beans::binding::Bindings;
+    IntegerProperty value(nullptr, "value", 1);
+    BooleanProperty active(nullptr, "active", true);
+    auto shown = value.when(active);
+    EXPECT_EQ(shown->get(), 1);
+    active.set(false);
+    value.set(2);
+    EXPECT_EQ(shown->get(), 1);
+    active.set(true);
+    EXPECT_EQ(shown->get(), 2);
+    auto text = Bindings::format("{:03} {}", value, "items");
+    EXPECT_EQ(text->get(), "002 items");
+    value.set(40);
+    EXPECT_EQ(text->get(), "040 items");
+    cnaui::collections::ObservableList<int> list{5, 6};
+    auto size = Bindings::size(list);
+    auto second = Bindings::valueAt(list, 1);
+    EXPECT_EQ(second->get(), 6);
+    list.remove(0, 1);
+    EXPECT_EQ(size->get(), 1);
+    EXPECT_EQ(second->get(), std::nullopt);
+    EXPECT_FALSE(Bindings::isEmpty(list)->get());
+}

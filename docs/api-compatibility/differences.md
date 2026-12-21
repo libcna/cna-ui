@@ -1,0 +1,35 @@
+# Differences from JavaFX
+
+Names are identical wherever C++ allows it. The table in [javafx-compatibility.md](javafx-compatibility.md) shows what exists; this
+page describes what is different although the name is the same.
+
+## Language
+
+| JavaFX | CNAUI |
+|---|---|
+| `javafx.scene.control.Button` | `cnaui::scene::control::Button`, `#include <CNAUI/scene/control/Button.hpp>` |
+| `new Button("OK")` | `std::make_shared<Button>("OK")` |
+| `getChildren().add(b)` | the same; `new VBox(a, b)` is `std::make_shared<VBox>(a, b)` |
+| `null` for a missing node | `nullptr` |
+| `and`, `or`, `not` | `and_`, `or_`, `not_`, because the names are C++ keywords |
+| `KeyCode.A.getName()`, `isLetterKey()` and other methods of enums | functions: `getName(KeyCode::A)`, `isLetterKey(code)` |
+| `SimpleStringProperty`, `StringPropertyBase` | one concrete class; `SimpleStringProperty` is another name for `StringProperty` |
+| `list.remove(int)` | `removeAt(int)`; `remove(x)` always removes the element |
+| `WeakInvalidationListener` | `util::ScopedSubscription` |
+| `GridPane.setMargin(node, null)` | `GridPane::setMargin(node, std::nullopt)` |
+
+## Behaviour
+
+- **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units.
+- **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
+- **`addEventHandler`** returns a `Subscription`, which takes the place of the handler object when it is removed.
+- **Windows.** All stages of an application share one native window. The primary stage fills it. Other stages are drawn inside with a
+  title bar of their own. “Screen” coordinates are relative to the content of the native window.
+- **`showAndWait()`** throws in a scene embedded in a game.
+- **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread.
+- **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
+  the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
+  a control says so. There are no transitions and no `@import`.
+- **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
+- **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
+- **Fonts.** The default font is DejaVu Sans at 13 pixels on every system.

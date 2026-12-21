@@ -170,3 +170,19 @@ TEST_F(Buttons, StylesOfThePseudoClasses)
     frame();
     EXPECT_GT(button->getTextFill().asColor()->getBrightness(), 0.9); // light text on a dark button
 }
+
+TEST_F(Buttons, HandlerIsAProperty)
+{
+    Button a("a"), b("b");
+    int fired = 0;
+    EXPECT_FALSE(a.getOnAction());
+    a.setOnAction([&] { ++fired; });
+    EXPECT_EQ(a.onActionProperty().getName(), "onAction");
+    b.onActionProperty().bind(a.onActionProperty());
+    b.fire();
+    EXPECT_EQ(fired, 1);
+    EXPECT_TRUE(b.getOnAction() == a.getOnAction());
+    a.setOnAction(nullptr);
+    b.fire();
+    EXPECT_EQ(fired, 1);
+}

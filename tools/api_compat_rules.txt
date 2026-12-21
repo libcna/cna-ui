@@ -1,0 +1,32 @@
+# status | pattern for package.Class or package.Class#member | reason
+# Class status
+Intentionally omitted | css\.CssMetaData | styleable properties register themselves with their node; see css::StyleableProperty
+Intentionally omitted | css\.(Simple)?Styleable.*Property(Factory)? | one template, css::StyleableProperty, for all types
+Intentionally omitted | css\.converter\..* | conversions are functions of css::StyleConverter
+Intentionally omitted | (beans|collections)\..*(Adapter|JavaBean).* | builds on Java reflection
+Intentionally omitted | beans\.property\.adapter\..* | builds on Java reflection
+Intentionally omitted | beans\.Weak.*|beans\.value\.Weak.*|collections\.Weak.*|event\.Weak.* | listeners end with their util::ScopedSubscription; there is no garbage collector
+Intentionally omitted | beans\.NamedArg|beans\.DefaultProperty | Java annotations; the FXML type registry takes their place
+Intentionally omitted | beans\.property\..*PropertyBase | property classes are concrete; derive and override invalidated()
+Intentionally omitted | beans\.binding\..*Expression | the methods are part of beans::value::ObservableValue
+Intentionally omitted | beans\.value\.(Observable|Writable)(Boolean|Double|Float|Integer|Long|Number|Object|String|List|Map|Set)?Value | one template, beans::value::ObservableValue
+Intentionally omitted | print\..* | outside the scope of a user interface inside a game library
+Unsupported | scene\.(PerspectiveCamera|ParallelCamera|Camera|LightBase|PointLight|AmbientLight|DirectionalLight|SpotLight|SubScene|SceneAntialiasing|DepthTest) | 3D scenes; the game draws 3D with CNA
+Unsupported | scene\.shape\.(Box|Cylinder|Sphere|Mesh.*|TriangleMesh.*|ObservableFaceArray|Shape3D|CullFace|DrawMode|VertexFormat)|scene\.paint\.(Material|PhongMaterial) | 3D scenes; the game draws 3D with CNA
+Unsupported | scene\.robot\..* | needs control over the whole desktop
+Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
+Unsupported | application\.(ConditionalFeature|Preloader.*) | features are fixed at build time and an application starts at once
+# Members
+Intentionally omitted | .*#(getClassCssMetaData|getCssMetaData|getControlCssMetaData) | not needed, properties register themselves
+Intentionally omitted | beans\.binding\..*Binding#.* | not subclassable; create bindings with Bindings::createXxxBinding
+Intentionally omitted | beans\.binding\.Bindings#(and|or|not) | C++ keywords, therefore and_, or_ and not_
+Intentionally omitted | beans\.binding\.Bindings#select.* | builds on Java reflection; use flatMap
+Intentionally omitted | beans\.binding\.Bindings#(boolean|double|float|integer|long|string)ValueAt | valueAt works for all types
+Intentionally omitted | beans\.property\..*#(asObject|(readOnly)?(boolean|double|float|integer|long)Property) | C++ has no boxed types
+Intentionally omitted | util\.Subscription#and | C++ keyword, therefore and_
+Intentionally omitted | collections\.FXCollections#(checked|synchronized|unmodifiable).* | types are checked when compiling, collections belong to the UI thread, and const references are read-only
+Intentionally omitted | .*#(readBinary|writeBinary|convertToBinary|loadBinary) | style sheets are always read as text
+Intentionally omitted | .*#copyFor.* | one event object travels along the whole chain
+Unsupported | .*#(getZ|setZ|zProperty|get(Max|Min|Center)Z|getDepth|m[xyz][xyz]Property|[gs]etM(z.|.z)|[gs]etTz|tzProperty|[gs]etPivotZ|pivotZProperty|[XYZ]_AXIS|[gs]etAxis|axisProperty|[gs]etDepthTest|depthTestProperty|cameraProperty|[gs]etCamera|crossProduct|[gs]etTranslateZ|translateZProperty|[gs]etScaleZ|scaleZProperty|[gs]etRotationAxis|rotationAxisProperty|is.*3D.*|.*3DPoints) | two dimensions only
+Unsupported | .*#(.*[aA]ccessib.*) | CNA offers no accessibility interface
+Unsupported | .*#.*(Touch|Swipe|Zoom|Rotat(e|ion)(Started|Finished)|OnRotate|onRotate).* | touch gestures are not handled yet

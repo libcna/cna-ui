@@ -29,6 +29,11 @@
     [[nodiscard]] ::cnaui::beans::property::ReadOnlyProperty<bool>& field##Property() { return field##_; }             \
     [[nodiscard]] bool is##Name() const { return field##_.get(); }
 
-/// setOnName(handler): the single handler that runs after those added with addEventHandler().
-#define CNAUI_ON_EVENT(Name, EventClass, TYPE) \
-    void setOn##Name(::cnaui::event::EventHandler<EventClass> handler) { setEventHandler(EventClass::TYPE, std::move(handler)); }
+/// onNameProperty(), getOnName(), setOnName(handler): the single handler that runs after those added with addEventHandler().
+#define CNAUI_ON_EVENT(Name, EventClass, TYPE)                                                                                      \
+    [[nodiscard]] ::cnaui::beans::property::Property<::cnaui::event::EventHandler<EventClass>>& on##Name##Property()                \
+    {                                                                                                                               \
+        return eventHandlerProperty(EventClass::TYPE, "on" #Name);                                                                  \
+    }                                                                                                                               \
+    [[nodiscard]] ::cnaui::event::EventHandler<EventClass> getOn##Name() const { return getEventHandler(EventClass::TYPE); }        \
+    void setOn##Name(::cnaui::event::EventHandler<EventClass> handler) { on##Name##Property().set(std::move(handler)); }

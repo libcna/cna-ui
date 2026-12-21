@@ -177,6 +177,7 @@ namespace cnaui::collections
         {
             if (order.size() != items_.size())
                 throw std::invalid_argument("ObservableList::permute: wrong size");
+            onProposedPermutation();
             std::vector<T> sorted;
             sorted.reserve(items_.size());
             std::vector<int> permutation(order.size(), -1);
@@ -208,10 +209,11 @@ namespace cnaui::collections
             (void)from;
             (void)to;
         }
+        /// Called before the elements are put into another order. An exception vetoes it.
+        virtual void onProposedPermutation() {}
         /// Called after every change and before the listeners.
         virtual void onChanged(Change& change) { (void)change; }
 
-    private:
         using Part = typename Change::Part;
 
         [[nodiscard]] static std::vector<T> one(T item)
@@ -257,6 +259,7 @@ namespace cnaui::collections
             fire(parts);
         }
 
+    private:
         void fire(const std::vector<Part>& parts)
         {
             {

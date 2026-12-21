@@ -53,6 +53,13 @@ namespace cnaui::util
             });
         }
 
+        /// A Subscription that ends all the given ones.
+        template <typename... Others>
+        [[nodiscard]] static Subscription combine(Others... others)
+        {
+            return Subscription([... all = Subscription(std::move(others))]() mutable { (all.unsubscribe(), ...); });
+        }
+
         [[nodiscard]] bool isActive() const
         {
             if (action_)

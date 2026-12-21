@@ -77,6 +77,16 @@ namespace cnaui::event
         {
             eventHandlers().setEventHandler(type, std::move(handler));
         }
+        template <typename T>
+        [[nodiscard]] EventHandler<T> getEventHandler(const EventType<T>& type) const
+        {
+            return handlers_ ? handlers_->getEventHandler(type) : EventHandler<T>();
+        }
+        template <typename T>
+        [[nodiscard]] beans::property::Property<EventHandler<T>>& eventHandlerProperty(const EventType<T>& type, std::string_view name)
+        {
+            return eventHandlers().eventHandlerProperty(type, this, name);
+        }
         void dispatchCapturingEvent(Event& event) override
         {
             if (handlers_)

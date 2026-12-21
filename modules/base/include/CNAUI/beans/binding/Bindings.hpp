@@ -5,12 +5,14 @@
 #include <concepts>
 #include <format>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <vector>
 
 #include "CNAUI/beans/binding/Binding.hpp"
+#include "CNAUI/collections/ObservableList.hpp"
 
 namespace cnaui::beans::binding
 {
@@ -104,6 +106,82 @@ namespace cnaui::beans::binding
             return combine(a, b, [](const T& x, const T& y) { return !(x == y); });
         }
 
+#define CNAUI_DETAIL_COMPARISON(name, op)                                                                           \
+    template <typename T, typename U>                                                                               \
+    [[nodiscard]] static BindingPtr<bool> name(const value::ObservableValue<T>& a, const U& b) { return a.op(b); }
+        CNAUI_DETAIL_COMPARISON(greaterThan, greaterThan)
+        CNAUI_DETAIL_COMPARISON(greaterThanOrEqual, greaterThanOrEqualTo)
+        CNAUI_DETAIL_COMPARISON(lessThan, lessThan)
+        CNAUI_DETAIL_COMPARISON(lessThanOrEqual, lessThanOrEqualTo)
+#undef CNAUI_DETAIL_COMPARISON
+        template <Numeric A>
+        [[nodiscard]] static auto negate(const value::ObservableValue<A>& a) { return a.negate(); }
+        /// Compares ASCII letters without regard to case.
+        [[nodiscard]] static BindingPtr<bool> equalIgnoreCase(const value::ObservableValue<std::string>& a, const value::ObservableValue<std::string>& b)
+        {
+            return combine(a, b, sameText);
+        }
+        [[nodiscard]] static BindingPtr<bool> notEqualIgnoreCase(const value::ObservableValue<std::string>& a, const value::ObservableValue<std::string>& b)
+        {
+            return combine(a, b, [](const std::string& x, const std::string& y) { return !sameText(x, y); });
+        }
+        /// For pointers and optionals.
+        template <typename T>
+        [[nodiscard]] static BindingPtr<bool> isNull(const value::ObservableValue<T>& a) { return map(a, [](const T& x) { return !x; }); }
+        template <typename T>
+        [[nodiscard]] static BindingPtr<bool> isNotNull(const value::ObservableValue<T>& a) { return map(a, [](const T& x) { return static_cast<bool>(x); }); }
+        /// Text as by Binding::asString().
+        template <typename T>
+        [[nodiscard]] static BindingPtr<std::string> convert(const value::ObservableValue<T>& a) { return a.asString(); }
+        [[nodiscard]] static BindingPtr<int> length(const value::ObservableValue<std::string>& a) { return map(a, [](const std::string& x) { return static_cast<int>(x.size()); }); }
+
+        /// @name For observable texts, lists, maps and sets
+        /// @{
+        template <typename C>
+        [[nodiscard]] static BindingPtr<bool> isEmpty(const C& c)
+        {
+            if constexpr (requires { c.length(); })
+                return c.isEmpty();
+            else
+                return createBooleanBinding([&c] { return c.isEmpty(); }, c);
+        }
+        template <typename C>
+        [[nodiscard]] static BindingPtr<bool> isNotEmpty(const C& c) { return not_(*isEmpty(c)); }
+        template <typename C>
+        [[nodiscard]] static BindingPtr<int> size(const C& c) { return createIntegerBinding([&c] { return c.size(); }, c); }
+        /// The element at an index of a list, or the value of a key of a map; empty when there is none.
+        template <typename C, typename K>
+        [[nodiscard]] static auto valueAt(const C& c, K key)
+        {
+            if constexpr (requires { c.containsKey(key); })
+                return createObjectBinding([&c, key = std::move(key)] {
+                    const auto* found = c.get(key);
+                    return found ? std::optional(*found) : std::nullopt; }, c);
+            else
+                return createObjectBinding([&c, key] { return key >= 0 && key < c.size() ? std::optional(c.get(key)) : std::nullopt; }, c);
+        }
+        /// Keeps @p target equal to @p source; ends when the subscription does.
+        template <typename T>
+        static util::Subscription bindContent(collections::ObservableList<T>& target, collections::ObservableList<T>& source)
+        {
+            target.setAll(source.asVector());
+            return source.addListener([&target](typename collections::ObservableList<T>::Change& change) { target.setAll(change.getList().asVector()); });
+        }
+        /// @}
+
+        /// Text from a std::format string. Observable arguments are read again when they change.
+        template <typename... Part>
+        [[nodiscard]] static BindingPtr<std::string> format(std::string pattern, const Part&... parts)
+        {
+            std::vector<const Observable*> dependencies;
+            (addDependency(dependencies, parts), ...);
+            return Binding<std::string>::create(
+                [pattern = std::move(pattern), ... read = valueReader(parts)] {
+                    return [&](const auto&... values) { return std::vformat(pattern, std::make_format_args(values...)); }(read()...);
+                },
+                dependencies);
+        }
+
         [[nodiscard]] static BindingPtr<bool> and_(const value::ObservableValue<bool>& a, const value::ObservableValue<bool>& b)
         {
             return combine(a, b, [](bool x, bool y) { return x && y; });
@@ -174,6 +252,23 @@ namespace cnaui::beans::binding
                 out.push_back(&part);
             else if constexpr (requires { typename P::element_type; })
                 out.push_back(part.get());
+        }
+        [[nodiscard]] static bool sameText(const std::string& a, const std::string& b)
+        {
+            return std::ranges::equal(a, b, [](char x, char y) { return lower(x) == lower(y); });
+        }
+        [[nodiscard]] static constexpr char lower(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; }
+        template <typename P>
+        [[nodiscard]] static auto valueReader(const P& part)
+        {
+            if constexpr (std::is_base_of_v<Observable, P>)
+                return [&part] { return part.getValue(); };
+            else if constexpr (requires { typename P::element_type; })
+                return [raw = part.get()] { return raw->getValue(); };
+            else if constexpr (std::is_convertible_v<const P&, std::string>)
+                return [text = std::string(part)] { return text; };
+            else
+                return [part] { return part; };
         }
         template <typename P>
         [[nodiscard]] static std::function<std::string()> reader(const P& part)
@@ -259,6 +354,51 @@ namespace cnaui::beans::value
     template <typename T>
     template <typename F>
     auto ObservableValue<T>::map(F function) const { return binding::Bindings::map(*this, std::move(function)); }
+
+    template <typename T>
+    template <typename F>
+    auto ObservableValue<T>::flatMap(F function) const
+    {
+        using Pointer = std::invoke_result_t<F&, const T&>;
+        using U = std::decay_t<decltype(std::declval<Pointer>()->getValue())>;
+        struct State final : beans::Observable
+        {
+            Pointer current{};
+            util::ScopedSubscription subscription;
+            void follow(Pointer next)
+            {
+                if (next == current)
+                    return;
+                current = std::move(next);
+                subscription = current ? current->subscribe([this] { this->fireInvalidation(); }) : util::Subscription();
+            }
+        };
+        auto state = std::make_shared<State>();
+        // The state is an observable of its own, so that changes of the inner value arrive as well.
+        return binding::Binding<U>::create(
+            [this, state, function = std::move(function)]() mutable {
+                state->follow(function(getValue()));
+                return state->current ? state->current->getValue() : U();
+            },
+            {this, state.get()});
+    }
+    template <typename T>
+    template <typename U>
+    auto ObservableValue<T>::orElse(U other) const
+    {
+        if constexpr (requires(const T& x) { typename T::value_type; x.has_value(); })
+            return map([other = typename T::value_type(std::move(other))](const T& x) { return x.value_or(other); });
+        else
+            return map([other = T(std::move(other))](const T& x) { return x ? x : other; });
+    }
+    template <typename T>
+    auto ObservableValue<T>::when(const ObservableValue<bool>& condition) const
+    {
+        return binding::Binding<T>::create([this, &condition, last = getValue()]() mutable {
+            if (condition.getValue())
+                last = getValue();
+            return last; }, {this, &condition});
+    }
 
 #define CNAUI_DETAIL_EXPRESSION(name, constraint, body)                                                                    \
     template <typename T>                                                                                                  \

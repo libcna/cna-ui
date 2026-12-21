@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <memory>
+#include <stdexcept>
+
+#include "CNAUI/collections/ObservableList.hpp"
+
+namespace cnaui::collections::transformation
+{
+    /// A read-only list whose content is computed from another list and follows its changes.
+    /// Changing it directly throws std::logic_error.
+    template <typename T>
+    class TransformationList : public ObservableList<T>
+    {
+    public:
+        [[nodiscard]] const std::shared_ptr<ObservableList<T>>& getSource() const { return source_; }
+        /// Index in the source of the element at @p index here.
+        [[nodiscard]] int getSourceIndex(int index) const { return origin_.at(static_cast<std::size_t>(index)); }
+        /// Index here of the source's element at @p index, or a negative number.
+        [[nodiscard]] int getViewIndex(int index) const
+        {
+            const auto found = std::ranges::find(origin_, index);
+            return found == origin_.end() ? -1 : static_cast<int>(found - origin_.begin());
+        }
+
+    protected:
+        explicit TransformationList(std::shared_ptr<ObservableList<T>> source) : source_(std::move(source))
+        {
+            if (!source_)
+                throw std::invalid_argument("TransformationList: no source");
+            subscription_ = source_->addListener([this](typename ObservableList<T>::Change& change) {
+                std::vector<int> updated;
+                while (change.next())
+                    if (change.wasUpdated())
+                        for (int i = change.getFrom(); i < change.getTo(); ++i)
+                            updated.push_back(i);
+                refresh();
+                for (const int index : updated)
+                    if (const int view = getViewIndex(index); view >= 0)
+                        this->fireUpdated(view);
+            });
+        }
+        /// The indexes of the source's elements that belong here, in the order they have here.
+        [[nodiscard]] virtual std::vector<int> compute() const = 0;
+        /// Computes the content again and reports the differences.
+        void refresh()
+        {
+            auto next = compute();
+            std::vector<T> items;
+            items.reserve(next.size());
+            for (const int index : next)
+                items.push_back(source_->get(index));
+            origin_ = std::move(next);
+            const auto& old = this->asVector();
+            std::size_t head = 0, tail = 0;
+            while (head < old.size() && head < items.size() && detail::valuesEqual(old[head], items[head]))
+                ++head;
+            while (tail < old.size() - head && tail < items.size() - head && detail::valuesEqual(old[old.size() - 1 - tail], items[items.size() - 1 - tail]))
+                ++tail;
+            if (head + tail == old.size() && old.size() == items.size())
+                return;
+            const std::vector<T> middle(items.begin() + static_cast<std::ptrdiff_t>(head), items.end() - static_cast<std::ptrdiff_t>(tail));
+            const int from = static_cast<int>(head), to = static_cast<int>(old.size() - tail);
+            writable_ = true;
+            try
+            {
+                this->replaceRange(from, to, middle);
+            }
+            catch (...)
+            {
+                writable_ = false;
+                throw;
+            }
+            writable_ = false;
+        }
+        void onProposedChange(const std::vector<T>&, int, int) override
+        {
+            if (!writable_)
+                throw std::logic_error("This list follows another one and cannot be changed itself.");
+        }
+        void onProposedPermutation() override { onProposedChange({}, 0, 0); }
+        void onChanged(typename ObservableList<T>::Change&) override { writable_ = false; }
+
+    private:
+        std::shared_ptr<ObservableList<T>> source_;
+        std::vector<int> origin_;
+        bool writable_ = false;
+        util::ScopedSubscription subscription_;
+    };
+}

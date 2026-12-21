@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "CNAUI/beans/property/Property.hpp"
 #include "CNAUI/detail/ListenerList.hpp"
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/event/EventHandler.hpp"
@@ -35,7 +36,24 @@ namespace cnaui::event
         template <typename T>
         void setEventHandler(const EventType<T>& type, EventHandler<T> handler)
         {
-            entry(type).single = handler ? std::make_shared<Function>(erase(std::move(handler))) : nullptr;
+            eventHandlerProperty(type, nullptr, {}).set(std::move(handler));
+        }
+        /// The property behind `setOnXxx`, created when first used. @p bean and @p name count only then.
+        template <typename T>
+        [[nodiscard]] beans::property::Property<EventHandler<T>>& eventHandlerProperty(const EventType<T>& type, const void* bean, std::string_view name)
+        {
+            Entry& found = entry(type);
+            if (!found.property)
+                found.property = std::make_shared<SingleHandler<T>>(found, bean, name);
+            return *static_cast<SingleHandler<T>*>(found.property.get());
+        }
+        template <typename T>
+        [[nodiscard]] EventHandler<T> getEventHandler(const EventType<T>& type) const
+        {
+            for (const auto& found : entries_)
+                if (found->type == &type && found->property)
+                    return static_cast<const SingleHandler<T>*>(found->property.get())->get();
+            return nullptr;
         }
 
         void dispatchCapturing(Event& event) const { dispatch(event, true); }
@@ -50,6 +68,23 @@ namespace cnaui::event
             detail::ListenerList<Event&> filters;
             detail::ListenerList<Event&> handlers;
             std::shared_ptr<Function> single;
+            std::shared_ptr<void> property; ///< SingleHandler<T>, T being the class of the type
+        };
+        template <typename T>
+        class SingleHandler final : public beans::property::Property<EventHandler<T>>
+        {
+        public:
+            SingleHandler(Entry& entry, const void* bean, std::string_view name) : beans::property::Property<EventHandler<T>>(bean, name), entry_(entry) {}
+
+        protected:
+            void invalidated() override
+            {
+                const EventHandler<T>& handler = this->get();
+                entry_.single = handler ? std::make_shared<Function>(erase(handler)) : nullptr;
+            }
+
+        private:
+            Entry& entry_;
         };
 
         template <typename T>

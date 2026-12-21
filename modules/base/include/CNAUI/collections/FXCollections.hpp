@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <algorithm>
 #include <memory>
+#include <numeric>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -46,6 +49,49 @@ namespace cnaui::collections
             auto set = std::make_shared<ObservableSet<T>>();
             (set->add(std::forward<Items>(items)), ...);
             return set;
+        }
+        /// Puts @p with in place of every element equal to @p value.
+        template <typename T>
+        static bool replaceAll(ObservableList<T>& list, const T& value, const T& with)
+        {
+            auto items = list.asVector();
+            if (std::ranges::find(items, value) == items.end())
+                return false;
+            std::ranges::replace(items, value, with);
+            return list.setAll(std::move(items));
+        }
+        template <typename T>
+        static void fill(ObservableList<T>& list, const T& value)
+        {
+            list.setAll(std::vector<T>(static_cast<std::size_t>(list.size()), value));
+        }
+        /// Moves every element @p distance places towards the end; the last ones come first.
+        template <typename T>
+        static void rotate(ObservableList<T>& list, int distance)
+        {
+            const int size = list.size();
+            if (size == 0 || distance % size == 0)
+                return;
+            std::vector<int> order;
+            for (int i = 0; i < size; ++i)
+                order.push_back((((i - distance) % size) + size) % size);
+            list.permute(order);
+        }
+        template <typename T, typename Random = std::mt19937>
+        static void shuffle(ObservableList<T>& list, Random&& random = Random(std::random_device()()))
+        {
+            std::vector<int> order(static_cast<std::size_t>(list.size()));
+            std::iota(order.begin(), order.end(), 0);
+            std::ranges::shuffle(order, random);
+            if (order.size() > 1)
+                list.permute(order);
+        }
+        template <typename T, typename... Lists>
+        [[nodiscard]] static std::shared_ptr<ObservableList<T>> concat(const ObservableList<T>& first, const Lists&... others)
+        {
+            auto items = first.asVector();
+            (items.insert(items.end(), others.begin(), others.end()), ...);
+            return observableArrayList<T>(std::move(items));
         }
         template <typename T, typename... Less>
         static void sort(ObservableList<T>& list, Less... less) { list.sort(less...); }
