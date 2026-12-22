@@ -108,6 +108,15 @@ namespace cnaui::cna
             {
                 if (graphics_.getIsFullScreenProperty() == fullScreen)
                     return;
+                // The back buffer follows the window while that fills the screen. Afterwards the window gets the
+                // size again that it had before, as a stage does in JavaFX.
+                if (fullScreen)
+                    windowed_ = {graphics_.getPreferredBackBufferWidthProperty(), graphics_.getPreferredBackBufferHeightProperty()};
+                else if (windowed_.first > 0 && windowed_.second > 0)
+                {
+                    graphics_.setPreferredBackBufferWidthProperty(windowed_.first);
+                    graphics_.setPreferredBackBufferHeightProperty(windowed_.second);
+                }
                 graphics_.setIsFullScreenProperty(fullScreen);
                 if (started_)
                     graphics_.ApplyChanges();
@@ -146,6 +155,7 @@ namespace cnaui::cna
             detail::UiHost& host_;
             PlatformProxy* proxy_; ///< the platform of this game
             GraphicsDeviceManager graphics_;
+            std::pair<int, int> windowed_{0, 0}; ///< the size of the back buffer before the window filled the screen
             std::unique_ptr<CnaRenderer> renderer_;
             std::uint64_t drawnFrame_ = 0;
             std::chrono::steady_clock::time_point nextFrame_;
@@ -247,7 +257,24 @@ namespace cnaui::cna
                 }
                 // What is to be taken from the place that CNA tells for the mouse to get the place in the host.
                 shift_ = {};
-                if (beyond)
+                float desktopX = 0, desktopY = 0;
+                auto* held = input_.isHeld() ? windowOf(pointer_) : nullptr;
+                if (held != nullptr && pointer != pointer_ && native::hasPlaces(*held) && mouse != nullptr && mouse->TryGetGlobalPosition(desktopX, desktopY))
+                {
+                    // A button is down: the mouse belongs to the window that it went down in, wherever the pointer
+                    // is now, until the button is up again. A drag that ends over another window of the
+                    // application must end in the host that it began in.
+                    const auto corner = held->GetClientBounds();
+                    const auto told = Microsoft::Xna::Framework::Input::Mouse::GetState();
+                    shift_ = {told.getXProperty() - (static_cast<double>(desktopX) - corner.x), told.getYProperty() - (static_cast<double>(desktopY) - corner.y)};
+                    pointer = pointer_;
+                    entered = nullptr;
+                    for (StageWindow* window : windows_)
+                        if (&window->host() == pointer_)
+                            entered = window;
+                    beyond = geometry::Point2D(); // anywhere counts as inside
+                }
+                else if (beyond)
                 {
                     shift_ = geometry::Point2D() - *beyond;
                     // CNA counts from the corner of the window under the pointer, but takes the corner of a popup
@@ -286,6 +313,13 @@ namespace cnaui::cna
                 host_.nativeIconified(window->IsMinimized());
                 if (!native::hasPlaces(*window))
                     return;
+                if (const auto place = std::exchange(wanted_, std::nullopt))
+                {
+                    // Where the application wanted its primary stage before the game had started.
+                    window->Sync();
+                    native::move(*proxy_, *window, place->first, place->second);
+                    window->Sync();
+                }
                 const auto bounds = window->GetClientBounds();
                 host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
             }
@@ -321,8 +355,9 @@ namespace cnaui::cna
             }
             void mainWindowHidden() override
             {
-                // Other stages may go on; the application ends when the last of them is closed.
-                if (auto* window = proxy_->gameWindow(); window != nullptr && !windows_.empty())
+                // The application may go on: with other stages, or without a window if it does not end with its
+                // last one (Platform::setImplicitExit).
+                if (auto* window = proxy_->gameWindow(); window != nullptr && game_.isStarted())
                 {
                     window->Hide();
                     hidden_ = true;
@@ -341,7 +376,18 @@ namespace cnaui::cna
             }
             bool setFullScreen(bool fullScreen) override
             {
+                // CNA puts a window that leaves the full screen into the middle of the monitor; a stage goes back
+                // to where it was.
+                if (fullScreen)
+                    windowedPlace_ = game_.isStarted() ? position() : std::nullopt;
                 game_.setFullScreen(fullScreen);
+                if (auto* window = proxy_->gameWindow(); !fullScreen && windowedPlace_ && window != nullptr)
+                {
+                    window->Sync();
+                    setPosition(windowedPlace_->getX(), windowedPlace_->getY());
+                    window->Sync();
+                }
+                uncovered(); // the picture is of another size now
                 return true;
             }
             void setIconified(bool iconified) override { iconified ? game_.getWindowProperty().MinimizeEXT() : game_.getWindowProperty().RestoreEXT(); }
@@ -349,9 +395,12 @@ namespace cnaui::cna
             {
                 const int left = static_cast<int>(std::lround(x)), top = static_cast<int>(std::lround(y));
                 auto* window = proxy_->gameWindow();
-                if (window == nullptr)
+                if (window == nullptr || !game_.isStarted())
                 {
-                    proxy_->placeGameWindow(left, top); // the game makes its window there
+                    // The game makes its window there. When it starts, CNA puts the window into the middle of the
+                    // monitor all the same, so the place is kept for follow().
+                    proxy_->placeGameWindow(left, top);
+                    wanted_ = {left, top};
                     return true;
                 }
                 const auto now = window->GetClientBounds();
@@ -359,6 +408,8 @@ namespace cnaui::cna
             }
             [[nodiscard]] std::optional<geometry::Point2D> position() const override
             {
+                if (wanted_)
+                    return geometry::Point2D(wanted_->first, wanted_->second);
                 const auto* window = proxy_->gameWindow();
                 if (window == nullptr || !native::hasPlaces(*window))
                     return std::nullopt;
@@ -379,6 +430,7 @@ namespace cnaui::cna
                     return std::nullopt;
                 return geometry::Bounds(all.front().x, all.front().y, all.front().width, all.front().height);
             }
+            [[nodiscard]] std::vector<Monitor> monitors() const override { return monitorsOf(*proxy_); }
             void toFront() override
             {
                 if (auto* window = proxy_->gameWindow())
@@ -467,6 +519,8 @@ namespace cnaui::cna
             scene::Cursor cursor_;
             bool hidden_ = false; ///< the window of the game, while other stages are open
             int uncovered_ = 0;   ///< frames that are still to be drawn again in every window
+            std::optional<std::pair<int, int>> wanted_; ///< the place of the window of the game, asked for before the game started
+            std::optional<geometry::Point2D> windowedPlace_; ///< where the window was before it filled the screen
             std::vector<std::function<void(CNA::Platform::IPlatformWindow&)>> pending_; ///< for the window of the game
             std::function<bool()> runner_;
         };

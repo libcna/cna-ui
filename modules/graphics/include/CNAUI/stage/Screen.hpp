@@ -8,9 +8,9 @@
 
 namespace cnaui::stage
 {
-    /// The area that windows are placed in. Stages and popups live inside the native window, so this is
-    /// its content area, and there is one screen only. Before a standalone application has shown its
-    /// primary stage it is the monitor, so that the stage can get a size that fits.
+    /// A monitor of the desktop, in a standalone application. Where the platform does not tell its
+    /// monitors, as inside a game, there is one screen: the content of the native window, in which stages
+    /// and popups live.
     class Screen
     {
     public:

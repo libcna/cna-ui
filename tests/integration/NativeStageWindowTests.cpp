@@ -30,6 +30,9 @@ namespace
         int windows = -1, afterClosing = -1;
         bool primaryFound = false, primaryFrameless = false, dialogFrameless = false, dialogBelongsToPrimary = false, ownHost = false, hostGone = false;
         int dialogWidth = 0, dialogHeight = 0, primaryWidth = 0;
+        int primaryX = -1, primaryY = -1;
+        bool placesKnown = false;
+        double stageX = -1;
         std::string typed;
         bool blocked = false, focusedField = false;
         int overhangs = -1, windowsWithList = -1, windowsBefore = -1, listBelowStage = -1;
@@ -68,6 +71,8 @@ namespace
             for (int i = 0; i < 10; ++i)
                 list_->getItems().add("item " + std::to_string(i));
             primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(list_), 336, 168));
+            primary.setX(120); // before it is shown: the window is made there
+            primary.setY(90);
             primary.show();
             auto steps = std::make_shared<std::vector<std::function<void()>>>();
             // A list that is longer than the window is shown beyond it, where the platform has windows for that.
@@ -115,6 +120,7 @@ namespace
                 seen.dialogWidth = static_cast<int>(dialog_->getWidth());
                 seen.dialogHeight = static_cast<int>(dialog_->getHeight());
                 seen.primaryWidth = static_cast<int>(primary.getWidth());
+                seen.stageX = primary.getX();
                 seen.focusedField = field_->isFocused();
                 // Keys go to the stage whose native window has the keyboard.
                 dialog_->host()->keyTyped("a");
@@ -136,6 +142,9 @@ namespace
                     {
                         seen.primaryFound = true;
                         seen.primaryFrameless = frameless;
+                        SDL_GetWindowPosition(window, &seen.primaryX, &seen.primaryY);
+                        const char* driver = SDL_GetCurrentVideoDriver();
+                        seen.placesKnown = driver != nullptr && std::string(driver) == "x11";
                     }
                 }
 #endif
@@ -189,6 +198,12 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
         EXPECT_EQ(seen.windows, 2);
         EXPECT_TRUE(seen.primaryFrameless);
         EXPECT_TRUE(seen.dialogBelongsToPrimary);
+        if (seen.placesKnown) // without a window manager, as under xvfb-run, the window is exactly there
+        {
+            EXPECT_EQ(seen.primaryX, 120);
+            EXPECT_EQ(seen.primaryY, 90);
+            EXPECT_EQ(seen.stageX, 120);
+        }
     }
     else
         std::printf("the primary stage has no window that SDL knows; not checked\n");
@@ -272,5 +287,84 @@ TEST(NativeStageWindows, ApplicationEndsWithItsLastStage)
     EXPECT_TRUE(ending.primaryShownAgain);
     EXPECT_LT(ending.frames, 20);
     if (ending.primaryKnown) // with a renderer that has a window, see above
+    {
         EXPECT_TRUE(ending.primaryHidden);
+    }
+}
+
+namespace
+{
+    struct Hiding
+    {
+        bool known = false, hidden = false, shownAgain = false, alive = false;
+    };
+    Hiding hiding;
+
+    /// Hides its only stage without ending, and shows it again.
+    class StaysWithoutWindows final : public application::Application
+    {
+    public:
+        void start(Stage& primary) override
+        {
+            application::Platform::setImplicitExit(false);
+            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 310, 210));
+            primary.show();
+            auto steps = std::make_shared<std::vector<std::function<void()>>>();
+            const auto flags = [](bool& known) {
+                std::uint64_t result = 0;
+#if defined(CNAUI_TEST_HAS_SDL3)
+                for (SDL_Window* window : nativeWindows())
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window, &width, &height);
+                    if (width == 310 && height == 210)
+                    {
+                        known = true;
+                        result = SDL_GetWindowFlags(window);
+                    }
+                }
+#else
+                (void)known;
+#endif
+                return result;
+            };
+            steps->push_back([] {});
+            steps->push_back([&primary] { primary.hide(); });
+            for (int i = 0; i < 5; ++i)
+                steps->push_back([] {});
+            steps->push_back([&primary, flags] {
+                hiding.alive = !primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                hiding.hidden = (flags(hiding.known) & SDL_WINDOW_HIDDEN) != 0;
+#endif
+                primary.show();
+            });
+            steps->push_back([] {});
+            steps->push_back([&primary, flags] {
+                bool known = false;
+                hiding.shownAgain = primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                const auto now = flags(known);
+                hiding.shownAgain = hiding.shownAgain && (!known || (now & SDL_WINDOW_HIDDEN) == 0);
+#endif
+                application::Platform::setImplicitExit(true);
+                application::Platform::exit();
+            });
+            inTurn(steps);
+        }
+    };
+}
+
+TEST(NativeStageWindows, ApplicationWithoutWindowsGoesOn)
+{
+    hiding = {};
+    char name[] = "test";
+    char* arguments[] = {name};
+    ASSERT_EQ(application::Application::launch<StaysWithoutWindows>(1, arguments), 0);
+    EXPECT_TRUE(hiding.alive);
+    EXPECT_TRUE(hiding.shownAgain);
+    if (hiding.known) // with a renderer that has a window, see above
+    {
+        EXPECT_TRUE(hiding.hidden);
+    }
 }

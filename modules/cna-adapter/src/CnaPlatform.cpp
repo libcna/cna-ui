@@ -20,6 +20,16 @@ namespace cnaui::cna
             TextInputEXT::StopTextInput();
     }
 
+    std::vector<detail::HostPlatform::Monitor> CnaPlatform::monitorsOf(CNA::Platform::IPlatform& platform)
+    {
+        std::vector<Monitor> result;
+        if (auto* displays = platform.GetDisplays())
+            for (const auto& display : displays->GetDisplays())
+                if (display.width > 0 && display.height > 0)
+                    result.push_back({geometry::Bounds(display.x, display.y, display.width, display.height), display.contentScale > 0 ? static_cast<double>(display.contentScale) : 1.0});
+        return result;
+    }
+
     std::vector<std::uint8_t> CnaPlatform::iconBytes(const std::vector<detail::Pixel>& pixels)
     {
         std::vector<std::uint8_t> bytes;

@@ -71,6 +71,9 @@ namespace cnaui::cna
         // Some window systems place a window only once it is on the screen.
         if (place_)
             native::move(platform, *window_, place_->first, place_->second);
+        // A stage that is shown gets the keyboard, as in JavaFX; not every window manager gives it to a window
+        // that belongs to another by itself.
+        native::raise(platform, *window_);
         stale_ = true;
         (void)step();
     }
