@@ -347,3 +347,47 @@ TEST_F(PublicSkins, RowsOfTreeTablesHaveTheIndent)
     frame();
     EXPECT_NEAR(textAt() - before, 30, 0.5); // 1em is 10
 }
+
+#include "CNAUI/scene/control/Accordion.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
+#include "CNAUI/scene/control/TitledPane.hpp"
+#include "CNAUI/scene/control/TreeView.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+// Measured in JavaFX 21 with the font DejaVu Sans at 13 pixels, which is CNAUI's default. Text has whole pixels of
+// height there, lists and tables have the golden ratio, a spinner is as wide as a text field.
+TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const auto button = std::make_shared<cnaui::scene::control::Button>("OK");
+    const auto label = std::make_shared<Label>("Label");
+    const auto field = std::make_shared<TextField>();
+    const auto spinner = std::make_shared<Spinner<int>>(0, 10, 5);
+    const auto list = std::make_shared<ListView<std::string>>();
+    const auto table = std::make_shared<TableView<std::string>>();
+    const auto tree = std::make_shared<TreeView<std::string>>();
+    const auto titled = std::make_shared<TitledPane>("Title", std::make_shared<Label>("content"));
+    const auto accordion = std::make_shared<Accordion>(std::make_shared<TitledPane>("Title", std::make_shared<Label>("content")));
+    show(std::make_shared<cnaui::scene::layout::VBox>(button, label, field, spinner, list, table, tree, titled, accordion), 600, 2000);
+    frame();
+    EXPECT_NEAR(button->prefWidth(-1), 36.76, 0.01);
+    EXPECT_EQ(button->prefHeight(-1), 24);
+    EXPECT_NEAR(label->prefWidth(-1), 35.07, 0.01);
+    EXPECT_EQ(label->prefHeight(-1), 16);
+    EXPECT_NEAR(field->prefWidth(-1), 170.25, 1);
+    EXPECT_EQ(field->prefHeight(-1), 24);
+    EXPECT_EQ(spinner->prefWidth(-1), field->prefWidth(-1));
+    EXPECT_EQ(spinner->prefHeight(-1), 24);
+    for (const cnaui::scene::Node* each : {static_cast<const cnaui::scene::Node*>(list.get()), static_cast<const cnaui::scene::Node*>(table.get()), static_cast<const cnaui::scene::Node*>(tree.get())})
+    {
+        EXPECT_NEAR(each->prefWidth(-1), 247.21, 0.01);
+        EXPECT_EQ(each->prefHeight(-1), 400);
+    }
+    EXPECT_EQ(titled->prefHeight(-1), 41);
+    EXPECT_EQ(accordion->prefHeight(-1), 24);
+}

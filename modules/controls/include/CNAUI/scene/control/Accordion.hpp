@@ -25,6 +25,8 @@ namespace cnaui::scene::control
 
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
+        /// A pane is expanded when it is made, but in an accordion that is shown only the expanded pane is open.
+        void collapseOthers();
 
     private:
         void paneChanged(const TitledPanePtr& pane);

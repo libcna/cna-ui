@@ -268,7 +268,7 @@ namespace cnaui::scene::control
                     cell->updateIndex(cell->getIndex());
             }
 
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + right + (vertical() ? 248 : 400); }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return vertical() ? detail::LIST_WIDTH : left + right + 400; }
             [[nodiscard]] double computePrefHeight(double, double, double, double, double) const override { return 400; }
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 34; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 34; }

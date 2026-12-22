@@ -154,7 +154,12 @@ namespace cnaui::scene::control
                 });
             }
             using SkinBase<Spinner<T>>::getSkinnable;
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + getSkinnable().getEditor()->prefWidth(-1) + arrowWidth() * columns() + right; }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                // As measured in JavaFX: a spinner with its arrows at the side is as wide as a text field.
+                const bool beside = place() == Place::RIGHT_VERTICAL || place() == Place::LEFT_VERTICAL;
+                return left + getSkinnable().getEditor()->prefWidth(-1) + (beside ? 0 : arrowWidth() * columns()) + right;
+            }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + getSkinnable().getEditor()->prefHeight(-1) + (place() == Place::SPLIT_VERTICAL ? 2 * arrowHeight() : 0) + bottom; }
             [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrowWidth() * columns() + 20 + right; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }

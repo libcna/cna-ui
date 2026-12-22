@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/ListModels.hpp"
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/detail/TableControl.hpp"
@@ -896,7 +897,7 @@ namespace cnaui::detail
         }
     }
 
-    double TableSkin::computePrefWidth(double, double, double right, double, double left) const { return left + right + total(getSkinnable().leaves()) + flow_->lengthBar().prefWidth(-1); }
+    double TableSkin::computePrefWidth(double, double, double, double, double) const { return cnaui::detail::LIST_WIDTH; } // whatever the columns are, as in JavaFX
     double TableSkin::computePrefHeight(double, double, double, double, double) const { return 400; }
 
     void TableSkin::layoutChildren(double x, double y, double w, double h)

@@ -81,6 +81,8 @@ namespace cnaui::detail
         {
             if (os2->usWeightClass >= 100)
                 weight_ = os2->usWeightClass;
+            if (os2->usWidthClass >= 1 && os2->usWidthClass <= 9)
+                widthClass_ = os2->usWidthClass;
             if (os2->version >= 2 && os2->sxHeight > 0)
                 metrics_.xHeight = os2->sxHeight / em;
         }

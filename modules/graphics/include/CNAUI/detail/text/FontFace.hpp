@@ -53,6 +53,8 @@ namespace cnaui::detail
         /// How many faces the file has.
         [[nodiscard]] int faceCount() const;
         [[nodiscard]] int weight() const { return weight_; }
+        /// How wide the letters are among the faces of the family: 1 (ultra-condensed) to 9, 5 is normal.
+        [[nodiscard]] int widthClass() const { return widthClass_; }
         [[nodiscard]] bool italic() const { return italic_; }
         [[nodiscard]] const FontMetrics& metrics() const { return metrics_; }
         [[nodiscard]] bool hasGlyph(char32_t codePoint) const;
@@ -72,6 +74,7 @@ namespace cnaui::detail
         bool syntheticBold_ = false, syntheticSlant_ = false;
         std::string family_, styleName_;
         int weight_ = 400;
+        int widthClass_ = 5;
         bool italic_ = false;
         FontMetrics metrics_;
     };

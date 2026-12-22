@@ -546,9 +546,9 @@ namespace cnaui::scene::control
             {
                 return left + std::ceil(field().getPrefColumnCount() * columnWidth()) + right;
             }
-            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + lineHeight() + bottom; }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; } // whole pixels, as in JavaFX
             [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + columnWidth() + right; }
-            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + lineHeight() + bottom; }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
             [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + TextLayout("x", input().getFont()).baseline(); }
             void layoutChildren(double x, double y, double w, double h) override

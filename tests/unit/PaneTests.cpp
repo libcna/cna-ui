@@ -79,9 +79,8 @@ TEST_F(Panes, TitledPaneAndAccordion)
     auto accordion = std::make_shared<Accordion>(one, two);
     EXPECT_TRUE(one->isExpanded() && two->isExpanded());
     EXPECT_EQ(accordion->getExpandedPane(), nullptr);
-    one->setExpanded(false);
-    two->setExpanded(false);
     show(sized(accordion, 200, 250));
+    EXPECT_FALSE(one->isExpanded() || two->isExpanded()); // JavaFX 21: the skin closes all but the expanded pane
     const double title = one->getHeight();
     EXPECT_NEAR(title, 26, 2);
     accordion->setExpandedPane(one);

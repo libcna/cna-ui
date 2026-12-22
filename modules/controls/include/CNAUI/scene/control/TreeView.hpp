@@ -343,7 +343,7 @@ namespace cnaui::scene::control
                 for (const auto& cell : std::vector<VirtualFlow::CellPtr>(flow_->cells()))
                     cell->updateIndex(cell->getIndex());
             }
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + right + 248; }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { (void)left, (void)right; return detail::LIST_WIDTH; }
             [[nodiscard]] double computePrefHeight(double, double, double, double, double) const override { return 400; }
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 34; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 34; }

@@ -40,6 +40,7 @@ namespace cnaui::detail
             bool italic = false;
             std::shared_ptr<FontFace> face;
             std::string name;
+            int width = 5; ///< FontFace::widthClass()
         };
         FontDatabase();
         void scan();

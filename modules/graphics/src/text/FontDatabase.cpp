@@ -62,7 +62,7 @@ namespace cnaui::detail
         for (const auto data : {bundledRegular(), bundledBold()})
         {
             const auto face = FontFace::fromMemory(data.data(), data.size());
-            entries_.push_back({"", 0, face->family(), face->weight(), face->italic(), face, fullName(*face)});
+            entries_.push_back({"", 0, face->family(), face->weight(), face->italic(), face, fullName(*face), face->widthClass()});
         }
     }
 
@@ -93,7 +93,7 @@ namespace cnaui::detail
                 {
                     const auto face = FontFace::fromFile(file, i);
                     count = face->faceCount();
-                    entries_.push_back({file, i, face->family(), face->weight(), face->italic(), nullptr, fullName(*face)});
+                    entries_.push_back({file, i, face->family(), face->weight(), face->italic(), nullptr, fullName(*face), face->widthClass()});
                 }
             }
             catch (const std::exception&)
@@ -127,7 +127,8 @@ namespace cnaui::detail
         {
             if (lower(entry.family) != family)
                 continue;
-            const int score = std::abs(entry.weight - weight) + (entry.italic != italic ? 1000 : 0);
+            // A face of normal width before a condensed or extended one of the same family, whatever its weight.
+            const int score = std::abs(entry.weight - weight) + (entry.italic != italic ? 1000 : 0) + std::abs(entry.width - 5) * 10000;
             if (best == nullptr || score < bestScore)
             {
                 best = &entry;

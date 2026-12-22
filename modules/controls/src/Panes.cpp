@@ -595,6 +595,8 @@ namespace cnaui::scene::control
                 }));
             if (getExpandedPane() && !panes_.contains(getExpandedPane()))
                 setExpandedPane(nullptr);
+            if (getSkin())
+                collapseOthers();
         });
     }
     void Accordion::paneChanged(const TitledPanePtr& pane)
@@ -605,7 +607,17 @@ namespace cnaui::scene::control
             setExpandedPane(nullptr);
     }
     skin::AccordionSkin::AccordionSkin(Accordion& control) : PublicSkin(control, [&control] { return std::make_shared<control::AccordionSkin>(control); }) {}
-    SkinPtr Accordion::createDefaultSkin() { return std::make_shared<skin::AccordionSkin>(*this); }
+    SkinPtr Accordion::createDefaultSkin()
+    {
+        collapseOthers();
+        return std::make_shared<skin::AccordionSkin>(*this);
+    }
+    void Accordion::collapseOthers()
+    {
+        for (const auto& pane : std::vector<TitledPanePtr>(panes_.begin(), panes_.end()))
+            if (pane != getExpandedPane() && pane->isExpanded())
+                pane->setExpanded(false);
+    }
 
     // ---- ToolBar ------------------------------------------------------------------------------
 

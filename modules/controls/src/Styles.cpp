@@ -204,7 +204,7 @@ namespace cnaui::scene::control
 .titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
 .titled-pane > .title > .title-row > .arrow-button { -fx-padding: 0 0.5em 0 0; }
 .titled-pane > .title > .title-row > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
-.titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0.833em; -fx-alignment: top-left; }
+.titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
 .titled-pane:disabled { -fx-opacity: 0.45; }
 
 .tool-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.333em 0.5em 0.417em 0.5em; }

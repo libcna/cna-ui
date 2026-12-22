@@ -194,7 +194,9 @@ namespace cnaui::scene::control::skin
         double available = width < 0 ? 0 : std::max(1.0, width - left - right - l.getLabelPadding().getLeft() - l.getLabelPadding().getRight());
         if (graphic && isHorizontal() && available > 0)
             available = std::max(1.0, available - graphic->prefWidth(-1) - l.getGraphicTextGap());
-        const double textHeight = text.empty() ? (graphic ? 0 : TextLayout::lineHeight(l.getFont())) : TextLayout(text, l.getFont(), textOptions(available)).height();
+        // Whole pixels for the text, as JavaFX has them: a label of one line of 15.13 is 16 high.
+        const double exact = text.empty() ? (graphic ? 0 : TextLayout::lineHeight(l.getFont())) : TextLayout(text, l.getFont(), textOptions(available)).height();
+        const double textHeight = l.isSnapToPixel() ? std::ceil(exact - 1e-6) : exact;
         double height = textHeight;
         if (graphic)
         {
@@ -228,6 +230,8 @@ namespace cnaui::scene::control::skin
         const auto& l = getSkinnable();
         const auto text = displayedText();
         double height = text.empty() ? 0 : TextLayout::lineHeight(l.getFont());
+        if (l.isSnapToPixel())
+            height = std::ceil(height - 1e-6);
         if (const auto graphic = shownGraphic())
         {
             const double g = graphic->minHeight(-1);

@@ -10,6 +10,10 @@
 
 namespace cnaui::detail
 {
+    /// The preferred width of a list, tree or table: its preferred height of 400 times the golden ratio, as
+    /// measured in JavaFX.
+    inline constexpr double LIST_WIDTH = 400 * 0.618033987;
+
     /// Where the indexes of a list have gone in a change.
     class IndexShift
     {
