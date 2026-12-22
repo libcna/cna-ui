@@ -52,7 +52,8 @@ namespace cnaui::reflect
     {
         static void apply(TypeBuilder<scene::control::ChoiceBox<T>>& b)
         {
-            b.name("javafx.scene.control.ChoiceBox").template base<scene::control::Control>().defaultProperty("items") CNAUI_DESCRIBE_L(items, Items) CNAUI_DESCRIBE_P(value) CNAUI_DESCRIBE_P(onAction);
+            b.name("javafx.scene.control.ChoiceBox").template base<scene::control::Control>().defaultProperty("items") CNAUI_DESCRIBE_L(items, Items) CNAUI_DESCRIBE_P(value) CNAUI_DESCRIBE_P(onAction)
+                CNAUI_DESCRIBE_P(onShowing) CNAUI_DESCRIBE_P(onShown) CNAUI_DESCRIBE_P(onHiding) CNAUI_DESCRIBE_P(onHidden);
         }
     };
     template <typename T>

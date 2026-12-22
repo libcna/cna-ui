@@ -28,12 +28,15 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(std::shared_ptr<ContextMenu>, ContextMenu, contextMenu)
         CNAUI_BOOL_PROPERTY(Closable, closable)
         CNAUI_BOOL_PROPERTY(Disable, disable)
+        /// Whether the tab or its TabPane is disabled.
+        CNAUI_READ_ONLY_BOOL_PROPERTY(Disabled, disabled)
         CNAUI_PROPERTY(std::any, UserData, userData)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Selected, selected)
         CNAUI_READ_ONLY_PROPERTY(TabPane*, TabPane, tabPane)
         [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
         [[nodiscard]] const collections::ObservableList<std::string>& getStyleClass() const { return styleClass_; }
         [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
 #define CNAUI_TAB_EVENT(Name, TYPE)                                                                                                                       \
     [[nodiscard]] beans::property::Property<event::EventHandler<event::Event>>& on##Name##Property() { return eventHandlerProperty(TYPE, "on" #Name); } \
     [[nodiscard]] event::EventHandler<event::Event> getOn##Name() const { return getEventHandler(TYPE); }                                                \
@@ -46,6 +49,7 @@ namespace cnaui::scene::control
 
     private:
         friend class TabPane;
+        void updateDisabled();
         css::OwnedProperty<std::string> text_;
         css::OwnedProperty<NodePtr> graphic_, content_;
         css::OwnedProperty<std::string> id_, style_;
@@ -53,10 +57,11 @@ namespace cnaui::scene::control
         css::OwnedProperty<std::shared_ptr<ContextMenu>> contextMenu_;
         css::OwnedProperty<bool> closable_, disable_;
         css::OwnedProperty<std::any> userData_;
-        css::StoredProperty<bool> selected_;
+        css::StoredProperty<bool> selected_, disabled_;
         css::StoredProperty<TabPane*> tabPane_;
         collections::ObservableList<std::string> styleClass_;
         std::map<std::string, std::any> properties_;
+        util::ScopedSubscription watchPane_;
     };
     inline constexpr event::EventType<event::Event> Tab::SELECTION_CHANGED_EVENT{event::Event::ANY, "SELECTION_CHANGED_EVENT"};
     inline constexpr event::EventType<event::Event> Tab::TAB_CLOSE_REQUEST_EVENT{event::Event::ANY, "TAB_CLOSE_REQUEST_EVENT"};

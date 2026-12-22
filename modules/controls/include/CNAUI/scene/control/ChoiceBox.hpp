@@ -46,13 +46,26 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(T, Value, value)
         CNAUI_PROPERTY(std::shared_ptr<util::StringConverter<T>>, Converter, converter)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Showing, showing)
-        CNAUI_ON_EVENT(Action, event::ActionEvent, ACTION)
         void show()
         {
             if (!this->isDisabled())
-                showing_.store(true);
+                setShowing(true);
         }
-        void hide() { showing_.store(false); }
+        void hide() { setShowing(false); }
+        static constexpr event::EventType<event::Event> ON_SHOWING{event::Event::ANY, "CHOICE_BOX_ON_SHOWING"};
+        static constexpr event::EventType<event::Event> ON_SHOWN{event::Event::ANY, "CHOICE_BOX_ON_SHOWN"};
+        static constexpr event::EventType<event::Event> ON_HIDING{event::Event::ANY, "CHOICE_BOX_ON_HIDING"};
+        static constexpr event::EventType<event::Event> ON_HIDDEN{event::Event::ANY, "CHOICE_BOX_ON_HIDDEN"};
+        CNAUI_ON_EVENT(Action, event::ActionEvent, ACTION)
+#define CNAUI_CHOICE_EVENT(Name, TYPE)                                                                                                                          \
+    [[nodiscard]] beans::property::Property<event::EventHandler<event::Event>>& on##Name##Property() { return this->eventHandlerProperty(TYPE, "on" #Name); } \
+    [[nodiscard]] event::EventHandler<event::Event> getOn##Name() const { return this->getEventHandler(TYPE); }                                               \
+    void setOn##Name(event::EventHandler<event::Event> handler) { on##Name##Property().set(std::move(handler)); }
+        CNAUI_CHOICE_EVENT(Showing, ON_SHOWING)
+        CNAUI_CHOICE_EVENT(Shown, ON_SHOWN)
+        CNAUI_CHOICE_EVENT(Hiding, ON_HIDING)
+        CNAUI_CHOICE_EVENT(Hidden, ON_HIDDEN)
+#undef CNAUI_CHOICE_EVENT
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ChoiceBox"; }
 
     protected:
@@ -71,6 +84,14 @@ namespace cnaui::scene::control
         private:
             const ChoiceBox& box_;
         };
+        void setShowing(bool showing)
+        {
+            if (isShowing() == showing)
+                return;
+            this->fireEvent(event::Event(showing ? ON_SHOWING : ON_HIDING));
+            showing_.store(showing);
+            this->fireEvent(event::Event(showing ? ON_SHOWN : ON_HIDDEN));
+        }
         void watchSelection()
         {
             selection_ = {};

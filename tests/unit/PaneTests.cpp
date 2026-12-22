@@ -247,3 +247,17 @@ TEST_F(Panes, MenuButtons)
     EXPECT_FALSE(split->isShowing());
     EXPECT_EQ(log, "split ");
 }
+
+TEST_F(Panes, TabIsDisabledWithItsPane)
+{
+    auto tab = std::make_shared<Tab>("One");
+    auto pane = std::make_shared<TabPane>(tab);
+    EXPECT_FALSE(tab->isDisabled());
+    pane->setDisable(true);
+    EXPECT_TRUE(tab->isDisabled());
+    EXPECT_FALSE(tab->isDisable());
+    pane->getTabs().clear();
+    EXPECT_FALSE(tab->isDisabled());
+    tab->setDisable(true);
+    EXPECT_TRUE(tab->isDisabled());
+}

@@ -157,3 +157,19 @@ TEST_F(Trees, TreeTable)
     EXPECT_NE(std::ranges::find(texts, "0b"), texts.end());
     EXPECT_EQ(texts.size(), 10U);
 }
+
+TEST(TreeItems, ParentProperty)
+{
+    using Entry = cnaui::scene::control::TreeItem<std::string>;
+    auto first = std::make_shared<Entry>("first"), second = std::make_shared<Entry>("second"), leaf = std::make_shared<Entry>("leaf");
+    int changes = 0;
+    leaf->parentProperty().addListener([&](const auto&, Entry*, Entry*) { ++changes; });
+    first->getChildren().add(leaf);
+    EXPECT_EQ(leaf->getParent(), first);
+    second->getChildren().add(leaf); // moves it
+    EXPECT_EQ(leaf->getParent(), second);
+    EXPECT_TRUE(first->getChildren().isEmpty());
+    second.reset();
+    EXPECT_EQ(leaf->getParent(), nullptr);
+    EXPECT_GE(changes, 3);
+}

@@ -363,3 +363,17 @@ TEST_F(Lists, SpinnerValues)
     names.decrement(5);
     EXPECT_EQ(names.getValue(), "a");
 }
+
+TEST(ChoiceBoxes, ShowingEvents)
+{
+    cnaui::scene::control::ChoiceBox<std::string> box;
+    std::string log;
+    box.setOnShowing([&](cnaui::event::Event&) { log += box.isShowing() ? "! " : "showing "; });
+    box.setOnShown([&](cnaui::event::Event&) { log += box.isShowing() ? "shown " : "! "; });
+    box.setOnHiding([&](cnaui::event::Event&) { log += "hiding "; });
+    box.setOnHidden([&](cnaui::event::Event&) { log += "hidden "; });
+    box.show();
+    box.show();
+    box.hide();
+    EXPECT_EQ(log, "showing shown hiding hidden ");
+}

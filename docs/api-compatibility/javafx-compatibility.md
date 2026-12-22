@@ -7,12 +7,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Status | Classes |
 |---|---:|
 | Planned | 239 |
-| Partially implemented | 189 |
-| Implemented | 164 |
+| Partially implemented | 188 |
+| Implemented | 165 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4386 of 5671 (77 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4407 of 5671 (77 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -506,7 +506,7 @@ Of the members of the classes that exist in CNAUI, 4386 of 5671 (77 %) exist by 
 | CheckBoxTreeItem | Implemented |  |
 | CheckBoxTreeItem.TreeModificationEvent | Implemented |  |
 | CheckMenuItem | Implemented |  |
-| ChoiceBox | Partially implemented | missing: `ON_HIDDEN`, `ON_HIDING`, `ON_SHOWING`, `ON_SHOWN`, `getOnHidden`, `getOnHiding`, `getOnShowing`, `getOnShown`, `onHiddenProperty`, `onHidingProperty`, `onShowingProperty`, `onShownProperty`, `setOnHidden`, `setOnHiding`, `setOnShowing`, `setOnShown`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ChoiceBox | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ChoiceDialog | Implemented |  |
 | ColorPicker | Implemented |  |
 | ComboBox | Partially implemented | missing: `editorProperty`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -567,7 +567,7 @@ Of the members of the classes that exist in CNAUI, 4386 of 5671 (77 %) exist by 
 | SplitMenuButton | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | SplitPane | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SplitPane.Divider | Implemented |  |
-| Tab | Partially implemented | missing: `disabledProperty`, `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`, `hasProperties`, `isDisabled`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Tab | Partially implemented | missing: `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TabPane | Partially implemented | missing: `STYLE_CLASS_FLOATING`, `getTabDragPolicy`, `isRotateGraphic`, `rotateGraphicProperty`, `setRotateGraphic`, `setTabDragPolicy`, `tabDragPolicyProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TabPane.TabClosingPolicy | Implemented |  |
 | TabPane.TabDragPolicy | Planned |  |
@@ -600,7 +600,7 @@ Of the members of the classes that exist in CNAUI, 4386 of 5671 (77 %) exist by 
 | ToolBar | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeItem | Partially implemented | missing: `parentProperty` |
+| TreeItem | Implemented |  |
 | TreeItem.TreeModificationEvent | Partially implemented | missing: `getNewValue`, `wasPermutated` |
 | TreeSortMode | Implemented |  |
 | TreeTableCell | Partially implemented | missing: `getTreeTableRow`, `updateTableColumn`, `updateTableRow`, `updateTreeTableColumn`, `updateTreeTableRow`, `updateTreeTableView`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -615,7 +615,7 @@ Of the members of the classes that exist in CNAUI, 4386 of 5671 (77 %) exist by 
 | TreeTableView.ResizeFeatures | Planned |  |
 | TreeTableView.TreeTableViewFocusModel | Implemented |  |
 | TreeTableView.TreeTableViewSelectionModel | Partially implemented | missing: `getTreeTableView` |
-| TreeView | Partially implemented | missing: `getNodeLevel`, `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeView | Partially implemented | missing: `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
 ## javafx.scene.control.cell → cnaui::scene::control::cell (20 of 21)

@@ -70,13 +70,13 @@ namespace cnaui::scene::control
                             added.push_back(item);
                 }
                 for (const auto& item : removed)
-                    if (item->parent_ == this && !children_.contains(item))
-                        item->parent_ = nullptr;
+                    if (item->parent_.get() == this && !children_.contains(item))
+                        item->parent_.store(nullptr);
                 for (const auto& item : added)
                 {
-                    if (item->parent_ != nullptr && item->parent_ != this)
-                        item->parent_->children_.remove(item);
-                    item->parent_ = this;
+                    if (item->parent_.get() != nullptr && item->parent_.get() != this)
+                        item->parent_.get()->children_.remove(item);
+                    item->parent_.store(this);
                 }
                 leaf_.store(children_.isEmpty());
                 TreeModificationEvent event(CHILDREN, *this, std::move(added), std::move(removed));
@@ -86,8 +86,8 @@ namespace cnaui::scene::control
         virtual ~TreeItem()
         {
             for (const auto& child : children_)
-                if (child->parent_ == this)
-                    child->parent_ = nullptr;
+                if (child->parent_.get() == this)
+                    child->parent_.store(nullptr);
         }
         TreeItem(const TreeItem&) = delete;
         TreeItem& operator=(const TreeItem&) = delete;
@@ -100,12 +100,13 @@ namespace cnaui::scene::control
         [[nodiscard]] virtual bool isLeaf() const { return leaf_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<bool>& leafProperty() { return leaf_; }
         [[nodiscard]] virtual collections::ObservableList<Ptr>& getChildren() { return children_; }
-        [[nodiscard]] Ptr getParent() const { return parent_ != nullptr ? parent_->shared_from_this() : nullptr; }
+        [[nodiscard]] Ptr getParent() const { return parent_.get() != nullptr ? parent_.get()->shared_from_this() : nullptr; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<TreeItem*>& parentProperty() { return parent_; }
         [[nodiscard]] Ptr previousSibling() { return sibling(-1); }
         [[nodiscard]] Ptr nextSibling() { return sibling(1); }
         void buildEventDispatchChain(event::EventDispatchChain& chain) override
         {
-            for (TreeItem* item = this; item != nullptr; item = item->parent_)
+            for (TreeItem* item = this; item != nullptr; item = item->parent_.get())
                 chain.append(*item, *item, item->weak_from_this().lock());
         }
 
@@ -119,16 +120,16 @@ namespace cnaui::scene::control
         }
         [[nodiscard]] Ptr sibling(int by)
         {
-            if (parent_ == nullptr)
+            if (parent_.get() == nullptr)
                 return nullptr;
-            const int index = parent_->children_.indexOf(this->shared_from_this()) + by;
-            return index >= 0 && index < parent_->children_.size() ? parent_->children_.get(index) : nullptr;
+            const int index = parent_.get()->children_.indexOf(this->shared_from_this()) + by;
+            return index >= 0 && index < parent_.get()->children_.size() ? parent_.get()->children_.get(index) : nullptr;
         }
         css::OwnedProperty<T> value_;
         css::OwnedProperty<NodePtr> graphic_;
         css::OwnedProperty<bool> expanded_;
         css::StoredProperty<bool> leaf_;
         collections::ObservableList<Ptr> children_;
-        TreeItem* parent_ = nullptr;
+        css::StoredProperty<TreeItem*> parent_{this, "parent", nullptr};
     };
 }

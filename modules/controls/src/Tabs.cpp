@@ -390,10 +390,12 @@ namespace cnaui::scene::control
 
     Tab::Tab(const std::string& text, NodePtr content)
         : text_(this, "text", text), graphic_(this, "graphic", nullptr), content_(this, "content", std::move(content)), id_(this, "id", ""), style_(this, "style", ""), tooltip_(this, "tooltip", nullptr),
-          contextMenu_(this, "contextMenu", nullptr), closable_(this, "closable", true), disable_(this, "disable", false), userData_(this, "userData", std::any()), selected_(this, "selected", false),
+          contextMenu_(this, "contextMenu", nullptr), closable_(this, "closable", true), disable_(this, "disable", false, [this] { updateDisabled(); }), userData_(this, "userData", std::any()), selected_(this, "selected", false), disabled_(this, "disabled", false),
           tabPane_(this, "tabPane", nullptr), styleClass_{"tab"}
     {
+        watchPane_ = tabPane_.subscribe([this](TabPane*) { updateDisabled(); });
     }
+    void Tab::updateDisabled() { disabled_.store(isDisable() || (getTabPane() != nullptr && getTabPane()->isDisabled())); }
     void Tab::buildEventDispatchChain(event::EventDispatchChain& chain) { chain.append(*this, *this, weak_from_this().lock()); }
 
     // ---- TabPane ------------------------------------------------------------------------------
@@ -414,6 +416,10 @@ namespace cnaui::scene::control
         setFocusTraversable(true);
         showSide(*this, Side::TOP);
         setSelectionModel(std::make_shared<TabSelectionModel>(*this));
+        disabledProperty().addListener([this](const auto&, bool, bool) {
+            for (const auto& tab : tabs_)
+                tab->updateDisabled();
+        });
         tabs_.addListener([this](collections::ObservableList<TabPtr>::Change& change) {
             while (change.next())
             {

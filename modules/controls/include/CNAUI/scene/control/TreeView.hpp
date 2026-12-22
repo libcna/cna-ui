@@ -123,6 +123,7 @@ namespace cnaui::scene::control
                 ++level;
             return level;
         }
+        [[nodiscard]] static int getNodeLevel(const ItemPtr& item) { return getTreeItemLevel(item); }
         /// Starts editing an item, or ends editing for nullptr.
         void edit(const ItemPtr& item);
         void scrollTo(int row);
