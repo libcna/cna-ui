@@ -155,7 +155,7 @@ namespace cnaui::fxml
             P(prefColumnCount) P(alignment) P(onAction);
         TypeRegistry::add<scene::control::PasswordField>("javafx.scene.control.PasswordField").base<scene::control::TextField>();
         TypeRegistry::add<scene::control::TextArea>("javafx.scene.control.TextArea").base<scene::control::TextInputControl>()
-            P(prefColumnCount) P(prefRowCount) P(wrapText);
+            P(prefColumnCount) P(prefRowCount) P(wrapText) P(scrollTop) P(scrollLeft);
         TypeRegistry::add<scene::control::ToolBar>("javafx.scene.control.ToolBar").base<scene::control::Control>().defaultProperty("items")
             P(orientation) L(items, Items);
         TypeRegistry::add<scene::control::Tooltip>("javafx.scene.control.Tooltip").base<stage::PopupControl>()

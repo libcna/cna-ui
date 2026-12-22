@@ -119,6 +119,11 @@ namespace cnaui::scene
         /// Whether something changed since the last call of paint().
         [[nodiscard]] bool isFrameNeeded() const { return frameNeeded_; }
         void requestFrame() { frameNeeded_ = true; }
+        /// Runs @p listener each time before or after the scene is laid out.
+        util::Subscription addPreLayoutPulseListener(std::function<void()> listener) { return preLayout_.add(std::move(listener)); }
+        util::Subscription addPostLayoutPulseListener(std::function<void()> listener) { return postLayout_.add(std::move(listener)); }
+        void removePreLayoutPulseListener(util::Subscription listener) { listener.unsubscribe(); }
+        void removePostLayoutPulseListener(util::Subscription listener) { listener.unsubscribe(); }
         /// A picture of the scene as it looks now, drawn into @p image if there is one.
         std::shared_ptr<image::WritableImage> snapshot(std::shared_ptr<image::WritableImage> image = nullptr);
         void paint(detail::Painter& painter);
@@ -202,6 +207,7 @@ namespace cnaui::scene
         std::map<input::KeyCombination, std::vector<MnemonicPtr>> mnemonics_;
         css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
         std::map<std::string, std::any> properties_;
+        cnaui::detail::ListenerList<> preLayout_, postLayout_;
         double requestedWidth_, requestedHeight_;
 
         bool frameNeeded_ = true;

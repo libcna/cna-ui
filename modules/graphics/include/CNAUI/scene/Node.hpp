@@ -69,6 +69,14 @@ namespace cnaui::scene
         /// Switches a pseudo-class such as `:selected` on or off.
         void pseudoClassStateChanged(css::PseudoClass pseudoClass, bool active);
         [[nodiscard]] bool hasPseudoClass(css::PseudoClass pseudoClass) const;
+        /// The states the node is in now; a copy.
+        [[nodiscard]] std::vector<css::PseudoClass> getPseudoClassStates() const
+        {
+            std::vector<css::PseudoClass> result;
+            for (const int id : pseudoClasses_)
+                result.push_back(css::PseudoClass::withId(id));
+            return result;
+        }
         [[nodiscard]] const std::vector<int>& pseudoClassStates() const { return pseudoClasses_; }
         /// The name that type selectors match; a class without its own also matches its base's.
         [[nodiscard]] virtual std::string_view getTypeSelector() const { return "Node"; }
@@ -139,6 +147,10 @@ namespace cnaui::scene
         [[nodiscard]] Bounds sceneToLocal(const Bounds& b) const;
         [[nodiscard]] Point2D localToScreen(Point2D p) const;
         [[nodiscard]] Bounds localToScreen(const Bounds& b) const;
+        [[nodiscard]] Point2D screenToLocal(Point2D p) const;
+        /// Whether an area in local coordinates touches the node.
+        [[nodiscard]] bool intersects(const Bounds& local) const { return getBoundsInLocal().intersects(local); }
+        [[nodiscard]] bool intersects(double x, double y, double width, double height) const { return intersects(Bounds(x, y, width, height)); }
         /// @}
 
         /// @name Bounds

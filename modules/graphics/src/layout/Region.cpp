@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/scene/shape/SVGPath.hpp"
 #include "CNAUI/detail/UiHost.hpp"
 #include "CNAUI/detail/render/SvgPath.hpp"
 #include "CNAUI/scene/Scene.hpp"
@@ -218,6 +219,31 @@ namespace cnaui::scene::layout
         }
     }
 
+    namespace
+    {
+        using ShapeRead = std::optional<std::pair<std::shared_ptr<shape::Shape>, StyleOrigin>>;
+        ShapeRead readShape(const css::StyleLookup& styles, const std::shared_ptr<shape::Shape>&)
+        {
+            static const css::NameId name = css::nameId("-fx-shape");
+            const auto found = styles.find(name, false);
+            if (!found)
+                return std::nullopt;
+            const auto path = css::StyleConverter<std::string>::convert(found->value, styles.units());
+            if (!path || path->empty())
+                return std::pair(std::shared_ptr<shape::Shape>(), found->origin);
+            static std::map<std::string, std::weak_ptr<shape::Shape>> known; // many arrows, few forms
+            auto& entry = known[*path];
+            auto shape = entry.lock();
+            if (!shape)
+            {
+                auto svg = std::make_shared<shape::SVGPath>();
+                svg->setContent(*path);
+                entry = shape = svg;
+            }
+            return std::pair(shape, found->origin);
+        }
+    }
+
     Region::Region()
         : width_(this, "width", 0.0), height_(this, "height", 0.0), padding_(this, this, "padding", "-fx-padding", Insets(), [this] { sizeChanged(); }),
           background_(this, this, "background", "-fx-background-color", Background(), css::StyleableProperty<Background>::Reader(readBackground), [this] { geometryChanged(false); }),
@@ -233,16 +259,43 @@ namespace cnaui::scene::layout
           maxWidth_(this, this, "maxWidth", "-fx-max-width", USE_COMPUTED_SIZE, [this] { sizeChanged(); }),
           maxHeight_(this, this, "maxHeight", "-fx-max-height", USE_COMPUTED_SIZE, [this] { sizeChanged(); }),
           snapToPixel_(this, this, "snapToPixel", "-fx-snap-to-pixel", true, [this] { requestLayout(); }),
-          shape_(this, this, "shape", "-fx-shape", "", [this] { setOutline(shape_.get()); }),
-          scaleShape_(this, this, "scaleShape", "-fx-scale-shape", true, [this] { requestRepaint(); })
+          shape_(this, this, "shape", "-fx-shape", nullptr, css::StyleableProperty<std::shared_ptr<shape::Shape>>::Reader(readShape), [this] { shapeSet(); }),
+          scaleShape_(this, this, "scaleShape", "-fx-scale-shape", true, [this] { requestRepaint(); }),
+          centerShape_(this, this, "centerShape", "-fx-position-shape", true, [this] { requestRepaint(); })
     {
         setPickOnBounds(true);
     }
 
-    void Region::setOutline(const std::string& svgPath)
+    void Region::shapeSet()
     {
-        outline_ = detail::parseSvgPath(svgPath);
+        shapeWatch_ = {};
+        outline_ = {};
+        if (const auto& shape = getShape())
+        {
+            const auto take = [this, raw = shape.get()] {
+                (void)raw->getBoundsInLocal(); // so that the next change is reported too
+                outline_ = raw->clipOutline();
+                requestRepaint();
+            };
+            take();
+            shapeWatch_ = shape->boundsInLocalProperty().subscribe(take);
+        }
         requestRepaint();
+    }
+
+    detail::Path2D Region::placedOutline(const Bounds& area) const
+    {
+        const Bounds o = outline_.bounds();
+        const double sx = isScaleShape() && o.getWidth() > 0 ? area.getWidth() / o.getWidth() : 1, sy = isScaleShape() && o.getHeight() > 0 ? area.getHeight() / o.getHeight() : 1;
+        const auto scaled = transform::Matrix::scaling(sx, sy);
+        detail::Path2D result;
+        if (isCenterShape())
+            result.append(outline_, transform::Matrix::translation(area.getCenterX(), area.getCenterY()) * scaled * transform::Matrix::translation(-o.getCenterX(), -o.getCenterY()));
+        else if (isScaleShape())
+            result.append(outline_, transform::Matrix::translation(area.getMinX(), area.getMinY()) * scaled * transform::Matrix::translation(-o.getMinX(), -o.getMinY()));
+        else
+            result = outline_;
+        return result;
     }
 
     void Region::setMinSize(double width, double height)
@@ -552,11 +605,7 @@ namespace cnaui::scene::layout
             const Bounds o = outline_.bounds();
             if (o.getWidth() <= 0 && o.getHeight() <= 0)
                 continue;
-            const double sx = scaleShape_.get() && o.getWidth() > 0 ? area.getWidth() / o.getWidth() : 1, sy = scaleShape_.get() && o.getHeight() > 0 ? area.getHeight() / o.getHeight() : 1;
-            detail::Path2D shape;
-            shape.append(outline_, transform::Matrix::translation(area.getCenterX(), area.getCenterY()) * transform::Matrix::scaling(sx, sy) *
-                                       transform::Matrix::translation(-o.getCenterX(), -o.getCenterY()));
-            painter.fill(shape, fill.fill);
+            painter.fill(placedOutline(area), fill.fill);
         }
         for (const auto& image : getBackground().getImages())
             paintImage(painter, image, w, h);
@@ -568,6 +617,13 @@ namespace cnaui::scene::layout
             const Bounds area = Bounds::ofCorners(i.getLeft(), i.getTop(), w - i.getRight(), h - i.getBottom());
             const auto corners = stroke.radii.corners(w, h);
             const auto& p = stroke.paints;
+            if (!outline_.empty()) // one color and width all around
+            {
+                detail::StrokeStyle line;
+                line.width = stroke.widths.getTop();
+                painter.stroke(placedOutline(area), line, p[0], area);
+                continue;
+            }
             const bool same = p[0] == p[1] && p[1] == p[2] && p[2] == p[3];
             const auto& widths = stroke.widths;
             if (stroke.style == BorderStrokeStyle::SOLID && same)

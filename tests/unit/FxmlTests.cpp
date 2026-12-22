@@ -360,3 +360,18 @@ TEST_F(Fxml, Errors)
     std::istringstream input(IMPORTS + "<VBox/>");
     EXPECT_THROW(loader->load<HBox>(input), LoadException);
 }
+
+TEST_F(Fxml, ShapesAndTransformsOfRegions)
+{
+    FXMLLoader own;
+    std::istringstream text(IMPORTS + R"(<?import javafx.scene.transform.*?>
+<Region>
+    <shape><SVGPath content="M0 0 H10 V10 Z"/></shape>
+    <transforms><Affine tx="5" myy="2"/><Shear x="1" pivotY="3"/></transforms>
+</Region>)");
+    const auto region = own.load<Region>(text);
+    ASSERT_NE(region->getShape(), nullptr);
+    EXPECT_EQ(region->getTransforms().get(0)->getTx(), 5);
+    EXPECT_EQ(region->getTransforms().get(0)->getMyy(), 2);
+    EXPECT_EQ(region->getTransforms().get(1)->getTx(), -3);
+}

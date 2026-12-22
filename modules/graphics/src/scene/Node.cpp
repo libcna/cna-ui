@@ -449,6 +449,8 @@ namespace cnaui::scene
             node->mnemonicFired();
     }
 
+    Node::Point2D Node::screenToLocal(Point2D p) const { return getScene() != nullptr ? sceneToLocal(p - getScene()->sceneToScreen({0, 0})) : sceneToLocal(p); }
+
     input::Dragboard& Node::beginDrag(std::set<input::TransferMode> modes)
     {
         if (getScene() == nullptr)

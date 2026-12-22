@@ -18,6 +18,10 @@ namespace cnaui::scene::control
         Skin& operator=(const Skin&) = delete;
         /// Undoes everything the skin has done to its control.
         virtual void dispose();
+        /// Called when the control has taken the skin and the previous one is gone.
+        virtual void install() {}
+        /// The control, as JavaFX skins return it.
+        [[nodiscard]] NodePtr getNode() const { return control_.shared_from_this(); }
 
         /// @name Asked by the control. The insets are border plus padding.
         /// @{
@@ -40,11 +44,57 @@ namespace cnaui::scene::control
         template <typename Property>
         void registerChangeListener(Property& property, std::function<void()> action)
         {
-            keep(property.subscribe([&property, action = std::move(action)] {
-                (void)property.getValue();
-                action();
-            }));
+            watched_.push_back({&property, Watch::Change, property.subscribe([&property, action = std::move(action)] {
+                                    (void)property.getValue();
+                                    action();
+                                })});
         }
+        void registerInvalidationListener(beans::Observable& observable, std::function<void()> action)
+        {
+            watched_.push_back({&observable, Watch::Invalidation, observable.subscribe(std::move(action))});
+        }
+        template <typename T, typename F>
+        void registerListChangeListener(collections::ObservableList<T>& list, F action)
+        {
+            watched_.push_back({&list, Watch::ListChange, list.addListener(std::move(action))});
+        }
+        /// Ends what was registered for an object. @{
+        void unregisterChangeListeners(const auto& property) { unregister(&property, Watch::Change); }
+        void unregisterInvalidationListeners(const auto& observable) { unregister(&observable, Watch::Invalidation); }
+        void unregisterListChangeListeners(const auto& list) { unregister(&list, Watch::ListChange); }
+        /// @}
+        void pseudoClassStateChanged(css::PseudoClass pseudoClass, bool active) { control_.pseudoClassStateChanged(pseudoClass, active); }
+
+        /// @name As in Region, for the control
+        /// @{
+        [[nodiscard]] double snapSizeX(double value) const { return control_.snapSizeX(value); }
+        [[nodiscard]] double snapSizeY(double value) const { return control_.snapSizeY(value); }
+        [[nodiscard]] double snapSpaceX(double value) const { return control_.snapSpaceX(value); }
+        [[nodiscard]] double snapSpaceY(double value) const { return control_.snapSpaceY(value); }
+        [[nodiscard]] double snapPositionX(double value) const { return control_.snapPositionX(value); }
+        [[nodiscard]] double snapPositionY(double value) const { return control_.snapPositionY(value); }
+        [[nodiscard]] double snappedTopInset() const { return control_.snappedTopInset(); }
+        [[nodiscard]] double snappedRightInset() const { return control_.snappedRightInset(); }
+        [[nodiscard]] double snappedBottomInset() const { return control_.snappedBottomInset(); }
+        [[nodiscard]] double snappedLeftInset() const { return control_.snappedLeftInset(); }
+        void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, geometry::HPos hpos, geometry::VPos vpos) const
+        {
+            layout::Region::layoutInArea(child, x, y, width, height, baseline, {}, true, true, hpos, vpos, control_.isSnapToPixel());
+        }
+        void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, bool fillWidth, bool fillHeight, geometry::HPos hpos,
+                          geometry::VPos vpos) const
+        {
+            layout::Region::layoutInArea(child, x, y, width, height, baseline, margin, fillWidth, fillHeight, hpos, vpos, control_.isSnapToPixel());
+        }
+        void positionInArea(Node& child, double x, double y, double width, double height, double baseline, geometry::HPos hpos, geometry::VPos vpos) const
+        {
+            layout::Region::positionInArea(child, x, y, width, height, baseline, {}, hpos, vpos, control_.isSnapToPixel());
+        }
+        void positionInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, geometry::HPos hpos, geometry::VPos vpos) const
+        {
+            layout::Region::positionInArea(child, x, y, width, height, baseline, margin, hpos, vpos, control_.isSnapToPixel());
+        }
+        /// @}
         /// Ends the subscription together with the skin.
         void keep(util::Subscription subscription) { subscriptions_.emplace_back(std::move(subscription)); }
         /// Whether mouse events end at the control instead of going on to its parents; true by default.
@@ -53,7 +103,19 @@ namespace cnaui::scene::control
     private:
         friend class Control;
         Control& control_;
+        enum class Watch { Change, Invalidation, ListChange };
+        struct Watched
+        {
+            const void* object;
+            Watch kind;
+            util::ScopedSubscription subscription;
+        };
+        void unregister(const void* object, Watch kind)
+        {
+            std::erase_if(watched_, [&](const Watched& w) { return w.object == object && w.kind == kind; });
+        }
         util::ScopedSubscription consuming_;
+        std::vector<Watched> watched_;
         std::vector<util::ScopedSubscription> subscriptions_;
     };
 

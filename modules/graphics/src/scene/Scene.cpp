@@ -134,6 +134,7 @@ namespace cnaui::scene
 
     void Scene::pulse()
     {
+        preLayout_.fire();
         const auto root = attachedRoot_;
         // Layout may create nodes that need styles, and styles change sizes; this settles quickly.
         for (int i = 0; i < 4; ++i)
@@ -143,6 +144,7 @@ namespace cnaui::scene
                 break;
             root->layout();
         }
+        postLayout_.fire();
         if (focusCheckNeeded_)
         {
             focusCheckNeeded_ = false;

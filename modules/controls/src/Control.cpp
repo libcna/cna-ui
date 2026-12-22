@@ -39,6 +39,8 @@ namespace cnaui::scene::control
         if (installedSkin_)
             installedSkin_->dispose();
         installedSkin_ = next;
+        if (next)
+            next->install();
         requestLayout();
     }
 

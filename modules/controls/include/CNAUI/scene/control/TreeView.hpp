@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/detail/RowBehavior.hpp"
 #include "CNAUI/detail/TableControl.hpp"
 #include "CNAUI/detail/TreeRows.hpp"
@@ -127,6 +128,7 @@ namespace cnaui::scene::control
         /// Starts editing an item, or ends editing for nullptr.
         void edit(const ItemPtr& item);
         void scrollTo(int row);
+        CNAUI_SCROLL_TO_EVENT(ScrollTo, int, scrollToTopIndex)
         void refresh();
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TreeView"; }
 
@@ -539,6 +541,7 @@ namespace cnaui::scene::control
     template <typename T>
     void TreeView<T>::scrollTo(int row)
     {
+        this->fireEvent(ScrollToEvent<int>(ScrollToEvent<int>::scrollToTopIndex(), row));
         this->ensureSkin();
         if (auto* skin = treeSkin())
             skin->flow().scrollToTop(std::max(0, row));

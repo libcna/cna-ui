@@ -156,7 +156,10 @@ namespace cnaui::fxml
             TypeRegistry::add<Scale>("javafx.scene.transform.Scale").base<Transform>().constructor({"x", "y", "z", "pivotX", "pivotY", "pivotZ"}, [](const Arguments& a) {
                 return std::make_shared<Scale>(a.get("x", 1.0), a.get("y", 1.0), a.get<double>("pivotX"), a.get<double>("pivotY"));
             });
-            TypeRegistry::add<Shear>("javafx.scene.transform.Shear").base<Transform>().constructor({"x", "y", "pivotX", "pivotY"}, [](const Arguments& a) { return std::make_shared<Shear>(a.get<double>("x"), a.get<double>("y")); });
+            TypeRegistry::add<Shear>("javafx.scene.transform.Shear").base<Transform>().constructor({"x", "y", "pivotX", "pivotY"}, [](const Arguments& a) { return std::make_shared<Shear>(a.get<double>("x"), a.get<double>("y"), a.get<double>("pivotX"), a.get<double>("pivotY")); });
+            TypeRegistry::add<Affine>("javafx.scene.transform.Affine").base<Transform>().constructor({"mxx", "mxy", "tx", "myx", "myy", "ty"}, [](const Arguments& a) {
+                return std::make_shared<Affine>(a.get("mxx", 1.0), a.get<double>("mxy"), a.get<double>("tx"), a.get<double>("myx"), a.get("myy", 1.0), a.get<double>("ty"));
+            });
         }
     }
 
@@ -191,7 +194,7 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::image::ImageView>("javafx.scene.image.ImageView").base<scene::Node>().defaultProperty("image")
             P(image) P(x) P(y) P(fitWidth) P(fitHeight) P(preserveRatio) P(smooth) P(viewport);
         TypeRegistry::add<scene::layout::Region>("javafx.scene.layout.Region").base<scene::Parent>()
-            P(padding) P(background) P(border) P(minWidth) P(minHeight) P(prefWidth) P(prefHeight) P(maxWidth) P(maxHeight) P(snapToPixel)
+            P(padding) P(background) P(border) P(minWidth) P(minHeight) P(prefWidth) P(prefHeight) P(maxWidth) P(maxHeight) P(snapToPixel) P(shape) P(scaleShape) P(centerShape)
             .constant("USE_PREF_SIZE", scene::layout::Region::USE_PREF_SIZE)
             .constant("USE_COMPUTED_SIZE", scene::layout::Region::USE_COMPUTED_SIZE);
         TypeRegistry::add<scene::layout::Pane>("javafx.scene.layout.Pane").base<scene::layout::Region>().defaultProperty("children")

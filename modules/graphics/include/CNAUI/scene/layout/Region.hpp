@@ -6,6 +6,11 @@
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/layout/Background.hpp"
 
+namespace cnaui::scene::shape
+{
+    class Shape;
+}
+
 namespace cnaui::scene::layout
 {
     enum class Priority { NEVER, SOMETIMES, ALWAYS };
@@ -36,6 +41,12 @@ namespace cnaui::scene::layout
         CNAUI_PROPERTY(double, MaxHeight, maxHeight)
         /// Whether sizes and positions are rounded to whole pixels.
         CNAUI_BOOL_PROPERTY(SnapToPixel, snapToPixel)
+        /// Gives the background and the border this form instead of a rectangle; `-fx-shape` with an SVG
+        /// path in a style sheet. The shape must not be part of a scene.
+        CNAUI_PROPERTY(std::shared_ptr<shape::Shape>, Shape, shape)
+        /// Whether the shape is stretched to the size of the region, and whether it is centered in it.
+        CNAUI_BOOL_PROPERTY(ScaleShape, scaleShape)
+        CNAUI_BOOL_PROPERTY(CenterShape, centerShape)
         void setMinSize(double width, double height);
         void setPrefSize(double width, double height);
         void setMaxSize(double width, double height);
@@ -114,15 +125,17 @@ namespace cnaui::scene::layout
             using OwnedProperty::OwnedProperty;
             void store(double value) { storeValue(value); }
         };
-        void setOutline(const std::string& svgPath);
+        void shapeSet();
+        [[nodiscard]] detail::Path2D placedOutline(const Bounds& area) const;
         SizeProperty width_, height_;
         css::StyleableProperty<geometry::Insets> padding_;
         css::StyleableProperty<Background> background_;
         css::StyleableProperty<Border> border_;
         css::StyleableProperty<double> minWidth_, minHeight_, prefWidth_, prefHeight_, maxWidth_, maxHeight_;
         css::StyleableProperty<bool> snapToPixel_;
-        css::StyleableProperty<std::string> shape_;
-        css::StyleableProperty<bool> scaleShape_;
+        css::StyleableProperty<std::shared_ptr<shape::Shape>> shape_;
+        css::StyleableProperty<bool> scaleShape_, centerShape_;
+        util::ScopedSubscription shapeWatch_;
         detail::Path2D outline_;
     };
 }

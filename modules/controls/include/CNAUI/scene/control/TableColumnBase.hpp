@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <any>
+#include <map>
+
 #include "CNAUI/collections/ObservableList.hpp"
 #include "CNAUI/css/StyleableProperty.hpp"
 #include "CNAUI/detail/PropertyMacros.hpp"
@@ -43,6 +46,12 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(double, PrefWidth, prefWidth)
         CNAUI_PROPERTY(double, MaxWidth, maxWidth)
         CNAUI_READ_ONLY_PROPERTY(double, Width, width)
+        CNAUI_PROPERTY(std::any, UserData, userData)
+        /// Data of the application or of extensions.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
+        /// The group of columns that this one belongs to, or nullptr.
+        [[nodiscard]] TableColumnBase* getParentColumn() const { return parent_; }
         /// Style classes for the header and the cells.
         [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
         void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, weak_from_this().lock()); }
@@ -80,6 +89,8 @@ namespace cnaui::scene::control
         css::OwnedProperty<double> minWidth_, prefWidth_, maxWidth_;
         css::StoredProperty<double> width_;
         collections::ObservableList<std::string> styleClass_;
+        css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
+        std::map<std::string, std::any> properties_;
         detail::TableControl* table_ = nullptr;
         TableColumnBase* parent_ = nullptr;
         bool fitted_ = false;

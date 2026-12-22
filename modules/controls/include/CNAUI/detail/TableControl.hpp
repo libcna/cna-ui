@@ -2,6 +2,7 @@
 // What tables and tree tables have in common and what does not depend on the type of the items.
 #pragma once
 
+#include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/detail/RowBehavior.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/TableColumnBase.hpp"
@@ -74,6 +75,8 @@ namespace cnaui::detail
         void scrollTo(int row);
         void scrollToColumn(const TableColumnPtr& column);
         void scrollToColumnIndex(int index);
+        CNAUI_SCROLL_TO_EVENT(ScrollTo, int, scrollToTopIndex)
+        CNAUI_SCROLL_TO_EVENT(ScrollToColumn, TableColumnPtr, scrollToColumn)
 
         /// @internal For the skin.
         /// @{

@@ -45,26 +45,14 @@ namespace cnaui::scene::input
 
     void KeyCombination::require(Modifier modifier)
     {
-        switch (modifier)
+        const bool any = modifier >= Modifier::SHORTCUT_ANY;
+        const auto value = any ? ModifierValue::ANY : ModifierValue::DOWN;
+        switch (any ? static_cast<Modifier>(static_cast<int>(modifier) - static_cast<int>(Modifier::SHORTCUT_ANY)) : modifier)
         {
-        case Modifier::SHORTCUT_DOWN: {
-            Modifiers probe;
-            probe.control = true;
-            (probe.shortcut() ? control_ : meta_) = true;
-            break;
-        }
-        case Modifier::CONTROL_DOWN:
-            control_ = true;
-            break;
-        case Modifier::SHIFT_DOWN:
-            shift_ = true;
-            break;
-        case Modifier::ALT_DOWN:
-            alt_ = true;
-            break;
-        case Modifier::META_DOWN:
-            meta_ = true;
-            break;
+        case Modifier::SHIFT_DOWN: shift_ = value; break;
+        case Modifier::ALT_DOWN: alt_ = value; break;
+        case Modifier::META_DOWN: meta_ = value; break;
+        default: control_ = value; break; // the shortcut key is Control
         }
     }
 
@@ -113,8 +101,9 @@ namespace cnaui::scene::input
 
     bool KeyCombination::match(const KeyEvent& event) const
     {
-        return !isNull() && event.getCode() == code_ && event.isShiftDown() == shift_ && event.isControlDown() == control_ && event.isAltDown() == alt_ &&
-               event.isMetaDown() == meta_;
+        const auto fits = [](ModifierValue wanted, bool down) { return wanted == ModifierValue::ANY || (wanted == ModifierValue::DOWN) == down; };
+        return !isNull() && event.getCode() == code_ && fits(shift_, event.isShiftDown()) && fits(control_, event.isControlDown()) && fits(alt_, event.isAltDown()) &&
+               fits(meta_, event.isMetaDown());
     }
 
     std::string KeyCombination::getDisplayText() const
@@ -122,19 +111,19 @@ namespace cnaui::scene::input
         if (isNull())
             return {};
         std::string result;
-        if (control_)
+        if (control_ == ModifierValue::DOWN)
             result += "Ctrl+";
-        if (alt_)
+        if (alt_ == ModifierValue::DOWN)
             result += "Alt+";
-        if (shift_)
+        if (shift_ == ModifierValue::DOWN)
             result += "Shift+";
-        if (meta_)
+        if (meta_ == ModifierValue::DOWN)
             result += "Meta+";
         static constexpr std::pair<KeyCode, std::string_view> symbols[] = {{KeyCode::PLUS, "+"}, {KeyCode::MINUS, "-"}, {KeyCode::COMMA, ","}, {KeyCode::PERIOD, "."}, {KeyCode::SLASH, "/"}, {KeyCode::EQUALS, "="}};
         for (const auto& [code, symbol] : symbols)
             if (code == code_)
                 return result + std::string(symbol);
-        return result + std::string(getName(code_));
+        return result + std::string(input::getName(code_));
     }
 
     Clipboard& Clipboard::getSystemClipboard()

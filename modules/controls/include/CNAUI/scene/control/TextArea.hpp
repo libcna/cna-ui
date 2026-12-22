@@ -14,6 +14,9 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(int, PrefColumnCount, prefColumnCount)
         CNAUI_PROPERTY(int, PrefRowCount, prefRowCount)
         CNAUI_BOOL_PROPERTY(WrapText, wrapText)
+        /// How many units of the text are above and to the left of the visible part.
+        CNAUI_PROPERTY(double, ScrollTop, scrollTop)
+        CNAUI_PROPERTY(double, ScrollLeft, scrollLeft)
         /// The lines between line breaks.
         [[nodiscard]] std::vector<std::string> getParagraphs() const;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TextArea"; }
@@ -24,5 +27,6 @@ namespace cnaui::scene::control
     private:
         css::StyleableProperty<int> prefColumnCount_, prefRowCount_;
         css::StyleableProperty<bool> wrapText_;
+        css::OwnedProperty<double> scrollTop_{this, "scrollTop", 0.0}, scrollLeft_{this, "scrollLeft", 0.0};
     };
 }

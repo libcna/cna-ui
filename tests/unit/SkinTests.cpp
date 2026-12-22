@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: MIT
+#include "UiFixture.hpp"
+
+#include "CNAUI/collections/FXCollections.hpp"
+#include "CNAUI/scene/SnapshotParameters.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/SkinBase.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/TextArea.hpp"
+#include "CNAUI/scene/control/ToggleGroup.hpp"
+#include "CNAUI/scene/image/WritableImage.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Polygon.hpp"
+#include "CNAUI/scene/shape/SVGPath.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using cnaui::collections::ObservableList;
+using cnaui::scene::input::KeyCombination;
+using cnaui::scene::input::KeyCode;
+using cnaui::scene::input::KeyEvent;
+using cnaui::scene::layout::Region;
+using cnaui::scene::layout::VBox;
+
+namespace
+{
+    /// A control of an application with a skin of its own, written as for JavaFX.
+    class Gauge : public Control
+    {
+    public:
+        ObservableList<int> values;
+        int installed = 0, changes = 0, invalidations = 0;
+
+    protected:
+        SkinPtr createDefaultSkin() override;
+    };
+    class GaugeSkin : public SkinBase<Gauge>
+    {
+    public:
+        explicit GaugeSkin(Gauge& gauge) : SkinBase(gauge), bar(std::make_shared<Region>())
+        {
+            getChildren().add(bar);
+            registerListChangeListener(gauge.values, [&gauge](const cnaui::collections::ListChangeListener<int>::Change&) { ++gauge.changes; });
+            registerInvalidationListener(gauge.values, [&gauge] { ++gauge.invalidations; });
+        }
+        void install() override { ++getSkinnable().installed; }
+        void stop() { unregisterListChangeListeners(getSkinnable().values); }
+        void layoutChildren(double x, double y, double w, double h) override { layoutInArea(*bar, x, y, w / 2, h, 0, cnaui::geometry::HPos::LEFT, cnaui::geometry::VPos::TOP); }
+        std::shared_ptr<Region> bar;
+    };
+    SkinPtr Gauge::createDefaultSkin() { return std::make_shared<GaugeSkin>(*this); }
+}
+
+class Skins : public cnaui::test::UiTest
+{
+};
+
+TEST_F(Skins, SkinOfAnApplication)
+{
+    auto gauge = std::make_shared<Gauge>();
+    gauge->setPrefSize(100, 20);
+    gauge->setMaxWidth(100);
+    show(std::make_shared<VBox>(gauge));
+    EXPECT_EQ(gauge->installed, 1);
+    const auto skin = std::static_pointer_cast<GaugeSkin>(gauge->getSkin());
+    EXPECT_EQ(skin->getNode(), gauge);
+    EXPECT_EQ(skin->bar->getWidth(), 50);
+    EXPECT_EQ(skin->bar->getHeight(), 20);
+    gauge->values.add(1);
+    EXPECT_EQ(gauge->changes, 1);
+    EXPECT_GE(gauge->invalidations, 1);
+    skin->stop();
+    gauge->values.add(2);
+    EXPECT_EQ(gauge->changes, 1);
+}
+
+TEST_F(Skins, RegionWithAShape)
+{
+    auto region = std::make_shared<Region>();
+    region->setPrefSize(40, 40);
+    region->setMaxWidth(40);
+    region->setStyle("-fx-background-color: red; -fx-shape: 'M0 0 L10 0 L0 10 Z';");
+    show(std::make_shared<VBox>(region));
+    ASSERT_NE(region->getShape(), nullptr);
+    const auto color = [&](int x, int y) { return region->snapshot()->getPixelReader()->getArgb(x, y); };
+    EXPECT_EQ(color(5, 5), 0xffff0000U);
+    EXPECT_EQ(color(35, 35), 0xffffffffU);
+    region->setScaleShape(false); // 10 by 10 in the middle
+    EXPECT_EQ(color(5, 5), 0xffffffffU);
+    EXPECT_EQ(color(17, 17), 0xffff0000U);
+    region->setCenterShape(false);
+    EXPECT_EQ(color(2, 2), 0xffff0000U);
+    EXPECT_EQ(color(17, 17), 0xffffffffU);
+    auto path = std::make_shared<shape::SVGPath>();
+    path->setContent("M20 20 H40 V40 H20 Z");
+    region->setShape(path);
+    EXPECT_EQ(color(30, 30), 0xffff0000U);
+    path->setContent("M0 20 H20 V40 H0 Z");
+    EXPECT_EQ(color(30, 30), 0xffffffffU);
+    path->setContent("M0 0 H20 V20 H0 Z"); // a second change arrives too
+    EXPECT_EQ(color(10, 10), 0xffff0000U);
+}
+
+TEST_F(Skins, ScrollToEvents)
+{
+    auto list = std::make_shared<ListView<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    show(std::make_shared<VBox>(list));
+    int target = -1;
+    list->setOnScrollTo([&](ScrollToEvent<int>& event) { target = event.getScrollTarget(); });
+    list->scrollTo(2);
+    EXPECT_EQ(target, 2);
+    list->scrollTo(std::string("b"));
+    EXPECT_EQ(target, 1);
+
+    auto table = std::make_shared<TableView<std::string>>();
+    auto column = std::make_shared<TableColumn<std::string, std::string>>("A");
+    table->getColumns().add(column);
+    int row = -1;
+    std::string name;
+    table->setOnScrollTo([&](ScrollToEvent<int>& event) { row = event.getScrollTarget(); });
+    table->setOnScrollToColumn([&](ScrollToEvent<std::shared_ptr<TableColumnBase>>& event) { name = event.getScrollTarget()->getText(); });
+    table->scrollTo(4);
+    table->scrollToColumnIndex(0);
+    EXPECT_EQ(row, 4);
+    EXPECT_EQ(name, "A");
+}
+
+TEST_F(Skins, TextAreaScrolling)
+{
+    std::string text;
+    for (int i = 0; i < 100; ++i)
+        text += "line\n";
+    auto area = std::make_shared<TextArea>(text);
+    area->setScrollTop(120); // before it is shown
+    show(std::make_shared<VBox>(area));
+    EXPECT_NEAR(area->getScrollTop(), 120, 0.01);
+    area->setScrollTop(1e6);
+    const double end = area->getScrollTop();
+    EXPECT_GT(end, 500);
+    EXPECT_LT(end, 5000);
+    host.scrolled(center(*area), 0, 40);
+    frame();
+    EXPECT_LT(area->getScrollTop(), end);
+}
+
+TEST(KeyCombinations, ModifiersThatDoNotMatter)
+{
+    const KeyCombination keys(KeyCode::A, KeyCombination::CONTROL_DOWN, KeyCombination::SHIFT_ANY);
+    const auto pressed = [](bool control, bool shift, bool alt) {
+        cnaui::scene::input::Modifiers modifiers;
+        modifiers.control = control;
+        modifiers.shift = shift;
+        modifiers.alt = alt;
+        return KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::A, modifiers);
+    };
+    EXPECT_TRUE(keys.match(pressed(true, false, false)));
+    EXPECT_TRUE(keys.match(pressed(true, true, false)));
+    EXPECT_FALSE(keys.match(pressed(false, true, false)));
+    EXPECT_FALSE(keys.match(pressed(true, true, true)));
+    EXPECT_EQ(keys.getShift(), KeyCombination::ModifierValue::ANY);
+    EXPECT_EQ(keys.getName(), "Ctrl+A");
+}
+
+TEST_F(Skins, LayoutPulseListeners)
+{
+    show(std::make_shared<VBox>());
+    std::string log;
+    const auto before = scene->addPreLayoutPulseListener([&] { log += "before "; });
+    scene->addPostLayoutPulseListener([&] { log += "after "; });
+    frame();
+    EXPECT_EQ(log, "before after ");
+    scene->removePreLayoutPulseListener(before);
+    frame();
+    EXPECT_EQ(log, "before after after ");
+}

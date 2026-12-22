@@ -11,6 +11,8 @@ namespace cnaui::css
     public:
         [[nodiscard]] static PseudoClass getPseudoClass(std::string_view name);
         [[nodiscard]] std::string_view getPseudoClassName() const;
+        /// @internal
+        [[nodiscard]] static PseudoClass withId(int id) { return PseudoClass(id); }
         [[nodiscard]] int id() const { return id_; }
         friend bool operator==(PseudoClass, PseudoClass) = default;
 

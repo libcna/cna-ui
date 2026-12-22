@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 229 |
-| Partially implemented | 190 |
-| Implemented | 173 |
+| Planned | 228 |
+| Partially implemented | 186 |
+| Implemented | 178 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4697 of 5729 (81 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -445,12 +445,12 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Planned |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getPseudoClassStates`, `getStyleableParent`, `inputMethodRequestsProperty`, `intersects`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `screenToLocal`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getStyleableParent`, `inputMethodRequestsProperty`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | missing: `requestParentLayout`, `setNeedsLayout`, `updateBounds`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | missing: `addPostLayoutPulseListener`, `addPreLayoutPulseListener`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getAntiAliasing`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getUserAgentStylesheet`, `getX`, `getY`, `isDepthBuffer`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `removePostLayoutPulseListener`, `removePreLayoutPulseListener`, `setEventDispatcher`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setUserAgentStylesheet`, `userAgentStylesheetProperty`, `xProperty`, `yProperty`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getAntiAliasing`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getUserAgentStylesheet`, `getX`, `getY`, `isDepthBuffer`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `setEventDispatcher`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setUserAgentStylesheet`, `userAgentStylesheetProperty`, `xProperty`, `yProperty`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | SceneAntialiasing | Unsupported | 3D scenes; the game draws 3D with CNA |
 | SnapshotParameters | Partially implemented | missing: `isDepthBuffer`, `setDepthBuffer`; `getCamera`, `setCamera`: two dimensions only |
 | SnapshotResult | Planned |  |
@@ -489,7 +489,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | XYChart.Data | Planned |  |
 | XYChart.Series | Planned |  |
 
-## javafx.scene.control → cnaui::scene::control (100 of 124)
+## javafx.scene.control → cnaui::scene::control (101 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -528,7 +528,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | Label | Partially implemented | missing: `getInitialFocusTraversable` |
 | Labeled | Partially implemented | missing: `getInitialAlignment`, `getLabelPadding`, `labelPaddingProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | ListCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ListView | Partially implemented | missing: `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ListView.EditEvent | Implemented |  |
 | Menu | Implemented |  |
 | MenuBar | Partially implemented | missing: `getInitialFocusTraversable`, `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
@@ -548,14 +548,14 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | ScrollBar | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | ScrollPane | Partially implemented | missing: `getInitialFocusTraversable`, `setViewportBounds`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ScrollPane.ScrollBarPolicy | Implemented |  |
-| ScrollToEvent | Planned |  |
+| ScrollToEvent | Implemented |  |
 | SelectionMode | Implemented |  |
 | SelectionModel | Implemented |  |
 | Separator | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SeparatorMenuItem | Implemented |  |
 | SingleSelectionModel | Implemented |  |
-| Skin | Partially implemented | missing: `getNode`, `getSkinnable`, `install` |
-| SkinBase | Partially implemented | missing: `getNode`, `layoutInArea`, `positionInArea`, `pseudoClassStateChanged`, `registerInvalidationListener`, `registerListChangeListener`, `snapPosition`, `snapPositionX`, `snapPositionY`, `snapSize`, `snapSizeX`, `snapSizeY`, `snapSpace`, `snapSpaceX`, `snapSpaceY`, `snappedBottomInset`, `snappedLeftInset`, `snappedRightInset`, `snappedTopInset`, `unregisterChangeListeners`, `unregisterInvalidationListeners`, `unregisterListChangeListeners`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Skin | Partially implemented | missing: `getSkinnable` |
+| SkinBase | Partially implemented | missing: `snapPosition`, `snapSize`, `snapSpace`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Skinnable | Planned |  |
 | Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Implemented |  |
@@ -576,17 +576,17 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | TableColumn.CellDataFeatures | Planned |  |
 | TableColumn.CellEditEvent | Planned |  |
 | TableColumn.SortType | Planned |  |
-| TableColumnBase | Partially implemented | missing: `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `getParentColumn`, `getProperties`, `getPseudoClassStates`, `getSortNode`, `getUserData`, `hasProperties`, `parentColumnProperty`, `setComparator`, `setSortNode`, `setUserData`, `sortNodeProperty` |
+| TableColumnBase | Partially implemented | missing: `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `getPseudoClassStates`, `getSortNode`, `parentColumnProperty`, `setComparator`, `setSortNode`, `sortNodeProperty` |
 | TableFocusModel | Planned |  |
 | TablePosition | Implemented |  |
 | TablePositionBase | Planned |  |
 | TableRow | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableSelectionModel | Planned |  |
-| TableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `getOnScrollTo`, `getOnScrollToColumn`, `onScrollToColumnProperty`, `onScrollToProperty`, `setOnScrollTo`, `setOnScrollToColumn`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableView.ResizeFeatures | Planned |  |
 | TableView.TableViewFocusModel | Implemented |  |
 | TableView.TableViewSelectionModel | Partially implemented | missing: `getTableModel`, `getTableView` |
-| TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`, `getScrollLeft`, `getScrollTop`, `scrollLeftProperty`, `scrollTopProperty`, `setScrollLeft`, `setScrollTop`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextField | Partially implemented | missing: `getCharacters`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextFormatter | Partially implemented | missing: `IDENTITY_STRING_CONVERTER` |
 | TextFormatter.Change | Planned |  |
@@ -596,7 +596,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | TitledPane | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Toggle | Partially implemented | missing: `getProperties`, `getUserData`, `setUserData`, `toggleGroupProperty` |
 | ToggleButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ToggleGroup | Partially implemented | missing: `getProperties`, `getUserData`, `hasProperties`, `setUserData` |
+| ToggleGroup | Implemented |  |
 | ToolBar | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -610,12 +610,12 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | TreeTableColumn.SortType | Planned |  |
 | TreeTablePosition | Implemented |  |
 | TreeTableRow | Partially implemented | missing: `disclosureNodeProperty`, `getDisclosureNode`, `setDisclosureNode`, `updateTreeItem`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`, `getNodeLevel`, `getOnScrollTo`, `getOnScrollToColumn`, `onScrollToColumnProperty`, `onScrollToProperty`, `setOnScrollTo`, `setOnScrollToColumn`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`, `getNodeLevel`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeTableView.EditEvent | Planned |  |
 | TreeTableView.ResizeFeatures | Planned |  |
 | TreeTableView.TreeTableViewFocusModel | Implemented |  |
 | TreeTableView.TreeTableViewSelectionModel | Partially implemented | missing: `getTreeTableView` |
-| TreeView | Partially implemented | missing: `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
 ## javafx.scene.control.cell → cnaui::scene::control::cell (20 of 21)
@@ -657,7 +657,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | ColorPickerSkin | Planned |  |
 | ComboBoxBaseSkin | Planned |  |
 | ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `install`, `show` |
+| ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `show` |
 | ContextMenuSkin | Planned |  |
 | DateCellSkin | Planned |  |
 | DatePickerSkin | Planned |  |
@@ -678,7 +678,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | ScrollPaneSkin | Planned |  |
 | SeparatorSkin | Planned |  |
 | SliderSkin | Planned |  |
-| SpinnerSkin | Partially implemented | missing: `install` |
+| SpinnerSkin | Implemented |  |
 | SplitMenuButtonSkin | Planned |  |
 | SplitPaneSkin | Planned |  |
 | TabPaneSkin | Planned |  |
@@ -769,8 +769,8 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | InputMethodTextRun | Planned |  |
 | KeyCharacterCombination | Planned |  |
 | KeyCode | Partially implemented | missing: `getChar`, `getCode` |
-| KeyCodeCombination | Partially implemented | missing: `getName` |
-| KeyCombination | Partially implemented | missing: `ALT_ANY`, `CONTROL_ANY`, `META_ANY`, `SHIFT_ANY`, `SHORTCUT_ANY`, `getAlt`, `getControl`, `getMeta`, `getName`, `getShift`, `getShortcut` |
+| KeyCodeCombination | Implemented |  |
+| KeyCombination | Implemented |  |
 | KeyCombination.Modifier | Partially implemented | missing: `getKey`, `getValue` |
 | KeyCombination.ModifierValue | Implemented |  |
 | KeyEvent | Partially implemented | missing: `CHAR_UNDEFINED`, `getEventType`; `copyFor`: one event object travels along the whole chain |
@@ -816,7 +816,7 @@ Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by 
 | HBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Pane | Implemented |  |
 | Priority | Partially implemented | missing: `max`, `min` |
-| Region | Partially implemented | missing: `cacheShapeProperty`, `centerShapeProperty`, `getOpaqueInsets`, `getShape`, `getUserAgentStylesheet`, `insetsProperty`, `isCacheShape`, `isCenterShape`, `isScaleShape`, `opaqueInsetsProperty`, `scaleShapeProperty`, `setCacheShape`, `setCenterShape`, `setHeight`, `setOpaqueInsets`, `setScaleShape`, `setShape`, `setWidth`, `shapeProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Region | Partially implemented | missing: `cacheShapeProperty`, `getOpaqueInsets`, `getUserAgentStylesheet`, `insetsProperty`, `isCacheShape`, `opaqueInsetsProperty`, `setCacheShape`, `setHeight`, `setOpaqueInsets`, `setWidth`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RowConstraints | Implemented |  |
 | StackPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TilePane | Partially implemented | missing: `tileHeightProperty`, `tileWidthProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |

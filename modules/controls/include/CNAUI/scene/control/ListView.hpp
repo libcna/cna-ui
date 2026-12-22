@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/detail/ListModels.hpp"
 #include "CNAUI/detail/RowBehavior.hpp"
@@ -111,6 +112,7 @@ namespace cnaui::scene::control
         void edit(int index);
         /// Scrolls until the item is at the start of the view.
         void scrollTo(int index);
+        CNAUI_SCROLL_TO_EVENT(ScrollTo, int, scrollToTopIndex)
         void scrollTo(const T& item)
             requires(!std::is_same_v<T, int>)
         {
@@ -425,6 +427,7 @@ namespace cnaui::scene::control
     template <typename T>
     void ListView<T>::scrollTo(int index)
     {
+        this->fireEvent(ScrollToEvent<int>(ScrollToEvent<int>::scrollToTopIndex(), index));
         this->ensureSkin();
         if (auto* skin = listSkin())
             skin->flow().scrollToTop(std::max(0, index));

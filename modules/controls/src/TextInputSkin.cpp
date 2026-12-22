@@ -560,6 +560,11 @@ namespace cnaui::scene::control
                 getChildren().setAll(scroll_);
                 registerChangeListener(area.caretPositionProperty(), [this] { reveal_ = true; });
                 registerChangeListener(area.wrapTextProperty(), [this] { view_->requestLayout(); });
+                asked_ = area.getScrollTop() != 0 || area.getScrollLeft() != 0;
+                registerChangeListener(area.scrollTopProperty(), [this] { scrolledByApplication(); });
+                registerChangeListener(area.scrollLeftProperty(), [this] { scrolledByApplication(); });
+                registerChangeListener(scroll_->vvalueProperty(), [this] { scrolledByUser(); });
+                registerChangeListener(scroll_->hvalueProperty(), [this] { scrolledByUser(); });
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
@@ -577,8 +582,11 @@ namespace cnaui::scene::control
             {
                 scroll_->resizeRelocate(x, y, w, h);
                 scroll_->layout();
-                if (std::exchange(reveal_, false))
+                if (std::exchange(asked_, false))
+                    scrolledByApplication(); // before there was a size
+                else if (std::exchange(reveal_, false))
                     showCaret();
+                scrolledByUser();
             }
 
         protected:
@@ -621,8 +629,41 @@ namespace cnaui::scene::control
 
         private:
             [[nodiscard]] TextArea& area() const { return static_cast<TextArea&>(control()); }
+            /// How far the text can be scrolled.
+            [[nodiscard]] double hidden(bool vertical) const
+            {
+                const auto shown = scroll_->getViewportBounds();
+                return std::max(0.0, vertical ? view_->getHeight() - shown.getHeight() : view_->getWidth() - shown.getWidth());
+            }
+            void scrolledByApplication()
+            {
+                if (synchronizing_)
+                    return;
+                if (scroll_->getHeight() <= 0)
+                {
+                    asked_ = true;
+                    return;
+                }
+                synchronizing_ = true;
+                const double down = hidden(true), right = hidden(false);
+                scroll_->setVvalue(down > 0 ? std::clamp(area().getScrollTop() / down, 0.0, 1.0) : 0);
+                scroll_->setHvalue(right > 0 ? std::clamp(area().getScrollLeft() / right, 0.0, 1.0) : 0);
+                synchronizing_ = false;
+                scrolledByUser(); // within the limits
+            }
+            void scrolledByUser()
+            {
+                if (synchronizing_ || asked_ || scroll_->getHeight() <= 0)
+                    return;
+                synchronizing_ = true;
+                if (!area().scrollTopProperty().isBound())
+                    area().setScrollTop(scroll_->getVvalue() * hidden(true));
+                if (!area().scrollLeftProperty().isBound())
+                    area().setScrollLeft(scroll_->getHvalue() * hidden(false));
+                synchronizing_ = false;
+            }
             std::shared_ptr<ScrollPane> scroll_;
-            bool reveal_ = false;
+            bool reveal_ = false, asked_ = false, synchronizing_ = false;
         };
     }
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <any>
+#include <map>
 #include <memory>
 
 #include "CNAUI/scene/Node.hpp"
@@ -30,6 +32,10 @@ namespace cnaui::scene::control
         ToggleGroup& operator=(const ToggleGroup&) = delete;
         [[nodiscard]] const collections::ObservableList<Toggle*>& getToggles() const { return toggles_; }
         CNAUI_READ_ONLY_PROPERTY(Toggle*, SelectedToggle, selectedToggle)
+        CNAUI_PROPERTY(std::any, UserData, userData)
+        /// Data of the application or of extensions.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
         /// nullptr: select none.
         void selectToggle(Toggle* toggle);
 
@@ -47,6 +53,8 @@ namespace cnaui::scene::control
         };
         collections::ObservableList<Toggle*> toggles_;
         Selected selectedToggle_;
+        css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
+        std::map<std::string, std::any> properties_;
         bool changing_ = false;
     };
 }

@@ -264,13 +264,23 @@ namespace cnaui::detail
     }
     void TableControl::scrollTo(int row)
     {
+        using Event = scene::control::ScrollToEvent<int>;
+        fireEvent(Event(Event::scrollToTopIndex(), row));
         ensureSkin();
         if (auto* skin = tableSkin())
             skin->flow().scrollToTop(std::max(0, row));
     }
-    void TableControl::scrollToColumn(const TableColumnPtr& column) { scrollToColumnIndex(leafIndex(column.get())); }
     void TableControl::scrollToColumnIndex(int index)
     {
+        const auto& columns = leaves();
+        if (index >= 0 && index < static_cast<int>(columns.size()))
+            scrollToColumn(columns[static_cast<std::size_t>(index)]);
+    }
+    void TableControl::scrollToColumn(const TableColumnPtr& column)
+    {
+        using Event = scene::control::ScrollToEvent<TableColumnPtr>;
+        fireEvent(Event(Event::scrollToColumn(), column));
+        const int index = leafIndex(column.get());
         ensureSkin();
         if (auto* skin = tableSkin(); skin != nullptr && index >= 0)
             skin->scrollToColumn(index);
