@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/UiThread.hpp"
 
+#include <exception>
+
 namespace cnaui::detail
 {
     UiThread& UiThread::instance()

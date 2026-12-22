@@ -33,10 +33,11 @@ namespace cnaui::cna
 
     void PlatformProxy::PollEvents(std::vector<PlatformEvent>& destination)
     {
-        const auto first = destination.size();
+        // The platform clears the batch before it fills it, and a game hands in the same vector every frame: all
+        // that is in it afterwards is new.
         platform_->PollEvents(destination);
         bool quit = false, closed = false;
-        for (auto at = first; at < destination.size(); ++at)
+        for (std::size_t at = 0; at < destination.size(); ++at)
         {
             quit = quit || std::holds_alternative<QuitEvent>(destination[at]);
             if (const auto* about = std::get_if<WindowEvent>(&destination[at]))
@@ -57,7 +58,7 @@ namespace cnaui::cna
         // Keys, text and the mouse stay: CNA's input state is one for all windows, and the adapter sends it
         // to the window that has the focus or the pointer.
         std::vector<WindowEvent> mine;
-        const auto keep = std::remove_if(destination.begin() + static_cast<std::ptrdiff_t>(first), destination.end(), [&](const PlatformEvent& event) {
+        const auto keep = std::remove_if(destination.begin(), destination.end(), [&](const PlatformEvent& event) {
             const auto* about = std::get_if<WindowEvent>(&event);
             if (about == nullptr || !own_.contains(about->window))
                 return false;

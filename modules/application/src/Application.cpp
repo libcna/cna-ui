@@ -2,6 +2,7 @@
 #include "CNAUI/application/Application.hpp"
 
 #include <cstdio>
+#include <exception>
 #include <stdexcept>
 #include <thread>
 
