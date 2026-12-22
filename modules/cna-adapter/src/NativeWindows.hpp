@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <cstdint>
+
 #include "CNA/Platform/IPlatform.hpp"
 
 /// What CNA's windows cannot do yet: moving, raising and belonging to another window. Where CNA's platform
@@ -19,6 +21,9 @@ namespace cnaui::cna::native
     bool raise(const Platform& platform, Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
+    /// The picture of the window in task bars; @p pixels are RGBA bytes whose colors are not multiplied with
+    /// their opacity, row by row.
+    bool setIcon(const Platform& platform, Window& window, int width, int height, const std::uint8_t* pixels);
     /// Keeps the window above those of other applications.
     bool setAlwaysOnTop(const Platform& platform, Window& window, bool onTop);
     /// Lets what is below the window shine through; 1 is opaque.

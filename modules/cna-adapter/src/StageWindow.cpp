@@ -56,6 +56,8 @@ namespace cnaui::cna
             native::setOwner(platform, *window_, *above, request_.modal);
         presenter_ = platform.CreateSurfacePresenter(*window_);
         presenter_->SetScaleMode(PresentScaleMode::Native, PresentFilter::Nearest);
+        if (!icon_.empty())
+            native::setIcon(platform, *window_, iconWidth_, iconHeight_, icon_.data());
         if (onTop_)
             native::setAlwaysOnTop(platform, *window_, true);
         if (opacity_ < 1)
@@ -231,6 +233,16 @@ namespace cnaui::cna
     {
         if (window_ && owner_ != nullptr)
             native::raise(owner_->platform(), *window_);
+    }
+    void StageWindow::setIcon(int width, int height, const std::vector<detail::Pixel>& pixels)
+    {
+        if (pixels.size() != static_cast<std::size_t>(std::max(0, width)) * static_cast<std::size_t>(std::max(0, height)))
+            return;
+        icon_ = iconBytes(pixels);
+        iconWidth_ = width;
+        iconHeight_ = height;
+        if (window_ && owner_ != nullptr && !icon_.empty())
+            native::setIcon(owner_->platform(), *window_, width, height, icon_.data());
     }
     void StageWindow::setAlwaysOnTop(bool onTop)
     {

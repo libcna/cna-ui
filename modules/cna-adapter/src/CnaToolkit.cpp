@@ -356,6 +356,12 @@ namespace cnaui::cna
                 if (auto* window = proxy_->gameWindow())
                     native::raise(*proxy_, *window);
             }
+            void setIcon(int width, int height, const std::vector<detail::Pixel>& pixels) override
+            {
+                if (pixels.empty() || pixels.size() != static_cast<std::size_t>(std::max(0, width)) * static_cast<std::size_t>(std::max(0, height)))
+                    return;
+                later([this, width, height, bytes = iconBytes(pixels)](auto& window) { native::setIcon(*proxy_, window, width, height, bytes.data()); });
+            }
             void setAlwaysOnTop(bool onTop) override { later([this, onTop](auto& window) { native::setAlwaysOnTop(*proxy_, window, onTop); }); }
             void setOpacity(double opacity) override { later([this, opacity](auto& window) { native::setOpacity(*proxy_, window, std::clamp(opacity, 0.0, 1.0)); }); }
             void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override

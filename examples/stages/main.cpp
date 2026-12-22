@@ -8,6 +8,7 @@
 #include <CNAUI/scene/control/Button.hpp>
 #include <CNAUI/scene/control/Label.hpp>
 #include <CNAUI/scene/control/TextField.hpp>
+#include <CNAUI/scene/image/WritableImage.hpp>
 #include <CNAUI/scene/layout/BorderPane.hpp>
 #include <CNAUI/scene/layout/HBox.hpp>
 #include <CNAUI/scene/layout/VBox.hpp>
@@ -41,6 +42,8 @@ public:
         root->setCenter(content);
         root->setStyle("-fx-border-color: #4a6fa5; -fx-border-width: 1;");
         stage.initStyle(StageStyle::UNDECORATED);
+        stage.setTitle("Stages");
+        stage.getIcons().add(icon());
         stage.setScene(std::make_shared<scene::Scene>(root, 336, 168));
         stage.show();
     }
@@ -64,6 +67,16 @@ private:
             stage.setY(e.getScreenY() + grip->getY());
         });
         return bar;
+    }
+
+    /// A picture for task bars: a blue square with a lighter one inside.
+    static std::shared_ptr<scene::image::Image> icon()
+    {
+        auto image = std::make_shared<scene::image::WritableImage>(32, 32);
+        for (int y = 0; y < 32; ++y)
+            for (int x = 0; x < 32; ++x)
+                image->getPixelWriter()->setArgb(x, y, x > 7 && x < 24 && y > 7 && y < 24 ? 0xFFBFD4F2U : 0xFF4A6FA5U);
+        return image;
     }
 
     void dialog(Stage& owner)

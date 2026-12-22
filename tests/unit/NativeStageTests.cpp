@@ -8,6 +8,7 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/image/WritableImage.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/stage/Screen.hpp"
@@ -43,6 +44,7 @@ namespace
         [[nodiscard]] std::optional<Bounds> monitorBounds() const override { return Bounds(0, 0, 1920, 1080); }
         void toFront() override { ++raised; }
         void setAlwaysOnTop(bool value) override { onTop = value; }
+        void setIcon(int width, int height, const std::vector<detail::Pixel>& pixels) override { icon = std::format("{}x{} {}", width, height, pixels.size()); }
         void setOpacity(double value) override { opacity = value; }
         void setIconified(bool value) override
         {
@@ -59,7 +61,7 @@ namespace
         int moves = 0, raised = 0, iconifications = 0;
         bool onTop = false, iconified = false;
         double opacity = 1;
-        std::string limits;
+        std::string limits, icon;
 
     protected:
         Desk& desk_;
@@ -336,6 +338,11 @@ TEST_F(NativeStages, PropertiesOfTheNativeWindow)
     EXPECT_FALSE(window.onTop);
     primary.setOpacity(1);
     EXPECT_EQ(window.opacity, 1);
+
+    primary.getIcons().addAll(std::make_shared<scene::image::WritableImage>(16, 16), std::make_shared<scene::image::WritableImage>(48, 48));
+    EXPECT_EQ(window.icon, "48x48 2304"); // the largest one
+    primary.getIcons().clear();
+    EXPECT_EQ(window.icon, "0x0 0");
 
     primary.setIconified(true);
     EXPECT_TRUE(window.iconified);

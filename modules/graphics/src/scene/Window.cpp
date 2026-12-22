@@ -280,9 +280,26 @@ namespace cnaui::stage
           style_(style)
     {
         icons_.subscribe([this] {
-            if (host() != nullptr)
-                host()->requestFrame();
+            if (host() == nullptr)
+                return;
+            host()->requestFrame();
+            iconsChanged();
         });
+    }
+
+    void Stage::iconsChanged()
+    {
+        if (host() == nullptr || host()->mainWindow() != this)
+            return;
+        // The largest one: window systems make it smaller as they need it.
+        std::shared_ptr<scene::image::Image> best;
+        for (const auto& icon : icons_)
+            if (icon && icon->texture() && (!best || icon->getWidth() > best->getWidth()))
+                best = icon;
+        if (best)
+            host()->platform().setIcon(best->texture()->width(), best->texture()->height(), best->texture()->pixels());
+        else
+            host()->platform().setIcon(0, 0, {});
     }
 
     void Stage::enterFullScreen()
@@ -411,6 +428,8 @@ namespace cnaui::stage
             platform.setTitle(getTitle());
             platform.setResizable(isResizable());
             limitsChanged();
+            if (!icons_.isEmpty())
+                iconsChanged();
             if (isAlwaysOnTop())
                 platform.setAlwaysOnTop(true);
             if (getOpacity() < 1)

@@ -83,6 +83,14 @@ namespace cnaui::detail
         [[nodiscard]] virtual std::optional<geometry::Bounds> monitorBounds() const { return std::nullopt; }
         /// Puts the native window above the others and gives it the focus.
         virtual void toFront() {}
+        /// The picture of the native window in task bars and the like; no pixels for that of the platform.
+        /// @param pixels as in a texture: premultiplied, row by row.
+        virtual void setIcon(int width, int height, const std::vector<Pixel>& pixels)
+        {
+            (void)width;
+            (void)height;
+            (void)pixels;
+        }
         /// Keeps the native window above those of other applications.
         virtual void setAlwaysOnTop(bool onTop) { (void)onTop; }
         /// Lets what is below the native window shine through; 1 is opaque.

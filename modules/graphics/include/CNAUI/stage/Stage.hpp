@@ -64,8 +64,8 @@ namespace cnaui::stage
         /// Keeps the stage above the others. The primary one is always below them, and its native
         /// window cannot be kept above those of other applications.
         CNAUI_BOOL_PROPERTY(AlwaysOnTop, alwaysOnTop)
-        /// The first one is shown in the title bar, except for the primary stage: CNA has no icons for
-        /// native windows.
+        /// The largest one is the picture of a native window; the first one is shown in the title bar of a
+        /// stage inside a window.
         [[nodiscard]] collections::ObservableList<std::shared_ptr<scene::image::Image>>& getIcons() { return icons_; }
         [[nodiscard]] const collections::ObservableList<std::shared_ptr<scene::image::Image>>& getIcons() const { return icons_; }
 
@@ -88,6 +88,7 @@ namespace cnaui::stage
     private:
         void requireHidden() const;
         void limitsChanged();
+        void iconsChanged();
         void maximize();
         void enterFullScreen();
         css::OwnedProperty<std::string> title_;

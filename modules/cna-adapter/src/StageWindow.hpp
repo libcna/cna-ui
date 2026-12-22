@@ -70,6 +70,7 @@ namespace cnaui::cna
         [[nodiscard]] std::optional<geometry::Bounds> monitorBounds() const override;
         [[nodiscard]] std::pair<double, double> monitorSize() const override;
         void toFront() override;
+        void setIcon(int width, int height, const std::vector<detail::Pixel>& pixels) override;
         void setAlwaysOnTop(bool onTop) override;
         void setOpacity(double opacity) override;
         void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override;
@@ -90,6 +91,8 @@ namespace cnaui::cna
         CNA::Platform::WindowBounds bounds_; ///< as seen last
         std::optional<std::pair<int, int>> place_; ///< asked for before the window exists
         scene::Cursor cursor_;
+        std::vector<std::uint8_t> icon_;
+        int iconWidth_ = 0, iconHeight_ = 0;
         bool onTop_ = false;
         double opacity_ = 1;
         int limits_[4] = {0, 0, 0, 0}; ///< least width and height, most width and height

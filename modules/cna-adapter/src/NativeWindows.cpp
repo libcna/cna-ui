@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "NativeWindows.hpp"
 
+#include <bit>
 #include <cstdint>
 
 #if defined(__unix__) || defined(__APPLE__)
@@ -31,6 +32,9 @@ namespace cnaui::cna::native
             bool (*setOpacity)(void*, float) = nullptr;
             bool (*setMinimum)(void*, int, int) = nullptr;
             bool (*setMaximum)(void*, int, int) = nullptr;
+            void* (*createSurface)(int, int, std::uint32_t, void*, int) = nullptr;
+            bool (*setIcon)(void*, void*) = nullptr;
+            void (*destroySurface)(void*) = nullptr;
 
             Sdl()
             {
@@ -45,6 +49,9 @@ namespace cnaui::cna::native
                 setOpacity = reinterpret_cast<decltype(setOpacity)>(find("SDL_SetWindowOpacity"));
                 setMinimum = reinterpret_cast<decltype(setMinimum)>(find("SDL_SetWindowMinimumSize"));
                 setMaximum = reinterpret_cast<decltype(setMaximum)>(find("SDL_SetWindowMaximumSize"));
+                createSurface = reinterpret_cast<decltype(createSurface)>(find("SDL_CreateSurfaceFrom"));
+                setIcon = reinterpret_cast<decltype(setIcon)>(find("SDL_SetWindowIcon"));
+                destroySurface = reinterpret_cast<decltype(destroySurface)>(find("SDL_DestroySurface"));
 #endif
             }
         };
@@ -79,6 +86,21 @@ namespace cnaui::cna::native
         if (modal && sdl().setModal != nullptr)
             sdl().setModal(target, true);
         return true;
+    }
+    bool setIcon(const Platform& platform, Window& window, int width, int height, const std::uint8_t* pixels)
+    {
+        void* target = sdlWindow(platform, window);
+        if (target == nullptr || sdl().createSurface == nullptr || sdl().setIcon == nullptr || sdl().destroySurface == nullptr || width <= 0 || height <= 0 || pixels == nullptr)
+            return false;
+        // SDL_PIXELFORMAT_RGBA32: the four bytes in this order, whichever way the processor counts.
+        constexpr std::uint32_t abgr8888 = 0x16762004U, rgba8888 = 0x16462004U;
+        const std::uint32_t format = std::endian::native == std::endian::little ? abgr8888 : rgba8888;
+        void* surface = sdl().createSurface(width, height, format, const_cast<std::uint8_t*>(pixels), width * 4);
+        if (surface == nullptr)
+            return false;
+        const bool done = sdl().setIcon(target, surface); // SDL keeps a copy
+        sdl().destroySurface(surface);
+        return done;
     }
     bool setAlwaysOnTop(const Platform& platform, Window& window, bool onTop)
     {
