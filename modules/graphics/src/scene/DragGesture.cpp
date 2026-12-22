@@ -136,6 +136,7 @@ namespace cnaui::detail
         {
             Node* node = scene->pick(point_);
             auto drop = event(DragEvent::DRAG_DROPPED, modifiers);
+            drop.acceptTransferModes(*accepted_); // the handler can ask which mode was agreed on, as in JavaFX
             scene->send(node, drop);
             completed = drop.isDropCompleted();
         }

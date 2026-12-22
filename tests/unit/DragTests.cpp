@@ -299,3 +299,125 @@ TEST_F(Drag, TextOfInputMethods)
     pane->setInputMethodRequests(std::make_shared<Requests>());
     EXPECT_EQ(pane->textInputArea()->getMinX(), 20);
 }
+
+// Every event of a drag and drop, in the order of JavaFX 21 (~/deps/cnaui-javafx-probes/DragLab.java, driven by xdotool).
+// Mouse events are written only for the node that they are meant for, drag events for every node that hears them.
+class DragLikeJavaFX : public cnaui::test::UiTest
+{
+protected:
+    void watch(const NodePtr& node, const std::string& name)
+    {
+        const std::pair<const cnaui::event::EventType<DragEvent>*, const char*> drags[] = {{&DragEvent::DRAG_ENTERED, "entered"},         {&DragEvent::DRAG_EXITED, "exited"},
+                                                                                             {&DragEvent::DRAG_OVER, "over"},               {&DragEvent::DRAG_DROPPED, "dropped"},
+                                                                                             {&DragEvent::DRAG_DONE, "done"},               {&DragEvent::DRAG_ENTERED_TARGET, "entered_target"},
+                                                                                             {&DragEvent::DRAG_EXITED_TARGET, "exited_target"}};
+        const auto mode = [](const std::optional<TransferMode>& value) { return !value ? "null" : *value == TransferMode::MOVE ? "MOVE" : *value == TransferMode::COPY ? "COPY" : "LINK"; };
+        for (const auto& [type, text] : drags)
+            subscriptions.emplace_back(node->addEventHandler(*type, [this, name, type = type, text = std::string(text), mode](DragEvent& event) {
+                std::string detail;
+                if (type == &DragEvent::DRAG_DONE)
+                    detail = std::string("(") + mode(event.getTransferMode()) + ")";
+                else if (type == &DragEvent::DRAG_DROPPED)
+                    detail = std::string("(") + mode(event.getAcceptedTransferMode()) + "," + event.getDragboard().getString() + ")";
+                say(name + ":" + text + detail);
+            }));
+        const std::pair<const cnaui::event::EventType<MouseEvent>*, const char*> mice[] = {{&MouseEvent::MOUSE_PRESSED, "pressed"}, {&MouseEvent::MOUSE_RELEASED, "released"},
+                                                                                             {&MouseEvent::MOUSE_CLICKED, "clicked"}, {&MouseEvent::DRAG_DETECTED, "drag_detected"},
+                                                                                             {&MouseEvent::MOUSE_ENTERED, "entered"}, {&MouseEvent::MOUSE_EXITED, "exited"}};
+        for (const auto& [type, text] : mice)
+            subscriptions.emplace_back(node->addEventHandler(*type, [this, name, raw = node.get(), text = std::string(text)](MouseEvent& event) {
+                if (dynamic_cast<Node*>(event.getTarget()) == raw)
+                    say(name + ":" + text);
+            }));
+    }
+    void say(const std::string& text)
+    {
+        if (text == last && text.find("over") != std::string::npos)
+            return; // one of several over the same node
+        last = text;
+        log += text + " ";
+    }
+    /// Presses at the first place, moves through the others and lets go at the last.
+    std::string dragged(std::initializer_list<Point2D> places)
+    {
+        const auto* at = places.begin();
+        host.mouseMoved(*at);
+        frame();
+        host.mousePressed(*at, MouseButton::PRIMARY);
+        frame();
+        for (++at; at != places.end(); ++at)
+        {
+            host.mouseMoved(*at);
+            frame();
+        }
+        host.mouseReleased(*(places.end() - 1), MouseButton::PRIMARY);
+        frame();
+        frame();
+        std::string text = std::exchange(log, {});
+        last.clear();
+        while (!text.empty() && text.back() == ' ')
+            text.pop_back();
+        return text;
+    }
+    std::string log, last;
+    std::vector<cnaui::util::ScopedSubscription> subscriptions;
+};
+
+TEST_F(DragLikeJavaFX, EveryEvent)
+{
+    auto source = std::make_shared<Rectangle>(20, 20, 60, 60), accepts = std::make_shared<Rectangle>(120, 20, 60, 60), refuses = std::make_shared<Rectangle>(220, 20, 60, 60);
+    auto root = std::make_shared<Pane>(source, accepts, refuses);
+    watch(source, "source");
+    watch(accepts, "accepts");
+    watch(refuses, "refuses");
+    watch(root, "root");
+    std::vector<TransferMode> offered{TransferMode::COPY, TransferMode::MOVE};
+    TransferMode wanted = TransferMode::MOVE;
+    bool completes = true;
+    source->setOnDragDetected([&](MouseEvent& event) {
+        Dragboard& board = offered.size() == 2 ? source->startDragAndDrop(TransferMode::COPY, TransferMode::MOVE) : source->startDragAndDrop(offered.front());
+        ClipboardContent content;
+        content.putString("hello");
+        board.setContent(content);
+        say("started");
+        event.consume();
+    });
+    accepts->setOnDragOver([&](DragEvent& event) {
+        if (event.getDragboard().hasString())
+            event.acceptTransferModes(wanted);
+        event.consume();
+    });
+    accepts->setOnDragDropped([&](DragEvent& event) {
+        event.setDropCompleted(completes);
+        event.consume();
+    });
+    show(root, 300, 120);
+    host.mouseMoved({290, 110});
+    frame();
+    log.clear();
+    const std::string start = "source:entered source:pressed source:drag_detected started root:exited source:exited root:entered root:entered_target source:entered source:entered_target "
+                              "root:entered_target source:over root:over ";
+    const std::string toAccepts = "source:exited source:exited_target root:exited_target accepts:entered accepts:entered_target root:entered_target accepts:over ";
+    const std::string leaveAccepts = "root:exited root:exited_target accepts:exited accepts:exited_target root:exited_target ";
+
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {130, 50}, {150, 50}}), start + toAccepts + "accepts:dropped(MOVE,hello) " + leaveAccepts + "source:done(MOVE) root:done(MOVE) root:entered accepts:entered");
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {150, 50}, {200, 50}, {250, 50}}),
+              "accepts:exited " + start + toAccepts +
+                  "accepts:exited accepts:exited_target root:exited_target root:over refuses:entered refuses:entered_target root:entered_target refuses:over root:over root:exited root:exited_target "
+                  "refuses:exited refuses:exited_target root:exited_target source:done(null) root:done(null) root:entered refuses:entered");
+    // A drop that was not completed: no mode at the end, as the documentation of JavaFX says. JavaFX 21 on Linux
+    // tells MOVE here all the same.
+    completes = false;
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {130, 50}, {150, 50}}),
+              "refuses:exited " + start + toAccepts + "accepts:dropped(MOVE,hello) " + leaveAccepts + "source:done(null) root:done(null) root:entered accepts:entered");
+    completes = true;
+    offered = {TransferMode::COPY}; // MOVE is wanted and not offered: no drop
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {130, 50}, {150, 50}}), "accepts:exited " + start + toAccepts + leaveAccepts + "source:done(null) root:done(null) root:entered accepts:entered");
+    wanted = TransferMode::COPY;
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {130, 50}, {150, 50}}),
+              "accepts:exited " + start + toAccepts + "accepts:dropped(COPY,hello) " + leaveAccepts + "source:done(COPY) root:done(COPY) root:entered accepts:entered");
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {66, 62}}), "accepts:exited " + start + "root:exited root:exited_target source:exited source:exited_target root:exited_target source:done(null) root:done(null) root:entered source:entered");
+    EXPECT_EQ(dragged({{50, 50}, {58, 58}, {70, 60}, {150, 100}, {150, 110}}),
+              "source:pressed source:drag_detected started root:exited source:exited root:entered root:entered_target source:entered source:entered_target root:entered_target source:over root:over "
+              "source:exited source:exited_target root:exited_target root:over root:exited root:exited_target source:done(null) root:done(null) root:entered");
+}
