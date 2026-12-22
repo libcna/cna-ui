@@ -104,6 +104,7 @@ namespace cnaui::detail
         void add(stage::Window& window, bool main);
         void remove(stage::Window& window);
         void raise(stage::Window& window);
+        void lower(stage::Window& window);
         [[nodiscard]] stage::Window* mainWindow() const { return main_; }
         [[nodiscard]] const std::vector<stage::Window*>& layers() const { return layers_; }
         void requestFrame() { dirty_ = true; }
@@ -141,7 +142,18 @@ namespace cnaui::detail
         DrawList list_;
         stage::Window* mouseWindow_ = nullptr;   ///< the pointer is above it
         stage::Window* captureWindow_ = nullptr; ///< a button was pressed there
-        stage::Stage* movedStage_ = nullptr;     ///< dragged by its title bar
+        /// The edges of a stage at p that resize it: -1 left or top, 1 right or bottom.
+        struct Edges
+        {
+            int x = 0, y = 0;
+            [[nodiscard]] bool any() const { return x != 0 || y != 0; }
+        };
+        [[nodiscard]] Edges edgesAt(const stage::Window& window, Point2D p) const;
+        [[nodiscard]] Edges hoveredEdges() const;
+        void dragStage(Point2D p);
+        stage::Stage* movedStage_ = nullptr;     ///< dragged by its title bar or its edges
+        Edges movedEdges_;
+        geometry::Bounds movedFrom_;             ///< its place when an edge was pressed
         Point2D moveOffset_;
         bool swallowRelease_ = false;
         scene::Cursor cursor_ = scene::Cursor::DEFAULT;

@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 230 |
+| Planned | 229 |
 | Partially implemented | 190 |
-| Implemented | 172 |
+| Implemented | 173 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4567 of 5717 (79 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4609 of 5725 (80 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -770,7 +770,7 @@ Of the members of the classes that exist in CNAUI, 4567 of 5717 (79 %) exist by 
 | KeyCharacterCombination | Planned |  |
 | KeyCode | Partially implemented | missing: `getChar`, `getCode` |
 | KeyCodeCombination | Partially implemented | missing: `getName` |
-| KeyCombination | Partially implemented | missing: `ALT_ANY`, `CONTROL_ANY`, `META_ANY`, `NO_MATCH`, `SHIFT_ANY`, `SHORTCUT_ANY`, `getAlt`, `getControl`, `getMeta`, `getName`, `getShift`, `getShortcut` |
+| KeyCombination | Partially implemented | missing: `ALT_ANY`, `CONTROL_ANY`, `META_ANY`, `SHIFT_ANY`, `SHORTCUT_ANY`, `getAlt`, `getControl`, `getMeta`, `getName`, `getShift`, `getShortcut` |
 | KeyCombination.Modifier | Partially implemented | missing: `getKey`, `getValue` |
 | KeyCombination.ModifierValue | Implemented |  |
 | KeyEvent | Partially implemented | missing: `CHAR_UNDEFINED`, `getEventType`; `copyFor`: one event object travels along the whole chain |
@@ -912,7 +912,7 @@ Of the members of the classes that exist in CNAUI, 4567 of 5717 (79 %) exist by 
 | TransformChangedEvent | Implemented |  |
 | Translate | Partially implemented | `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
 
-## javafx.stage → cnaui::stage (7 of 12)
+## javafx.stage → cnaui::stage (8 of 12)
 
 | Class | Status | Details |
 |---|---|---|
@@ -921,12 +921,12 @@ Of the members of the classes that exist in CNAUI, 4567 of 5717 (79 %) exist by 
 | FileChooser.ExtensionFilter | Planned |  |
 | Modality | Implemented |  |
 | Popup | Implemented |  |
-| PopupWindow | Partially implemented | missing: `anchorLocationProperty`, `anchorXProperty`, `anchorYProperty`, `getAnchorLocation`, `getAnchorX`, `getAnchorY`, `getConsumeAutoHidingEvents`, `getOnAutoHide`, `onAutoHideProperty`, `ownerNodeProperty`, `ownerWindowProperty`, `setAnchorLocation`, `setAnchorX`, `setAnchorY`, `setScene` |
-| PopupWindow.AnchorLocation | Planned |  |
+| PopupWindow | Partially implemented | missing: `ownerNodeProperty`, `ownerWindowProperty`, `setScene` |
+| PopupWindow.AnchorLocation | Implemented |  |
 | Screen | Planned |  |
-| Stage | Partially implemented | missing: `alwaysOnTopProperty`, `fullScreenExitHintProperty`, `fullScreenExitKeyProperty`, `getFullScreenExitHint`, `getFullScreenExitKeyCombination`, `getIcons`, `getMaxHeight`, `getMaxWidth`, `isAlwaysOnTop`, `maxHeightProperty`, `maxWidthProperty`, `setAlwaysOnTop`, `setFullScreenExitHint`, `setFullScreenExitKeyCombination`, `setMaxHeight`, `setMaxWidth`, `toBack` |
+| Stage | Partially implemented | missing: `alwaysOnTopProperty`, `fullScreenExitHintProperty`, `getFullScreenExitHint`, `getIcons`, `isAlwaysOnTop`, `setAlwaysOnTop`, `setFullScreenExitHint` |
 | StageStyle | Partially implemented | missing: `UNIFIED` |
-| Window | Partially implemented | missing: `centerOnScreen`, `eventDispatcherProperty`, `forceIntegerRenderScaleProperty`, `getEventDispatcher`, `getOutputScaleX`, `getOutputScaleY`, `getProperties`, `getRenderScaleX`, `getRenderScaleY`, `getUserData`, `getWindows`, `hasProperties`, `isForceIntegerRenderScale`, `outputScaleXProperty`, `outputScaleYProperty`, `renderScaleXProperty`, `renderScaleYProperty`, `requestFocus`, `setEventDispatcher`, `setForceIntegerRenderScale`, `setRenderScaleX`, `setRenderScaleY`, `setScene`, `setUserData`, `show` |
+| Window | Partially implemented | missing: `eventDispatcherProperty`, `forceIntegerRenderScaleProperty`, `getEventDispatcher`, `getRenderScaleX`, `getRenderScaleY`, `isForceIntegerRenderScale`, `renderScaleXProperty`, `renderScaleYProperty`, `setEventDispatcher`, `setForceIntegerRenderScale`, `setRenderScaleX`, `setRenderScaleY`, `setScene`, `show` |
 | WindowEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 
 ## javafx.util → cnaui::util (3 of 8)

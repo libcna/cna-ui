@@ -31,6 +31,8 @@ namespace cnaui::stage
         void showAndWait();
         void close() { hide(); }
         void toFront();
+        /// Puts the stage below the others, above the primary one.
+        void toBack();
 
         CNAUI_PROPERTY(std::string, Title, title)
         CNAUI_BOOL_PROPERTY(Resizable, resizable)
@@ -39,6 +41,12 @@ namespace cnaui::stage
         CNAUI_BOOL_PROPERTY(Maximized, maximized)
         CNAUI_PROPERTY(double, MinWidth, minWidth)
         CNAUI_PROPERTY(double, MinHeight, minHeight)
+        /// The size limits hold for what the application and, except for the primary stage, the user
+        /// asks for: CNA has no limits for native windows.
+        CNAUI_PROPERTY(double, MaxWidth, maxWidth)
+        CNAUI_PROPERTY(double, MaxHeight, maxHeight)
+        /// The keys that end the full screen mode; Escape unless set. KeyCombination::NO_MATCH: none.
+        CNAUI_PROPERTY(scene::input::KeyCombination, FullScreenExitKeyCombination, fullScreenExitKey)
 
         void initStyle(StageStyle style);
         [[nodiscard]] StageStyle getStyle() const { return style_; }
@@ -51,11 +59,17 @@ namespace cnaui::stage
         void makePrimary(detail::UiHost& host) { primaryHost_ = &host; }
         [[nodiscard]] bool isPrimary() const { return primaryHost_ != nullptr; }
 
+    protected:
+        [[nodiscard]] std::pair<double, double> limitSize(double width, double height) const override;
+
     private:
         void requireHidden() const;
+        void maximize();
         css::OwnedProperty<std::string> title_;
         css::OwnedProperty<bool> resizable_, fullScreen_, iconified_, maximized_;
-        css::OwnedProperty<double> minWidth_, minHeight_;
+        css::OwnedProperty<double> minWidth_, minHeight_, maxWidth_, maxHeight_;
+        css::OwnedProperty<scene::input::KeyCombination> fullScreenExitKey_;
+        geometry::Bounds restored_; ///< where a maximized stage goes back to
         StageStyle style_;
         Modality modality_ = Modality::NONE;
         Window* owner_ = nullptr;

@@ -81,8 +81,16 @@ namespace cnaui::detail
         height_ = height;
         scale_ = scale;
         dirty_ = true;
+        for (Window* window : windows())
+            window->setOutputScale(scale);
         if (main_ != nullptr)
             main_->contentResized(width, height);
+        for (Window* window : std::vector<Window*>(layers_))
+            if (auto* stage = dynamic_cast<Stage*>(window); isAlive(window) && stage != nullptr && stage->isMaximized())
+            {
+                stage->setWidth(width);
+                stage->setHeight(height);
+            }
     }
 
     void UiHost::add(Window& window, bool main)
@@ -128,6 +136,63 @@ namespace cnaui::detail
         std::rotate(it, it + 1, layers_.end());
         dirty_ = true;
         updateFocus();
+    }
+
+    void UiHost::lower(Window& window)
+    {
+        const auto it = std::ranges::find(layers_, &window);
+        if (it == layers_.end())
+            return;
+        std::rotate(layers_.begin(), it, it + 1);
+        dirty_ = true;
+        updateFocus();
+    }
+
+    UiHost::Edges UiHost::edgesAt(const Window& window, Point2D p) const
+    {
+        constexpr double outside = 5, inside = 2, corner = 14;
+        const auto* stage = dynamic_cast<const Stage*>(&window);
+        if (stage == nullptr || !stage->isResizable() || stage->isMaximized() || frameInsets(window) == geometry::Insets())
+            return {};
+        const auto b = outerBounds(window);
+        const double left = p.getX() - b.getMinX(), right = b.getMaxX() - p.getX(), top = p.getY() - b.getMinY(), bottom = b.getMaxY() - p.getY();
+        const double nearest = std::min({left, right, top, bottom});
+        if (nearest < -outside || nearest > inside)
+            return {};
+        return {left < corner ? (left <= inside || nearest == top || nearest == bottom ? -1 : 0) : right < corner ? 1 : 0, top < corner ? -1 : bottom < corner ? 1 : 0};
+    }
+
+    UiHost::Edges UiHost::hoveredEdges() const
+    {
+        if (movedStage_ != nullptr)
+            return movedEdges_;
+        return captureWindow_ == nullptr && mouseWindow_ != nullptr && isAlive(mouseWindow_) ? edgesAt(*mouseWindow_, mouse_) : Edges();
+    }
+
+    void UiHost::dragStage(Point2D p)
+    {
+        auto& stage = *movedStage_;
+        if (!movedEdges_.any())
+        {
+            stage.setX(std::clamp(p.getX() - moveOffset_.getX(), titleBar - stage.getWidth(), std::max(0.0, width_ - titleBar)));
+            stage.setY(std::clamp(p.getY() - moveOffset_.getY(), 0.0, std::max(0.0, height_ - titleBar)));
+            return;
+        }
+        // The opposite edge stays, also when the size limits of the stage stop the drag.
+        const auto moved = p - moveOffset_;
+        if (movedEdges_.x != 0)
+        {
+            stage.setWidth(std::max(4 * titleBar, movedFrom_.getWidth() + movedEdges_.x * moved.getX()));
+            if (movedEdges_.x < 0)
+                stage.setX(movedFrom_.getMaxX() - stage.getWidth());
+        }
+        if (movedEdges_.y != 0)
+        {
+            const double down = movedEdges_.y < 0 ? std::max(moved.getY(), -movedFrom_.getMinY()) : moved.getY(); // the title bar stays visible
+            stage.setHeight(std::max(titleBar + border, movedFrom_.getHeight() + movedEdges_.y * down));
+            if (movedEdges_.y < 0)
+                stage.setY(movedFrom_.getMaxY() - stage.getHeight());
+        }
     }
 
     Window* UiHost::activeWindow() const
@@ -186,6 +251,12 @@ namespace cnaui::detail
         scene::Cursor cursor = scene::Cursor::DEFAULT;
         if (const Window* window = captureWindow_ != nullptr ? captureWindow_ : mouseWindow_; isAlive(window) && window->getScene())
             cursor = window->getScene()->currentCursor();
+        if (const Edges edges = hoveredEdges(); edges.any())
+        {
+            using scene::Cursor;
+            constexpr Cursor cursors[3][3] = {{Cursor::NW_RESIZE, Cursor::N_RESIZE, Cursor::NE_RESIZE}, {Cursor::W_RESIZE, Cursor::DEFAULT, Cursor::E_RESIZE}, {Cursor::SW_RESIZE, Cursor::S_RESIZE, Cursor::SE_RESIZE}};
+            cursor = cursors[edges.y + 1][edges.x + 1];
+        }
         if (isDragging())
             cursor = gesture_->isAccepted() ? scene::Cursor::CLOSED_HAND : scene::Cursor::DISAPPEAR;
         if (cursor != cursor_)
@@ -283,7 +354,7 @@ namespace cnaui::detail
             Window* window = *it;
             const bool popup = dynamic_cast<PopupWindow*>(window) != nullptr;
             // A popup covers only what its nodes cover, so that shadows let clicks through.
-            if (popup ? window->getScene() && window->getScene()->isOverAnyNode(p - origin(*window)) : outerBounds(*window).contains(p))
+            if (popup ? window->getScene() && window->getScene()->isOverAnyNode(p - origin(*window)) : outerBounds(*window).contains(p) || edgesAt(*window, p).any())
                 return window;
             if (window == modal)
                 return nullptr;
@@ -357,8 +428,7 @@ namespace cnaui::detail
         }
         if (movedStage_ != nullptr)
         {
-            movedStage_->setX(std::clamp(p.getX() - moveOffset_.getX(), titleBar - movedStage_->getWidth(), std::max(0.0, width_ - titleBar)));
-            movedStage_->setY(std::clamp(p.getY() - moveOffset_.getY(), 0.0, std::max(0.0, height_ - titleBar)));
+            dragStage(p);
             return true;
         }
         Window* window = captureWindow_ != nullptr ? captureWindow_ : windowAt(p);
@@ -418,6 +488,17 @@ namespace cnaui::detail
             auto* stage = static_cast<Stage*>(window);
             const auto frame = frameInsets(*stage);
             const auto outer = outerBounds(*stage);
+            if (const Edges edges = edgesAt(*stage, p); edges.any())
+            {
+                if (button == MouseButton::PRIMARY)
+                {
+                    movedStage_ = stage;
+                    movedEdges_ = edges;
+                    movedFrom_ = outer;
+                    moveOffset_ = p;
+                }
+                return true;
+            }
             if (frame.getTop() > 0 && p.getY() < outer.getMinY() + frame.getTop())
             {
                 if (button != MouseButton::PRIMARY)
@@ -431,7 +512,10 @@ namespace cnaui::detail
                         stage->hide();
                     return true;
                 }
+                if (stage->isMaximized())
+                    return true;
                 movedStage_ = stage;
+                movedEdges_ = {};
                 moveOffset_ = p - Point2D(stage->getX(), stage->getY());
                 return true;
             }
@@ -531,6 +615,16 @@ namespace cnaui::detail
             }
         }
         Window* window = activeWindow();
+        if (auto* stage = dynamic_cast<Stage*>(window); stage != nullptr && window == main_ && stage->isFullScreen())
+        {
+            const auto keys = stage->getFullScreenExitKeyCombination();
+            const bool standard = keys.isNull() && keys != scene::input::KeyCombination::NO_MATCH;
+            if (standard ? code == KeyCode::ESCAPE : keys.match(scene::input::KeyEvent(scene::input::KeyEvent::KEY_PRESSED, "", code, modifiers)))
+            {
+                stage->setFullScreen(false);
+                return true;
+            }
+        }
         const auto scene = window != nullptr ? window->getScene() : nullptr;
         return scene && scene->keyPressed(code, modifiers);
     }

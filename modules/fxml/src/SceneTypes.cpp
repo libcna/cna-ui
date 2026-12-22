@@ -129,8 +129,9 @@ namespace cnaui::fxml
                     weight = scene::text::FontWeight::BOLD;
                 return scene::text::Font::font(name, weight, posture, a.get("size", scene::text::Font::getDefault().getSize()));
             });
-            TypeRegistry::add<scene::image::Image>("javafx.scene.image.Image").constructor({"url", "backgroundLoading", "smooth", "preserveRatio"}, [](const Arguments& a) {
-                return std::make_shared<scene::image::Image>(a.get<std::string>("url"));
+            TypeRegistry::add<scene::image::Image>("javafx.scene.image.Image").constructor({"url", "requestedWidth", "requestedHeight", "preserveRatio", "smooth", "backgroundLoading"}, [](const Arguments& a) {
+                return std::make_shared<scene::image::Image>(a.get<std::string>("url"), a.get<double>("requestedWidth"), a.get<double>("requestedHeight"), a.get<bool>("preserveRatio"),
+                                                             a.get("smooth", true), a.get<bool>("backgroundLoading"));
             });
             TypeRegistry::add<scene::effect::DropShadow>("javafx.scene.effect.DropShadow").constructor({"radius", "offsetX", "offsetY", "spread", "color"}, [](const Arguments& a) {
                 scene::effect::DropShadow shadow(a.get("radius", 10.0), a.get<double>("offsetX"), a.get<double>("offsetY"), a.get("color", Color::BLACK));

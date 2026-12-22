@@ -22,6 +22,8 @@ namespace cnaui::scene::input
         static constexpr Modifier ALT_DOWN = Modifier::ALT_DOWN;
         static constexpr Modifier META_DOWN = Modifier::META_DOWN;
 
+        /// Matches no key. Unlike an empty combination it is never replaced by a default.
+        static const KeyCombination NO_MATCH;
         /// No combination; matches nothing.
         KeyCombination() = default;
         template <typename... Down>
@@ -41,9 +43,16 @@ namespace cnaui::scene::input
         friend auto operator<=>(const KeyCombination&, const KeyCombination&) = default;
 
     private:
+        [[nodiscard]] static KeyCombination never()
+        {
+            KeyCombination result;
+            result.shift_ = result.control_ = result.alt_ = result.meta_ = true;
+            return result;
+        }
         void require(Modifier modifier);
         KeyCode code_ = KeyCode::UNDEFINED;
         bool shift_ = false, control_ = false, alt_ = false, meta_ = false;
     };
+    inline const KeyCombination KeyCombination::NO_MATCH = KeyCombination::never();
     using KeyCodeCombination = KeyCombination;
 }

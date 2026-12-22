@@ -11,7 +11,19 @@ namespace cnaui::stage
     public:
         ~PopupWindow() override;
 
-        /// Shows the popup with its top left corner at a place in screen coordinates.
+        /// The corner that the anchor stands for. Popups have no shadow of their own in CNAUI, so there
+        /// is no difference between the window and its content.
+        enum class AnchorLocation
+        {
+            WINDOW_TOP_LEFT, WINDOW_TOP_RIGHT, WINDOW_BOTTOM_LEFT, WINDOW_BOTTOM_RIGHT, CONTENT_TOP_LEFT, CONTENT_TOP_RIGHT, CONTENT_BOTTOM_LEFT, CONTENT_BOTTOM_RIGHT
+        };
+        CNAUI_PROPERTY(AnchorLocation, AnchorLocation, anchorLocation)
+        /// Where that corner is on the screen; it stays there when the popup gets another size. NaN
+        /// before the popup is shown.
+        CNAUI_PROPERTY(double, AnchorX, anchorX)
+        CNAUI_PROPERTY(double, AnchorY, anchorY)
+
+        /// Shows the popup with its anchor at a place in screen coordinates.
         void show(Window& owner, double screenX, double screenY);
         void show(scene::Node& owner, double screenX, double screenY);
         void hide() override;
@@ -23,8 +35,11 @@ namespace cnaui::stage
         CNAUI_BOOL_PROPERTY(AutoFix, autoFix)
         /// Whether the click that closed the popup does nothing else.
         CNAUI_BOOL_PROPERTY(ConsumeAutoHidingEvents, consumeAutoHidingEvents)
+        [[nodiscard]] bool getConsumeAutoHidingEvents() const { return isConsumeAutoHidingEvents(); }
         /// Runs after the popup was closed by a click elsewhere or by Escape.
-        void setOnAutoHide(event::EventHandler<event::Event> handler) { onAutoHide_ = std::move(handler); }
+        [[nodiscard]] beans::property::Property<event::EventHandler<event::Event>>& onAutoHideProperty() { return eventHandlerProperty(AUTO_HIDE, "onAutoHide"); }
+        [[nodiscard]] event::EventHandler<event::Event> getOnAutoHide() const { return getEventHandler(AUTO_HIDE); }
+        void setOnAutoHide(event::EventHandler<event::Event> handler) { onAutoHideProperty().set(std::move(handler)); }
         [[nodiscard]] Window* getOwnerWindow() const { return owner_; }
         [[nodiscard]] scene::Node* getOwnerNode() const { return ownerNode_.lock().get(); }
 
@@ -36,7 +51,13 @@ namespace cnaui::stage
 
     private:
         css::OwnedProperty<bool> autoHide_, hideOnEscape_, autoFix_, consumeAutoHidingEvents_;
-        event::EventHandler<event::Event> onAutoHide_;
+        static constexpr event::EventType<event::Event> AUTO_HIDE{event::Event::ANY, "POPUP_AUTO_HIDE"};
+        void placeAtAnchor();
+        void followPosition();
+        [[nodiscard]] double anchorPart(bool vertical) const;
+        css::OwnedProperty<AnchorLocation> anchorLocation_;
+        css::OwnedProperty<double> anchorX_, anchorY_;
+        bool placing_ = false;
         Window* owner_ = nullptr;
         std::weak_ptr<scene::Node> ownerNode_;
         std::vector<PopupWindow*> children_;

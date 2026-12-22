@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <any>
+#include <map>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "CNAUI/event/EventTarget.hpp"
@@ -56,6 +60,16 @@ namespace cnaui::stage
         CNAUI_READ_ONLY_BOOL_PROPERTY(Showing, showing)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Focused, focused)
 
+        /// Device pixels per unit, set by the user's desktop or the game.
+        CNAUI_READ_ONLY_PROPERTY(double, OutputScaleX, outputScaleX)
+        CNAUI_READ_ONLY_PROPERTY(double, OutputScaleY, outputScaleY)
+        CNAUI_PROPERTY(std::any, UserData, userData)
+        /// Data of the application or of extensions.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
+        /// The windows that are showing, popups included. Only for reading.
+        [[nodiscard]] static collections::ObservableList<Window*>& getWindows();
+
         CNAUI_ON_EVENT(Showing, WindowEvent, WINDOW_SHOWING)
         CNAUI_ON_EVENT(Shown, WindowEvent, WINDOW_SHOWN)
         CNAUI_ON_EVENT(Hiding, WindowEvent, WINDOW_HIDING)
@@ -65,6 +79,10 @@ namespace cnaui::stage
         virtual void hide();
         /// Fits the window to the preferred size of its content.
         void sizeToScene();
+        /// Moves a window other than the primary stage to the middle of the native window.
+        void centerOnScreen();
+        /// Brings the window above the others, which gives it the focus.
+        void requestFocus();
         void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, nullptr); }
 
         /// @internal
@@ -79,6 +97,9 @@ namespace cnaui::stage
         /// Shows the window inside @p host.
         void showIn(detail::UiHost& host, bool main);
         virtual void sceneChanged() {}
+        /// The size nearest to the given one that the window may have.
+        [[nodiscard]] virtual std::pair<double, double> limitSize(double width, double height) const { return {width, height}; }
+        void sizeRequested();
 
         class SceneProperty final : public css::OwnedProperty<std::shared_ptr<scene::Scene>>
         {
@@ -97,11 +118,14 @@ namespace cnaui::stage
         Internal<double> x_, y_, width_, height_;
         css::OwnedProperty<double> opacity_;
         Internal<bool> showing_, focused_;
+        Internal<double> outputScaleX_, outputScaleY_;
+        css::OwnedProperty<std::any> userData_;
+        std::map<std::string, std::any> properties_;
         bool explicitWidth_ = false, explicitHeight_ = false, resizing_ = false;
 
     private:
         friend class detail::UiHost;
-        void sizeRequested();
+        void setOutputScale(double scale);
         detail::UiHost* host_ = nullptr;
     };
 }
