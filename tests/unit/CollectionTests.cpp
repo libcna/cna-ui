@@ -270,6 +270,13 @@ TEST(ObservableList, ExtractorReportsUpdates) // JavaFX 21
 
 TEST(ObservableList, SeveralElementsAtOnce)
 {
+    const auto texts = FXCollections::observableArrayList("a", "b"); // the type as Java would infer it
+    EXPECT_EQ(texts->get(1), std::string("b"));
+    const auto one = std::make_shared<int>(1), two = std::make_shared<int>(2);
+    const auto shared = FXCollections::observableArrayList(one, two);
+    EXPECT_EQ(shared->get(1), two);
+    EXPECT_EQ(FXCollections::observableArrayList(std::vector<int>{1, 2, 3})->size(), 3);
+    EXPECT_EQ(FXCollections::observableArrayList<double>(1, 2)->get(0), 1.0);
     ObservableList<int> sizes;
     sizes.addAll(11, 13, 16, 20); // numbers are items, not a place
     EXPECT_EQ(sizes.size(), 4);

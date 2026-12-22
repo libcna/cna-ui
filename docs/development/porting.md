@@ -1,12 +1,14 @@
 # Porting a JavaFX application
 
 Packages, classes, methods and enumerations have the names of JavaFX, so most of a port is mechanical.
-Three small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
+Four small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
 original: [`examples/ported-contacts`](../../examples/ported-contacts) (`Contacts.java` and `main.cpp`: a table with a filter, a
 form, bindings, dialogs and a task), [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
-shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys) and
+shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys),
 [`examples/ported-notes`](../../examples/ported-notes) (`Notes.java` and `main.cpp`: a tree, an editor, a search, accelerators, a
-clock and a question before the window closes). This page lists what had to change and why.
+clock and a question before the window closes) and [`examples/ported-dashboard`](../../examples/ported-dashboard)
+(`Dashboard.java`, `main.cpp` and a style sheet that both use: charts with new data, a form that checks its fields with pseudo
+classes, transitions and an animation timer on a canvas). This page lists what had to change and why.
 [differences.md](../api-compatibility/differences.md) has the complete list, and
 [javafx-compatibility.md](../api-compatibility/javafx-compatibility.md) tells which classes and members exist.
 
@@ -56,6 +58,10 @@ The compiler names the right one whenever the wrong one is written.
   capture a shared pointer to itself in its own handler. Handlers and listeners may refer to the application with `this`: when it
   ends, its scenes are destroyed first and the application itself last. A `Task` is the exception: when it has finished it lets go of its handlers,
   so `task->setOnSucceeded([=] { use(task->getValue()); })` is fine.
+- **Timers and animations.** An `AnimationTimer` is a class with `handle(long long now)`. A timer or an animation that is made with
+  `std::make_shared` keeps itself alive while it runs, as in JavaFX; one that is a local object or a member stops with it.
+- **Resources.** `getClass().getResource("style.css").toExternalForm()` becomes the path of the file.
+- **Captured locals that change**, for which Java uses an array of one element, are a `std::make_shared<double>()` or a member.
 - **Reflection.** `PropertyValueFactory`, FXML and controllers find members by name. C++ cannot, so the classes are described once:
   `reflect::TypeRegistry::add<Person>("Person").property("name", &Person::nameProperty);`. A lambda as cell value factory needs
   nothing of the kind.

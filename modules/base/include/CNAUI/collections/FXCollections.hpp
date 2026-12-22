@@ -40,6 +40,18 @@ namespace cnaui::collections
             (values.push_back(std::forward<Items>(items)), ...);
             return observableArrayList<T>(std::move(values));
         }
+        /// Without a type the elements have that of the first one, as Java infers it: `observableArrayList(used, free)`.
+        /// Texts make a list of std::string. (The first parameter pack only keeps a type from being named here.)
+        template <int&... NoExplicitType, typename First, typename... Rest>
+            requires(!requires(const std::remove_cvref_t<First>& list) { list.data(); list.size(); list.begin(); } || std::is_convertible_v<First &&, std::string>)
+        [[nodiscard]] static auto observableArrayList(First&& first, Rest&&... rest)
+        {
+            using T = std::conditional_t<std::is_convertible_v<First&&, std::string>, std::string, std::decay_t<First>>;
+            std::vector<T> values;
+            values.push_back(std::forward<First>(first));
+            (values.push_back(std::forward<Rest>(rest)), ...);
+            return observableArrayList<T>(std::move(values));
+        }
         /// A list that also reports a change (Change::wasUpdated()) when one of the observables changes that
         /// @p extractor returns for an element: `[](const PersonPtr& p) { return std::vector<beans::Observable*>{&p->name}; }`.
         template <typename T, typename Extractor>
