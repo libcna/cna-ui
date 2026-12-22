@@ -199,19 +199,30 @@ namespace cnaui::scene::control
             keep(pane.addEventHandler(KeyEvent::KEY_PRESSED, [this, &pane](KeyEvent& event) {
                 if (!pane.isFocused())
                     return;
-                const double page = viewport_->getHeight() * 0.9;
+                // The steps of the bars, in units of the content. As measured in JavaFX, an arrow key is the arrow of a
+                // bar, and Home and End go to the corner in both directions. Page Up, Page Down and the space bar move
+                // like a click on the track; in JavaFX they move no further than an arrow key.
+                const double range = std::max(1e-9, pane.getVmax() - pane.getVmin()), across = std::max(1e-9, pane.getHmax() - pane.getHmin());
+                const double lineY = vbar_->getUnitIncrement() / range * freeHeight(), page = vbar_->getBlockIncrement() / range * freeHeight();
+                const double lineX = hbar_->getUnitIncrement() / across * freeWidth();
                 double dx = 0, dy = 0;
                 switch (detail::logicalKey(pane, event.getCode()))
                 {
-                case KeyCode::LEFT: dx = -LINE; break;
-                case KeyCode::RIGHT: dx = LINE; break;
-                case KeyCode::UP: dy = -LINE; break;
-                case KeyCode::DOWN: dy = LINE; break;
+                case KeyCode::LEFT: dx = -lineX; break;
+                case KeyCode::RIGHT: dx = lineX; break;
+                case KeyCode::UP: dy = -lineY; break;
+                case KeyCode::DOWN: dy = lineY; break;
                 case KeyCode::PAGE_UP: dy = -page; break;
                 case KeyCode::PAGE_DOWN:
                 case KeyCode::SPACE: dy = page; break;
-                case KeyCode::HOME: dy = -freeHeight(); break;
-                case KeyCode::END: dy = freeHeight(); break;
+                case KeyCode::HOME:
+                    dx = -freeWidth();
+                    dy = -freeHeight();
+                    break;
+                case KeyCode::END:
+                    dx = freeWidth();
+                    dy = freeHeight();
+                    break;
                 default: return;
                 }
                 (void)scrollBy(dx, dy);
@@ -275,9 +286,12 @@ namespace cnaui::scene::control
             const auto show = [](ScrollBar& bar, bool visible, double visibleSize, double size, double low, double high) {
                 bar.setVisible(visible);
                 const double free = std::max(1.0, size - visibleSize), range = high - low;
-                bar.setVisibleAmount(size > visibleSize ? range * visibleSize / size : range);
-                bar.setUnitIncrement(range * std::min(1.0, LINE / free));
-                bar.setBlockIncrement(range * std::min(1.0, 0.9 * visibleSize / free));
+                // As measured in JavaFX: an arrow moves by a tenth of the share that is seen, the track by nine tenths.
+                const double seen = size > visibleSize ? range * visibleSize / size : range;
+                (void)free;
+                bar.setVisibleAmount(seen);
+                bar.setUnitIncrement(seen / 10);
+                bar.setBlockIncrement(seen * 0.9);
             };
             show(*vbar_, vertical, vh, ch, p.getVmin(), p.getVmax());
             show(*hbar_, horizontal, vw, cw, p.getHmin(), p.getHmax());

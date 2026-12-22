@@ -547,3 +547,84 @@ TEST_F(KeyStates, TableCells)
                     [&] { return tableState(*table); }),
               "1A at 1A\n1B at 1B\n1C at 1C\n1C at 1C\n1B at 1B\n1B 2B at 2B\n1B 1C 2B 2C at 2C\n1B 1C 2B 2C at 2C\n1B 1C 2B at 2C\n0C at 0C\n3C at 3C\n");
 }
+
+#include "CNAUI/scene/control/ScrollBar.hpp"
+#include "CNAUI/scene/control/ScrollPane.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+
+// How far the wheel, keys and clicks scroll, as measured in JavaFX 21 (~/deps/cnaui-javafx-probes/ScrollLab.java): a pane
+// of 200 by 100 with a content of 400 by 300, whose viewport is 184 by 84 there.
+TEST_F(KeyStates, ScrollingLikeJavaFX)
+{
+    auto content = std::make_shared<Region>();
+    content->setPrefSize(400, 300);
+    auto pane = std::make_shared<ScrollPane>(content);
+    pane->setPrefSize(200, 100);
+    pane->setMinSize(200, 100);
+    pane->setMaxSize(200, 100);
+    pane->relocate(10, 10);
+    auto bar = std::make_shared<ScrollBar>();
+    bar->setMax(100);
+    bar->setPrefWidth(200);
+    bar->relocate(10, 130);
+    auto root = std::make_shared<Pane>(pane, bar);
+    show(root, 300, 200);
+    frame();
+    const auto viewport = pane->getViewportBounds();
+    const double across = viewport.getWidth() / 400, down = viewport.getHeight() / 300; // the share that is seen
+    const double rangeY = 300 - viewport.getHeight();
+    const auto state = [&] { return std::format("h {:.3f} v {:.3f}", pane->getHvalue(), pane->getVvalue()); };
+    const auto expected = [](double h, double v) { return std::format("h {:.3f} v {:.3f}", h, v); };
+    const auto middle = [](const Node& node, double fx, double fy) {
+        const auto b = node.localToScreen(node.getBoundsInLocal());
+        return Point2D(b.getMinX() + b.getWidth() * fx, b.getMinY() + b.getHeight() * fy);
+    };
+    const auto wheel = [&](const Node& node, int notches) {
+        host.mouseMoved(middle(node, 0.5, 0.5));
+        host.scrolled(middle(node, 0.5, 0.5), 0, -40.0 * notches);
+        frame();
+    };
+    // A notch of the wheel is 40 units of the content.
+    wheel(*pane, 1);
+    EXPECT_EQ(state(), expected(0, 40 / rangeY));
+    wheel(*pane, 3);
+    EXPECT_EQ(state(), expected(0, 160 / rangeY));
+    wheel(*pane, -1);
+    EXPECT_EQ(state(), expected(0, 120 / rangeY));
+    wheel(*pane, -10);
+    EXPECT_EQ(state(), expected(0, 0));
+    // An arrow key moves by a tenth of the share that is seen. Page Down and the space bar move by nine tenths here; in
+    // JavaFX they do no more than Down (0.084 and 0.112 after the keys below).
+    pane->requestFocus();
+    double h = 0, v = 0;
+    const auto key = [&](KeyCode code) {
+        type(code);
+        return state();
+    };
+    EXPECT_EQ(key(KeyCode::DOWN), expected(h, v += 0.1 * down));
+    EXPECT_EQ(key(KeyCode::DOWN), expected(h, v += 0.1 * down));
+    EXPECT_EQ(key(KeyCode::RIGHT), expected(h += 0.1 * across, v));
+    EXPECT_EQ(key(KeyCode::PAGE_DOWN), expected(h, v += 0.9 * down));
+    EXPECT_EQ(key(KeyCode::SPACE), expected(h, v += 0.9 * down));
+    EXPECT_EQ(key(KeyCode::END), expected(h = 1, v = 1));
+    EXPECT_EQ(key(KeyCode::UP), expected(h, v -= 0.1 * down));
+    EXPECT_EQ(key(KeyCode::LEFT), expected(h -= 0.1 * across, v));
+    EXPECT_EQ(key(KeyCode::PAGE_UP), expected(h, v -= 0.9 * down));
+    EXPECT_EQ(key(KeyCode::HOME), expected(0, 0));
+    // A click on the track moves by nine tenths of what is seen, one on an arrow by a tenth.
+    std::shared_ptr<Node> vertical;
+    for (const auto& node : pane->lookupAll(".scroll-bar"))
+        if (const auto* found = dynamic_cast<ScrollBar*>(node.get()); found != nullptr && found->getOrientation() == cnaui::geometry::Orientation::VERTICAL)
+            vertical = node;
+    ASSERT_TRUE(vertical);
+    click(middle(*vertical, 0.5, 0.8));
+    EXPECT_EQ(state(), expected(0, 0.9 * down));
+    // A scroll bar of its own: a block for the track and a unit for the wheel. (The bars of JavaFX have arrows at
+    // their ends, which move by a unit; these have none.)
+    click(middle(*bar, 0.75, 0.5));
+    EXPECT_EQ(bar->getValue(), 10);
+    wheel(*bar, 1);
+    EXPECT_EQ(bar->getValue(), 11);
+    EXPECT_EQ(viewport.getWidth(), 184);
+    EXPECT_EQ(viewport.getHeight(), 84);
+}

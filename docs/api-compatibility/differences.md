@@ -201,6 +201,9 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Scrolling.** A notch of the wheel, an arrow key, Home, End and a click on the track of a scroll bar scroll a `ScrollPane` as far
+  as in JavaFX. Page Up, Page Down and the space bar move like a click on the track; in JavaFX they move no further than an arrow
+  key. A scroll bar has no arrows at its ends, so the style classes `increment-button` and `decrement-button` match nothing.
 - **Selecting cells of a table with the keyboard.** The first cell has the focus at first, and Shift with an arrow key selects the
   rectangle between the cell where it began and the focused one. JavaFX begins without a focused cell, selects all cells of the first
   row with the first Down, and switches cells on and off along the way of the focus. Selecting rows is as in JavaFX.
