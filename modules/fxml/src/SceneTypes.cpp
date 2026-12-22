@@ -194,7 +194,10 @@ namespace cnaui::fxml
             P(translateY) P(scaleX) P(scaleY) P(rotate) P(disable) P(mouseTransparent) P(pickOnBounds) P(focusTraversable) P(onMouseClicked)
             P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered) P(onMouseExited) P(onDragDetected)
             P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered) P(onMouseDragExited)
-            P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onContextMenuRequested) P(onKeyPressed) P(onKeyReleased) P(onKeyTyped)
+            P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onScrollStarted) P(onScrollFinished) P(onTouchPressed) P(onTouchMoved) P(onTouchReleased) P(onTouchStationary)
+            P(onZoomStarted) P(onZoom) P(onZoomFinished) P(onRotationStarted) P(onRotate) P(onRotationFinished) P(onSwipeLeft) P(onSwipeRight)
+            P(onSwipeUp) P(onSwipeDown) P(nodeOrientation)
+            P(onContextMenuRequested) P(onKeyPressed) P(onKeyReleased) P(onKeyTyped)
             P(onInputMethodTextChanged) L(styleClass, StyleClass) L(transforms, Transforms);
         TypeRegistry::add<scene::Parent>("javafx.scene.Parent").base<scene::Node>()
             L(stylesheets, Stylesheets);
@@ -204,7 +207,10 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::Scene>("javafx.scene.Scene").defaultProperty("root")
             P(root) P(fill) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered)
             P(onMouseExited) P(onDragDetected) P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered)
-            P(onMouseDragExited) P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onContextMenuRequested) P(onInputMethodTextChanged)
+            P(onMouseDragExited) P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onScrollStarted) P(onScrollFinished) P(onTouchPressed) P(onTouchMoved) P(onTouchReleased) P(onTouchStationary)
+            P(onZoomStarted) P(onZoom) P(onZoomFinished) P(onRotationStarted) P(onRotate) P(onRotationFinished) P(onSwipeLeft) P(onSwipeRight)
+            P(onSwipeUp) P(onSwipeDown) P(nodeOrientation)
+            P(onContextMenuRequested) P(onInputMethodTextChanged)
             P(onKeyPressed) P(onKeyReleased) P(onKeyTyped) L(stylesheets, Stylesheets);
         TypeRegistry::add<scene::canvas::Canvas>("javafx.scene.canvas.Canvas").base<scene::Node>()
             P(width) P(height);

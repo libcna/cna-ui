@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 321 |
+| Implemented | 322 |
 | Partially implemented | 204 |
 | Intentionally omitted | 187 |
-| Planned | 38 |
+| Planned | 37 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -387,7 +387,7 @@ Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by 
 | LoadException | Implemented |  |
 | LoadListener | Planned |  |
 
-## javafx.geometry → cnaui::geometry (14 of 15)
+## javafx.geometry → cnaui::geometry (15 of 15)
 
 | Class | Status | Details |
 |---|---|---|
@@ -397,7 +397,7 @@ Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by 
 | HPos | Implemented |  |
 | HorizontalDirection | Implemented |  |
 | Insets | Implemented |  |
-| NodeOrientation | Planned |  |
+| NodeOrientation | Implemented |  |
 | Orientation | Implemented |  |
 | Point2D | Partially implemented | `crossProduct`: two dimensions only |
 | Point3D | Implemented |  |
@@ -445,12 +445,12 @@ Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
+| Node | Partially implemented | `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only |
+| Scene | Partially implemented | `cameraProperty`, `getCamera`, `setCamera`: two dimensions only |
 | SceneAntialiasing | Implemented |  |
 | SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
 | SnapshotResult | Implemented |  |
@@ -893,10 +893,10 @@ Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by 
 | FontSmoothingType | Implemented |  |
 | FontWeight | Implemented |  |
 | HitInfo | Implemented |  |
-| Text | Partially implemented | missing: `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Text | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextAlignment | Implemented |  |
 | TextBoundsType | Implemented |  |
-| TextFlow | Partially implemented | missing: `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFlow | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 
 ## javafx.scene.transform → cnaui::scene::transform (9 of 9)
 

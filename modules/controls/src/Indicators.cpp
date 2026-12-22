@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/scene/control/ProgressBar.hpp"
@@ -329,7 +330,11 @@ namespace cnaui::scene::control
                         const double start = at - extent / 2;
                         if (vertical ? start + extent > -end && end != -1e9 : start < end) // no room beside the last one
                             return;
-                        vertical ? label.paint(painter, from, std::round(start), color_.get()) : label.paint(painter, std::round(start), from, color_.get());
+                        const double x = vertical ? from : std::round(start), y = vertical ? std::round(start) : from;
+                        const detail::Painter::Scope scope(painter);
+                        if (detail::isRightToLeft(*this)) // the axis is mirrored, its numbers are not
+                            painter.concat(transform::Matrix(-1, 0, 2 * x + std::ceil(label.width()), 0, 1, 0));
+                        label.paint(painter, x, y, color_.get());
                         end = vertical ? -start : start + extent + 2;
                     });
                 }
@@ -398,7 +403,7 @@ namespace cnaui::scene::control
                     slider.adjustValue(slider.getValue());
                 }));
                 keep(slider.addEventHandler(KeyEvent::KEY_PRESSED, [this, &slider](KeyEvent& event) {
-                    const KeyCode code = event.getCode();
+                    const KeyCode code = detail::logicalKey(slider, event.getCode());
                     if (code == (vertical() ? KeyCode::DOWN : KeyCode::LEFT))
                         slider.decrement();
                     else if (code == (vertical() ? KeyCode::UP : KeyCode::RIGHT))

@@ -16,6 +16,7 @@ namespace cnaui::scene::canvas
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Canvas"; }
 
     protected:
+        [[nodiscard]] bool inheritsNodeOrientation() const override { return false; }
         [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
         void paint(detail::Painter& painter) const override;
 

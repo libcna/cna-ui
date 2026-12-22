@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/detail/RowBehavior.hpp"
 #include "CNAUI/detail/TableControl.hpp"
@@ -360,7 +361,7 @@ namespace cnaui::scene::control
                     v.getSelectionModel()->clearAndSelect(row);
                     flow_->scrollTo(row);
                 };
-                switch (event.getCode())
+                switch (cnaui::detail::logicalKey(v, event.getCode()))
                 {
                 case KeyCode::RIGHT:
                     if (item->isLeaf())

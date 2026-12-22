@@ -54,6 +54,7 @@ namespace cnaui::scene
                     child->setSceneInternal(nullptr);
                     child->parent_.store(nullptr);
                     child->updateDisabled();
+                    child->updateOrientation();
                 }
             for (const auto& child : change.getAddedSubList())
             {
@@ -61,6 +62,7 @@ namespace cnaui::scene
                 child->cssDirty_ = child->cssDeep_ = true;
                 child->setSceneInternal(owner_.getScene());
                 child->updateDisabled();
+                child->updateOrientation();
             }
         }
         if (structure)

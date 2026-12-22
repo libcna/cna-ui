@@ -149,6 +149,17 @@ namespace cnaui::scene
         CNAUI_PROPERTY(CacheHint, CacheHint, cacheHint)
         /// @}
 
+        /// @name Writing direction
+        /// @{
+        /// With RIGHT_TO_LEFT the x coordinates of the node begin at its right edge, so that everything in it is mirrored
+        /// except texts, images and drawings. INHERIT takes the direction of the parent or the scene.
+        CNAUI_PROPERTY(geometry::NodeOrientation, NodeOrientation, nodeOrientation)
+        /// LEFT_TO_RIGHT or RIGHT_TO_LEFT.
+        CNAUI_READ_ONLY_PROPERTY(geometry::NodeOrientation, EffectiveNodeOrientation, effectiveNodeOrientation)
+        /// Whether RIGHT_TO_LEFT mirrors the node.
+        [[nodiscard]] virtual bool usesMirroring() const { return true; }
+        /// @}
+
         /// @name Position and transformation
         /// @{
         CNAUI_PROPERTY(double, LayoutX, layoutX)
@@ -356,6 +367,10 @@ namespace cnaui::scene
         virtual void sceneChanged(Scene* oldScene) { (void)oldScene; }
         virtual void setSceneInternal(Scene* scene);
         virtual void updateDisabled();
+        /// Whether INHERIT means the direction of the parent; otherwise it means LEFT_TO_RIGHT.
+        [[nodiscard]] virtual bool inheritsNodeOrientation() const { return true; }
+        /// Called after the effective orientation changed.
+        virtual void nodeOrientationChanged() {}
 
     private:
         friend class Parent;
@@ -422,6 +437,7 @@ namespace cnaui::scene
         input::Dragboard& beginDrag(std::set<input::TransferMode> modes);
         /// The keys of a Mnemonic for this node were pressed. Fires an ActionEvent.
         virtual void mnemonicFired();
+        void updateOrientation();
         void setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass);
         void boundsInParentChanged();
         void matrixChanged();
@@ -485,6 +501,10 @@ namespace cnaui::scene
         LazyBounds layoutBounds_, boundsInLocal_, boundsInParent_;
         css::OwnedProperty<bool> disable_;
         Internal<bool> disabled_;
+        css::OwnedProperty<geometry::NodeOrientation> nodeOrientation_;
+        Internal<geometry::NodeOrientation> effectiveNodeOrientation_;
+        bool flipped_ = false;  ///< the x coordinates grow to the left on the screen
+        bool mirrored_ = false; ///< in the other direction than those of the parent
         css::OwnedProperty<bool> mouseTransparent_, pickOnBounds_;
         Internal<bool> hover_, pressed_, focused_, focusVisible_, focusWithin_;
         css::StyleableProperty<bool> focusTraversable_;

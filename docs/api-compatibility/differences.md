@@ -90,6 +90,8 @@ page describes what is different although the name is the same.
 - **Skins of popups.** `Skin` belongs to a `Control`. The skin of a `PopupControl` is a `PopupSkin` with `getNode()` and `dispose()`; a
   class derived from it takes the place of `Skin<PopupControl>`. `getStyleableNode()` has the identifier, style and style classes of the
   popup. With `setPrefSize()` and the like the popup really gets that size; in JavaFX the skin has to see to it.
+- **Node orientation.** Mirroring works as in JavaFX. In a mirrored `ScrollPane` a sideways wheel or finger moves the content in its own
+  direction, whereas JavaFX moves it in the opposite one. `Text::rangeShape()` and the like return the place where the letters are seen.
 - **Touch.** Fingers on a touch screen send touch, scroll, zoom, rotate and swipe events; touch pads arrive as a wheel. Gestures end with
   the last movement: there is no inertia, and `isInertia()` is always false. The thresholds at which gestures begin are CNAUI's own.
   `TouchPoint::getTarget()` and `getGrabbed()` are nodes, `nullptr` for the scene. SDL also turns the first finger into a mouse; CNA

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
@@ -40,6 +41,14 @@ namespace cnaui::scene::control
             getStyleClass().add("content");
             setMouseTransparent(true);
         }
+        /// Text is not mirrored, only its alignment is.
+        [[nodiscard]] bool usesMirroring() const override { return false; }
+        /// A box of this node as the parent sees it, relative to the start of this node.
+        [[nodiscard]] Bounds fromStart(const Bounds& b) const
+        {
+            const auto outer = localToParent(b);
+            return {outer.getMinX() - getLayoutX(), outer.getMinY() - getLayoutY(), outer.getWidth(), outer.getHeight()};
+        }
         std::string composed;
         int composedCaret = 0;
         bool caretVisible = false;
@@ -55,10 +64,12 @@ namespace cnaui::scene::control
         [[nodiscard]] const TextLayout& arranged(double width) const
         {
             std::string text = shownText();
-            if (!layout_ || layout_->text() != text || layoutFont_ != control_.getFont() || layoutWidth_ != width)
+            if (!layout_ || layout_->text() != text || layoutFont_ != control_.getFont() || layoutWidth_ != width || layoutMirrored_ != detail::isRightToLeft(*this))
             {
                 TextLayout::Options options;
                 options.wrappingWidth = width;
+                layoutMirrored_ = detail::isRightToLeft(*this);
+                options.alignment = layoutMirrored_ ? text::TextAlignment::RIGHT : text::TextAlignment::LEFT;
                 layoutFont_ = control_.getFont();
                 layoutWidth_ = width;
                 layout_.emplace(text, layoutFont_, options);
@@ -108,14 +119,18 @@ namespace cnaui::scene::control
             const auto at = textOrigin();
             return {at.getX() + box.getMinX(), at.getY() + box.getMinY(), CARET, box.getHeight()};
         }
-        [[nodiscard]] Point2D textOrigin() const
+        [[nodiscard]] Point2D textOrigin() const { return originOf(arranged()); }
+        [[nodiscard]] Point2D originOf(const TextLayout& shown) const
         {
             const auto* field = dynamic_cast<const TextField*>(&control_);
             double x = 0;
-            if (field != nullptr)
+            const bool mirrored = detail::isRightToLeft(*this);
+            if (field != nullptr || (mirrored && !wraps()))
             {
-                const double free = getWidth() - CARET - arranged().width();
-                const auto pos = field->getAlignment().getHpos();
+                const double free = innerWidth() - CARET - shown.width();
+                auto pos = field != nullptr ? field->getAlignment().getHpos() : HPos::LEFT;
+                if (mirrored && pos != HPos::CENTER)
+                    pos = pos == HPos::LEFT ? HPos::RIGHT : HPos::LEFT;
                 x = free <= 0 || pos == HPos::LEFT ? 0 : pos == HPos::RIGHT ? free : std::floor(free / 2);
             }
             return {snappedLeftInset() + x, snappedTopInset()};
@@ -146,7 +161,9 @@ namespace cnaui::scene::control
                 {
                     TextLayout::Options options;
                     options.wrappingWidth = layoutWidth_;
-                    TextLayout(control_.getPromptText(), control_.getFont(), options).paint(painter, x, y, prompt);
+                    options.alignment = layoutMirrored_ ? text::TextAlignment::RIGHT : text::TextAlignment::LEFT;
+                    const TextLayout hint(control_.getPromptText(), control_.getFont(), options);
+                    hint.paint(painter, originOf(hint).getX(), y, prompt);
                 }
             }
             const auto selection = control_.getSelection();
@@ -198,6 +215,7 @@ namespace cnaui::scene::control
         mutable std::optional<TextLayout> layout_;
         mutable text::Font layoutFont_;
         mutable double layoutWidth_ = 0;
+        mutable bool layoutMirrored_ = false;
     };
 
     /// What fields and areas have in common: keys, mouse, caret.
@@ -507,7 +525,7 @@ namespace cnaui::scene::control
             void showCaret() override
             {
                 const double width = frame_->getWidth(), whole = view_->getWidth();
-                const auto caret = view_->caretBox();
+                const auto caret = view_->fromStart(view_->caretBox());
                 double offset = view_->getLayoutX();
                 if (caret.getMaxX() + offset > width)
                     offset = width - caret.getMaxX();
@@ -596,7 +614,7 @@ namespace cnaui::scene::control
             {
                 const auto box = view_->caretBox();
                 const geometry::Insets inner(view_->snappedTopInset(), view_->snappedRightInset(), view_->snappedBottomInset(), view_->snappedLeftInset());
-                scroll_->reveal({box.getMinX() - inner.getLeft(), box.getMinY() - inner.getTop(), box.getWidth() + inner.getLeft() + inner.getRight(), box.getHeight() + inner.getTop() + inner.getBottom()});
+                scroll_->reveal(view_->fromStart({box.getMinX() - inner.getLeft(), box.getMinY() - inner.getTop(), box.getWidth() + inner.getLeft() + inner.getRight(), box.getHeight() + inner.getTop() + inner.getBottom()}));
             }
             bool keyPressedHere(KeyEvent& event) override
             {

@@ -50,7 +50,23 @@ namespace cnaui::scene
     Scene::~Scene()
     {
         if (attachedRoot_)
+        {
             attachedRoot_->setSceneInternal(nullptr);
+            attachedRoot_->updateOrientation();
+        }
+    }
+
+    void Scene::setInheritedOrientation(geometry::NodeOrientation orientation)
+    {
+        inheritedOrientation_ = orientation;
+        updateOrientation();
+    }
+    void Scene::updateOrientation()
+    {
+        const auto own = getNodeOrientation();
+        effectiveNodeOrientation_.store(own == geometry::NodeOrientation::INHERIT ? inheritedOrientation_ : own);
+        if (attachedRoot_)
+            attachedRoot_->updateOrientation();
     }
 
     void Scene::rootChanged()
@@ -69,12 +85,14 @@ namespace cnaui::scene
         {
             attachedRoot_->getStyleClass().remove("root");
             attachedRoot_->setSceneInternal(nullptr);
+            attachedRoot_->updateOrientation();
         }
         attachedRoot_ = root;
         root->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("overlay"), overlay_);
         if (!root->getStyleClass().contains("root"))
             root->getStyleClass().add(0, "root");
         root->setSceneInternal(this);
+        root->updateOrientation();
         if (root->isResizable() && getWidth() > 0)
             root->resizeRelocate(0, 0, getWidth(), getHeight());
         root->requestLayout();
@@ -499,6 +517,18 @@ namespace cnaui::scene
         }
         if (code == KeyCode::TAB && (!overlay_ || getFocusOwner() != nullptr) && !modifiers.control && !modifiers.alt && !modifiers.meta)
             return traverse(modifiers.shift ? Direction::PREVIOUS : Direction::NEXT);
+        // Arrow keys that no control used go to the neighbour in that direction.
+        if (code.isArrowKey() && getFocusOwner() != nullptr && !modifiers.shift && !modifiers.control && !modifiers.alt && !modifiers.meta)
+            switch (code)
+            {
+            case KeyCode::LEFT:
+            case KeyCode::KP_LEFT: return traverse(Direction::LEFT);
+            case KeyCode::RIGHT:
+            case KeyCode::KP_RIGHT: return traverse(Direction::RIGHT);
+            case KeyCode::UP:
+            case KeyCode::KP_UP: return traverse(Direction::UP);
+            default: return traverse(Direction::DOWN);
+            }
         return false;
     }
 

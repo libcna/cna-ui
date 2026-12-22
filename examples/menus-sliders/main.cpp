@@ -35,7 +35,9 @@ public:
         auto file = std::make_shared<Menu>("_File", nullptr, item("Open", "Ctrl+O"), item("Save", "Ctrl+S"), recent, std::make_shared<SeparatorMenuItem>(), quit);
         auto ticks = std::make_shared<CheckMenuItem>("Show ticks");
         ticks->setSelected(true);
-        auto view = std::make_shared<Menu>("_View", nullptr, ticks);
+        auto mirrored = std::make_shared<CheckMenuItem>("Right to left");
+        mirrored->setAccelerator(KeyCombination::valueOf("Ctrl+R"));
+        auto view = std::make_shared<Menu>("_View", nullptr, ticks, mirrored);
 
         auto slider = std::make_shared<Slider>(0, 100, 40);
         slider->showTickMarksProperty().bind(ticks->selectedProperty());
@@ -56,7 +58,11 @@ public:
         root->setCenter(content);
         root->setBottom(status);
         BorderPane::setMargin(status, geometry::Insets(6, 16, 6, 16));
-        stage.setScene(std::make_shared<scene::Scene>(root, 420, 280));
+        auto scene = std::make_shared<scene::Scene>(root, 420, 280);
+        mirrored->setOnAction([mirrored = mirrored.get(), scene = scene.get()] {
+            scene->setNodeOrientation(mirrored->isSelected() ? geometry::NodeOrientation::RIGHT_TO_LEFT : geometry::NodeOrientation::INHERIT);
+        });
+        stage.setScene(scene);
         stage.setTitle("Menus and sliders");
         stage.show();
     }

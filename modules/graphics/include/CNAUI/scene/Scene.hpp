@@ -53,6 +53,11 @@ namespace cnaui::scene
         CNAUI_READ_ONLY_PROPERTY(double, Height, height)
         CNAUI_READ_ONLY_PROPERTY(stage::Window*, Window, window)
         CNAUI_READ_ONLY_PROPERTY(Node*, FocusOwner, focusOwner)
+        /// The direction of nodes that inherit it. INHERIT is LEFT_TO_RIGHT, or in a popup the direction of its owner.
+        CNAUI_PROPERTY(geometry::NodeOrientation, NodeOrientation, nodeOrientation)
+        CNAUI_READ_ONLY_PROPERTY(geometry::NodeOrientation, EffectiveNodeOrientation, effectiveNodeOrientation)
+        /// @internal
+        void setInheritedOrientation(geometry::NodeOrientation orientation);
         /// See Parent::getStylesheets().
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
         /// Replaces the default style sheet of the application for this scene; empty: it does not.
@@ -228,6 +233,10 @@ namespace cnaui::scene
             void store(T value) { this->storeValue(std::move(value)); }
         };
         using WeakNode = std::weak_ptr<Node>;
+        void updateOrientation();
+        geometry::NodeOrientation inheritedOrientation_ = geometry::NodeOrientation::LEFT_TO_RIGHT;
+        css::OwnedProperty<geometry::NodeOrientation> nodeOrientation_{this, "nodeOrientation", geometry::NodeOrientation::INHERIT, [this] { updateOrientation(); }};
+        css::StoredProperty<geometry::NodeOrientation> effectiveNodeOrientation_{this, "effectiveNodeOrientation", geometry::NodeOrientation::LEFT_TO_RIGHT};
         std::shared_ptr<detail::TouchGestures> touches_;
 
         void rootChanged();

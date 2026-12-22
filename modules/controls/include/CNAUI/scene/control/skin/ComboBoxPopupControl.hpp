@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ComboBoxBase.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
@@ -150,9 +151,12 @@ namespace cnaui::scene::control::skin
         {
             auto& c = getSkinnable();
             const auto box = c.localToScreen(c.getLayoutBounds());
+            const auto x = [&] { return cnaui::detail::isRightToLeft(c) ? box.getMaxX() - popup_->getWidth() : box.getMinX(); };
             popup_->show(c, box.getMinX(), box.getMaxY());
+            if (x() != box.getMinX())
+                popup_->show(c, x(), box.getMaxY());
             if (popup_->getY() < box.getMaxY() - 0.5) // no room below
-                popup_->show(c, box.getMinX(), box.getMinY() - popup_->getHeight());
+                popup_->show(c, x(), box.getMinY() - popup_->getHeight());
         }
         void close()
         {

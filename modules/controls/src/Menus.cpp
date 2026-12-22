@@ -3,6 +3,7 @@
 #include <cmath>
 #include <set>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/MnemonicText.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
@@ -374,7 +375,7 @@ namespace cnaui::scene::control
         }
         bool keyPressed(KeyCode code)
         {
-            switch (code)
+            switch (detail::logicalKey(*this, code))
             {
             case KeyCode::DOWN: step(1); return true;
             case KeyCode::UP: step(-1); return true;
@@ -503,12 +504,25 @@ namespace cnaui::scene::control
     {
         const auto box = anchor.localToScreen(anchor.getLayoutBounds());
         // The first call shows the popup and thereby measures it.
-        const double x = side == Side::RIGHT ? box.getMaxX() : box.getMinX(), y = side == Side::BOTTOM ? box.getMaxY() : box.getMinY();
-        show(anchor, x + dx, y + dy);
-        if (side == Side::LEFT || (side == Side::RIGHT && getX() < x + dx - 0.5))
-            show(anchor, box.getMinX() - getWidth() - dx, y + dy); // no room at the right
-        else if (side == Side::TOP || (side == Side::BOTTOM && getY() < y + dy - 0.5))
-            show(anchor, x + dx, box.getMinY() - getHeight() - dy);
+        const bool mirrored = detail::isRightToLeft(anchor);
+        if (mirrored && (side == Side::LEFT || side == Side::RIGHT))
+            side = side == Side::LEFT ? Side::RIGHT : Side::LEFT;
+        const double y = side == Side::BOTTOM ? box.getMaxY() : box.getMinY();
+        show(anchor, box.getMinX(), y + dy);
+        if (side == Side::LEFT || side == Side::RIGHT)
+        {
+            const double left = box.getMinX() - getWidth() - dx, right = box.getMaxX() + dx;
+            show(anchor, side == Side::RIGHT ? right : left, y + dy);
+            if (side == Side::RIGHT && getX() < right - 0.5) // no room there
+                show(anchor, left, y + dy);
+            else if (side == Side::LEFT && mirrored && getX() > left + 0.5)
+                show(anchor, right, y + dy);
+            return;
+        }
+        const double x = mirrored ? box.getMaxX() - getWidth() - dx : box.getMinX() + dx;
+        show(anchor, x, y + dy);
+        if (side == Side::TOP || getY() < y + dy - 0.5)
+            show(anchor, x, box.getMinY() - getHeight() - dy);
     }
 
     // ---- MenuBar ------------------------------------------------------------------------------

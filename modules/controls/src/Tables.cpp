@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/detail/TableControl.hpp"
 
@@ -765,7 +766,8 @@ namespace cnaui::detail
     {
         auto& table = getSkinnable();
         const auto& m = event.modifiers();
-        const bool right = event.getCode() == KeyCode::RIGHT, left = event.getCode() == KeyCode::LEFT;
+        const KeyCode code = detail::logicalKey(table, event.getCode());
+        const bool right = code == KeyCode::RIGHT, left = code == KeyCode::LEFT;
         if (m.alt)
             return;
         if (!table.cellSelection() && table.branchKey(event, *behavior_))

@@ -15,6 +15,7 @@ namespace cnaui::scene::text
         TextFlow();
         ~TextFlow() override;
         CNAUI_PANE_CONSTRUCTORS(TextFlow)
+        [[nodiscard]] bool usesMirroring() const override { return false; }
         CNAUI_PROPERTY(text::TextAlignment, TextAlignment, textAlignment)
         CNAUI_PROPERTY(double, LineSpacing, lineSpacing)
         CNAUI_PROPERTY(int, TabSize, tabSize)
@@ -39,6 +40,7 @@ namespace cnaui::scene::text
 
     private:
         [[nodiscard]] std::shared_ptr<detail::TextLayout> arrange(double wrappingWidth) const;
+        void nodeOrientationChanged() override { requestLayout(); }
         css::StyleableProperty<text::TextAlignment> textAlignment_;
         css::StyleableProperty<double> lineSpacing_;
         css::StyleableProperty<int> tabSize_;

@@ -40,6 +40,7 @@ namespace cnaui::scene::text
             setY(y);
         }
         CNAUI_PROPERTY(std::string, Text, text)
+        [[nodiscard]] bool usesMirroring() const override { return false; }
         CNAUI_PROPERTY(text::Font, Font, font)
         CNAUI_PROPERTY(double, X, x)
         /// Where textOrigin says: the baseline of the first line by default.
@@ -96,6 +97,7 @@ namespace cnaui::scene::text
 
     private:
         friend class TextFlow;
+        void nodeOrientationChanged() override { textChanged(); }
         /// Part of a longer text that a TextFlow has arranged.
         struct Part
         {

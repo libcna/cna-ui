@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
 #include "CNAUI/scene/control/Hyperlink.hpp"
@@ -162,7 +163,7 @@ namespace cnaui::scene::control
             {
                 this->keep(button.addEventHandler(KeyEvent::KEY_PRESSED, [&button](KeyEvent& event) {
                     const auto group = button.getToggleGroup();
-                    const KeyCode code = event.getCode();
+                    const KeyCode code = detail::logicalKey(button, event.getCode());
                     if (!group || !code.isArrowKey() || dynamic_cast<RadioButton*>(&button) == nullptr)
                         return;
                     const int step = code == KeyCode::UP || code == KeyCode::LEFT ? -1 : 1;

@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/ColorPicker.hpp"
 #include "CNAUI/scene/control/DatePicker.hpp"
@@ -83,7 +84,7 @@ namespace cnaui::scene::control
                 };
                 if (event.isAltDown() || event.isMetaDown())
                     return false;
-                switch (event.getCode())
+                switch (detail::logicalKey(*this, event.getCode()))
                 {
                 case KeyCode::LEFT: return step(-1);
                 case KeyCode::RIGHT: return step(1);
@@ -398,7 +399,7 @@ namespace cnaui::scene::control
             {
                 const int count = static_cast<int>(squares_.size());
                 int next = marked_;
-                switch (event.getCode())
+                switch (detail::logicalKey(control(), event.getCode()))
                 {
                 case KeyCode::LEFT: next -= 1; break;
                 case KeyCode::RIGHT: next += 1; break;

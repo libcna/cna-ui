@@ -8,6 +8,8 @@ namespace cnaui::geometry
     enum class HPos { LEFT, CENTER, RIGHT };
     enum class VPos { TOP, CENTER, BASELINE, BOTTOM };
     enum class Orientation { HORIZONTAL, VERTICAL };
+    /// Whether a node begins at the left or at the right, for languages written from right to left.
+    enum class NodeOrientation { INHERIT, LEFT_TO_RIGHT, RIGHT_TO_LEFT };
     enum class HorizontalDirection { LEFT, RIGHT };
     enum class VerticalDirection { UP, DOWN };
 

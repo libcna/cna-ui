@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/skin/CellSkinBase.hpp"
 #include "CNAUI/scene/control/skin/VirtualFlow.hpp"
 
@@ -81,9 +82,8 @@ namespace cnaui::scene::control::skin
             isVertical() ? sheet_->setLayoutX(-offset) : sheet_->setLayoutY(-offset);
         });
         addEventHandler(input::ScrollEvent::SCROLL, [this](input::ScrollEvent& event) {
-            double along = event.getDeltaY(), across = event.getDeltaX();
-            if (event.isShiftDown())
-                std::swap(along, across);
+            double along = event.getDeltaY();
+            const double across = event.getDeltaX() * detail::directionOf(*this); // the scene has seen to Shift
             if (!isVertical() && across != 0 && along == 0)
                 along = across;
             const bool moved = along != 0 && scrollPixels(-along);

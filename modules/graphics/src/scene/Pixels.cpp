@@ -243,6 +243,8 @@ namespace cnaui::scene
         return picture(x, y, std::ceil(area.getMaxX()) - x, std::ceil(area.getMaxY()) - y, std::move(image), [&](detail::Painter& painter, const Bounds& all) {
             painter.fillRect(all, parameters.getFill());
             painter.concat(own);
+            if (getParent() != nullptr && getParent()->flipped_) // render() mirrors only what differs from the parent
+                painter.concat(transform::Matrix(-1, 0, getBoundsInParent().getMinX() + getBoundsInParent().getMaxX(), 0, 1, 0));
             render(painter);
         });
     }

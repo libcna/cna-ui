@@ -11,6 +11,9 @@ namespace cnaui::scene::image
     /// Shows an image, or a part of it, at any size.
     class ImageView : public Node
     {
+    protected:
+        [[nodiscard]] bool inheritsNodeOrientation() const override { return false; }
+
     public:
         static constexpr bool SMOOTH_DEFAULT = true;
         ImageView();

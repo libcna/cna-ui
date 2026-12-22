@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/TableModels.hpp"
 #include "CNAUI/detail/TreeRows.hpp"
 
@@ -189,7 +190,7 @@ namespace cnaui::scene::control
             const auto item = this->getFocusModel() ? this->getFocusModel()->getFocusedItem() : nullptr;
             if (!item || m.control || m.alt || m.meta || m.shift)
                 return false;
-            switch (event.getCode())
+            switch (cnaui::detail::logicalKey(*this, event.getCode()))
             {
             case KeyCode::RIGHT:
                 if (!item->isLeaf() && item->isExpanded())

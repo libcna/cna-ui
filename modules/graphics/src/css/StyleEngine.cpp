@@ -186,7 +186,8 @@ namespace cnaui::detail
                 if (std::ranges::find(classes, name) == classes.end())
                     return false;
             const auto& states = node.pseudoClassStates();
-            return std::ranges::all_of(s.pseudoClasses, [&](int id) { return std::ranges::binary_search(states, id); });
+            static const int leftToRight = css::PseudoClass::getPseudoClass("dir(ltr)").id(), rightToLeft = css::PseudoClass::getPseudoClass("dir(rtl)").id();
+            return std::ranges::all_of(s.pseudoClasses, [&](int id) { return id == leftToRight ? !std::ranges::binary_search(states, rightToLeft) : std::ranges::binary_search(states, id); });
         }
 
         bool matchesFrom(const css::Selector& selector, std::size_t at, const Node& node)

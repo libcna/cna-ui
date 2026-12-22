@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ScrollBar.hpp"
@@ -68,7 +69,7 @@ namespace cnaui::scene::control
                     event.consume();
                 }));
                 keep(bar.addEventHandler(KeyEvent::KEY_PRESSED, [&bar, this](KeyEvent& event) {
-                    const KeyCode code = event.getCode();
+                    const KeyCode code = detail::logicalKey(bar, event.getCode());
                     if (code == (vertical() ? KeyCode::UP : KeyCode::LEFT))
                         bar.decrement();
                     else if (code == (vertical() ? KeyCode::DOWN : KeyCode::RIGHT))
@@ -180,8 +181,8 @@ namespace cnaui::scene::control
             watchFocus();
             consumeMouseEvents(true);
             keep(pane.addEventHandler(ScrollEvent::SCROLL, [this](ScrollEvent& event) {
-                const bool sideways = event.isShiftDown() || (freeHeight() <= 0 && event.getDeltaX() == 0);
-                const double dx = sideways ? event.getDeltaY() : event.getDeltaX(), dy = sideways ? 0 : event.getDeltaY();
+                const bool sideways = freeHeight() <= 0 && event.getDeltaX() == 0; // the scene has seen to Shift
+                const double dx = sideways ? event.getDeltaY() : event.getDeltaX() * detail::directionOf(control()), dy = sideways ? 0 : event.getDeltaY();
                 if (scrollBy(-dx, -dy))
                     event.consume(); // at its end an outer pane may go on
             }));
@@ -189,7 +190,7 @@ namespace cnaui::scene::control
             keep(pane.addEventHandler(MouseEvent::MOUSE_DRAGGED, [this, &pane](MouseEvent& event) {
                 const Point2D now(event.getSceneX(), event.getSceneY());
                 if (pane.isPannable() && event.isPrimaryButtonDown())
-                    (void)scrollBy(last_.getX() - now.getX(), last_.getY() - now.getY());
+                    (void)scrollBy((last_.getX() - now.getX()) * detail::directionOf(pane), last_.getY() - now.getY());
                 last_ = now;
             }));
             keep(pane.addEventHandler(KeyEvent::KEY_PRESSED, [this, &pane](KeyEvent& event) {
@@ -197,7 +198,7 @@ namespace cnaui::scene::control
                     return;
                 const double page = viewport_->getHeight() * 0.9;
                 double dx = 0, dy = 0;
-                switch (event.getCode())
+                switch (detail::logicalKey(pane, event.getCode()))
                 {
                 case KeyCode::LEFT: dx = -LINE; break;
                 case KeyCode::RIGHT: dx = LINE; break;

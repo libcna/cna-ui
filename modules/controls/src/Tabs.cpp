@@ -4,6 +4,7 @@
 #include <numeric>
 #include <utility>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/Label.hpp"
@@ -155,7 +156,7 @@ namespace cnaui::scene::control
                 more_->addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent&) { openMenu(); });
                 getChildren().setAll(background_, strip_, more_);
                 addEventHandler(input::ScrollEvent::SCROLL, [this](input::ScrollEvent& event) {
-                    offset_ += event.getDeltaY() != 0 ? event.getDeltaY() : event.getDeltaX();
+                    offset_ += event.getDeltaY() != 0 ? event.getDeltaY() : event.getDeltaX() * detail::directionOf(*this);
                     requestLayout();
                     event.consume();
                 });
@@ -333,7 +334,7 @@ namespace cnaui::scene::control
                 consumeMouseEvents(false);
                 keep(pane.addEventHandler(KeyEvent::KEY_PRESSED, [this, &pane](KeyEvent& event) {
                     const auto& m = event.modifiers();
-                    const auto code = event.getCode();
+                    const auto code = detail::logicalKey(pane, event.getCode());
                     int step = 0;
                     if (m.control && (code == KeyCode::TAB || code == KeyCode::PAGE_DOWN || code == KeyCode::PAGE_UP))
                         step = code == KeyCode::PAGE_UP || (code == KeyCode::TAB && m.shift) ? -1 : 1;

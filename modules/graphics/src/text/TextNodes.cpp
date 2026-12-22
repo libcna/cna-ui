@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/text/TextFlow.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
 
@@ -113,7 +114,7 @@ namespace cnaui::scene::text
         {
             detail::TextLayout::Options options;
             options.wrappingWidth = getWrappingWidth();
-            options.alignment = getTextAlignment();
+            options.alignment = detail::visualAlignment(*this, getTextAlignment());
             options.lineSpacing = getLineSpacing();
             options.tabSize = getTabSize();
             layout_.emplace(getText(), getFont(), options);
@@ -260,7 +261,7 @@ namespace cnaui::scene::text
                 spans.push_back({text->getText(), text->getFont()});
         detail::TextLayout::Options options;
         options.wrappingWidth = std::max(0.0, wrappingWidth);
-        options.alignment = getTextAlignment();
+        options.alignment = detail::visualAlignment(*this, getTextAlignment());
         options.lineSpacing = getLineSpacing();
         options.tabSize = getTabSize();
         return std::make_shared<detail::TextLayout>(spans, options);

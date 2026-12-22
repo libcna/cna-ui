@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/Pagination.hpp"
 
 #include <algorithm>
@@ -36,9 +37,10 @@ namespace cnaui::scene::control
                 registerChangeListener(control.pageFactoryProperty(), [this] { showPage(); });
                 keep(control.addEventHandler(input::MouseEvent::MOUSE_PRESSED, [&control](input::MouseEvent&) { control.requestFocus(); }));
                 keep(control.addEventHandler(input::KeyEvent::KEY_PRESSED, [this](input::KeyEvent& event) {
-                    if (event.getCode() == input::KeyCode::LEFT)
+                    const auto code = detail::logicalKey(getSkinnable(), event.getCode());
+                    if (code == input::KeyCode::LEFT)
                         go(getSkinnable().getCurrentPageIndex() - 1);
-                    else if (event.getCode() == input::KeyCode::RIGHT)
+                    else if (code == input::KeyCode::RIGHT)
                         go(getSkinnable().getCurrentPageIndex() + 1);
                     else
                         return;

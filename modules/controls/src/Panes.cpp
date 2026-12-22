@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Accordion.hpp"
@@ -207,12 +208,12 @@ namespace cnaui::scene::control
                 result->getChildren().add(grabber);
                 orient(*result);
                 result->addEventHandler(MouseEvent::MOUSE_PRESSED, [this, index](MouseEvent& event) {
-                    grab_ = (vertical() ? event.getSceneY() : event.getSceneX()) - getSkinnable().getDividers().get(index)->getPosition() * length_;
+                    grab_ = (vertical() ? event.getSceneY() : event.getSceneX() * detail::directionOf(control())) - getSkinnable().getDividers().get(index)->getPosition() * length_;
                     event.consume();
                 });
                 result->addEventHandler(MouseEvent::MOUSE_DRAGGED, [this, index](MouseEvent& event) {
                     if (length_ > 0 && event.getButton() == MouseButton::PRIMARY)
-                        getSkinnable().setDividerPosition(index, ((vertical() ? event.getSceneY() : event.getSceneX()) - grab_) / length_);
+                        getSkinnable().setDividerPosition(index, ((vertical() ? event.getSceneY() : event.getSceneX() * detail::directionOf(control())) - grab_) / length_);
                     event.consume();
                 });
                 return result;
@@ -621,6 +622,8 @@ namespace cnaui::scene::control
                 keep(more_->addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent&) {
                     const auto box = more_->localToScreen(more_->getLayoutBounds());
                     vertical() ? popup_->show(*more_, box.getMaxX(), box.getMinY()) : popup_->show(*more_, box.getMinX(), box.getMaxY());
+                    if (detail::isRightToLeft(*more_)) // now its width is known
+                        vertical() ? popup_->show(*more_, box.getMinX() - popup_->getWidth(), box.getMinY()) : popup_->show(*more_, box.getMaxX() - popup_->getWidth(), box.getMaxY());
                 }));
                 keep(bar.getItems().subscribe([this] { rebuild(); }));
                 registerChangeListener(bar.orientationProperty(), [this] { rebuild(); });

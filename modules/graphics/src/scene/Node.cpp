@@ -132,7 +132,8 @@ namespace cnaui::scene
           scaleX_(this, this, "scaleX", "-fx-scale-x", 1.0, [this] { transformChanged(); }), scaleY_(this, this, "scaleY", "-fx-scale-y", 1.0, [this] { transformChanged(); }),
           rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
           boundsInLocal_(*this, "boundsInLocal", &Node::computeBoundsInLocal), boundsInParent_(*this, "boundsInParent", &Node::computeBoundsInParent),
-          disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false), mouseTransparent_(this, "mouseTransparent", false),
+          disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false), nodeOrientation_(this, "nodeOrientation", geometry::NodeOrientation::INHERIT, [this] { updateOrientation(); }),
+          effectiveNodeOrientation_(this, "effectiveNodeOrientation", geometry::NodeOrientation::LEFT_TO_RIGHT), mouseTransparent_(this, "mouseTransparent", false),
           pickOnBounds_(this, "pickOnBounds", false), hover_(this, "hover", false), pressed_(this, "pressed", false), focused_(this, "focused", false), focusVisible_(this, "focusVisible", false), focusWithin_(this, "focusWithin", false),
           focusTraversable_(this, this, "focusTraversable", "-fx-focus-traversable", false)
     {
@@ -334,6 +335,8 @@ namespace cnaui::scene
             }
             for (const auto& item : transforms_)
                 m = m * item->toMatrix();
+            if (mirrored_)
+                m = m * Matrix(-1, 0, getLayoutBounds().getMinX() + getLayoutBounds().getMaxX(), 0, 1, 0);
             localToParent_ = m;
         }
         return *localToParent_;
@@ -421,7 +424,7 @@ namespace cnaui::scene
     {
         const bool hadLayout = layoutBoundsToo && layoutBounds_.clear();
         boundsInLocal_.clear();
-        if (layoutBoundsToo && (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0))
+        if (layoutBoundsToo && (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0 || mirrored_))
             matrixChanged(); // the pivot moved
         boundsInParentChanged();
         if (hadLayout)
@@ -495,6 +498,35 @@ namespace cnaui::scene
         setStateFlag(disabled_, now, "disabled");
         if (now && getScene() != nullptr)
             getScene()->checkFocusOwner();
+    }
+
+    void Node::updateOrientation()
+    {
+        using geometry::NodeOrientation;
+        const Parent* parent = getParent();
+        const Scene* scene = getScene();
+        auto now = getNodeOrientation();
+        if (now == NodeOrientation::INHERIT)
+            now = !inheritsNodeOrientation() ? NodeOrientation::LEFT_TO_RIGHT
+                  : parent != nullptr        ? parent->getEffectiveNodeOrientation()
+                  : scene != nullptr         ? scene->getEffectiveNodeOrientation()
+                                             : NodeOrientation::LEFT_TO_RIGHT;
+        const bool other = now != getEffectiveNodeOrientation();
+        const bool flipped = usesMirroring() && now == NodeOrientation::RIGHT_TO_LEFT, mirrored = flipped != (parent != nullptr && parent->flipped_);
+        const bool below = other || flipped != flipped_;
+        flipped_ = flipped;
+        if (other)
+        {
+            effectiveNodeOrientation_.store(now);
+            pseudoClassStateChanged(css::PseudoClass::getPseudoClass("dir(rtl)"), now == NodeOrientation::RIGHT_TO_LEFT);
+            reapplyCss();
+            nodeOrientationChanged();
+        }
+        if (std::exchange(mirrored_, mirrored) != mirrored)
+            transformChanged();
+        if (below)
+            for (const auto& child : std::vector<NodePtr>(childNodes()))
+                child->updateOrientation();
     }
 
     void Node::setSceneInternal(Scene* scene)
