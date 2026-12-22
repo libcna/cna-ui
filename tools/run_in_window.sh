@@ -21,6 +21,8 @@
 #   resize W H        gives that window another size, as a user would
 #   sleep SECONDS
 #   anything else     is passed to xdotool: `mousemove 100 50`, `click 1`, `type abc`, `key Tab`
+# The environment variable SCALE=2 makes the screen of Weston one of high density; coordinates of the script
+# are those of the Xvfb, two for each unit of the program then.
 # The output of the program is in <prefix>.log. Needs xvfb-run, xdotool, xwininfo, import (ImageMagick) and,
 # for --weston, weston with its xwayland module.
 set -u
@@ -40,7 +42,7 @@ rm -f "$OUT"-[0-9]*.png
 xvfb-run -a -s "-screen 0 ${SCREEN:-1000x760}x24" bash -c '
 inner=$DISPLAY
 if [ $WESTON = 1 ]; then
-    weston --backend=x11 --renderer=pixman --width=1000 --height=760 --socket=cnaui-test --xwayland --idle-time=0 > "$OUT.weston.log" 2>&1 & compositor=$!
+    weston --backend=x11 --renderer=pixman --width=$((1000 / ${SCALE:-1})) --height=$((760 / ${SCALE:-1})) --scale=${SCALE:-1} --socket=cnaui-test --xwayland --idle-time=0 > "$OUT.weston.log" 2>&1 & compositor=$!
     for i in $(seq 100); do inner=$(grep -o "xserver listening on display :[0-9]*" "$OUT.weston.log" | grep -o ":[0-9]*"); [ -n "$inner" ] && break; sleep 0.1; done
     [ -n "$inner" ] || { echo "weston did not start; see $OUT.weston.log"; kill $compositor; exit 1; }
 fi

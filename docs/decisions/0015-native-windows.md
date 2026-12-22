@@ -71,6 +71,7 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
 
 With `tools/run_in_window.sh` and `examples/stages`, never on a desktop in use: an X server without a window manager (places, sizes,
 the mouse), Weston with XWayland (focus with a real window manager, by keyboard) and Weston with the program as a Wayland client
-(mouse and keyboard). Not tried: GNOME, KDE and other window managers, Windows, macOS.
+(mouse and keyboard), the last one also on a screen of double density, where the compositor magnifies the windows and the mouse
+still hits. Not tried: GNOME, KDE and other window managers, Windows, macOS.
 - The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()`, `SetAlwaysOnTop()`, `SetOpacity()`, `SetIcon()` and `SetSizeLimits()` in CNA would replace them; the gap is
   listed in [cna-integration](../architecture/cna-integration.md).
