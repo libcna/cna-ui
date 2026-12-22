@@ -21,6 +21,9 @@ namespace cnaui::cna::native
     bool move(const Platform& platform, Window& window, int x, int y);
     /// Puts the window above the others and gives it the keyboard.
     bool raise(const Platform& platform, Window& window);
+    /// Gives the keyboard to the window if no window has it at all, as after a popup has closed on an X server
+    /// without a window manager. Does nothing where somebody looks after the keyboard.
+    bool takeLostKeyboard(const Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
     /// The part of a display that panels and docks leave free, as x, y, width and height; nothing if nobody tells.

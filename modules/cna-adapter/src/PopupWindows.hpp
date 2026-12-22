@@ -43,6 +43,7 @@ namespace cnaui::cna
         struct Shown
         {
             void* handle = nullptr; ///< of SDL
+            CNA::Platform::IPlatformWindow* parent = nullptr; ///< the window of the stage, which gets the keyboard back
             std::unique_ptr<CNA::Platform::IPlatformWindow> window;
             std::unique_ptr<CNA::Platform::IPlatformSurfacePresenter> presenter;
             CNA::Platform::WindowId id = 0;

@@ -18,6 +18,10 @@ namespace cnaui::cna
         shown.presenter.reset();
         shown.window.reset();
         native::destroyPopup(std::exchange(shown.handle, nullptr));
+        // Where no window manager looks after the keyboard, the window system has given it to the popup, and with
+        // the popup it is gone. The stage that the popup belonged to gets it back.
+        if (const auto* parent = std::exchange(shown.parent, nullptr))
+            native::takeLostKeyboard(*parent);
         if (uncovered_)
             uncovered_(); // what was below it must be shown again
     }
@@ -74,6 +78,7 @@ namespace cnaui::cna
                     host_.requestFrame();
                     continue;
                 }
+                shown.parent = parent;
                 shown.id = native::idOf(shown.handle);
                 shown.window = platform_.AdoptWindow(shown.id);
                 platform_.adoptOwnWindow(shown.id, [this, window = overhang.window](const WindowEvent& event) {

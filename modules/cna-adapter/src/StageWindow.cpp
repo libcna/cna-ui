@@ -56,7 +56,26 @@ namespace cnaui::cna
         description.maximumWidth = limits_[2];
         description.maximumHeight = limits_[3];
         description.visible = false; // not before it belongs to its owner
-        window_ = platform.createOwnWindow(description, [this](const WindowEvent& event) { heard(event); });
+        // A window system that places the windows itself, as Wayland does, refuses a place, and CNA throws. The
+        // stage is then where the window system puts it, as the primary stage is.
+        const IPlatformWindow* other = owner_->windowOf(request_.owner) != nullptr ? owner_->windowOf(request_.owner) : owner_->gameWindow();
+        if (place_ && other != nullptr && !native::hasPlaces(*other))
+        {
+            description.centered = true;
+            description.x = description.y = 0;
+        }
+        try
+        {
+            window_ = platform.createOwnWindow(description, [this](const WindowEvent& event) { heard(event); });
+        }
+        catch (const std::exception&)
+        {
+            if (description.centered)
+                throw;
+            description.centered = true;
+            description.x = description.y = 0;
+            window_ = platform.createOwnWindow(description, [this](const WindowEvent& event) { heard(event); });
+        }
         if (IPlatformWindow* above = owner_->windowOf(request_.owner))
             native::setOwner(platform, *window_, *above, request_.modal);
         presenter_ = platform.CreateSurfacePresenter(*window_);
@@ -99,7 +118,10 @@ namespace cnaui::cna
         // one nobody else would.
         if (focused)
             if (IPlatformWindow* back = owner_->windowOf(request_.owner) != nullptr ? owner_->windowOf(request_.owner) : owner_->gameWindow())
+            {
                 native::raise(owner_->platform(), *back);
+                native::takeLostKeyboard(*back); // raising asks a window manager, which may not be there
+            }
     }
 
     void StageWindow::heard(const WindowEvent& event)

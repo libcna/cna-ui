@@ -87,6 +87,54 @@ namespace cnaui::cna::native
         void* target = sdlWindow(platform, window);
         return target != nullptr && sdl().raise != nullptr && sdl().raise(target);
     }
+    bool takeLostKeyboard(const Window& window)
+    {
+#if defined(__unix__) && !defined(__APPLE__)
+        // Xlib itself: SDL only asks the window manager, and there is none where this is needed. The library is the
+        // one that SDL has loaded.
+        const auto handle = window.GetNativeHandle();
+        if (handle.system != CNA::Platform::NativeWindowSystem::X11 || handle.display == nullptr || handle.windowId == 0)
+            return false;
+        struct Xlib
+        {
+            int (*getFocus)(void*, unsigned long*, int*) = nullptr;
+            int (*setFocus)(void*, unsigned long, int, unsigned long) = nullptr;
+            int (*sync)(void*, int) = nullptr;
+            using ErrorHandler = int (*)(void*, void*);
+            ErrorHandler (*setErrorHandler)(ErrorHandler) = nullptr;
+            Xlib()
+            {
+                if (void* library = ::dlopen("libX11.so.6", RTLD_LAZY | RTLD_LOCAL))
+                {
+                    getFocus = reinterpret_cast<decltype(getFocus)>(::dlsym(library, "XGetInputFocus"));
+                    setFocus = reinterpret_cast<decltype(setFocus)>(::dlsym(library, "XSetInputFocus"));
+                    sync = reinterpret_cast<decltype(sync)>(::dlsym(library, "XSync"));
+                    setErrorHandler = reinterpret_cast<decltype(setErrorHandler)>(::dlsym(library, "XSetErrorHandler"));
+                }
+            }
+        };
+        static const Xlib x;
+        if (x.getFocus == nullptr || x.setFocus == nullptr || x.sync == nullptr || x.setErrorHandler == nullptr)
+            return false;
+        unsigned long focused = 0;
+        int revert = 0;
+        x.getFocus(handle.display, &focused, &revert);
+        constexpr unsigned long none = 0, pointerRoot = 1;
+        if (focused != none && focused != pointerRoot)
+            return false;
+        // A window that is going away at this moment cannot take the keyboard; that must not end the program.
+        x.sync(handle.display, 0);
+        const auto before = x.setErrorHandler([](void*, void*) { return 0; });
+        constexpr int revertToParent = 2;
+        x.setFocus(handle.display, static_cast<unsigned long>(handle.windowId), revertToParent, 0);
+        x.sync(handle.display, 0);
+        x.setErrorHandler(before);
+        return true;
+#else
+        (void)window;
+        return false;
+#endif
+    }
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal)
     {
         void* target = sdlWindow(platform, window);

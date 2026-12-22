@@ -73,5 +73,9 @@ With `tools/run_in_window.sh` and `examples/stages`, never on a desktop in use: 
 the mouse), Weston with XWayland (focus with a real window manager, by keyboard) and Weston with the program as a Wayland client
 (mouse and keyboard), the last one also on a screen of double density, where the compositor magnifies the windows and the mouse
 still hits. Not tried: GNOME, KDE and other window managers, Windows, macOS.
+- On an X server without a window manager nobody hands the keyboard on: it goes to a popup window or a dialog when that is
+  shown and is lost when it closes. The adapter then gives it back to the stage that the window belonged to, with Xlib itself
+  (`takeLostKeyboard()` in `NativeWindows.cpp`), and only if no window has it.
+- A place for a stage that the window system refuses, as Wayland does, is ignored: the stage opens where it is put.
 - The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()`, `SetAlwaysOnTop()`, `SetOpacity()`, `SetIcon()` and `SetSizeLimits()` in CNA would replace them; the gap is
   listed in [cna-integration](../architecture/cna-integration.md).
