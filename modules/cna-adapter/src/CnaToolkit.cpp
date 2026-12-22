@@ -104,14 +104,29 @@ namespace cnaui::cna
                     window->Sync(); // whoever asks for the place next must not get the one in the middle
                 }
             }
-            void setFullScreen(bool fullScreen)
+            /// @param monitor the size of the monitor that the window is on, in pixels, if it is known.
+            void setFullScreen(bool fullScreen, std::optional<std::pair<int, int>> monitor = std::nullopt)
             {
                 if (graphics_.getIsFullScreenProperty() == fullScreen)
                     return;
                 // The back buffer follows the window while that fills the screen. Afterwards the window gets the
                 // size again that it had before, as a stage does in JavaFX.
                 if (fullScreen)
+                {
                     windowed_ = {graphics_.getPreferredBackBufferWidthProperty(), graphics_.getPreferredBackBufferHeightProperty()};
+                    // CNA takes the display mode that is closest to the back buffer. With the size of the window that
+                    // is a smaller mode, and the monitor changes its resolution; a stage of JavaFX leaves it alone.
+                    if (!monitor)
+                    {
+                        const auto mode = Microsoft::Xna::Framework::Graphics::GraphicsAdapter::getDefaultAdapterProperty().getCurrentDisplayModeProperty();
+                        monitor = std::pair{mode.getWidthProperty(), mode.getHeightProperty()};
+                    }
+                    if (monitor->first > 0 && monitor->second > 0)
+                    {
+                        graphics_.setPreferredBackBufferWidthProperty(monitor->first);
+                        graphics_.setPreferredBackBufferHeightProperty(monitor->second);
+                    }
+                }
                 else if (windowed_.first > 0 && windowed_.second > 0)
                 {
                     graphics_.setPreferredBackBufferWidthProperty(windowed_.first);
@@ -380,7 +395,10 @@ namespace cnaui::cna
                 // to where it was.
                 if (fullScreen)
                     windowedPlace_ = game_.isStarted() ? position() : std::nullopt;
-                game_.setFullScreen(fullScreen);
+                std::optional<std::pair<int, int>> monitor;
+                if (const auto bounds = fullScreen ? monitorBounds() : std::nullopt)
+                    monitor = std::pair{static_cast<int>(std::lround(bounds->getWidth())), static_cast<int>(std::lround(bounds->getHeight()))};
+                game_.setFullScreen(fullScreen, monitor);
                 if (auto* window = proxy_->gameWindow(); !fullScreen && windowedPlace_ && window != nullptr)
                 {
                     window->Sync();

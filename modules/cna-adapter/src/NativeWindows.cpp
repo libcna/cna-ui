@@ -28,6 +28,7 @@ namespace cnaui::cna::native
             bool (*raise)(void*) = nullptr;
             bool (*setParent)(void*, void*) = nullptr;
             bool (*setModal)(void*, bool) = nullptr;
+            bool (*usableBounds)(std::uint32_t, int*) = nullptr; ///< the rectangle of SDL is four ints
             bool (*setOnTop)(void*, bool) = nullptr;
             bool (*setOpacity)(void*, float) = nullptr;
             bool (*setMinimum)(void*, int, int) = nullptr;
@@ -49,6 +50,7 @@ namespace cnaui::cna::native
                 raise = reinterpret_cast<decltype(raise)>(find("SDL_RaiseWindow"));
                 setParent = reinterpret_cast<decltype(setParent)>(find("SDL_SetWindowParent"));
                 setModal = reinterpret_cast<decltype(setModal)>(find("SDL_SetWindowModal"));
+                usableBounds = reinterpret_cast<decltype(usableBounds)>(find("SDL_GetDisplayUsableBounds"));
                 setOnTop = reinterpret_cast<decltype(setOnTop)>(find("SDL_SetWindowAlwaysOnTop"));
                 setOpacity = reinterpret_cast<decltype(setOpacity)>(find("SDL_SetWindowOpacity"));
                 setMinimum = reinterpret_cast<decltype(setMinimum)>(find("SDL_SetWindowMinimumSize"));
@@ -94,6 +96,13 @@ namespace cnaui::cna::native
         if (modal && sdl().setModal != nullptr)
             sdl().setModal(target, true);
         return true;
+    }
+    std::optional<std::array<int, 4>> usableBounds(const Platform& platform, std::uint32_t display)
+    {
+        std::array<int, 4> area{};
+        if (platform.GetName() != "SDL3" || sdl().usableBounds == nullptr || !sdl().usableBounds(display, area.data()) || area[2] <= 0 || area[3] <= 0)
+            return std::nullopt;
+        return area;
     }
     bool hasPopups(const Platform& platform)
     {

@@ -180,6 +180,8 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Screens.** `Screen::getVisualBounds()` leaves out the panels and docks of the desktop where SDL tells of them, and a maximized
+  primary stage fills that area. A stage in full screen keeps the resolution of the monitor.
 - **Default sizes.** With the same font, buttons, labels, text fields, spinners, lists, trees, tables, titled panes and accordions have
   the preferred sizes of JavaFX (a button of one line is 24 high at 13 pixels, a list is 247.21 wide). Combo boxes, pickers, bars,
   indicators, tab panes, menu bars and paginations follow CNAUI's own style sheet and differ by a few pixels.

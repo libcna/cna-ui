@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "NativeWindows.hpp"
 #include "CnaPlatform.hpp"
 
 #include <algorithm>
@@ -26,7 +27,14 @@ namespace cnaui::cna
         if (auto* displays = platform.GetDisplays())
             for (const auto& display : displays->GetDisplays())
                 if (display.width > 0 && display.height > 0)
-                    result.push_back({geometry::Bounds(display.x, display.y, display.width, display.height), display.contentScale > 0 ? static_cast<double>(display.contentScale) : 1.0});
+                {
+                    const geometry::Bounds all(display.x, display.y, display.width, display.height);
+                    std::optional<geometry::Bounds> visual;
+                    if (const auto free = native::usableBounds(platform, display.id))
+                        if (const auto part = all.intersected(geometry::Bounds((*free)[0], (*free)[1], (*free)[2], (*free)[3])); !part.isEmpty())
+                            visual = part;
+                    result.push_back({all, display.contentScale > 0 ? static_cast<double>(display.contentScale) : 1.0, visual});
+                }
         return result;
     }
 

@@ -74,7 +74,7 @@ namespace cnaui::stage
         };
         if (host_->mainWindow() != this)
             place({host_->screenOrigin().getX(), host_->screenOrigin().getY(), host_->width(), host_->height()});
-        else if (const auto monitor = host_->platform().monitorBounds())
+        else if (const auto monitor = host_->platform().workArea())
             place(*monitor); // the native window itself
     }
 
@@ -364,7 +364,7 @@ namespace cnaui::stage
         geometry::Bounds all(origin.getX(), origin.getY(), host()->width(), host()->height());
         if (host()->mainWindow() == this)
         {
-            const auto monitor = host()->platform().monitorBounds();
+            const auto monitor = host()->platform().workArea(); // panels stay visible, as with a maximized window of JavaFX
             if (!monitor)
                 return;
             all = *monitor;
@@ -582,9 +582,9 @@ namespace cnaui::stage
         std::vector<Screen> screens;
         if (host != nullptr)
             for (const auto& monitor : host->platform().monitors())
-                screens.push_back(Screen(monitor.bounds, monitor.scale));
+                screens.push_back(Screen(monitor.bounds, monitor.visual.value_or(monitor.bounds), monitor.scale));
         if (screens.empty())
-            screens.push_back(Screen(bounds, host != nullptr ? host->scale() : 1));
+            screens.push_back(Screen(bounds, bounds, host != nullptr ? host->scale() : 1));
         if (allScreens().asVector() != screens)
             allScreens().setAll(std::move(screens));
     }

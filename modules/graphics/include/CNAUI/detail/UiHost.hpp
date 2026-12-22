@@ -86,7 +86,18 @@ namespace cnaui::detail
         {
             geometry::Bounds bounds; ///< in desktop coordinates
             double scale = 1;        ///< device pixels per unit
+            std::optional<geometry::Bounds> visual = std::nullopt; ///< without panels and docks, if the platform tells
         };
+        /// The part of the monitor of this window that panels and docks leave free; the whole monitor if nobody tells.
+        [[nodiscard]] std::optional<geometry::Bounds> workArea() const
+        {
+            const auto all = monitorBounds();
+            if (all)
+                for (const auto& monitor : monitors())
+                    if (monitor.bounds == *all && monitor.visual)
+                        return monitor.visual;
+            return all;
+        }
         /// All monitors, the primary one first; none if the platform cannot tell.
         [[nodiscard]] virtual std::vector<Monitor> monitors() const { return {}; }
         /// Puts the native window above the others and gives it the focus.

@@ -326,6 +326,19 @@ TEST_F(NativeStages, MaximizedStageFillsTheMonitor)
     EXPECT_EQ(primary.getHeight(), 200);
 }
 
+TEST_F(NativeStages, PanelsOfTheDesktopStayFree)
+{
+    // A panel of 32 at the top of the monitor, as under GNOME.
+    desk.primary.screens = {{Bounds(0, 0, 1920, 1080), 1, Bounds(0, 32, 1920, 1048)}};
+    showPrimary(300, 200);
+    EXPECT_EQ(cnaui::stage::Screen::getPrimary().getBounds(), Bounds(0, 0, 1920, 1080));
+    EXPECT_EQ(cnaui::stage::Screen::getPrimary().getVisualBounds(), Bounds(0, 32, 1920, 1048));
+    primary.setMaximized(true);
+    EXPECT_EQ(desk.primary.place, Point2D(0, 32));
+    EXPECT_EQ(primary.getWidth(), 1920);
+    EXPECT_EQ(primary.getHeight(), 1048);
+}
+
 TEST_F(NativeStages, PropertiesOfTheNativeWindow)
 {
     primary.setMinWidth(200);

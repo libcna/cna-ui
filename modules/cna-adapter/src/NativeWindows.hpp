@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
 
 #include "CNA/Platform/IPlatform.hpp"
 
@@ -21,6 +23,8 @@ namespace cnaui::cna::native
     bool raise(const Platform& platform, Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
+    /// The part of a display that panels and docks leave free, as x, y, width and height; nothing if nobody tells.
+    [[nodiscard]] std::optional<std::array<int, 4>> usableBounds(const Platform& platform, std::uint32_t display);
     /// Whether windows for menus and the like can be made, which belong to another window and take neither the
     /// keyboard nor a place in task bars.
     [[nodiscard]] bool hasPopups(const Platform& platform);

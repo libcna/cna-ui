@@ -21,8 +21,8 @@ namespace cnaui::stage
         [[nodiscard]] static std::vector<Screen> getScreensForRectangle(const geometry::Rectangle2D& r) { return getScreensForRectangle(r.getMinX(), r.getMinY(), r.getWidth(), r.getHeight()); }
 
         [[nodiscard]] const geometry::Rectangle2D& getBounds() const { return bounds_; }
-        /// Without task bars; the same as getBounds().
-        [[nodiscard]] const geometry::Rectangle2D& getVisualBounds() const { return bounds_; }
+        /// Without the panels and docks of the desktop, where the platform tells of them; else the same as getBounds().
+        [[nodiscard]] const geometry::Rectangle2D& getVisualBounds() const { return visual_; }
         /// 96 dots per inch at a scale of 1, whatever the real size of the monitor is.
         [[nodiscard]] double getDpi() const { return 96 * scale_; }
         [[nodiscard]] double getOutputScaleX() const { return scale_; }
@@ -33,8 +33,8 @@ namespace cnaui::stage
         static void update();
 
     private:
-        Screen(const geometry::Rectangle2D& bounds, double scale) : bounds_(bounds), scale_(scale) {}
-        geometry::Rectangle2D bounds_;
+        Screen(const geometry::Rectangle2D& bounds, const geometry::Rectangle2D& visual, double scale) : bounds_(bounds), visual_(visual), scale_(scale) {}
+        geometry::Rectangle2D bounds_, visual_;
         double scale_;
     };
 }
