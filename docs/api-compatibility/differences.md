@@ -26,6 +26,9 @@ page describes what is different although the name is the same.
 - **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units.
 - **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
   An `EventDispatcher` returns the event or `nullptr`; `setEventDispatcher()` also takes a function.
+- **Events made by an application.** `ActionEvent(source, target)`, the constructors of `KeyEvent` with 8 and 10 arguments and those of
+  `MouseEvent` with 18, 20 and 22 arguments exist as in JavaFX. A source or target is a pointer, a shared pointer, an object or `nullptr`;
+  firing the event replaces both. The pick result is not used, so `nullptr` will do. Other input events are made by the scene only.
 - **`addEventHandler`** returns a `Subscription`, which takes the place of the handler object when it is removed.
 - **Pixel buffers.** A `PixelBuffer<std::uint32_t>` or `PixelBuffer<unsigned char>` refers to a span; its memory must live as long as the
   images that show it. The pixels are copied when the buffer is updated.
@@ -55,10 +58,14 @@ page describes what is different although the name is the same.
   belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a
   rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
   finds properties in the `TypeRegistry`, see FXML.
+- **Selection after a change of the items.** As observed in JavaFX: a new predicate of a `FilteredList` replaces all items; a
+  `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
+  with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is
+  selected. JavaFX subtracts the number of removed rows from the index instead, which is another row when several are removed at once.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
 - **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
   `const std::optional<ButtonType>&`.  A `Dialog` is an object with an owner, usually a local variable; destroying it
-  closes it.
+  closes it. A dialog made with `std::make_shared` keeps itself alive from `show()` until it is closed.
 - **Dates.** `java.time.LocalDate` is `std::chrono::year_month_day`, and a value that is not `ok()` stands for `null`. A
   `DatePicker` writes dates as `2024-02-29`, because CNAUI knows no locales; set a `LocalDateStringConverter` with another pattern.
   Weeks start on Monday, the names of months and days are English, and there is no `Chronology`.
@@ -72,6 +79,11 @@ page describes what is different although the name is the same.
 - **Bindings with a converter.** `text.bindBidirectional(number, converter)` takes the converter as a shared pointer. A
   `NumberStringConverter` serves properties of all numeric types. Text that cannot be read sets the default value of the other side, as in
   JavaFX, but without a warning.
+- **Formats.** `Bindings::format()` and `asString(format)` take the patterns of `java.util.Formatter` (`"%.1f of %d"`) with the results
+  of the locale US, and also those of `std::format` (`"{} of {}"`), which a pattern with braces is taken for. `%d` and `%f` accept a
+  number of the other kind, where Java throws. Decimal numbers in a text are written as Java writes them: `3.0`, `1.0E10`.
+- **`isNull()` and `isNotNull()`** of an observable value ask for what stands for `null`: a null pointer, an empty optional or an
+  empty text. Numbers and booleans have none.
 - **Extractors.** `FXCollections::observableArrayList<T>(extractor)` reports `wasUpdated()` like JavaFX. The extractor returns a
   `std::vector<beans::Observable*>`, and these observables must live as long as the element is in the list, so the elements are usually
   shared pointers.
@@ -80,7 +92,8 @@ page describes what is different although the name is the same.
 - **Tasks.** A `Task` is made with `std::make_shared` and started with `std::thread([task] { task->run(); })`. C++ cannot interrupt
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a
-  `ScheduledService` must call that of the base class. Its running state changes before the event, not after it.
+  `ScheduledService` must call that of the base class. Its running state changes before the event, not after it. A `Task` that has
+  finished forgets its event handlers, which could not run again; so a handler may refer to its task.
 - **Sounds.** `AudioClip` reads files, not `http:` addresses. CNA has one position for a sound, so `balance` and `pan` are added; `rate`
   works from 0.5 to 2. Between the repetitions of a `cycleCount` can be a gap of a frame; `INDEFINITE` has none. Clips belong to the UI
   thread. `Media`, `MediaPlayer` and `MediaView` do not exist, see [decision 12](../decisions/0012-media-and-web.md).
@@ -93,7 +106,8 @@ page describes what is different although the name is the same.
   pointers. The root node owns the controller; a controller that holds the root uses a `std::weak_ptr`. Tables, lists and other
   templates get their type from the field with the same `fx:id`, whose class needs `#include <CNAUI/fxml/ControlTypes.hpp>`; a
   `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
-  without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. Not supported: `fx:script`,
+  without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
+  follows later in the file; JavaFX fails there. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
 - **Drag and drop** works between the windows of one CNAUI host. Of other applications only files are received: they arrive as one
   drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer

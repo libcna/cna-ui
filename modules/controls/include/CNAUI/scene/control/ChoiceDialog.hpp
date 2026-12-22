@@ -15,6 +15,11 @@ namespace cnaui::scene::control
     {
     public:
         ChoiceDialog() : ChoiceDialog(T(), {}) {}
+        template <typename... Choices>
+            requires(sizeof...(Choices) > 0 && (std::is_convertible_v<Choices, T> && ...))
+        explicit ChoiceDialog(T defaultChoice, Choices... choices) : ChoiceDialog(std::move(defaultChoice), std::vector<T>{T(std::move(choices))...})
+        {
+        }
         ChoiceDialog(T defaultChoice, std::vector<T> choices) : box_(std::make_shared<ComboBox<T>>()), defaultChoice_(std::move(defaultChoice))
         {
             box_->getItems().setAll(std::move(choices));

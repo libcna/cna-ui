@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 
+#include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Alert.hpp"
 #include "CNAUI/scene/control/Button.hpp"
@@ -287,6 +288,22 @@ namespace cnaui::scene::control
         }
         else
             top_ = nullptr;
+        // Without a header the graphic stands beside the content, as in JavaFX.
+        side_ = nullptr;
+        if (!top_)
+        {
+            NodePtr graphic = getGraphic();
+            const auto& classes = getStyleClass();
+            if (!graphic && classes.contains("alert") && (classes.contains("information") || classes.contains("warning") || classes.contains("confirmation") || classes.contains("error")))
+                graphic = part(std::make_shared<layout::StackPane>(part(std::make_shared<layout::Region>(), "mark")), "alert-icon");
+            if (graphic)
+            {
+                auto holder = std::make_shared<layout::StackPane>();
+                holder->getStyleClass().setAll("graphic-container");
+                holder->getChildren().add(graphic);
+                side_ = holder;
+            }
+        }
         middle_ = getContent() ? getContent() : NodePtr(contentLabel_);
         if (getContent() && !getContent()->getStyleClass().contains("content"))
             getContent()->getStyleClass().add("content");
@@ -311,6 +328,8 @@ namespace cnaui::scene::control
         std::vector<NodePtr> children;
         if (top_)
             children.push_back(top_);
+        if (side_)
+            children.push_back(side_);
         children.push_back(middle_);
         if (getExpandableContent())
         {
@@ -333,13 +352,20 @@ namespace cnaui::scene::control
                 result.push_back(node.get());
         return result;
     }
+    double DialogPane::sideWidth() const { return side_ ? std::ceil(side_->prefWidth(-1)) : 0; }
+    double DialogPane::partHeight(const Node& part, double width) const
+    {
+        if (&part != middle_.get() || !side_)
+            return std::ceil(part.prefHeight(width));
+        return std::max(std::ceil(part.prefHeight(std::max(0.0, width - sideWidth()))), std::ceil(side_->prefHeight(-1)));
+    }
     double DialogPane::computeMinWidth(double) const { return computePrefWidth(-1); }
     double DialogPane::computeMinHeight(double width) const { return computePrefHeight(width); }
     double DialogPane::computePrefWidth(double) const
     {
         double width = 0;
         for (const auto* part : parts())
-            width = std::max(width, std::ceil(part->prefWidth(-1)));
+            width = std::max(width, std::ceil(part->prefWidth(-1)) + (part == middle_.get() ? sideWidth() : 0));
         return width + getInsets().getLeft() + getInsets().getRight();
     }
     double DialogPane::computePrefHeight(double width) const
@@ -347,7 +373,7 @@ namespace cnaui::scene::control
         const double inner = (width < 0 ? computePrefWidth(-1) : width) - getInsets().getLeft() - getInsets().getRight();
         double height = 0;
         for (const auto* part : parts())
-            height += std::ceil(part->prefHeight(inner));
+            height += partHeight(*part, inner);
         return height + getInsets().getTop() + getInsets().getBottom();
     }
     void DialogPane::layoutChildren()
@@ -359,12 +385,15 @@ namespace cnaui::scene::control
         const Node* growing = getExpandableContent() && isExpanded() ? getExpandableContent().get() : middle_.get();
         for (const auto* part : all)
             if (part != growing)
-                fixed += std::ceil(part->prefHeight(w));
+                fixed += partHeight(*part, w);
         double y = insets.getTop();
         for (auto* part : all)
         {
-            const double h = part == growing ? std::max(0.0, getHeight() - fixed) : std::ceil(part->prefHeight(w));
-            part->resizeRelocate(insets.getLeft(), y, w, h);
+            const double h = part == growing ? std::max(0.0, getHeight() - fixed) : partHeight(*part, w);
+            const double side = part == middle_.get() ? sideWidth() : 0;
+            if (side > 0)
+                side_->resizeRelocate(insets.getLeft(), y, side, h);
+            part->resizeRelocate(insets.getLeft() + side, y, std::max(0.0, w - side), h);
             y += h;
         }
     }
@@ -409,7 +438,12 @@ namespace cnaui::scene::control
             event.consume();
             close();
         });
-        stage_.addEventHandler(stage::WindowEvent::WINDOW_HIDDEN, [this](stage::WindowEvent&) { fireEvent(DialogEvent(DialogEvent::DIALOG_HIDDEN)); });
+        stage_.addEventHandler(stage::WindowEvent::WINDOW_HIDDEN, [this](stage::WindowEvent&) {
+            fireEvent(DialogEvent(DialogEvent::DIALOG_HIDDEN));
+            // Not now: this may be the last owner, and the stage is in the middle of hiding.
+            if (shownSelf_)
+                cnaui::detail::UiThread::instance().post([self = std::move(shownSelf_)] {});
+        });
         setDialogPane(std::make_shared<DialogPane>());
     }
     DialogBase::~DialogBase()
@@ -444,6 +478,7 @@ namespace cnaui::scene::control
         if (isShowing())
             return stage_.toFront();
         open();
+        shownSelf_ = weak_from_this().lock();
         stage_.show();
         getDialogPane()->focusFirst();
         fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWN));

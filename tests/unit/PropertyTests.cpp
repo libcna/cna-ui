@@ -220,7 +220,7 @@ TEST(Bindings, Operators)
     auto text = Bindings::concat("n=", i, ", s=", s, ", half=", i.divide(2.0));
     EXPECT_EQ(text->get(), "n=7, s=ab, half=3.5");
     i.set(8);
-    EXPECT_EQ(text->get(), "n=8, s=ab, half=4");
+    EXPECT_EQ(text->get(), "n=8, s=ab, half=4.0");
     auto choice = Bindings::when(t).then("yes").otherwise("no");
     EXPECT_EQ(choice->get(), "yes");
     t.set(false);
@@ -331,4 +331,114 @@ TEST(Bindings, EqualWithTolerance) // JavaFX 21
     StringProperty name("a");
     EXPECT_TRUE(Bindings::equal(name, "a")->get());
     EXPECT_TRUE(Bindings::notEqual(name, std::string("b"))->get());
+}
+
+TEST(Bindings, ExpressionsOfExpressions)
+{
+    StringProperty name, email("x");
+    const auto incomplete = name.isEmpty()->or_(email.isEmpty());
+    EXPECT_TRUE(incomplete->get());
+    name.set("n");
+    EXPECT_FALSE(incomplete->get());
+    EXPECT_TRUE(Bindings::and_(name.isNotEmpty(), email.isNotEmpty())->get());
+    EXPECT_FALSE(Bindings::not_(name.isNotEmpty())->get());
+    EXPECT_FALSE(name.isNotEmpty()->and_(email.isEmpty())->get());
+
+    ObjectProperty<std::shared_ptr<int>> selected;
+    const auto none = selected.isNull();
+    EXPECT_TRUE(none->get());
+    selected.set(std::make_shared<int>(1));
+    EXPECT_FALSE(none->get());
+    EXPECT_TRUE(selected.isNotNull()->get());
+    EXPECT_TRUE(StringProperty().isNull()->get());
+}
+
+TEST(Bindings, WhenWithObservablesAndFormats)
+{
+    StringProperty name("n"), fallback("none");
+    ObjectProperty<std::shared_ptr<int>> selected;
+    const auto text = Bindings::when(selected.isNull()).then(fallback).otherwise(name.concat("!"));
+    EXPECT_EQ(text->get(), "none");
+    fallback.set("nothing");
+    EXPECT_EQ(text->get(), "nothing");
+    selected.set(std::make_shared<int>(1));
+    EXPECT_EQ(text->get(), "n!");
+    name.set("m");
+    EXPECT_EQ(text->get(), "m!");
+    IntegerProperty count(3);
+    EXPECT_EQ(Bindings::when(count.greaterThan(2)).then("many").otherwise("few")->concat(count.asString(" (%d)"))->get(), "many (3)");
+    EXPECT_EQ(Bindings::when(count.greaterThan(5)).then(1).otherwise(count)->get(), 3);
+}
+
+TEST(JavaFormat, AsStringFormatOfJava) // every result is that of String.format(Locale.US, ...) in a JDK 21
+{
+    using cnaui::detail::FormatArgument;
+    using cnaui::detail::javaFormat;
+    const auto f = [](const char* pattern, std::vector<FormatArgument> arguments = {}) { return javaFormat(pattern, arguments); };
+    EXPECT_EQ(f("%.0f px", {2.5}), "3 px");
+    EXPECT_EQ(f("%.0f", {3.5}), "4");
+    EXPECT_EQ(f("%.0f", {-2.5}), "-3");
+    EXPECT_EQ(f("%.1f", {0.25}), "0.3");
+    EXPECT_EQ(f("%.1f", {0.35}), "0.4");
+    EXPECT_EQ(f("%.2f", {3.14159}), "3.14");
+    EXPECT_EQ(f("%f", {1.5}), "1.500000");
+    EXPECT_EQ(f("%d shapes", {3LL}), "3 shapes");
+    EXPECT_EQ(f("%5d|", {42LL}), "   42|");
+    EXPECT_EQ(f("%-5d|", {42LL}), "42   |");
+    EXPECT_EQ(f("%05d", {42LL}), "00042");
+    EXPECT_EQ(f("%,d", {1234567LL}), "1,234,567");
+    EXPECT_EQ(f("%,.2f", {1234567.891}), "1,234,567.89");
+    EXPECT_EQ(f("%+d", {5LL}), "+5");
+    EXPECT_EQ(f("% d", {5LL}), " 5");
+    EXPECT_EQ(f("%s", {3.0}), "3.0");
+    EXPECT_EQ(f("%s", {3LL}), "3");
+    EXPECT_EQ(f("%s", {true}), "true");
+    EXPECT_EQ(f("%10s|", {std::string("ab")}), "        ab|");
+    EXPECT_EQ(f("%-10s|", {std::string("ab")}), "ab        |");
+    EXPECT_EQ(f("%.2s", {std::string("abcdef")}), "ab");
+    EXPECT_EQ(f("%S", {std::string("abc")}), "ABC");
+    EXPECT_EQ(f("%x", {255LL}), "ff");
+    EXPECT_EQ(f("%X", {255LL}), "FF");
+    EXPECT_EQ(f("%08x", {255LL}), "000000ff");
+    EXPECT_EQ(f("%o", {8LL}), "10");
+    EXPECT_EQ(f("%e", {12.3456}), "1.234560e+01");
+    EXPECT_EQ(f("%.2e", {12.3456}), "1.23e+01");
+    EXPECT_EQ(f("%E", {12.3456}), "1.234560E+01");
+    EXPECT_EQ(f("%g", {12.3456}), "12.3456");
+    EXPECT_EQ(f("%b", {true}), "true");
+    EXPECT_EQ(f("%b", {std::string("x")}), "true");
+    EXPECT_EQ(f("%c", {std::string("x")}), "x");
+    EXPECT_EQ(f("%c", {65LL}), "A");
+    EXPECT_EQ(f("%%"), "%");
+    EXPECT_EQ(f("a%nb"), "a\nb");
+    EXPECT_EQ(f("%1$s %1$s %2$d", {std::string("a"), 7LL}), "a a 7");
+    EXPECT_EQ(f("%2$s %1$s", {std::string("a"), std::string("b")}), "b a");
+    EXPECT_EQ(f("%10.3f|", {3.14159}), "     3.142|");
+    EXPECT_EQ(f("%-10.3f|", {3.14159}), "3.142     |");
+    EXPECT_EQ(f("%d%%", {50LL}), "50%");
+    EXPECT_EQ(f("%.3f", {2.0005}), "2.001");
+    EXPECT_EQ(f("%.0f", {0.5}), "1");
+    EXPECT_EQ(f("%.0f", {1.5}), "2");
+    EXPECT_EQ(f("%(d", {-5LL}), "(5)");
+    EXPECT_EQ(f("%s", {1.0e10}), "1.0E10");
+    EXPECT_EQ(f("%d", {-7LL}), "-7");
+    EXPECT_EQ(f("%5.1f|", {-2.25}), " -2.3|");
+    EXPECT_EQ(f("%.0f", {-0.2}), "-0");
+    EXPECT_THROW((void)f("%s %s", {std::string("a")}), std::invalid_argument);
+    EXPECT_EQ(cnaui::detail::javaText(0.1F), "0.1");
+    EXPECT_EQ(cnaui::detail::javaText(0.001), "0.001");
+    EXPECT_EQ(cnaui::detail::javaText(1234567.0), "1234567.0");
+    EXPECT_EQ(cnaui::detail::javaText(1.0e7), "1.0E7");
+    EXPECT_EQ(cnaui::detail::javaText(0.00012), "1.2E-4");
+
+    DoubleProperty width(2.5);
+    IntegerProperty count(3);
+    const auto text = Bindings::format("%.0f px, %d of %s", width, count, "many");
+    EXPECT_EQ(text->get(), "3 px, 3 of many");
+    width.set(7);
+    EXPECT_EQ(text->get(), "7 px, 3 of many");
+    EXPECT_EQ(Bindings::format("{} of {}", count, 5)->get(), "3 of 5");
+    EXPECT_EQ(width.asString()->get(), "7.0");
+    EXPECT_EQ(width.asString("%.1f")->get(), "7.0");
+    EXPECT_THROW((void)Bindings::format("%d %d", count), std::invalid_argument);
 }

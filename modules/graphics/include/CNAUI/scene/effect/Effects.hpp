@@ -358,6 +358,11 @@ namespace cnaui::scene::effect
             setSample(x, y, 0, s0);
             setSample(x, y, 1, s1);
         }
+        void setSamples(int x, int y, float s0, float s1, float s2)
+        {
+            setSamples(x, y, s0, s1);
+            setSample(x, y, 2, s2);
+        }
         void setSamples(int x, int y, float s0, float s1, float s2, float s3)
         {
             setSamples(x, y, s0, s1);

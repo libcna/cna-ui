@@ -105,6 +105,13 @@ namespace cnaui::scene::canvas
         void setTransform(double mxx, double myx, double mxy, double myy, double mxt, double myt) { setTransform(transform::Matrix(mxx, mxy, mxt, myx, myy, myt)); }
         void setTransform(const transform::Matrix& t) { state_.transform = t; }
         [[nodiscard]] const transform::Matrix& getTransform() const { return state_.transform; }
+        /// Copies the transform into @p into and returns it.
+        transform::Affine& getTransform(transform::Affine& into) const
+        {
+            const auto& m = state_.transform;
+            into.setToTransform(m.getMxx(), m.getMxy(), m.getTx(), m.getMyx(), m.getMyy(), m.getTy());
+            return into;
+        }
         /// @}
 
         /// @name Figures

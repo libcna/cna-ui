@@ -18,6 +18,16 @@ namespace cnaui::scene::control::cell
         explicit ComboBoxTableCell(std::vector<T> items = {}) : ComboBoxTableCell(detail::defaultConverter<T>(), detail::listOf(std::move(items))) {}
         explicit ComboBoxTableCell(ItemsPtr items) : ComboBoxTableCell(detail::defaultConverter<T>(), std::move(items)) {}
         ComboBoxTableCell(ConverterPtr converter, ItemsPtr items) : Core(std::move(converter), std::move(items)) { this->getStyleClass().add("combo-box-table-cell"); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ComboBoxTableCell(Items... items) : ComboBoxTableCell(std::vector<T>{T(std::move(items))...})
+        {
+        }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ComboBoxTableCell(ConverterPtr converter, Items... items) : ComboBoxTableCell(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...}))
+        {
+        }
         /// A cell factory. Its cells share the list of items.
         [[nodiscard]] static typename TableColumn<S, T>::CellFactory forTableColumn(ConverterPtr converter, ItemsPtr items)
         {

@@ -54,6 +54,13 @@ namespace cnaui::detail
                 return index >= 0 && index < static_cast<int>(now_.size()) && now_[static_cast<std::size_t>(index)] >= 0 ? std::optional(now_[static_cast<std::size_t>(index)]) : std::nullopt;
             return go(index) ? std::optional(index) : std::nullopt;
         }
+        /// Whether another item has taken the place of this one.
+        [[nodiscard]] bool replaced(int index) const
+        {
+            bool other = false;
+            (void)go(index, &other);
+            return other;
+        }
         /// Where a removed item would be now.
         [[nodiscard]] int place(int index) const
         {
@@ -69,7 +76,7 @@ namespace cnaui::detail
             int from, to, removed;
             std::vector<int> moved;
         };
-        bool go(int& index) const
+        bool go(int& index, bool* replaced = nullptr) const
         {
             bool alive = true;
             for (const Part& p : parts_)
@@ -86,6 +93,8 @@ namespace cnaui::detail
                     index = p.from;
                     alive = false;
                 }
+                else if (replaced != nullptr)
+                    *replaced = true;
                 if (!alive)
                     break;
             }
@@ -197,11 +206,16 @@ namespace cnaui::detail
                 return;
             }
             if (shift.everything() || getItemCount() == 0)
-                return clearSelection();
+                return followsItems() ? selectAgain(this->getSelectedItem()) : clearSelection();
             std::vector<int> kept;
+            bool replaced = false;
             for (const int index : indices_)
-                if (const auto now = shift(index))
+                if (followsItems() && shift.replaced(index))
+                    replaced = true;
+                else if (const auto now = shift(index))
                     kept.push_back(*now);
+            if (kept.empty() && replaced)
+                return selectAgain(this->getSelectedItem());
             if (kept.empty())
             {
                 const int index = std::clamp(shift.place(indices_.getFirst()) - 1, 0, getItemCount() - 1);
@@ -217,6 +231,9 @@ namespace cnaui::detail
         [[nodiscard]] virtual T getModelItem(int index) const = 0;
         [[nodiscard]] virtual int getFocusedIndex() const = 0;
         virtual void focus(int index) = 0;
+        /// Whether a selected row whose item was replaced by another one is not selected any more. A table
+        /// follows its items in this way; a list keeps the place. Both as observed in JavaFX.
+        [[nodiscard]] virtual bool followsItems() const { return false; }
         void selectionModeChanged() override
         {
             if (this->getSelectionMode() == Mode::SINGLE && indices_.size() > 1)
@@ -240,6 +257,15 @@ namespace cnaui::detail
         }
 
     private:
+        /// Selects the row that has this item now, or nothing.
+        void selectAgain(const T& item)
+        {
+            const T wanted = item; // the selection is about to change
+            for (int i = 0; i < getItemCount(); ++i)
+                if (valuesEqual(getModelItem(i), wanted))
+                    return clearAndSelect(i);
+            clearSelection();
+        }
         void step(int index)
         {
             if (index < 0 || index >= getItemCount())

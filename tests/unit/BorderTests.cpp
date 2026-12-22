@@ -286,3 +286,52 @@ TEST(Borders, BackgroundImageFromTheFarSides)
     EXPECT_EQ(text.substr(14 * 21, 20), ".........RRRG#GRRR..");
     EXPECT_EQ(text.substr(15 * 21, 20), "....................");
 }
+
+TEST(Backgrounds, CornersAreQuartersOfEllipses)
+{
+    const CornerRadii radii(6, 2, 2, 6, 6, 2, 2, 6, false, false, false, false, false, false, false, false);
+    EXPECT_EQ(radii.getTopLeftHorizontalRadius(), 6);
+    EXPECT_EQ(radii.getTopLeftVerticalRadius(), 2);
+    EXPECT_EQ(radii.getBottomRightVerticalRadius(), 2);
+    EXPECT_FALSE(radii.isUniform());
+    EXPECT_TRUE(CornerRadii(3).isUniform());
+    EXPECT_TRUE(CornerRadii(0, 0, 0, 0, 0, 0, 0, 0, false, true, false, false, false, false, false, false).isTopLeftVerticalRadiusAsPercentage());
+
+    auto region = std::make_shared<Region>();
+    region->setBackground(Background(BackgroundFill(Color::RED, radii, Insets())));
+    const std::string image = picture(region, 12, 8);
+    const auto at = [&](int x, int y) { return image[static_cast<std::size_t>(y * 13 + x)]; };
+    EXPECT_EQ(at(0, 0), '.');
+    EXPECT_EQ(at(0, 3), 'R') << image; // a circle of radius 6 would leave this out
+    EXPECT_EQ(at(4, 0), 'R') << image;
+    EXPECT_EQ(at(11, 7), '.');
+
+    const Background two(BackgroundFill(Color::RED, radii, Insets()), BackgroundFill(Color::BLUE, CornerRadii(), Insets(2)));
+    EXPECT_EQ(two.getFills().size(), 2U);
+    const Border lines(BorderStroke(Color::RED, BorderStrokeStyle::SOLID, CornerRadii(), BorderWidths(1)), BorderStroke(Color::BLUE, BorderStrokeStyle::SOLID, CornerRadii(), BorderWidths(2)));
+    EXPECT_EQ(lines.getStrokes().size(), 2U);
+
+    // The members in the order of JavaFX's constructors.
+    const BackgroundSize size(50, 20, true, false, false, true);
+    EXPECT_TRUE(size.isWidthAsPercentage());
+    EXPECT_TRUE(size.isCover());
+    const BackgroundImage tiled(nullptr, BackgroundRepeat::NO_REPEAT, BackgroundRepeat::REPEAT, BackgroundPosition(), size);
+    EXPECT_EQ(tiled.getRepeatX(), BackgroundRepeat::NO_REPEAT);
+    EXPECT_EQ(tiled.getSize(), size);
+}
+
+TEST(Backgrounds, VerticalRadiiInCss)
+{
+    const std::string image = pictureOf("-fx-background-color: red; -fx-background-radius: 6 / 2;", 12, 8);
+    const auto at = [&](int x, int y) { return image[static_cast<std::size_t>(y * 13 + x)]; };
+    EXPECT_EQ(at(0, 0), '.');
+    EXPECT_EQ(at(0, 3), 'R') << image;
+    EXPECT_EQ(at(11, 4), 'R') << image;
+    auto region = std::make_shared<Region>();
+    region->setStyle("-fx-background-color: red; -fx-background-radius: 1 2 3 4 / 5 6;");
+    (void)picture(region, 20, 20);
+    const auto radii = region->getBackground().getFills().at(0).getRadii();
+    EXPECT_EQ(radii.getBottomLeftHorizontalRadius(), 4);
+    EXPECT_EQ(radii.getTopRightVerticalRadius(), 6);
+    EXPECT_EQ(radii.getBottomRightVerticalRadius(), 5);
+}

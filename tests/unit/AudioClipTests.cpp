@@ -2,6 +2,7 @@
 // Clips with an output that only remembers what it was asked for.
 #include "UiFixture.hpp"
 
+#include <unistd.h>
 #include <filesystem>
 #include <fstream>
 
@@ -59,7 +60,8 @@ protected:
     {
         limit = 100;
         hardware = true;
-        directory = std::filesystem::path(::testing::TempDir()) / "cnaui-audio-clips";
+        // Tests run side by side, each in a process of its own.
+        directory = std::filesystem::path(::testing::TempDir()) / ("cnaui-audio-clips-" + std::to_string(getpid()));
         std::filesystem::create_directories(directory);
         for (const char* name : {"a.wav", "a.txt"})
             std::ofstream(directory / name) << "x";

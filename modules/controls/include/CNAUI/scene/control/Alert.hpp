@@ -11,6 +11,11 @@ namespace cnaui::scene::control
     public:
         enum class AlertType { NONE, INFORMATION, WARNING, CONFIRMATION, ERROR };
         explicit Alert(AlertType type, const std::string& contentText = {}, std::vector<ButtonType> buttons = {});
+        template <std::same_as<ButtonType>... Buttons>
+            requires(sizeof...(Buttons) > 0)
+        Alert(AlertType type, const std::string& contentText, const Buttons&... buttons) : Alert(type, contentText, std::vector<ButtonType>{buttons...})
+        {
+        }
         CNAUI_PROPERTY(AlertType, AlertType, alertType)
         [[nodiscard]] collections::ObservableList<ButtonType>& getButtonTypes() { return getDialogPane()->getButtonTypes(); }
 

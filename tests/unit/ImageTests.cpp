@@ -43,6 +43,9 @@ TEST_F(Images, PixelsCanBeSetAndRead)
 
     std::vector<std::uint32_t> block(4);
     reader->getPixels(0, 0, 2, 2, PixelFormat::getIntArgbInstance(), block, 0, 2);
+    std::vector<std::uint32_t> same(4);
+    reader->getPixels(0, 0, 2, 2, PixelFormat::getIntArgbInstance(), same, 2);
+    EXPECT_EQ(same, block);
     EXPECT_EQ(block, (std::vector<std::uint32_t>{0x80ff0000U, 0, 0, 0x80ff8000U}));
     EXPECT_THROW(reader->getPixels(0, 0, 3, 2, PixelFormat::getIntArgbInstance(), block, 0, 3), std::out_of_range);
     std::vector<unsigned char> bytes(16);

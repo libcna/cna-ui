@@ -2,6 +2,7 @@
 // The expected results were observed in JavaFX 21.
 #include "UiFixture.hpp"
 
+#include "CNAUI/collections/transformation/FilteredList.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/cell/MapValueFactory.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
@@ -344,4 +345,39 @@ TEST_F(Tables, RowsCanBeMaps)
     column->setCellValueFactory(MapValueFactory<Map, std::string>("name"));
     other.getColumns().add(column);
     EXPECT_EQ(column->getCellData(0), "Bob");
+}
+
+TEST_F(Tables, SelectionFollowsTheItemNotThePlace) // JavaFX 21
+{
+    using cnaui::collections::transformation::FilteredList;
+    auto& items = table->getItems(); // c, a, b
+    const auto model = table->getSelectionModel();
+    const auto b = items.get(2), a = items.get(1);
+    model->select(2);
+    items.setAll(person("x", 1), b, person("y", 2), person("z", 3));
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    EXPECT_EQ(model->getSelectedItem(), b);
+    items.set(0, person("other", 1));
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    items.set(1, person("in its place", 1));
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    EXPECT_EQ(model->getSelectedItem(), nullptr);
+    model->select(2);
+    items.setAll(person("p", 1), person("q", 2));
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+
+    const auto source = FXCollections::observableArrayList<PersonPtr>(person("c", 30), a, b, person("d", 40));
+    const auto filtered = std::make_shared<FilteredList<PersonPtr>>(source);
+    table->setItems(filtered);
+    model->select(2);
+    filtered->setPredicate([](const PersonPtr& each) { return each->name.get() != "c"; });
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    EXPECT_EQ(model->getSelectedItem(), b);
+    filtered->setPredicate([](const PersonPtr& each) { return each->name.get() != "b"; });
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    filtered->setPredicate(nullptr);
+    model->select(2);
+    source->removeAt(2); // the row before takes over, as in a list
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    EXPECT_EQ(model->getSelectedItem(), a);
 }

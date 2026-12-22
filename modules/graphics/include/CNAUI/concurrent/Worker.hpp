@@ -49,6 +49,10 @@ namespace cnaui::concurrent
         virtual void succeeded() {}
         virtual void cancelled() {}
         virtual void failed() {}
+        /// @internal Called after the last state has been reached and told.
+        virtual void finished() {}
+        /// Forgets all event handlers and filters.
+        void dropHandlers();
         void changeState(State state);
         void storeProgress(double workDone, double totalWork);
 

@@ -56,6 +56,16 @@ namespace cnaui::event
             return nullptr;
         }
 
+        /// Removes the handlers and filters that were added. Those behind `setOnXxx` stay.
+        void removeAll()
+        {
+            for (const auto& found : entries_)
+            {
+                found->filters.clear();
+                found->handlers.clear();
+            }
+        }
+
         void dispatchCapturing(Event& event) const { dispatch(event, true); }
         void dispatchBubbling(Event& event) const { dispatch(event, false); }
 

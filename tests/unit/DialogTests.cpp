@@ -157,3 +157,58 @@ TEST_F(Dialogs, DetailsAndButtonOrder)
     EXPECT_EQ(yes->getWidth(), 85);
     EXPECT_GT(wide->getWidth(), 100);
 }
+
+TEST_F(Dialogs, ButtonsAndChoicesAsArguments)
+{
+    show(std::make_shared<cnaui::scene::layout::Pane>(), 300, 200);
+    Alert alert(Alert::AlertType::CONFIRMATION, "Remove?", ButtonType::YES, ButtonType::NO);
+    EXPECT_EQ(alert.getButtonTypes().size(), 2);
+    EXPECT_EQ(alert.getButtonTypes().get(1), ButtonType::NO);
+    ChoiceDialog<std::string> choice("b", "a", "b", "c");
+    EXPECT_EQ(choice.getItems().size(), 3);
+    EXPECT_EQ(choice.getSelectedItem(), "b");
+}
+
+TEST_F(Dialogs, SharedDialogLivesWhileItIsShown)
+{
+    show(std::make_shared<cnaui::scene::layout::Pane>(), 300, 200);
+    std::weak_ptr<Alert> weak;
+    {
+        auto alert = std::make_shared<Alert>(Alert::AlertType::INFORMATION, "Done");
+        weak = alert;
+        alert->show();
+    }
+    frame();
+    ASSERT_FALSE(weak.expired());
+    EXPECT_TRUE(weak.lock()->isShowing());
+    weak.lock()->close();
+    frame();
+    frame();
+    EXPECT_TRUE(weak.expired());
+}
+
+TEST_F(Dialogs, GraphicBesideTheContentWithoutAHeader) // as seen in JavaFX 21
+{
+    show(std::make_shared<cnaui::scene::layout::Pane>(), 400, 300);
+    Alert alert(Alert::AlertType::CONFIRMATION, "Remove?");
+    alert.show();
+    frame();
+    const auto pane = alert.getDialogPane();
+    ASSERT_TRUE(pane->lookup(".header-panel"));
+    EXPECT_TRUE(pane->lookup(".header-panel")->lookup(".alert-icon"));
+    const double withHeader = pane->getHeight();
+    alert.setHeaderText("");
+    frame();
+    EXPECT_FALSE(pane->lookup(".header-panel"));
+    const auto icon = pane->lookup(".alert-icon");
+    const auto content = pane->lookup(".content");
+    ASSERT_TRUE(icon);
+    ASSERT_TRUE(content);
+    EXPECT_EQ(icon->getBoundsInLocal().getWidth(), 48);
+    EXPECT_LE(icon->localToScene(icon->getBoundsInLocal()).getMaxX(), content->localToScene(content->getBoundsInLocal()).getMinX());
+    EXPECT_LT(pane->getHeight(), withHeader);
+    Alert plain(Alert::AlertType::NONE, "Nothing", ButtonType::OK);
+    plain.show();
+    frame();
+    EXPECT_FALSE(plain.getDialogPane()->lookup(".alert-icon"));
+}

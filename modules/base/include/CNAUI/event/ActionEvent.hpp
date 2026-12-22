@@ -13,6 +13,10 @@ namespace cnaui::event
         static const EventType<ActionEvent>& ANY;
 
         ActionEvent() : Event(ACTION) {}
+        template <typename Source, typename Target>
+        ActionEvent(Source&& source, Target&& target) : Event(source, target, ACTION)
+        {
+        }
     };
 
     inline constexpr EventType<ActionEvent> ActionEvent::ACTION{Event::ANY, "ACTION"};

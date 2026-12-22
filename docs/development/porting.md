@@ -1,0 +1,82 @@
+# Porting a JavaFX application
+
+Packages, classes, methods and enumerations have the names of JavaFX, so most of a port is mechanical.
+Two small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
+original: [`examples/ported-contacts`](../../examples/ported-contacts) (`Contacts.java` and `main.cpp`: a table with a filter, a
+form, bindings, dialogs and a task) and [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
+shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys). This page lists what had to change and why.
+[differences.md](../api-compatibility/differences.md) has the complete list, and
+[javafx-compatibility.md](../api-compatibility/javafx-compatibility.md) tells which classes and members exist.
+
+## What changes mechanically
+
+| JavaFX | CNAUI |
+|---|---|
+| `import javafx.scene.control.Button;` | `#include <CNAUI/scene/control/Button.hpp>`; every class has a header of its own name |
+| `import javafx.scene.control.*;` | `using namespace cnaui::scene::control;` |
+| `new Button("OK")` | `std::make_shared<Button>("OK")` |
+| `Button add = ...` | `auto add = ...` |
+| `add.setDefaultButton(true)` | `add->setDefaultButton(true)` |
+| `Insets`, `Color`, `Duration`, `KeyCombination`, `Background`, `Font` and other values | values here too: `Insets(10)`, without `new` and without a pointer |
+| `e -> name.clear()` | `[=](auto& e) { name->clear(); }`, or `[=] { name->clear(); }` when the event is not used |
+| `(observable, old, value) -> ...` | `[=](const auto& observable, const std::string& old, const std::string& value) { ... }` |
+| `null` | `nullptr` for objects, an empty `std::optional` for values that may be missing, `""` for texts |
+| `a.or(b)`, `a.and(b)`, `a.not()` | `a->or_(b)`, `a->and_(b)`, `a->not_()`: the words are keywords of C++ |
+| `public static void main(String[] args) { launch(args); }` | `int main(int argc, char** argv) { return Application::launch<Contacts>(argc, argv); }` |
+| `new Thread(task).start()` | `std::thread([task] { task->run(); }).detach()` |
+
+## Where to write `.` and where `->`
+
+Java has one kind of reference. C++ tells apart what is shared from what is a part of something else:
+
+- **Nodes, scenes, cells, menu items, tasks and your own model objects** are shared: make them with `std::make_shared` and use `->`.
+- **Properties** are parts of their owner, and `xProperty()` returns a reference: `name->textProperty().addListener(...)`. A property
+  of your own class is a member, `StringProperty name{this, "name", ""};`, and its getter returns `StringProperty&`.
+- **Lists of an object**, such as `getChildren()`, `getItems()` or `getColumns()`, are parts too: `table->getColumns().add(column)`.
+  A list that you create is shared: `FXCollections::observableArrayList<PersonPtr>()` returns a pointer, and so `people->add(...)`.
+- **Objects that a property holds** are shared: `table->getSelectionModel()->getSelectedItem()`, `spinner->getValueFactory()->setValue(1)`.
+- **Bindings made by expressions** are shared: `name->textProperty().isEmpty()->or_(email->textProperty().isEmpty())`. `bind()` and
+  the expressions themselves take them as they are.
+
+The compiler names the right one whenever the wrong one is written.
+
+## What needs thought
+
+- **Generic types.** A `TableView<Person>` of JavaFX holds references, so its port is a `TableView<std::shared_ptr<Person>>`. `Number`
+  is the number type itself: `TableColumn<PersonPtr, int>`.
+- **Anonymous classes** become local classes: `new TableCell<>() { @Override protected void updateItem(...) }` is a
+  `class AgeCell : public TableCell<PersonPtr, int>` inside the function, and the cell factory returns `std::make_shared<AgeCell>()`.
+  A local class cannot use the variables around it, so it gets what it needs through its constructor.
+- **Who keeps what alive.** There is no garbage collector. A lambda that copies a shared pointer keeps that object alive as long as
+  the lambda exists, and two objects whose handlers refer to each other are never freed. In an application with one window
+  that is of little consequence, but a window that is opened and closed many times must not leak: let one direction of such a
+  pair be a plain pointer (`[table = table.get()]`), or make the controls members of a class and capture `this`. A node must not
+  capture a shared pointer to itself in its own handler. A `Task` is the exception: when it has finished it lets go of its handlers,
+  so `task->setOnSucceeded([=] { use(task->getValue()); })` is fine.
+- **Reflection.** `PropertyValueFactory`, FXML and controllers find members by name. C++ cannot, so the classes are described once:
+  `reflect::TypeRegistry::add<Person>("Person").property("name", &Person::nameProperty);`. A lambda as cell value factory needs
+  nothing of the kind.
+- **Java itself.** `x instanceof Circle circle` is `auto circle = std::dynamic_pointer_cast<Circle>(x)`. `getUserData()` is a `std::any`,
+  so `(Tool) toggle.getUserData()` becomes `std::any_cast<Tool>(toggle->getUserData())`. An `enum class` knows neither its values nor
+  their names, and there is no `getClass().getSimpleName()`: a small table or function takes their place.
+- **Lists of another type.** `pane.getChildren().setAll(shapes)` with a list of shapes needs the nodes:
+  `pane->getChildren().setAll(std::vector<NodePtr>(shapes->begin(), shapes->end()))`.
+- **FXML, style sheets and resource bundles** are taken over as they are. The files of [`examples/fxml`](../../examples/fxml) are
+  loaded unchanged by JavaFX, with the classes in `examples/fxml/java`, and by CNAUI. Only the controller is written again, and
+  what `@FXML` marks is listed for the `TypeRegistry`.
+- **Extractors** return `std::vector<Observable*>` in place of `Observable[]`.
+- **`Optional`** is `std::optional`: `alert.showAndWait().filter(b -> b == ButtonType.YES).ifPresent(...)` becomes
+  `if (alert.showAndWait() == ButtonType::YES) ...`.
+- **Strings** are UTF-8 `std::string`s. `text == null || text.isEmpty()` is `text.empty()`, and methods of `String` are those of
+  `std::string` or of your own helpers.
+- **Dialogs.** One that is waited for is a local variable: `Alert alert(...); alert.showAndWait();`. One that is only shown is made
+  with `std::make_shared` and stays alive until it is closed: `std::make_shared<Alert>(Alert::AlertType::INFORMATION, "Done")->show();`.
+- **Threads.** As in JavaFX, only the UI thread may touch the scene; `Platform::runLater()` and the update methods of `Task` cross
+  over. A thread cannot be interrupted, so `call()` asks `isCancelled()`.
+- **Names.** Keywords of C++ such as `export`, `delete` or `register` cannot be names of variables, and a field cannot have the name
+  of a method of its class, as `start` next to `start(Stage)`.
+
+## What is not there
+
+3D, `WebView`, video, printing, Swing and SWT interoperation, accessibility and `javafx.scene.robot` do not exist. Further stages
+are drawn inside the window of the primary stage. The look is CNAUI's own style sheet, so pictures do not match pixel by pixel.

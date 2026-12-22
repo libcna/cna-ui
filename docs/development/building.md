@@ -24,7 +24,7 @@ CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11 xvfb-run -a build/tests/cnau
 
 ## Examples
 
-The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `embedded-game`. CNA chooses the renderer; set
+The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `blending-gestures`, `sounds`, `ported-contacts` (a JavaFX application and its port, see [porting.md](porting.md)), `embedded-game`. CNA chooses the renderer; set
 `CNA_GRAPHICS_RENDERER=OPENGLES3` if no window appears.
 
 ## Compatibility table

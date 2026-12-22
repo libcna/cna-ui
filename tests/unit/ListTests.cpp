@@ -4,6 +4,7 @@
 
 #include "CNAUI/scene/control/ChoiceBox.hpp"
 #include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/collections/transformation/FilteredList.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
 #include "CNAUI/scene/control/cell/ChoiceBoxListCell.hpp"
@@ -416,4 +417,32 @@ TEST(CellFactories, ChoicesAsArguments)
     ASSERT_TRUE(combo);
     EXPECT_EQ(combo->getItems().size(), 2);
     EXPECT_TRUE(two(view));
+}
+
+TEST_F(Lists, SelectionWithAFilter) // JavaFX 21
+{
+    using cnaui::collections::transformation::FilteredList;
+    const auto source = FXCollections::observableArrayList<std::string>("a", "b", "c", "d", "e");
+    const auto filtered = std::make_shared<FilteredList<std::string>>(source);
+    std::string log;
+    filtered->addListener([&](cnaui::collections::ObservableList<std::string>::Change& c) {
+        while (c.next())
+            log += "[" + std::to_string(c.getFrom()) + "-" + std::to_string(c.getTo()) + " -" + std::to_string(c.getRemovedSize()) + "]";
+    });
+    const auto view = std::make_shared<ListView<std::string>>(filtered);
+    showList(view);
+    const auto model = view->getSelectionModel();
+    model->select(2);
+    filtered->setPredicate([](const std::string& item) { return item != "a"; }); // a new predicate replaces everything
+    EXPECT_EQ(log, "[0-4 -5]");
+    EXPECT_EQ(model->getSelectedIndex(), -1);
+    EXPECT_EQ(model->getSelectedItem(), "");
+    log.clear();
+    filtered->setPredicate([](const std::string&) { return false; });
+    filtered->setPredicate(nullptr);
+    EXPECT_EQ(log, "[0-0 -4][0-5 -0]");
+    model->select(2);
+    source->remove("c"); // a change of the source is reported as it is
+    EXPECT_EQ(model->getSelectedIndex(), 1);
+    EXPECT_EQ(model->getSelectedItem(), "b");
 }

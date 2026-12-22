@@ -2,6 +2,7 @@
 #pragma once
 
 #include <string>
+#include <type_traits>
 
 #include "CNAUI/event/EventType.hpp"
 
@@ -20,6 +21,12 @@ namespace cnaui::event
         static const EventType<Event> ANY;
 
         explicit Event(const EventTypeBase& eventType) : eventType_(&eventType) {}
+        /// An event that already knows its source and target, which may be pointers, shared pointers, objects or
+        /// nullptr. Firing the event replaces both.
+        template <typename Source, typename Target>
+        Event(Source&& source, Target&& target, const EventTypeBase& eventType) : eventType_(&eventType), source_(targetOf(source)), target_(targetOf(target))
+        {
+        }
         Event(const Event&) = default;
         Event& operator=(const Event&) = default;
         virtual ~Event() = default;
@@ -42,6 +49,32 @@ namespace cnaui::event
 
     protected:
         void setEventType(const EventTypeBase& eventType) { eventType_ = &eventType; }
+        /// The event target that @p object is, or nullptr if it is none.
+        template <typename Object>
+        [[nodiscard]] static EventTarget* targetOf(Object&& object)
+        {
+            using Plain = std::remove_cvref_t<Object>;
+            if constexpr (std::is_null_pointer_v<Plain>)
+                return nullptr;
+            else if constexpr (requires { object.get(); })
+                return targetOf(object.get());
+            else if constexpr (std::is_pointer_v<Plain>)
+            {
+                if constexpr (std::is_convertible_v<std::remove_const_t<std::remove_pointer_t<Plain>>*, EventTarget*>)
+                    return const_cast<std::remove_const_t<std::remove_pointer_t<Plain>>*>(object);
+                else
+                    return nullptr;
+            }
+            else if constexpr (std::is_convertible_v<Plain*, EventTarget*>)
+                return const_cast<Plain*>(&object);
+            else
+                return nullptr;
+        }
+        void setSourceAndTarget(EventTarget* source, EventTarget* target)
+        {
+            source_ = source;
+            target_ = target;
+        }
 
     private:
         friend class EventDispatchChain;

@@ -41,8 +41,9 @@
             </columnConstraints>
             <Label text="%name"/>
             <TextField fx:id="name" promptText="Ada Lovelace" GridPane.columnIndex="1"/>
-            <Label text="${'Age: ' + age.value}" minWidth="70" GridPane.columnIndex="2"/>
+            <!-- The slider comes first, because JavaFX must know "age" before the expression that uses it. -->
             <Slider fx:id="age" min="1" max="100" value="36" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.columnIndex="3"/>
+            <Label text="${'Age: ' + age.value}" minWidth="70" GridPane.columnIndex="2"/>
             <Label text="%email" GridPane.rowIndex="1"/>
             <TextField fx:id="email" promptText="ada@example.org" onAction="#add" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
             <Button text="%add" onAction="#add" defaultButton="true" maxWidth="Infinity" disable="${name.text.empty || email.text.empty}"

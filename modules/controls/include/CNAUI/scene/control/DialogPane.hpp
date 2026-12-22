@@ -60,6 +60,9 @@ namespace cnaui::scene::control
         collections::ObservableList<ButtonType> buttonTypes_;
         std::vector<std::pair<ButtonType, NodePtr>> buttons_;
         NodePtr top_, middle_, bar_, details_;
+        [[nodiscard]] double sideWidth() const;
+        [[nodiscard]] double partHeight(const Node& part, double width) const;
+        NodePtr side_; ///< the graphic beside the content, when there is no header
         std::shared_ptr<Label> contentLabel_;
         DialogBase* dialog_ = nullptr;
     };

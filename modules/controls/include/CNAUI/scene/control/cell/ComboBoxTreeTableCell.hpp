@@ -18,6 +18,16 @@ namespace cnaui::scene::control::cell
         explicit ComboBoxTreeTableCell(std::vector<T> items = {}) : ComboBoxTreeTableCell(detail::defaultConverter<T>(), detail::listOf(std::move(items))) {}
         explicit ComboBoxTreeTableCell(ItemsPtr items) : ComboBoxTreeTableCell(detail::defaultConverter<T>(), std::move(items)) {}
         ComboBoxTreeTableCell(ConverterPtr converter, ItemsPtr items) : Core(std::move(converter), std::move(items)) { this->getStyleClass().add("combo-box-tree-table-cell"); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ComboBoxTreeTableCell(Items... items) : ComboBoxTreeTableCell(std::vector<T>{T(std::move(items))...})
+        {
+        }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ComboBoxTreeTableCell(ConverterPtr converter, Items... items) : ComboBoxTreeTableCell(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...}))
+        {
+        }
         /// A cell factory. Its cells share the list of items.
         [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(ConverterPtr converter, ItemsPtr items)
         {

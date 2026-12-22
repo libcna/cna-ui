@@ -18,6 +18,16 @@ namespace cnaui::scene::control::cell
         explicit ChoiceBoxListCell(std::vector<T> items = {}) : ChoiceBoxListCell(detail::defaultConverter<T>(), detail::listOf(std::move(items))) {}
         explicit ChoiceBoxListCell(ItemsPtr items) : ChoiceBoxListCell(detail::defaultConverter<T>(), std::move(items)) {}
         ChoiceBoxListCell(ConverterPtr converter, ItemsPtr items) : Core(std::move(converter), std::move(items)) { this->getStyleClass().add("choice-box-list-cell"); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ChoiceBoxListCell(Items... items) : ChoiceBoxListCell(std::vector<T>{T(std::move(items))...})
+        {
+        }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ChoiceBoxListCell(ConverterPtr converter, Items... items) : ChoiceBoxListCell(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...}))
+        {
+        }
         /// A cell factory. Its cells share the list of items.
         [[nodiscard]] static typename ListView<T>::CellFactory forListView(ConverterPtr converter, ItemsPtr items)
         {

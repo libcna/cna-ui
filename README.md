@@ -71,7 +71,8 @@ To use CNAUI in a CMake project: `add_subdirectory(cna-ui)` and link `cnaui::cna
 - [Architecture](docs/architecture/overview.md), [rendering](docs/architecture/rendering.md),
   [CNA integration](docs/architecture/cna-integration.md), [memory](docs/architecture/memory-management.md),
   [threads](docs/architecture/threading.md)
-- [Differences from JavaFX](docs/api-compatibility/differences.md)
+- [Porting a JavaFX application](docs/development/porting.md), with `examples/ported-contacts` as a worked example
+- [Differences from JavaFX](docs/api-compatibility/differences.md) and the [table of classes](docs/api-compatibility/javafx-compatibility.md)
 - [Decisions](docs/decisions/README.md)
 - [Licensing](docs/licensing/licensing.md)
 

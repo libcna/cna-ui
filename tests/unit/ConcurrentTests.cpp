@@ -107,6 +107,21 @@ TEST_F(Concurrent, TaskSucceeds)
     EXPECT_FALSE(t->cancel());
 }
 
+TEST_F(Concurrent, FinishedTaskLetsGoOfItsHandlers)
+{
+    auto t = task<int>([](auto&) { return 7; });
+    const std::weak_ptr<Task<int>> weak = t;
+    int result = 0;
+    t->setOnSucceeded([&result, t] { result = t->getValue(); }); // the idiom of JavaFX; a cycle in C++
+    t->addEventHandler(WorkerStateEvent::WORKER_STATE_SUCCEEDED, [t](WorkerStateEvent&) {});
+    std::thread([t] { t->run(); }).join();
+    frame();
+    EXPECT_EQ(result, 7);
+    EXPECT_FALSE(t->getOnSucceeded());
+    t.reset();
+    EXPECT_TRUE(weak.expired());
+}
+
 TEST_F(Concurrent, TaskFailsOrIsCancelled)
 {
     auto bad = task<void>([](auto&) { throw std::runtime_error("bad"); });

@@ -294,5 +294,11 @@ TEST(ObservableArray, PartsAndValues)
     array->setAll(more, 0, 3);
     EXPECT_EQ(array->size(), 3);
     EXPECT_THROW(array->addAll(more, 3, 2), std::out_of_range);
+    std::vector<int> copy(1);
+    EXPECT_EQ(&array->toArray(copy), &copy);
+    EXPECT_EQ(copy, (std::vector<int>{10, 20, 30}));
+    std::vector<int> two(5, 7);
+    array->toArray(1, two, 2);
+    EXPECT_EQ(two, (std::vector<int>{20, 30, 7, 7, 7}));
     EXPECT_THROW(array->copyTo(0, out, 5, 3), std::out_of_range);
 }

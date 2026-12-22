@@ -22,6 +22,10 @@ namespace cnaui::scene::image
         /// Copies a block. @p scanlineStride is the distance between rows in elements of @p buffer.
         void getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<std::uint32_t> buffer, int offset, int scanlineStride) const;
         void getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<unsigned char> buffer, int offset, int scanlineStride) const;
+        /// From the beginning of the buffer, as with a java.nio buffer. @{
+        void getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<std::uint32_t> buffer, int scanlineStride) const { getPixels(x, y, width, height, format, buffer, 0, scanlineStride); }
+        void getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<unsigned char> buffer, int scanlineStride) const { getPixels(x, y, width, height, format, buffer, 0, scanlineStride); }
+        /// @}
 
         /// @internal
         [[nodiscard]] const detail::TexturePtr& source() const { return source_; }

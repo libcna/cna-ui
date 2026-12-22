@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 #include <utility>
@@ -107,6 +108,38 @@ namespace cnaui::scene::input
             : PointerEvent(type, modifiers, scene, screen), button_(button), clickCount_(clickCount), down_(down), still_(stillSincePress)
         {
         }
+        /// The constructors of JavaFX. The place is in the coordinates of the scene. The pick result is not used: it
+        /// is computed when somebody asks for it. @{
+        template <typename Pick>
+        MouseEvent(const EventType<MouseEvent>& type, double x, double y, double screenX, double screenY, MouseButton button, int clickCount, bool shiftDown, bool controlDown, bool altDown,
+                   bool metaDown, bool primaryButtonDown, bool middleButtonDown, bool secondaryButtonDown, bool synthesized, bool popupTrigger, bool stillSincePress, const Pick& pickResult)
+            : MouseEvent(type, {x, y}, {screenX, screenY}, button, clickCount, Modifiers{shiftDown, controlDown, altDown, metaDown}, Buttons{primaryButtonDown, middleButtonDown, secondaryButtonDown},
+                         stillSincePress)
+        {
+            (void)pickResult;
+            synthesized_ = synthesized;
+            popupTrigger_ = popupTrigger;
+        }
+        template <typename Source, typename Target, typename Pick>
+        MouseEvent(Source&& source, Target&& target, const EventType<MouseEvent>& type, double x, double y, double screenX, double screenY, MouseButton button, int clickCount, bool shiftDown,
+                   bool controlDown, bool altDown, bool metaDown, bool primaryButtonDown, bool middleButtonDown, bool secondaryButtonDown, bool synthesized, bool popupTrigger,
+                   bool stillSincePress, const Pick& pickResult)
+            : MouseEvent(type, x, y, screenX, screenY, button, clickCount, shiftDown, controlDown, altDown, metaDown, primaryButtonDown, middleButtonDown, secondaryButtonDown, synthesized,
+                         popupTrigger, stillSincePress, pickResult)
+        {
+            setSourceAndTarget(targetOf(source), targetOf(target));
+        }
+        template <typename Source, typename Target, typename Pick>
+        MouseEvent(Source&& source, Target&& target, const EventType<MouseEvent>& type, double x, double y, double screenX, double screenY, MouseButton button, int clickCount, bool shiftDown,
+                   bool controlDown, bool altDown, bool metaDown, bool primaryButtonDown, bool middleButtonDown, bool secondaryButtonDown, bool backButtonDown, bool forwardButtonDown,
+                   bool synthesized, bool popupTrigger, bool stillSincePress, const Pick& pickResult)
+            : MouseEvent(source, target, type, x, y, screenX, screenY, button, clickCount, shiftDown, controlDown, altDown, metaDown, primaryButtonDown, middleButtonDown, secondaryButtonDown,
+                         synthesized, popupTrigger, stillSincePress, pickResult)
+        {
+            down_.back = backButtonDown;
+            down_.forward = forwardButtonDown;
+        }
+        /// @}
         /// The button that caused the event; NONE while moving.
         [[nodiscard]] MouseButton getButton() const { return button_; }
         [[nodiscard]] int getClickCount() const { return clickCount_; }
@@ -116,11 +149,11 @@ namespace cnaui::scene::input
         [[nodiscard]] bool isBackButtonDown() const { return down_.back; }
         [[nodiscard]] bool isForwardButtonDown() const { return down_.forward; }
         /// Whether the event was made from a touch.
-        [[nodiscard]] bool isSynthesized() const { return false; }
+        [[nodiscard]] bool isSynthesized() const { return synthesized_; }
         /// Whether the mouse stayed in place (within a few pixels) since the button was pressed.
         [[nodiscard]] bool isStillSincePress() const { return still_; }
         /// Whether this gesture asks for a context menu.
-        [[nodiscard]] bool isPopupTrigger() const { return button_ == MouseButton::SECONDARY; }
+        [[nodiscard]] bool isPopupTrigger() const { return popupTrigger_.value_or(button_ == MouseButton::SECONDARY); }
         /// Whether DRAG_DETECTED follows this event. A handler of MOUSE_PRESSED or MOUSE_DRAGGED may
         /// change it; by default the mouse has to move a few pixels.
         [[nodiscard]] bool isDragDetect() const { return dragDetect_; }
@@ -138,6 +171,8 @@ namespace cnaui::scene::input
         int clickCount_;
         Buttons down_;
         bool still_;
+        bool synthesized_ = false;
+        std::optional<bool> popupTrigger_;
         bool dragDetect_ = false;
     };
 
@@ -235,12 +270,26 @@ namespace cnaui::scene::input
             : InputEvent(type, modifiers), character_(std::move(character)), code_(code)
         {
         }
+        /// The constructors of JavaFX. @{
+        KeyEvent(const EventType<KeyEvent>& type, std::string character, std::string text, KeyCode code, bool shiftDown, bool controlDown, bool altDown, bool metaDown)
+            : InputEvent(type, Modifiers{shiftDown, controlDown, altDown, metaDown}), character_(std::move(character)), text_(std::move(text)), code_(code)
+        {
+        }
+        template <typename Source, typename Target>
+        KeyEvent(Source&& source, Target&& target, const EventType<KeyEvent>& type, std::string character, std::string text, KeyCode code, bool shiftDown, bool controlDown, bool altDown,
+                 bool metaDown)
+            : KeyEvent(type, std::move(character), std::move(text), code, shiftDown, controlDown, altDown, metaDown)
+        {
+            setSourceAndTarget(targetOf(source), targetOf(target));
+        }
+        /// @}
         [[nodiscard]] const std::string& getCharacter() const { return character_; }
-        [[nodiscard]] std::string getText() const { return std::string(code_.getName()); }
+        [[nodiscard]] std::string getText() const { return text_ ? *text_ : std::string(code_.getName()); }
         [[nodiscard]] KeyCode getCode() const { return code_; }
 
     private:
         std::string character_;
+        std::optional<std::string> text_;
         KeyCode code_;
     };
 

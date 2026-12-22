@@ -198,10 +198,21 @@ namespace cnaui::detail
                 cell = std::make_shared<DefaultCell>();
             for (const auto& name : this->getStyleClass())
                 cell->getStyleClass().add(name);
+            // A copy, as observed in JavaFX: a cell may set a style of its own later, which replaces that of the column.
+            // Other than there, a cell that still has the style of its column also gets the next one.
             if (cell->getStyle().empty())
-                cell->styleProperty().bind(this->styleProperty());
+            {
+                cell->setStyle(this->getStyle());
+                const std::weak_ptr<CellType> weak = cell;
+                auto follow = std::make_shared<util::ScopedSubscription>(this->styleProperty().subscribe([weak, last = this->getStyle()](const std::string&, const std::string& now) mutable {
+                    if (const auto held = weak.lock(); held && held->getStyle() == last)
+                        held->setStyle(now);
+                    last = now;
+                }));
+                cell->getProperties()["cnaui.column-style"] = std::move(follow);
+            }
             if (cell->getId().empty())
-                cell->idProperty().bind(this->idProperty());
+                cell->setId(this->getId());
             cell->updateOwner(static_cast<View*>(&table), static_cast<typename Types::Row*>(&row), std::static_pointer_cast<Self>(this->shared_from_this()));
             return cell;
         }
@@ -544,6 +555,7 @@ namespace cnaui::detail
         [[nodiscard]] int getItemCount() const override { return view_.rowCount(); }
         [[nodiscard]] typename Types::Item getModelItem(int index) const override { return view_.rowItem(index); }
         [[nodiscard]] int getFocusedIndex() const override { return view_.getFocusModel() ? view_.getFocusModel()->getFocusedIndex() : -1; }
+        [[nodiscard]] bool followsItems() const override { return true; }
         void focus(int index) override { focusCell(index, nullptr); }
         void selectionModeChanged() override
         {

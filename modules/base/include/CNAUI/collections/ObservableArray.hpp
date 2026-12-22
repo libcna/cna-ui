@@ -89,6 +89,17 @@ namespace cnaui::collections
         /// The elements themselves; valid until the next change of the size.
         [[nodiscard]] std::span<const T> asSpan() const { return items_; }
         [[nodiscard]] std::vector<T> toArray() const { return items_; }
+        /// Copies into @p destination, which grows if it is too small, and returns it. @{
+        std::vector<T>& toArray(std::vector<T>& destination) const { return toArray(0, destination, static_cast<int>(items_.size())); }
+        std::vector<T>& toArray(int from, std::vector<T>& destination, int length) const
+        {
+            const auto source = part(std::span<const T>(items_), from, length);
+            if (destination.size() < source.size())
+                destination.resize(source.size());
+            std::ranges::copy(source, destination.begin());
+            return destination;
+        }
+        /// @}
         void copyTo(int from, std::span<T> target, int targetFrom, int length) const { copyTo(from, part(target, targetFrom, length)); }
         void copyTo(int from, std::span<T> target) const
         {

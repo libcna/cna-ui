@@ -66,6 +66,7 @@ namespace cnaui::scene::layout
     {
     public:
         GridPane();
+        GridPane(double hgap, double vgap);
         /// Span that reaches to the last column or row.
         static constexpr int REMAINING = 2147483647;
 

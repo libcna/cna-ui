@@ -18,6 +18,16 @@ namespace cnaui::scene::control::cell
         explicit ChoiceBoxTreeCell(std::vector<T> items = {}) : ChoiceBoxTreeCell(detail::defaultConverter<T>(), detail::listOf(std::move(items))) {}
         explicit ChoiceBoxTreeCell(ItemsPtr items) : ChoiceBoxTreeCell(detail::defaultConverter<T>(), std::move(items)) {}
         ChoiceBoxTreeCell(ConverterPtr converter, ItemsPtr items) : Core(std::move(converter), std::move(items)) { this->getStyleClass().add("choice-box-tree-cell"); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ChoiceBoxTreeCell(Items... items) : ChoiceBoxTreeCell(std::vector<T>{T(std::move(items))...})
+        {
+        }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        explicit ChoiceBoxTreeCell(ConverterPtr converter, Items... items) : ChoiceBoxTreeCell(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...}))
+        {
+        }
         /// A cell factory. Its cells share the list of items.
         [[nodiscard]] static typename TreeView<T>::CellFactory forTreeView(ConverterPtr converter, ItemsPtr items)
         {

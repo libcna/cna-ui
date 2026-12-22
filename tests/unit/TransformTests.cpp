@@ -97,3 +97,14 @@ TEST(Transforms, ElementsAndMatrixTypes)
     EXPECT_THROW(affine.setElement(MatrixType::MT_3D_3x4, 0, 2, 1), std::invalid_argument);
     EXPECT_TRUE(affine.type2DProperty().get());
 }
+
+TEST(Transforms, PartsOfArrays)
+{
+    const Translate move(10, 20);
+    std::vector<double> points{0, 0, 1, 1, 2, 2, 3, 3};
+    move.transform2DPoints(points, 2, points, 4, 2); // overlapping: the points 1 and 2 go to the places 2 and 3
+    EXPECT_EQ(points, (std::vector<double>{0, 0, 1, 1, 11, 21, 12, 22}));
+    move.inverseTransform2DPoints(points, 4, points, 0, 1);
+    EXPECT_EQ(points[0], 1);
+    EXPECT_THROW(move.transform2DPoints(points, 6, points, 0, 2), std::out_of_range);
+}

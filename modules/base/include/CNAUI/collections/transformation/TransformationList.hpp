@@ -91,6 +91,29 @@ namespace cnaui::collections::transformation
             }
             writable_ = false;
         }
+        /// Computes the content again and reports that everything was replaced, as JavaFX does for a new predicate.
+        void replaceAll()
+        {
+            auto next = compute();
+            std::vector<T> items;
+            items.reserve(next.size());
+            for (const int index : next)
+                items.push_back(source_->get(index));
+            origin_ = std::move(next);
+            if (items.empty() && this->isEmpty())
+                return;
+            writable_ = true;
+            try
+            {
+                this->replaceRange(0, this->size(), std::move(items));
+            }
+            catch (...)
+            {
+                writable_ = false;
+                throw;
+            }
+            writable_ = false;
+        }
         /// Like refresh(), but reports a permutation, for the case that only the order has changed.
         void reorder()
         {

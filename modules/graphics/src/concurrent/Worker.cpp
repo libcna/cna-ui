@@ -32,10 +32,22 @@ namespace cnaui::concurrent
         case State::READY: tell(WorkerStateEvent::WORKER_STATE_READY); return ready();
         case State::SCHEDULED: tell(WorkerStateEvent::WORKER_STATE_SCHEDULED); return scheduled();
         case State::RUNNING: tell(WorkerStateEvent::WORKER_STATE_RUNNING); return running();
-        case State::SUCCEEDED: tell(WorkerStateEvent::WORKER_STATE_SUCCEEDED); return succeeded();
-        case State::CANCELLED: tell(WorkerStateEvent::WORKER_STATE_CANCELLED); return cancelled();
-        case State::FAILED: tell(WorkerStateEvent::WORKER_STATE_FAILED); return failed();
+        case State::SUCCEEDED: tell(WorkerStateEvent::WORKER_STATE_SUCCEEDED); succeeded(); break;
+        case State::CANCELLED: tell(WorkerStateEvent::WORKER_STATE_CANCELLED); cancelled(); break;
+        case State::FAILED: tell(WorkerStateEvent::WORKER_STATE_FAILED); failed(); break;
+        default: return;
         }
+        finished();
+    }
+
+    void WorkerBase::dropHandlers()
+    {
+        setOnScheduled(nullptr);
+        setOnRunning(nullptr);
+        setOnSucceeded(nullptr);
+        setOnCancelled(nullptr);
+        setOnFailed(nullptr);
+        eventHandlers().removeAll();
     }
 
     void WorkerBase::storeProgress(double workDone, double totalWork)

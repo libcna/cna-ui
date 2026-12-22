@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <concepts>
 #include <array>
 #include <memory>
 #include <optional>
@@ -23,7 +24,20 @@ namespace cnaui::scene::layout
         constexpr explicit CornerRadii(double all) : CornerRadii(all, false) {}
         constexpr CornerRadii(double all, bool asPercent) : CornerRadii(all, all, all, all, asPercent) {}
         constexpr CornerRadii(double topLeft, double topRight, double bottomRight, double bottomLeft, bool asPercent)
-            : radii_{topLeft, topRight, bottomRight, bottomLeft}, percent_(asPercent)
+            : CornerRadii(topLeft, topLeft, topRight, topRight, bottomRight, bottomRight, bottomLeft, bottomLeft, asPercent, asPercent, asPercent, asPercent, asPercent, asPercent, asPercent,
+                          asPercent)
+        {
+        }
+        /// Corners that are quarters of ellipses. The order is that of JavaFX: around the region, beginning with the
+        /// horizontal radius of the top left corner.
+        constexpr CornerRadii(double topLeftHorizontalRadius, double topLeftVerticalRadius, double topRightVerticalRadius, double topRightHorizontalRadius, double bottomRightHorizontalRadius,
+                              double bottomRightVerticalRadius, double bottomLeftVerticalRadius, double bottomLeftHorizontalRadius, bool topLeftHorizontalRadiusAsPercent,
+                              bool topLeftVerticalRadiusAsPercent, bool topRightVerticalRadiusAsPercent, bool topRightHorizontalRadiusAsPercent, bool bottomRightHorizontalRadiusAsPercent,
+                              bool bottomRightVerticalRadiusAsPercent, bool bottomLeftVerticalRadiusAsPercent, bool bottomLeftHorizontalRadiusAsPercent)
+            : radii_{topLeftHorizontalRadius, topRightHorizontalRadius, bottomRightHorizontalRadius, bottomLeftHorizontalRadius},
+              vertical_{topLeftVerticalRadius, topRightVerticalRadius, bottomRightVerticalRadius, bottomLeftVerticalRadius},
+              percent_{topLeftHorizontalRadiusAsPercent, topRightHorizontalRadiusAsPercent, bottomRightHorizontalRadiusAsPercent, bottomLeftHorizontalRadiusAsPercent},
+              verticalPercent_{topLeftVerticalRadiusAsPercent, topRightVerticalRadiusAsPercent, bottomRightVerticalRadiusAsPercent, bottomLeftVerticalRadiusAsPercent}
         {
         }
         static const CornerRadii EMPTY;
@@ -31,26 +45,35 @@ namespace cnaui::scene::layout
         [[nodiscard]] double getTopRight() const { return radii_[1]; }
         [[nodiscard]] double getBottomRight() const { return radii_[2]; }
         [[nodiscard]] double getBottomLeft() const { return radii_[3]; }
-        /// @name JavaFX's names. Corners are round: both radii of a corner are the same here.
+        /// @name The radii of each corner.
         /// @{
 #define CNAUI_CORNER(name, index)                                                             \
     [[nodiscard]] double get##name##HorizontalRadius() const { return radii_[index]; }        \
-    [[nodiscard]] double get##name##VerticalRadius() const { return radii_[index]; }          \
-    [[nodiscard]] bool is##name##HorizontalRadiusAsPercentage() const { return percent_; }    \
-    [[nodiscard]] bool is##name##VerticalRadiusAsPercentage() const { return percent_; }
+    [[nodiscard]] double get##name##VerticalRadius() const { return vertical_[index]; }       \
+    [[nodiscard]] bool is##name##HorizontalRadiusAsPercentage() const { return percent_[index]; }\
+    [[nodiscard]] bool is##name##VerticalRadiusAsPercentage() const { return verticalPercent_[index]; }
         CNAUI_CORNER(TopLeft, 0)
         CNAUI_CORNER(TopRight, 1)
         CNAUI_CORNER(BottomRight, 2)
         CNAUI_CORNER(BottomLeft, 3)
 #undef CNAUI_CORNER
-        [[nodiscard]] bool isUniform() const { return radii_[0] == radii_[1] && radii_[1] == radii_[2] && radii_[2] == radii_[3]; }
+        /// Whether all radii are the same.
+        [[nodiscard]] bool isUniform() const
+        {
+            for (std::size_t i = 0; i < 4; ++i)
+                if (radii_[i] != radii_[0] || vertical_[i] != radii_[0] || percent_[i] != percent_[0] || verticalPercent_[i] != percent_[0])
+                    return false;
+            return true;
+        }
         /// @}
+        /// @internal
+        [[nodiscard]] bool anyPercent() const { return std::ranges::count(percent_, true) + std::ranges::count(verticalPercent_, true) > 0; }
         [[nodiscard]] detail::Corners corners(double width, double height) const;
         friend constexpr bool operator==(const CornerRadii&, const CornerRadii&) = default;
 
     private:
-        std::array<double, 4> radii_{};
-        bool percent_ = false;
+        std::array<double, 4> radii_{}, vertical_{}; ///< horizontal and vertical, clockwise from the top left corner
+        std::array<bool, 4> percent_{}, verticalPercent_{};
     };
     inline constexpr CornerRadii CornerRadii::EMPTY{};
 
@@ -137,6 +160,16 @@ namespace cnaui::scene::layout
         Background() = default;
         explicit Background(BackgroundFill fill) : fills_{std::move(fill)} {}
         explicit Background(BackgroundImage image) : images_{std::move(image)} {}
+        template <std::same_as<BackgroundFill>... Fills>
+            requires(sizeof...(Fills) > 1)
+        explicit Background(Fills... fills) : fills_{std::move(fills)...}
+        {
+        }
+        template <std::same_as<BackgroundImage>... Images>
+            requires(sizeof...(Images) > 1)
+        explicit Background(Images... images) : images_{std::move(images)...}
+        {
+        }
         explicit Background(std::vector<BackgroundFill> fills, std::vector<BackgroundImage> images = {}) : fills_(std::move(fills)), images_(std::move(images)) {}
         [[nodiscard]] static Background fill(paint::Paint paint) { return Background(BackgroundFill(std::move(paint))); }
         static const Background EMPTY;
@@ -326,6 +359,16 @@ namespace cnaui::scene::layout
         Border() = default;
         explicit Border(BorderStroke stroke) : strokes_{std::move(stroke)} {}
         explicit Border(BorderImage image) : images_{std::move(image)} {}
+        template <std::same_as<BorderStroke>... Strokes>
+            requires(sizeof...(Strokes) > 1)
+        explicit Border(Strokes... strokes) : strokes_{std::move(strokes)...}
+        {
+        }
+        template <std::same_as<BorderImage>... Images>
+            requires(sizeof...(Images) > 1)
+        explicit Border(Images... images) : images_{std::move(images)...}
+        {
+        }
         explicit Border(std::vector<BorderStroke> strokes, std::vector<BorderImage> images = {}) : strokes_(std::move(strokes)), images_(std::move(images)) {}
         [[nodiscard]] static Border stroke(const paint::Paint& paint) { return Border(BorderStroke(paint, BorderStrokeStyle::SOLID, {}, BorderWidths(1))); }
         static const Border EMPTY;

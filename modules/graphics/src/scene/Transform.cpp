@@ -93,6 +93,27 @@ namespace cnaui::scene::transform
     void Transform::transform2DPoints(std::span<const double> source, std::span<double> destination) const { convert(toMatrix(), source, destination); }
     void Transform::inverseTransform2DPoints(std::span<const double> source, std::span<double> destination) const { convert(toMatrix().createInverse(), source, destination); }
 
+    namespace
+    {
+        void convertPart(const Matrix& matrix, std::span<const double> source, int sourceOffset, std::span<double> destination, int destinationOffset, int count)
+        {
+            const auto fits = [count](std::size_t size, int offset) { return offset >= 0 && count >= 0 && static_cast<std::size_t>(offset) + 2 * static_cast<std::size_t>(count) <= size; };
+            if (!fits(source.size(), sourceOffset) || !fits(destination.size(), destinationOffset))
+                throw std::out_of_range("Transform: the points exceed the array");
+            const auto from = source.subspan(static_cast<std::size_t>(sourceOffset), 2 * static_cast<std::size_t>(count));
+            const std::vector<double> copy(from.begin(), from.end());
+            convert(matrix, copy, destination.subspan(static_cast<std::size_t>(destinationOffset), copy.size()));
+        }
+    }
+    void Transform::transform2DPoints(std::span<const double> source, int sourceOffset, std::span<double> destination, int destinationOffset, int count) const
+    {
+        convertPart(toMatrix(), source, sourceOffset, destination, destinationOffset, count);
+    }
+    void Transform::inverseTransform2DPoints(std::span<const double> source, int sourceOffset, std::span<double> destination, int destinationOffset, int count) const
+    {
+        convertPart(toMatrix().createInverse(), source, sourceOffset, destination, destinationOffset, count);
+    }
+
     bool Transform::similarTo(const Transform& other, const geometry::Bounds& range, double maxDelta) const
     {
         // The distance is a convex function of the point, so it is largest in a corner.

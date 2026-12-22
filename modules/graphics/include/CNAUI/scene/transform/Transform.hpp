@@ -89,6 +89,10 @@ namespace cnaui::scene::transform
         static const event::EventType<TransformChangedEvent> TRANSFORM_CHANGED;
         static const event::EventType<TransformChangedEvent>& ANY; ///< the same type
         TransformChangedEvent() : Event(TRANSFORM_CHANGED) {}
+        template <typename Source, typename Target>
+        TransformChangedEvent(Source&& source, Target&& target) : Event(source, target, TRANSFORM_CHANGED)
+        {
+        }
     };
     inline constexpr event::EventType<TransformChangedEvent> TransformChangedEvent::TRANSFORM_CHANGED{event::Event::ANY, "TRANSFORM_CHANGED"};
     inline constexpr const event::EventType<TransformChangedEvent>& TransformChangedEvent::ANY = TransformChangedEvent::TRANSFORM_CHANGED;
@@ -145,6 +149,11 @@ namespace cnaui::scene::transform
         /// Transforms points given as x, y pairs. Both spans may be the same memory.
         void transform2DPoints(std::span<const double> source, std::span<double> destination) const;
         void inverseTransform2DPoints(std::span<const double> source, std::span<double> destination) const;
+        /// @p count points, beginning at the given indexes of the arrays. The ranges may overlap.
+        /// @{
+        void transform2DPoints(std::span<const double> source, int sourceOffset, std::span<double> destination, int destinationOffset, int count) const;
+        void inverseTransform2DPoints(std::span<const double> source, int sourceOffset, std::span<double> destination, int destinationOffset, int count) const;
+        /// @}
 
         [[nodiscard]] beans::property::Property<event::EventHandler<TransformChangedEvent>>& onTransformChangedProperty()
         {

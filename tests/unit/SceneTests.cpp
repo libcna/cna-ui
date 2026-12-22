@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: MIT
+#include <format>
+
 #include <gtest/gtest.h>
 
 #include "CNAUI/detail/UiHost.hpp"
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/canvas/Canvas.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
+#include "CNAUI/scene/layout/GridPane.hpp"
+#include "CNAUI/scene/transform/Affine.hpp"
+#include "CNAUI/event/ActionEvent.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/stage/Stage.hpp"
@@ -345,4 +352,53 @@ TEST(Nodes, TransformProperties)
     EXPECT_EQ(whole, 2);
     EXPECT_EQ(inner->localToSceneTransformProperty().get().getTx(), 12);
     EXPECT_EQ(inner->localToParentTransformProperty().get().getTx(), 7);
+}
+
+TEST_F(SceneTest, EventsMadeByTheApplication)
+{
+    using cnaui::event::ActionEvent;
+    const auto& child = b;
+    const auto& pane = a;
+
+    const ActionEvent action(child, pane.get());
+    EXPECT_EQ(action.getSource(), child.get());
+    EXPECT_EQ(action.getTarget(), pane.get());
+    EXPECT_EQ(ActionEvent(nullptr, 5).getTarget(), nullptr);
+
+    child->setOnKeyPressed([&](KeyEvent& e) { log += e.getText() + (e.isShiftDown() ? "+shift " : " ") + (e.getEventType() == KeyEvent::KEY_PRESSED ? "pressed " : "? "); });
+    child->fireEvent(KeyEvent(KeyEvent::KEY_PRESSED, "", "a", KeyCode::A, true, false, false, false));
+    const KeyEvent key(child, child, KeyEvent::KEY_RELEASED, "", "", KeyCode::ENTER, false, true, false, false);
+    EXPECT_EQ(key.getSource(), child.get());
+    EXPECT_TRUE(key.isControlDown());
+
+    child->setOnMouseClicked([&](MouseEvent& e) {
+        log += std::format("click {} at {},{} in {},{} {}{}", e.getClickCount(), e.getSceneX(), e.getSceneY(), e.getX(), e.getY(), e.isControlDown() ? "ctrl " : "", e.isSynthesized() ? "synthesized" : "");
+    });
+    child->fireEvent(MouseEvent(MouseEvent::MOUSE_CLICKED, 30, 25, 30, 25, MouseButton::PRIMARY, 2, false, true, false, false, true, false, false, true, false, true, nullptr));
+    EXPECT_EQ(log, "a+shift pressed click 2 at 30,25 in 10,5 ctrl synthesized");
+    const MouseEvent wide(child, child, MouseEvent::MOUSE_PRESSED, 0, 0, 0, 0, MouseButton::BACK, 1, false, false, false, false, false, false, false, true, false, false, true, true, nullptr);
+    EXPECT_TRUE(wide.isBackButtonDown());
+    EXPECT_TRUE(wide.isPopupTrigger());
+}
+
+TEST(Overloads, SmallOnes)
+{
+    layout::GridPane grid(5, 6);
+    EXPECT_EQ(grid.getHgap(), 5);
+    EXPECT_EQ(grid.getVgap(), 6);
+
+    canvas::Canvas canvas(10, 10);
+    auto& g = canvas.getGraphicsContext2D();
+    g.translate(3, 4);
+    transform::Affine affine;
+    EXPECT_EQ(&g.getTransform(affine), &affine);
+    EXPECT_EQ(affine.getTx(), 3);
+    EXPECT_EQ(affine.getTy(), 4);
+    g.setLineDashes(2, 3.5);
+    EXPECT_EQ(g.getLineDashes(), (std::vector<double>{2, 3.5}));
+
+    effect::FloatMap map(2, 2);
+    map.setSamples(1, 1, 0.1F, 0.2F, 0.3F);
+    EXPECT_FLOAT_EQ(map.getSample(1, 1, 2), 0.3F);
+    EXPECT_FLOAT_EQ(map.getSample(1, 1, 3), 0);
 }

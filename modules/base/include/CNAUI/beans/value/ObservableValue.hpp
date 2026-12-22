@@ -104,6 +104,8 @@ namespace cnaui::beans::value
         template <typename U>
         [[nodiscard]] auto isNotEqualTo(const U& other) const;
         [[nodiscard]] auto asString() const;
+        /// The value in a text, as by Bindings::format(): `size->asString("%d items")`.
+        [[nodiscard]] auto asString(const std::string& format) const;
 
         template <typename U>
         [[nodiscard]] auto concat(const U& other) const requires TextValue<T>;
@@ -115,6 +117,17 @@ namespace cnaui::beans::value
         [[nodiscard]] auto and_(const ObservableValue<bool>& other) const requires TruthValue<T>;
         [[nodiscard]] auto or_(const ObservableValue<bool>& other) const requires TruthValue<T>;
         [[nodiscard]] auto not_() const requires TruthValue<T>;
+        /// With the result of another expression, which is a pointer. @{
+        template <typename U>
+        [[nodiscard]] auto and_(const std::shared_ptr<U>& other) const requires TruthValue<T>;
+        template <typename U>
+        [[nodiscard]] auto or_(const std::shared_ptr<U>& other) const requires TruthValue<T>;
+        /// @}
+        /// Whether there is no value: a null pointer, an empty optional or an empty text, which stand for the
+        /// `null` of JavaFX. @{
+        [[nodiscard]] auto isNull() const requires(!NumericValue<T> && !TruthValue<T>);
+        [[nodiscard]] auto isNotNull() const requires(!NumericValue<T> && !TruthValue<T>);
+        /// @}
         /// @}
 
     protected:

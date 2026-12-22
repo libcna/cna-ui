@@ -121,6 +121,10 @@ namespace cnaui::concurrent
             update([&](Updates& u) { u.value = std::move(value); });
         }
 
+        /// A task runs once, so its handlers cannot be called again. Letting go of them frees a task whose
+        /// handler refers to it, as in `task->setOnSucceeded([task](auto&) { use(task->getValue()); })`.
+        void finished() override { this->dropHandlers(); }
+
     private:
         enum class Phase { New, Running, Ended, Cancelled };
         struct Updates

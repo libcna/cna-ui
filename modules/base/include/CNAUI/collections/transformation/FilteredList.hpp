@@ -35,7 +35,7 @@ namespace cnaui::collections::transformation
             this->refresh();
             changes_ = predicate_.subscribe([this] {
                 (void)predicate_.get();
-                this->refresh();
+                this->replaceAll();
             });
         }
         [[nodiscard]] beans::property::Property<Predicate>& predicateProperty() { return predicate_; }

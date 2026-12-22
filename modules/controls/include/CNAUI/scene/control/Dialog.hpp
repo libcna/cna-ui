@@ -18,6 +18,10 @@ namespace cnaui::scene::control
         /// The dialog is about to close; consuming the event keeps it open.
         static const event::EventType<DialogEvent> DIALOG_CLOSE_REQUEST;
         explicit DialogEvent(const event::EventType<DialogEvent>& type) : Event(type) {}
+        template <typename Source>
+        DialogEvent(Source&& source, const event::EventType<DialogEvent>& type) : Event(source, source, type)
+        {
+        }
     };
     inline constexpr event::EventType<DialogEvent> DialogEvent::ANY{event::Event::ANY, "DIALOG"};
     inline constexpr event::EventType<DialogEvent> DialogEvent::DIALOG_SHOWING{DialogEvent::ANY, "DIALOG_SHOWING"};
@@ -27,7 +31,7 @@ namespace cnaui::scene::control
     inline constexpr event::EventType<DialogEvent> DialogEvent::DIALOG_CLOSE_REQUEST{DialogEvent::ANY, "DIALOG_CLOSE_REQUEST"};
 
     /// The part of Dialog that does not depend on the type of the result.
-    class DialogBase : public event::EventTarget
+    class DialogBase : public event::EventTarget, public std::enable_shared_from_this<DialogBase>
     {
     public:
         ~DialogBase() override;
@@ -70,6 +74,8 @@ namespace cnaui::scene::control
         [[nodiscard]] stage::Modality getModality() const { return stage_.getModality(); }
         void initStyle(stage::StageStyle style) { stage_.initStyle(style); }
         /// @}
+        /// A dialog made with std::make_shared stays alive while it is shown, so that
+        /// `std::make_shared<Alert>(Alert::AlertType::INFORMATION, "Done")->show()` works as in JavaFX.
         void show();
         /// Closes the dialog as if by its cancel button. A dialog with several buttons, none of them
         /// for cancelling, stays open until it has a result.
@@ -105,6 +111,7 @@ namespace cnaui::scene::control
         stage::Stage stage_;
         css::OwnedProperty<std::shared_ptr<DialogPane>> dialogPane_;
         std::shared_ptr<DialogPane> installed_;
+        std::shared_ptr<DialogBase> shownSelf_;
     };
 
     /// A window that asks the user for something. The result has the type R.

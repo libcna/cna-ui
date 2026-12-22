@@ -100,6 +100,7 @@ namespace cnaui::scene::control
 .text-input:focused {
     -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background;
     -fx-background-insets: -2, 0, 1;
+    -fx-prompt-text-fill: transparent;
 }
 .text-input:readonly { -fx-background-color: transparent, -fx-box-border, derive(-fx-control-inner-background, -3%); }
 .text-input:disabled { -fx-opacity: 0.45; }
@@ -326,6 +327,7 @@ namespace cnaui::scene::control
 .dialog-pane > .header-panel { -fx-background-color: -fx-box-border, linear-gradient(-fx-control-inner-background, derive(-fx-control-inner-background, -4%)); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.833em; }
 .dialog-pane > .header-panel > .label { -fx-font-size: 1.167em; -fx-alignment: center-left; }
 .dialog-pane > .header-panel > .graphic-container { -fx-padding: 0 0 0 0.833em; -fx-min-height: 4em; }
+.dialog-pane > .graphic-container { -fx-padding: 0.833em 0 0.833em 0.833em; -fx-alignment: top-center; }
 .file-dialog .places { -fx-min-width: 9em; -fx-pref-width: 9em; }
 .file-dialog .places > .button { -fx-background-color: transparent; -fx-alignment: center-left; -fx-padding: 0.35em 0.6em; }
 .file-dialog .places > .button:hover { -fx-background-color: -fx-box-border, -fx-hover-base; -fx-background-insets: 0, 1; }
@@ -336,12 +338,12 @@ namespace cnaui::scene::control
 .file-cell .size { -fx-opacity: 0.7; }
 .dialog-pane > .button-bar { -fx-padding: 0.833em; }
 .dialog-pane > .button-bar > .details-button { -fx-padding: 0.25em 0.333em 0.25em 0; }
-.alert > .header-panel > .graphic-container > .alert-icon { -fx-min-width: 48; -fx-min-height: 48; -fx-max-width: 48; -fx-max-height: 48; -fx-background-radius: 24; }
+.alert .graphic-container > .alert-icon { -fx-min-width: 48; -fx-min-height: 48; -fx-max-width: 48; -fx-max-height: 48; -fx-background-radius: 24; }
 .alert-icon > .mark { -fx-background-color: white; }
-.alert.information > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
-.alert.confirmation > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
-.alert.warning > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #e59a17; }
-.alert.error > .header-panel > .graphic-container > .alert-icon { -fx-background-color: #cf3a34; }
+.alert.information .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
+.alert.confirmation .graphic-container > .alert-icon { -fx-background-color: #2f7bd0; }
+.alert.warning .graphic-container > .alert-icon { -fx-background-color: #e59a17; }
+.alert.error .graphic-container > .alert-icon { -fx-background-color: #cf3a34; }
 .alert.information .mark { -fx-shape: "M0,0 h5 v5 h-5 z M0,8 h5 v18 h-5 z"; -fx-max-width: 5; -fx-max-height: 26; -fx-min-width: 5; -fx-min-height: 26; }
 .alert.warning .mark { -fx-shape: "M0,0 h5 v18 h-5 z M0,21 h5 v5 h-5 z"; -fx-max-width: 5; -fx-max-height: 26; -fx-min-width: 5; -fx-min-height: 26; }
 .alert.error .mark { -fx-shape: "M0,3 L3,0 L10,7 L17,0 L20,3 L13,10 L20,17 L17,20 L10,13 L3,20 L0,17 L7,10 z"; -fx-max-width: 20; -fx-max-height: 20; -fx-min-width: 20; -fx-min-height: 20; }

@@ -52,6 +52,12 @@ namespace cnaui::scene::layout
         }
     }
 
+    GridPane::GridPane(double hgap, double vgap) : GridPane()
+    {
+        css::setInitial(hgapProperty(), hgap);
+        css::setInitial(vgapProperty(), vgap);
+    }
+
     GridPane::GridPane()
         : hgap_(this, this, "hgap", "-fx-hgap", 0.0, [this] { requestLayout(); }), vgap_(this, this, "vgap", "-fx-vgap", 0.0, [this] { requestLayout(); }),
           alignment_(this, this, "alignment", "-fx-alignment", Pos::TOP_LEFT, [this] { requestLayout(); }),

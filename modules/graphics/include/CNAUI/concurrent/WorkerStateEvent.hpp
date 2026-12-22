@@ -12,6 +12,10 @@ namespace cnaui::concurrent
         static const event::EventType<WorkerStateEvent> ANY;
         static const event::EventType<WorkerStateEvent> WORKER_STATE_READY, WORKER_STATE_SCHEDULED, WORKER_STATE_RUNNING, WORKER_STATE_SUCCEEDED, WORKER_STATE_CANCELLED, WORKER_STATE_FAILED;
         explicit WorkerStateEvent(const event::EventType<WorkerStateEvent>& type) : Event(type) {}
+        template <typename Worker>
+        WorkerStateEvent(Worker&& worker, const event::EventType<WorkerStateEvent>& type) : Event(worker, worker, type)
+        {
+        }
     };
     inline constexpr event::EventType<WorkerStateEvent> WorkerStateEvent::ANY{Event::ANY, "WORKER_STATE"};
     inline constexpr event::EventType<WorkerStateEvent> WorkerStateEvent::WORKER_STATE_READY{ANY, "WORKER_STATE_READY"};

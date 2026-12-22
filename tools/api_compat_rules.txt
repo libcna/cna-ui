@@ -84,3 +84,22 @@ Unsupported | scene\.SnapshotParameters#.*[dD]epthBuffer | two dimensions only
 Unsupported | .*#(.*[aA]ccessib.*) | CNA offers no accessibility interface
 Intentionally omitted | scene\.chart\..*#(dataItem(Added|Changed|Removed)|series(Added|Changed|Removed)|updateAxisRange|remove(DataItem|Series)FromDisplay|getDisplayed.*Iterator|(getC|c)urrentDisplayed.*) | a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren()
 Intentionally omitted | scene\.chart\..*#(animate|shouldAnimate|tickMarksUpdated|currentLowerBound|isRangeValid|measureTickMark.*) | changes are shown at once
+
+# Numbers of parameters (--arity): the key ends with "()".
+Intentionally omitted | .*#remove(EventHandler|EventFilter)\(\) | a handler is removed with the Subscription that addEventHandler() returned
+Unsupported | scene\.transform\.\w+#(Affine|Rotate|Scale|Translate|affine|append\w*|prepend\w*|setToTransform|transform|deltaTransform|inverseTransform|inverseDeltaTransform)\(\) | the other variants have a z
+Intentionally omitted | scene\.transform\.Transform#(toArray|row|column)\(\) | the array is returned, not filled
+Unsupported | geometry\.(Bounds|BoundingBox)#(Bounds|BoundingBox|contains|intersects)\(\) | the other variants have a z
+Unsupported | scene\.Node#(localToParent|parentToLocal|localToScene|sceneToLocal|localToScreen)\(\) | the other variants have a z or are for sub-scenes
+Unsupported | scene\.Scene#Scene\(\) | no depth buffer and no choice of antialiasing
+Intentionally omitted | scene\.input\.\w+#(ContextMenuEvent|DragEvent|GestureEvent|InputEvent|InputMethodEvent|MouseDragEvent|PickResult|RotateEvent|ScrollEvent|SwipeEvent|TouchEvent|TouchPoint|ZoomEvent)\(\) | made by the scene; of the input events, key and mouse events have JavaFX's constructors
+Intentionally omitted | scene\.control\.(.*CellEditEvent|ScrollToEvent|SortEvent|CheckBoxTreeItem\.TreeModificationEvent)#\w+\(\) | made by the controls; the source is the object that the event is fired at
+Intentionally omitted | fxml\.FXMLLoader#(FXMLLoader|load)\(\) | no builder factories; files are UTF-8
+Intentionally omitted | util\.converter\.\w+#\w+StringConverter\(\) | no Locale, NumberFormat or DateTimeFormatter; the constructors take a pattern
+Intentionally omitted | scene\.layout\.(BackgroundImage|BackgroundSize)#\w+\(\) | aggregates: the members are given in the order of JavaFX's constructor
+Intentionally omitted | scene\.control\.IndexRange#IndexRange\(\) | copying is built in
+Intentionally omitted | event\.EventType#EventType\(\) | deprecated in JavaFX; a type has a super type and a name
+Intentionally omitted | (collections\.ListChangeListener\.Change#.*|beans\.property\.ReadOnly\w+Wrapper#fireValueChangedEvent|css\.PseudoClass#PseudoClass|scene\.control\.TextInputControl#TextInputControl|scene\.chart\.Axis#invalidateRange)\(\) | for subclasses in JavaFX; these classes are not derived from here
+Intentionally omitted | css\.(CssParser#parse|CssParser\.ParseError#ParseError|StyleConverter#convert|StyleableProperty#applyStyle)\(\) | style sheets are read from text; a property takes its value from the styles of its node
+Intentionally omitted | scene\.control\.skin\.LabeledSkinBase#layoutLabelInArea\(\) | the alignment is that of the control
+Intentionally omitted | application\.Application#launch\(\) | launch<MyApplication>(argc, argv)

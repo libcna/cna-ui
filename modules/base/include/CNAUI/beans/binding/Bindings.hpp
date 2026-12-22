@@ -11,6 +11,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/beans/binding/Binding.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
@@ -227,12 +228,22 @@ namespace cnaui::beans::binding
         }
         /// @}
 
-        /// Text from a std::format string. Observable arguments are read again when they change.
+        /// Text from a pattern of java.util.Formatter, as in JavaFX ("%d of %d"), or of std::format ("{} of {}"), which
+        /// is taken for one if it has braces. Observable arguments are read again when they change. A pattern of Java
+        /// that does not fit its arguments throws std::invalid_argument at once.
         template <typename... Part>
         [[nodiscard]] static BindingPtr<std::string> format(std::string pattern, const Part&... parts)
         {
             std::vector<const Observable*> dependencies;
             (addDependency(dependencies, parts), ...);
+            if (cnaui::detail::isJavaFormat(pattern))
+            {
+                auto compute = [pattern = std::move(pattern), ... read = valueReader(parts)] {
+                    return cnaui::detail::javaFormat(pattern, std::vector<cnaui::detail::FormatArgument>{formatArgument(read())...});
+                };
+                (void)compute();
+                return Binding<std::string>::create(std::move(compute), dependencies);
+            }
             return Binding<std::string>::create(
                 [pattern = std::move(pattern), ... read = valueReader(parts)] {
                     return [&](const auto&... values) { return std::vformat(pattern, std::make_format_args(values...)); }(read()...);
@@ -251,6 +262,27 @@ namespace cnaui::beans::binding
         [[nodiscard]] static BindingPtr<bool> not_(const value::ObservableValue<bool>& a)
         {
             return map(a, [](bool x) { return !x; });
+        }
+
+        /// The same for results of other expressions, which are pointers. @{
+        template <typename A, typename B>
+            requires(requires(const A& a) { a->getValue(); } || requires(const B& b) { b->getValue(); })
+        [[nodiscard]] static BindingPtr<bool> and_(const A& a, const B& b) { return and_(observable(a), observable(b)); }
+        template <typename A, typename B>
+            requires(requires(const A& a) { a->getValue(); } || requires(const B& b) { b->getValue(); })
+        [[nodiscard]] static BindingPtr<bool> or_(const A& a, const B& b) { return or_(observable(a), observable(b)); }
+        template <typename A>
+            requires requires(const A& a) { a->getValue(); }
+        [[nodiscard]] static BindingPtr<bool> not_(const A& a) { return not_(*a); }
+        /// @}
+        /// @internal The observable that a pointer refers to, or the argument itself.
+        template <typename X>
+        [[nodiscard]] static decltype(auto) observable(const X& x)
+        {
+            if constexpr (requires { x->getValue(); })
+                return (*x);
+            else
+                return (x);
         }
 
         /// Text made of values and observables, updated when any observable changes.
@@ -274,6 +306,10 @@ namespace cnaui::beans::binding
 
         /// `when(condition).then(a).otherwise(b)`.
         [[nodiscard]] static auto when(const value::ObservableValue<bool>& condition);
+        /// With the result of an expression, which is a pointer.
+        template <typename Condition>
+            requires requires(const Condition& c) { c->getValue(); }
+        [[nodiscard]] static auto when(const Condition& condition);
 
         template <typename T>
         [[nodiscard]] static std::string textOf(const T& value)
@@ -282,10 +318,25 @@ namespace cnaui::beans::binding
                 return value;
             else if constexpr (std::is_same_v<T, bool>)
                 return value ? "true" : "false";
+            else if constexpr (std::is_floating_point_v<T>)
+                return cnaui::detail::javaText(value); // "3.0", as in Java
             else if constexpr (std::is_arithmetic_v<T>)
                 return std::format("{}", value);
             else
                 return value.toString();
+        }
+        /// @internal
+        template <typename T>
+        [[nodiscard]] static cnaui::detail::FormatArgument formatArgument(const T& value)
+        {
+            if constexpr (std::is_same_v<T, bool>)
+                return value;
+            else if constexpr (std::is_integral_v<T>)
+                return static_cast<long long>(value);
+            else if constexpr (std::is_floating_point_v<T>)
+                return static_cast<double>(value);
+            else
+                return textOf(value);
         }
 
         template <typename A, typename B>
@@ -403,7 +454,8 @@ namespace cnaui::beans::binding
         }
     };
 
-    /// The condition part of `Bindings::when`.
+    /// The condition part of `Bindings::when`. What follows `then` and `otherwise` is a value, an observable or a
+    /// pointer to one, as the result of an expression is.
     class When
     {
     public:
@@ -413,37 +465,80 @@ namespace cnaui::beans::binding
         class Then
         {
         public:
-            Then(const value::ObservableValue<bool>* condition, std::shared_ptr<const Observable> owner, T value)
-                : condition_(condition), owner_(std::move(owner)), value_(std::move(value))
+            Then(const value::ObservableValue<bool>* condition, std::shared_ptr<const Observable> owner, std::function<T()> value, const Observable* source)
+                : condition_(condition), owner_(std::move(owner)), value_(std::move(value)), source_(source)
             {
             }
-            [[nodiscard]] BindingPtr<T> otherwise(T other) const
+            template <typename U>
+            [[nodiscard]] BindingPtr<T> otherwise(const U& other) const
             {
-                return Binding<T>::create([when = condition_, yes = value_, no = std::move(other)] { return when->getValue() ? yes : no; },
-                                          {condition_});
+                const Observable* source = nullptr;
+                auto no = read<T>(other, source);
+                std::vector<const Observable*> dependencies{condition_};
+                for (const auto* each : {source_, source})
+                    if (each != nullptr)
+                        dependencies.push_back(each);
+                return Binding<T>::create([when = condition_, yes = value_, no = std::move(no)] { return when->getValue() ? yes() : no(); }, dependencies);
             }
 
         private:
             const value::ObservableValue<bool>* condition_;
-            std::shared_ptr<const Observable> owner_;
-            T value_;
+            std::shared_ptr<const Observable> owner_; ///< keeps a condition that is itself a binding
+            std::function<T()> value_;
+            const Observable* source_;
         };
 
-        template <typename T>
-        [[nodiscard]] auto then(T value) const
+        template <typename U>
+        [[nodiscard]] auto then(const U& value) const
         {
-            if constexpr (std::is_convertible_v<T, std::string>)
-                return Then<std::string>(condition_, owner_, std::string(value));
+            const Observable* source = nullptr;
+            if constexpr (requires { value->getValue(); })
+            {
+                using T = std::remove_cvref_t<decltype(value->getValue())>;
+                auto get = read<T>(value, source);
+                return Then<T>(condition_, owner_, std::move(get), source);
+            }
+            else if constexpr (std::is_base_of_v<Observable, U>)
+            {
+                using T = typename U::ValueType;
+                auto get = read<T>(value, source);
+                return Then<T>(condition_, owner_, std::move(get), source);
+            }
+            else if constexpr (std::is_convertible_v<U, std::string>)
+                return Then<std::string>(condition_, owner_, [text = std::string(value)] { return text; }, nullptr);
             else
-                return Then<T>(condition_, owner_, std::move(value));
+                return Then<U>(condition_, owner_, [value] { return value; }, nullptr);
         }
 
     private:
+        /// A function that reads an operand, and the observable that it follows, if any.
+        template <typename T, typename U>
+        [[nodiscard]] static std::function<T()> read(const U& operand, const Observable*& source)
+        {
+            if constexpr (requires { operand->getValue(); })
+            {
+                source = operand.get();
+                return [held = operand] { return static_cast<T>(held->getValue()); };
+            }
+            else if constexpr (std::is_base_of_v<Observable, U>)
+            {
+                source = &operand;
+                return [observable = &operand] { return static_cast<T>(observable->getValue()); };
+            }
+            else
+                return [value = T(operand)] { return value; };
+        }
         const value::ObservableValue<bool>* condition_;
         std::shared_ptr<const Observable> owner_;
     };
 
     inline auto Bindings::when(const value::ObservableValue<bool>& condition) { return When(condition); }
+    template <typename Condition>
+        requires requires(const Condition& c) { c->getValue(); }
+    inline auto Bindings::when(const Condition& condition)
+    {
+        return When(*condition);
+    }
 }
 
 namespace cnaui::beans::binding::detail
@@ -546,6 +641,8 @@ namespace cnaui::beans::value
     template <typename T>
     auto ObservableValue<T>::asString() const { return map([](const T& x) { return binding::Bindings::textOf(x); }); }
     template <typename T>
+    auto ObservableValue<T>::asString(const std::string& format) const { return binding::Bindings::format(format, *this); }
+    template <typename T>
     auto ObservableValue<T>::isEmpty() const requires TextValue<T> { return map([](const T& x) { return x.empty(); }); }
     template <typename T>
     auto ObservableValue<T>::isNotEmpty() const requires TextValue<T> { return map([](const T& x) { return !x.empty(); }); }
@@ -558,4 +655,14 @@ namespace cnaui::beans::value
     auto ObservableValue<T>::or_(const ObservableValue<bool>& other) const requires TruthValue<T> { return binding::Bindings::or_(*this, other); }
     template <typename T>
     auto ObservableValue<T>::not_() const requires TruthValue<T> { return binding::Bindings::not_(*this); }
+    template <typename T>
+    template <typename U>
+    auto ObservableValue<T>::and_(const std::shared_ptr<U>& other) const requires TruthValue<T> { return binding::Bindings::and_(*this, *other); }
+    template <typename T>
+    template <typename U>
+    auto ObservableValue<T>::or_(const std::shared_ptr<U>& other) const requires TruthValue<T> { return binding::Bindings::or_(*this, *other); }
+    template <typename T>
+    auto ObservableValue<T>::isNull() const requires(!NumericValue<T> && !TruthValue<T>) { return map([](const T& x) { return x == T(); }); }
+    template <typename T>
+    auto ObservableValue<T>::isNotNull() const requires(!NumericValue<T> && !TruthValue<T>) { return map([](const T& x) { return !(x == T()); }); }
 }

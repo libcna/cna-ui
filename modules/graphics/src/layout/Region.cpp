@@ -24,8 +24,8 @@ namespace cnaui::scene::layout
         detail::Corners c;
         for (std::size_t i = 0; i < 4; ++i)
         {
-            c.rx[i] = percent_ ? radii_[i] * width : radii_[i];
-            c.ry[i] = percent_ ? radii_[i] * height : radii_[i];
+            c.rx[i] = percent_[i] ? radii_[i] * width : radii_[i];
+            c.ry[i] = verticalPercent_[i] ? vertical_[i] * height : vertical_[i];
         }
         return c;
     }
@@ -55,7 +55,7 @@ namespace cnaui::scene::layout
     }
     bool Background::isFillPercentageBased() const
     {
-        return std::ranges::any_of(fills_, [](const BackgroundFill& fill) { return fill.radii.isTopLeftHorizontalRadiusAsPercentage(); });
+        return std::ranges::any_of(fills_, [](const BackgroundFill& fill) { return fill.radii.anyPercent(); });
     }
 
     detail::StrokeStyle BorderStrokeStyle::line(double width) const
@@ -133,23 +133,41 @@ namespace cnaui::scene::layout
 
         std::optional<CornerRadii> toRadii(const CssValue& value, const css::Units& units)
         {
-            std::vector<double> n;
-            bool percent = false;
+            // Horizontal radii, and after a slash the vertical ones; each list is filled up as in CSS.
+            struct Radius
+            {
+                double size = 0;
+                bool percent = false;
+            };
+            std::vector<Radius> lists[2];
+            int list = 0;
             for (const auto* part : value.parts())
             {
                 if (part->kind == CssValue::Kind::Slash)
-                    break; // separate vertical radii are not supported
-                bool p = false;
-                const auto size = css::toSize(*part, units, &p);
+                {
+                    if (++list > 1)
+                        return std::nullopt;
+                    continue;
+                }
+                Radius radius;
+                const auto size = css::toSize(*part, units, &radius.percent);
                 if (!size)
                     return std::nullopt;
-                percent = percent || p;
-                n.push_back(*size);
+                radius.size = *size;
+                lists[list].push_back(radius);
             }
-            if (n.empty() || n.size() > 4)
-                return std::nullopt;
-            const double a = n[0], b = n.size() > 1 ? n[1] : a, c = n.size() > 2 ? n[2] : a, d = n.size() > 3 ? n[3] : b;
-            return CornerRadii(a, b, c, d, percent);
+            if (list == 0)
+                lists[1] = lists[0];
+            for (auto& n : lists)
+            {
+                if (n.empty() || n.size() > 4)
+                    return std::nullopt;
+                n = {n[0], n.size() > 1 ? n[1] : n[0], n.size() > 2 ? n[2] : n[0], n.size() > 3 ? n[3] : n.size() > 1 ? n[1] : n[0]};
+            }
+            const auto& h = lists[0];
+            const auto& v = lists[1];
+            return CornerRadii(h[0].size, v[0].size, v[1].size, h[1].size, h[2].size, v[2].size, v[3].size, h[3].size, h[0].percent, v[0].percent, v[1].percent, h[1].percent, h[2].percent,
+                               v[2].percent, v[3].percent, h[3].percent);
         }
 
         using ImagePtr = std::shared_ptr<image::Image>;
