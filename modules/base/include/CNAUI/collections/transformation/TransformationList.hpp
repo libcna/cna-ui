@@ -46,13 +46,35 @@ namespace cnaui::collections::transformation
         {
             if (!source_)
                 throw std::invalid_argument("TransformationList: no source");
+            sourceSize_ = source_->size();
             subscription_ = source_->addListener([this](typename ObservableList<T>::Change& change) {
-                std::vector<int> updated;
+                std::vector<int> updated, moved; // moved[old index] = new index, for a source that was only reordered
+                int parts = 0;
+                bool whole = false;
                 while (change.next())
+                {
+                    ++parts;
                     if (change.wasUpdated())
                         for (int i = change.getFrom(); i < change.getTo(); ++i)
                             updated.push_back(i);
-                refresh();
+                    else if (change.wasPermutated())
+                    {
+                        moved.resize(static_cast<std::size_t>(source_->size()));
+                        for (int i = 0; i < source_->size(); ++i)
+                            moved[static_cast<std::size_t>(i)] = i >= change.getFrom() && i < change.getTo() ? change.getPermutation(i) : i;
+                    }
+                    else
+                        whole = change.getFrom() == 0 && sourceSize_ > 0 && change.getRemovedSize() == sourceSize_;
+                }
+                sourceSize_ = source_->size();
+                // As JavaFX reports it: a source in another order is another order here, and a source whose content
+                // was replaced altogether is a replacement of everything here.
+                if (parts == 1 && !moved.empty())
+                    follow(moved);
+                else if (parts == 1 && whole)
+                    replaceAll();
+                else
+                    refresh();
                 for (const int index : updated)
                     if (const int view = getViewIndex(index); view >= 0)
                         this->fireUpdated(view);
@@ -114,6 +136,36 @@ namespace cnaui::collections::transformation
             }
             writable_ = false;
         }
+        /// For a source whose elements have new places, @p moved[old] = new: the elements here stay the same, so this
+        /// is a permutation, or nothing if their order here did not change.
+        void follow(const std::vector<int>& moved)
+        {
+            auto next = compute();
+            if (next.size() != origin_.size())
+                return refresh();
+            std::vector<int> place(moved.size(), -1), order; // place[new source index] = old index here
+            for (std::size_t i = 0; i < origin_.size(); ++i)
+                if (origin_[i] >= 0 && origin_[i] < static_cast<int>(moved.size()))
+                    place[static_cast<std::size_t>(moved[static_cast<std::size_t>(origin_[i])])] = static_cast<int>(i);
+            for (const int index : next)
+                order.push_back(index >= 0 && index < static_cast<int>(place.size()) ? place[static_cast<std::size_t>(index)] : -1);
+            if (std::ranges::find(order, -1) != order.end())
+                return refresh();
+            origin_ = std::move(next);
+            if (std::ranges::is_sorted(order))
+                return;
+            writable_ = true;
+            try
+            {
+                this->permute(order);
+            }
+            catch (...)
+            {
+                writable_ = false;
+                throw;
+            }
+            writable_ = false;
+        }
         /// Like refresh(), but reports a permutation, for the case that only the order has changed.
         void reorder()
         {
@@ -153,6 +205,7 @@ namespace cnaui::collections::transformation
     private:
         std::shared_ptr<ObservableList<T>> source_;
         std::vector<int> origin_;
+        int sourceSize_ = 0;
         bool writable_ = false;
         util::ScopedSubscription subscription_;
     };

@@ -117,10 +117,28 @@ namespace cnaui::collections
             if (from < to)
                 replaceRange(from, to, {});
         }
-        /// Removes every element for which @p predicate holds; one report describes them all.
+        /// Removes every element for which @p predicate holds, one after the other with a report for each, as the
+        /// list of JavaFX does.
         template <typename Predicate>
             requires std::is_invocable_r_v<bool, Predicate&, const T&>
         bool removeIf(Predicate predicate)
+        {
+            bool any = false;
+            for (int i = 0; i < size();)
+                if (predicate(items_[static_cast<std::size_t>(i)]))
+                {
+                    removeAt(i);
+                    any = true;
+                }
+                else
+                    ++i;
+            return any;
+        }
+
+    private:
+        /// Removes every element for which @p predicate holds; one report describes them all.
+        template <typename Predicate>
+        bool removeWhere(Predicate predicate)
         {
             std::vector<T> kept;
             std::vector<typename Change::Part> parts;
@@ -145,9 +163,11 @@ namespace cnaui::collections
             fire(parts);
             return true;
         }
+
+    public:
         bool removeAll(const std::vector<T>& items)
         {
-            return removeIf([&items](const T& item) { return std::ranges::find(items, item) != items.end(); });
+            return removeWhere([&items](const T& item) { return std::ranges::find(items, item) != items.end(); });
         }
         template <typename... Items>
             requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items &&, T> && ...))
@@ -157,7 +177,7 @@ namespace cnaui::collections
         }
         bool retainAll(const std::vector<T>& items)
         {
-            return removeIf([&items](const T& item) { return std::ranges::find(items, item) == items.end(); });
+            return removeWhere([&items](const T& item) { return std::ranges::find(items, item) == items.end(); });
         }
         template <typename... Items>
             requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items &&, T> && ...))

@@ -33,8 +33,16 @@ namespace cnaui::beans::value
 
         [[nodiscard]] virtual const T& getValue() const = 0;
 
-        using Observable::addListener;
         using Observable::subscribe;
+
+        /// Registers an invalidation listener. As in JavaFX, a value that was not computed yet is computed now, so
+        /// that the listener hears of the next change: a value that is already invalid cannot become invalid.
+        util::Subscription addListener(InvalidationListener listener)
+        {
+            auto subscription = Observable::addListener(std::move(listener));
+            (void)getValue();
+            return subscription;
+        }
 
         /// Registers a change listener. Unlike invalidation, this makes the evaluation eager: the
         /// value is recomputed on every invalidation to find out whether it really changed.

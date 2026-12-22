@@ -108,19 +108,19 @@ namespace cnaui::beans::property
                 throw std::invalid_argument("Cannot bind property to itself");
             unbindBidirectional(other);
             setValue(other.getValue());
-            auto link = std::make_shared<Link>(Link{this, &other, false});
-            // A listener may end the link while a value passes through it, so each pass holds it.
+            auto link = std::make_shared<Link>(this, &other, getValue());
+            // A listener may end the link while a value passes through it, so each pass holds it. The link listens
+            // for invalidation, which comes before the change listeners: as in JavaFX, the other property and its
+            // listeners hear of a new value first.
             const std::weak_ptr<Link> weak = link;
-            link->subscriptions[0] = this->addListener(value::ChangeListener<T>(
-                [weak](const auto&, const T& old, const T& now) {
-                    if (const auto held = weak.lock())
-                        held->propagate(held->first, held->second, old, now);
-                }));
-            link->subscriptions[1] = other.addListener(value::ChangeListener<T>(
-                [weak](const auto&, const T& old, const T& now) {
-                    if (const auto held = weak.lock())
-                        held->propagate(held->second, held->first, old, now);
-                }));
+            link->subscriptions[0] = this->Observable::addListener(InvalidationListener([weak](const Observable&) {
+                if (const auto held = weak.lock())
+                    held->propagate(held->first, held->second);
+            }));
+            link->subscriptions[1] = other.Observable::addListener(InvalidationListener([weak](const Observable&) {
+                if (const auto held = weak.lock())
+                    held->propagate(held->second, held->first);
+            }));
             links_.push_back(link);
             other.links_.push_back(link);
         }
@@ -220,8 +220,10 @@ namespace cnaui::beans::property
 
         struct Link
         {
+            Link(Property* a, Property* b, T value) : first(a), second(b), agreed(std::move(value)) {}
             Property* first;
             Property* second;
+            T agreed; ///< the value that both had last
             bool updating = false;
             util::ScopedSubscription subscriptions[2] = {};
 
@@ -229,11 +231,12 @@ namespace cnaui::beans::property
             {
                 return (first == a && second == b) || (first == b && second == a);
             }
-            void propagate(Property* from, Property* to, const T& old, const T& now)
+            void propagate(Property* from, Property* to)
             {
                 if (updating)
                     return;
                 updating = true;
+                const T now = from->getValue();
                 try
                 {
                     to->setValue(now);
@@ -243,7 +246,7 @@ namespace cnaui::beans::property
                     // Restore agreement between the two before reporting, as JavaFX does.
                     try
                     {
-                        from->setValue(old);
+                        from->setValue(agreed);
                     }
                     catch (...)
                     {
@@ -252,6 +255,7 @@ namespace cnaui::beans::property
                     updating = false;
                     throw;
                 }
+                agreed = now;
                 updating = false;
             }
         };

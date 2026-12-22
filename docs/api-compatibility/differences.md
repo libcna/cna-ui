@@ -97,6 +97,10 @@ page describes what is different although the name is the same.
   number of the other kind, where Java throws. Decimal numbers in a text are written as Java writes them: `3.0`, `1.0E10`.
 - **`isNull()` and `isNotNull()`** of an observable value ask for what stands for `null`: a null pointer, an empty optional or an
   empty text. Numbers and booleans have none.
+- **Reports of lists and properties** follow JavaFX 21, step by step, in `tests/unit/CollectionTests.cpp`: what a list reports for each
+  of its methods, what a filtered and a sorted view report, the order of invalidation and change listeners, lazy bindings and
+  properties that are bound in both directions. Two things differ: a text has no `null` apart from the empty text, and
+  `subscribe()` with a function without arguments does not compute a lazy value, as `addListener()` does.
 - **Extractors.** `FXCollections::observableArrayList<T>(extractor)` reports `wasUpdated()` like JavaFX. The extractor returns a
   `std::vector<beans::Observable*>`, and these observables must live as long as the element is in the list, so the elements are usually
   shared pointers.

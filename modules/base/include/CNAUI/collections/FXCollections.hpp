@@ -155,19 +155,18 @@ namespace cnaui::collections
             const int size = list.size();
             if (size == 0 || distance % size == 0)
                 return;
-            std::vector<int> order;
+            std::vector<T> items; // reported as a replacement of everything, as in JavaFX
             for (int i = 0; i < size; ++i)
-                order.push_back((((i - distance) % size) + size) % size);
-            list.permute(order);
+                items.push_back(list.get((((i - distance) % size) + size) % size));
+            list.setAll(std::move(items));
         }
         template <typename T, typename Random = std::mt19937>
         static void shuffle(ObservableList<T>& list, Random&& random = Random(std::random_device()()))
         {
-            std::vector<int> order(static_cast<std::size_t>(list.size()));
-            std::iota(order.begin(), order.end(), 0);
-            std::ranges::shuffle(order, random);
-            if (order.size() > 1)
-                list.permute(order);
+            std::vector<T> items = list.asVector(); // reported as a replacement of everything, as in JavaFX
+            std::ranges::shuffle(items, random);
+            if (items.size() > 1)
+                list.setAll(std::move(items));
         }
         /// All elements of some lists in a new one.
         template <typename T, typename... Lists>
@@ -182,11 +181,10 @@ namespace cnaui::collections
         template <typename T>
         static void reverse(ObservableList<T>& list)
         {
-            std::vector<int> order;
-            for (int i = list.size(); i-- > 0;)
-                order.push_back(i);
-            if (order.size() > 1)
-                list.permute(order);
+            // Reported as a replacement of everything, as JavaFX does for this, rotate() and shuffle().
+            std::vector<T> items(list.asVector().rbegin(), list.asVector().rend());
+            if (items.size() > 1)
+                list.setAll(std::move(items));
         }
     };
 }

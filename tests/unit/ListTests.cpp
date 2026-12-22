@@ -141,8 +141,10 @@ TEST_F(Lists, SelectionFollowsTheItems)
     items.set(1, "w");
     expect(*view, 1, {1}, 1, "set");
     model->clearAndSelect(0);
+    // Everything is replaced, so the selection goes, as for setAll(). JavaFX keeps the index here (0, now another
+    // item) and clears it after rotate(); a table follows the item in both.
     FXCollections::reverse(items);
-    expect(*view, 2, {2}, 2, "reverse");
+    expect(*view, -1, {}, 0, "reverse");
     items.clear();
     expect(*view, -1, {}, -1, "clear");
 

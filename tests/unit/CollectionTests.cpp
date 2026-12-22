@@ -313,3 +313,249 @@ TEST(ObservableArray, PartsAndValues)
     EXPECT_EQ(two, (std::vector<int>{20, 30, 7, 7, 7}));
     EXPECT_THROW(array->copyTo(0, out, 5, 3), std::out_of_range);
 }
+
+#include "CNAUI/beans/property/SimpleIntegerProperty.hpp"
+#include "CNAUI/beans/property/SimpleStringProperty.hpp"
+
+// The changes that lists, their views, bindings and properties report, as JavaFX 21 reports them for the same steps
+// (~/deps/cnaui-javafx-probes/BeansLab.java).
+namespace
+{
+    std::string listed(const std::vector<std::string>& items)
+    {
+        std::string text = "[";
+        for (std::size_t i = 0; i < items.size(); ++i)
+            text += (i > 0 ? ", " : "") + items[i];
+        return text + "]";
+    }
+    /// Writes what a list reports into a text that is shared, so that it may outlive the test's variables.
+    void watch(ObservableList<std::string>& list, const std::shared_ptr<std::string>& log, const std::string& tag = {})
+    {
+        list.addListener([log, tag](ObservableList<std::string>::Change& c) {
+            while (c.next())
+            {
+                *log += tag + "[";
+                if (c.wasPermutated())
+                {
+                    *log += std::format("perm {}-{}:", c.getFrom(), c.getTo());
+                    for (int i = c.getFrom(); i < c.getTo(); ++i)
+                        *log += std::to_string(c.getPermutation(i)) + (i + 1 < c.getTo() ? "," : "");
+                }
+                else if (c.wasUpdated())
+                    *log += std::format("upd {}-{}", c.getFrom(), c.getTo());
+                else
+                {
+                    *log += std::format("{} {}-{}", c.wasReplaced() ? "repl" : c.wasAdded() ? "add" : "rem", c.getFrom(), c.getTo());
+                    if (c.wasRemoved())
+                        *log += " -" + listed(c.getRemoved());
+                    if (c.wasAdded())
+                        *log += " +" + listed(c.getAddedSubList());
+                }
+                *log += "] ";
+            }
+        });
+    }
+    std::string taken(const std::shared_ptr<std::string>& log)
+    {
+        std::string text = std::exchange(*log, {});
+        while (!text.empty() && text.back() == ' ')
+            text.pop_back();
+        return text;
+    }
+}
+
+TEST(LikeJavaFX, ListChanges)
+{
+    const auto log = std::make_shared<std::string>();
+    auto list = FXCollections::observableArrayList<std::string>("b", "a", "d", "c");
+    watch(*list, log);
+    list->add("e");
+    EXPECT_EQ(taken(log), "[add 4-5 +[e]]");
+    list->add(1, "x");
+    EXPECT_EQ(taken(log), "[add 1-2 +[x]]");
+    list->addAll("p", "q");
+    EXPECT_EQ(taken(log), "[add 6-8 +[p, q]]");
+    list->remove("x");
+    EXPECT_EQ(taken(log), "[rem 1-1 -[x]]");
+    list->removeAt(0);
+    EXPECT_EQ(taken(log), "[rem 0-0 -[b]]");
+    list->set(1, "D");
+    EXPECT_EQ(taken(log), "[repl 1-2 -[d] +[D]]");
+    list->removeAll("p", "c", "zz");
+    EXPECT_EQ(taken(log), "[rem 2-2 -[c]] [rem 3-3 -[p]]");
+    list->retainAll("a", "e", "q");
+    EXPECT_EQ(taken(log), "[rem 1-1 -[D]]");
+    list->setAll("m", "k", "l", "k");
+    EXPECT_EQ(taken(log), "[repl 0-4 -[a, e, q] +[m, k, l, k]]");
+    FXCollections::sort(*list);
+    EXPECT_EQ(taken(log), "[perm 0-4:3,0,2,1]");
+    FXCollections::sort(*list);
+    EXPECT_EQ(taken(log), "[perm 0-4:0,1,2,3]");
+    FXCollections::reverse(*list);
+    EXPECT_EQ(taken(log), "[repl 0-4 -[k, k, l, m] +[m, l, k, k]]");
+    list->remove(1, 3);
+    EXPECT_EQ(taken(log), "[rem 1-1 -[l, k]]");
+    list->addAll(0, std::vector<std::string>{"u", "v"});
+    EXPECT_EQ(taken(log), "[add 0-2 +[u, v]]");
+    list->remove(0, 2);
+    EXPECT_EQ(taken(log), "[rem 0-0 -[u, v]]");
+    list->setAll(std::vector<std::string>{});
+    EXPECT_EQ(taken(log), "[rem 0-0 -[m, k]]");
+    list->clear();
+    EXPECT_EQ(taken(log), "");
+    list->addAll(std::vector<std::string>{});
+    EXPECT_EQ(taken(log), "");
+    list->setAll(std::vector<std::string>{"one"});
+    EXPECT_EQ(taken(log), "[add 0-1 +[one]]");
+    list->set(0, "one");
+    EXPECT_EQ(taken(log), "[repl 0-1 -[one] +[one]]");
+    list->setAll("3", "1", "2");
+    taken(log);
+    list->sort([](const std::string& a, const std::string& b) { return a > b; });
+    EXPECT_EQ(taken(log), "[perm 0-3:0,2,1]");
+    list->removeIf([](const std::string& s) { return s >= "2"; });
+    EXPECT_EQ(taken(log), "[rem 0-0 -[3]] [rem 0-0 -[2]]"); // one after the other
+
+    list->setAll("a", "b", "c", "d", "e", "f");
+    taken(log);
+    list->removeAll("b", "c");
+    EXPECT_EQ(taken(log), "[rem 1-1 -[b, c]]"); // neighbours in one report
+    list->retainAll("a", "f");
+    EXPECT_EQ(taken(log), "[rem 1-1 -[d, e]]");
+    list->setAll("a", "b", "c", "d", "e", "f");
+    taken(log);
+    list->removeIf([](const std::string& s) { return s == "b" || s == "c" || s == "e"; });
+    EXPECT_EQ(taken(log), "[rem 1-1 -[b]] [rem 1-1 -[c]] [rem 2-2 -[e]]");
+    list->setAll("a", "b", "c", "d");
+    taken(log);
+    list->removeAll("a", "b", "c", "d");
+    EXPECT_EQ(taken(log), "[rem 0-0 -[a, b, c, d]]");
+    list->setAll("d", "c", "b", "a");
+    taken(log);
+    list->remove(1, 1);
+    EXPECT_EQ(taken(log), "");
+    FXCollections::rotate(*list, 1);
+    EXPECT_EQ(taken(log), "[repl 0-4 -[d, c, b, a] +[a, d, c, b]]");
+    FXCollections::fill(*list, std::string("z"));
+    EXPECT_EQ(taken(log), "[repl 0-4 -[a, d, c, b] +[z, z, z, z]]");
+    FXCollections::replaceAll(*list, std::string("z"), std::string("y"));
+    EXPECT_EQ(taken(log), "[repl 0-4 -[z, z, z, z] +[y, y, y, y]]");
+}
+
+TEST(LikeJavaFX, FilteredAndSortedViews)
+{
+    using namespace cnaui::collections::transformation;
+    const auto log = std::make_shared<std::string>();
+    auto source = FXCollections::observableArrayList<std::string>("pear", "apple", "fig", "plum", "kiwi");
+    auto filtered = std::make_shared<FilteredList<std::string>>(source, [](const std::string& s) { return s.size() == 4; });
+    auto sorted = std::make_shared<SortedList<std::string>>(filtered, [](const std::string& a, const std::string& b) { return a < b ? -1 : a > b ? 1 : 0; });
+    watch(*filtered, log, "F");
+    watch(*sorted, log, "S");
+    EXPECT_EQ(listed(filtered->asVector()) + " " + listed(sorted->asVector()), "[pear, plum, kiwi] [kiwi, pear, plum]");
+    source->add("lime");
+    EXPECT_EQ(taken(log), "S[add 1-2 +[lime]] F[add 3-4 +[lime]]");
+    source->add("banana");
+    EXPECT_EQ(taken(log), "");
+    source->remove("pear");
+    EXPECT_EQ(taken(log), "S[rem 2-2 -[pear]] F[rem 0-0 -[pear]]");
+    source->set(0, "date");
+    EXPECT_EQ(taken(log), "S[add 0-1 +[date]] F[add 0-1 +[date]]");
+    filtered->setPredicate([](const std::string& s) { return s.size() <= 4; });
+    EXPECT_EQ(taken(log), "S[repl 0-5 -[date, kiwi, lime, plum] +[date, fig, kiwi, lime, plum]] F[repl 0-5 -[date, plum, kiwi, lime] +[date, fig, plum, kiwi, lime]]");
+    sorted->setComparator([](const std::string& a, const std::string& b) { return a > b ? -1 : a < b ? 1 : 0; });
+    EXPECT_EQ(taken(log), "S[perm 0-5:4,3,2,1,0]");
+    FXCollections::sort(*source);
+    EXPECT_EQ(taken(log), "F[perm 0-5:0,1,4,2,3]"); // the sorted view stays as it is and reports nothing
+    source->clear();
+    EXPECT_EQ(taken(log), "S[rem 0-0 -[plum, lime, kiwi, fig, date]] F[rem 0-0 -[date, fig, kiwi, lime, plum]]");
+}
+
+TEST(LikeJavaFX, BindingsAndProperties)
+{
+    using namespace cnaui::beans;
+    using namespace cnaui::beans::binding;
+    using namespace cnaui::beans::property;
+    std::string log;
+    const auto take = [&] {
+        std::string text = std::exchange(log, {});
+        while (!text.empty() && text.back() == ' ')
+            text.pop_back();
+        return text;
+    };
+    SimpleIntegerProperty a(1), b(2);
+    auto sum = a.add(b);
+    int computed = 0;
+    auto counted = Bindings::createIntegerBinding(
+        [&] {
+            ++computed;
+            return a.get() * 10;
+        },
+        a);
+    sum->addListener([&](const Observable&) { log += "sum invalid; "; });
+    a.set(5);
+    a.set(6);
+    EXPECT_EQ(take(), "sum invalid;"); // once: nobody asked for the value in between
+    (void)sum->getValue();
+    a.set(7);
+    EXPECT_EQ(take(), "sum invalid;");
+    counted->addListener([&](const Observable&) { log += "counted invalid; "; });
+    a.set(8);
+    a.set(9);
+    log += "computed " + std::to_string(computed) + "; ";
+    (void)counted->get();
+    (void)counted->get();
+    log += "computed " + std::to_string(computed);
+    EXPECT_EQ(take(), "counted invalid; computed 1; computed 2");
+    counted->addListener([&](const auto&, const int& old, const int& now) { log += std::format("counted {}->{}; ", old, now); });
+    a.set(10);
+    a.set(10);
+    a.set(11);
+    log += "computed " + std::to_string(computed);
+    EXPECT_EQ(take(), "counted invalid; counted 90->100; counted invalid; counted 100->110; computed 4");
+
+    SimpleStringProperty s1("one"), s2("two");
+    s1.addListener([&](const auto&, const std::string& old, const std::string& now) { log += "s1 " + old + "->" + now + "; "; });
+    s2.addListener([&](const auto&, const std::string& old, const std::string& now) { log += "s2 " + old + "->" + now + "; "; });
+    s1.bindBidirectional(s2);
+    EXPECT_EQ(take(), "s1 one->two;");
+    s1.set("x");
+    s2.set("y");
+    EXPECT_EQ(take(), "s2 two->x; s1 two->x; s1 x->y; s2 x->y;");
+    s1.unbindBidirectional(s2);
+    s1.set("z");
+    EXPECT_EQ(take(), "s1 y->z;");
+    s1.bind(s2);
+    EXPECT_EQ(take(), "s1 z->y;");
+    EXPECT_THROW(s1.set("w"), std::runtime_error);
+    s2.set("y");
+    EXPECT_EQ(take(), "");
+    s1.unbind();
+    s2.set("v");
+    EXPECT_EQ(take(), "s2 y->v;");
+
+    // Invalidation listeners hear first, in their order, then the change listeners in theirs.
+    SimpleIntegerProperty p(1);
+    p.addListener([&](const auto&, const int&, const int&) { log += "change1 "; });
+    p.addListener([&](const Observable&) { log += "invalid1 "; });
+    p.addListener([&](const auto&, const int&, const int&) { log += "change2 "; });
+    p.addListener([&](const Observable&) { log += "invalid2 "; });
+    p.set(2);
+    EXPECT_EQ(take(), "invalid1 invalid2 change1 change2");
+
+    // Three properties in a chain: the one that is furthest away hears first.
+    SimpleIntegerProperty x(1), y(2), z(3);
+    x.addListener([&](const auto&, const int& old, const int& now) { log += std::format("x {}->{} ", old, now); });
+    y.addListener([&](const auto&, const int& old, const int& now) { log += std::format("y {}->{} ", old, now); });
+    z.addListener([&](const auto&, const int& old, const int& now) { log += std::format("z {}->{} ", old, now); });
+    x.bindBidirectional(y);
+    y.bindBidirectional(z);
+    EXPECT_EQ(take(), "x 1->2 x 2->3 y 2->3");
+    z.set(9);
+    EXPECT_EQ(take(), "x 3->9 y 3->9 z 3->9");
+    x.set(4);
+    EXPECT_EQ(take(), "z 9->4 y 9->4 x 9->4");
+    auto fresh = x.add(y);
+    EXPECT_FALSE(fresh->isValid());
+    fresh->addListener([](const Observable&) {});
+    EXPECT_TRUE(fresh->isValid());
+}
