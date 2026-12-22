@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/util/StringConverter.hpp"
 
 namespace cnaui::detail
@@ -47,7 +48,7 @@ namespace cnaui::detail
                 else
                 {
                     const auto start = inner.front() == '+' ? inner.substr(1) : inner;
-                    const auto [end, error] = std::from_chars(start.data(), start.data() + start.size(), result);
+                    const auto [end, error] = cnaui::detail::fromChars(start.data(), start.data() + start.size(), result);
                     if (error != std::errc() || end != start.data() + start.size())
                         throw std::invalid_argument("Not a number: \"" + text + "\"");
                     return result;

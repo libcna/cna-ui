@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "CNAUI/detail/render/Raster.hpp"
 #include "CNAUI/detail/render/SoftwareRenderer.hpp"
@@ -355,7 +356,7 @@ namespace cnaui::scene::canvas
     {
         Path2D p;
         p.addArc(centerX, centerY, radiusX, radiusY, startAngle, length);
-        const double angle = startAngle * M_PI / 180;
+        const double angle = startAngle * std::numbers::pi / 180;
         lineTo(centerX + radiusX * std::cos(angle), centerY - radiusY * std::sin(angle));
         // The arc goes on from there, so the figure stays one piece.
         for (const auto& line : p.flatten(state_.transform))
@@ -373,7 +374,7 @@ namespace cnaui::scene::canvas
         const Point2D from = state_.transform.createInverse().transform(path_.currentPoint());
         const Point2D a = (from - corner).normalize(), b = (Point2D(x2, y2) - corner).normalize();
         const double cosine = std::clamp(a.getX() * b.getX() + a.getY() * b.getY(), -1.0, 1.0), half = std::acos(cosine) / 2;
-        if (radius <= 0 || half < 1e-6 || half > M_PI / 2 - 1e-6)
+        if (radius <= 0 || half < 1e-6 || half > std::numbers::pi / 2 - 1e-6)
         {
             lineTo(x1, y1);
             return;

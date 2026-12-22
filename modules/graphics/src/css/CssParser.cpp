@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/css/CssValue.hpp"
 
 namespace cnaui::css
@@ -117,7 +118,7 @@ namespace cnaui::css
                 if (peek() == '+')
                     ++at_;
                 double value = 0;
-                const auto [end, error] = std::from_chars(text_.data() + at_, text_.data() + text_.size(), value, std::chars_format::fixed);
+                const auto [end, error] = cnaui::detail::fromChars(text_.data() + at_, text_.data() + text_.size(), value, std::chars_format::fixed);
                 if (error != std::errc())
                     throw std::invalid_argument("expected a number");
                 at_ = static_cast<std::size_t>(end - text_.data());

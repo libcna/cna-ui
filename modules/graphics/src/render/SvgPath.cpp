@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/detail/render/SvgPath.hpp"
 
 #include <cctype>
@@ -20,7 +21,7 @@ namespace cnaui::detail
             if (at < data.size() && data[at] == '+')
                 ++at;
             double value = 0;
-            const auto [end, error] = std::from_chars(data.data() + at, data.data() + data.size(), value);
+            const auto [end, error] = cnaui::detail::fromChars(data.data() + at, data.data() + data.size(), value);
             if (error != std::errc())
                 failed = true;
             else

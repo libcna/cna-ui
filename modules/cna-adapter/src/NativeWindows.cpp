@@ -4,7 +4,15 @@
 #include <bit>
 #include <cstdint>
 
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__unix__) || defined(__APPLE__)
 #include <dlfcn.h>
 #endif
 
@@ -21,6 +29,10 @@ namespace cnaui::cna::native
     {
         /// The functions of SDL 3 that are used, found in the library that CNA has loaded. So CNAUI needs
         /// neither the headers of SDL nor the library when it is built, and applications link as before.
+        ///
+        /// They are found where SDL is a shared library, as CNA builds it for Linux, Windows and macOS, or where the
+        /// program exports its symbols. With an SDL that is linked statically and not exported the pointers stay
+        /// null, and stages behave as on a platform without further windows.
         struct Sdl
         {
             void* (*windowFromId)(std::uint32_t) = nullptr;
@@ -43,8 +55,17 @@ namespace cnaui::cna::native
 
             Sdl()
             {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(_WIN32)
+                // The library by its name, else the program itself, which may export a statically linked SDL.
+                HMODULE library = ::GetModuleHandleW(L"SDL3.dll");
+                if (library == nullptr)
+                    library = ::GetModuleHandleW(nullptr);
+                const auto find = [library](const char* name) { return library != nullptr ? reinterpret_cast<void*>(::GetProcAddress(library, name)) : nullptr; };
+#elif defined(__unix__) || defined(__APPLE__)
                 const auto find = [](const char* name) { return ::dlsym(RTLD_DEFAULT, name); };
+#else
+                const auto find = [](const char*) -> void* { return nullptr; };
+#endif
                 windowFromId = reinterpret_cast<decltype(windowFromId)>(find("SDL_GetWindowFromID"));
                 setPosition = reinterpret_cast<decltype(setPosition)>(find("SDL_SetWindowPosition"));
                 raise = reinterpret_cast<decltype(raise)>(find("SDL_RaiseWindow"));
@@ -62,7 +83,6 @@ namespace cnaui::cna::native
                 windowId = reinterpret_cast<decltype(windowId)>(find("SDL_GetWindowID"));
                 setSize = reinterpret_cast<decltype(setSize)>(find("SDL_SetWindowSize"));
                 destroyWindow = reinterpret_cast<decltype(destroyWindow)>(find("SDL_DestroyWindow"));
-#endif
             }
         };
         const Sdl& sdl()

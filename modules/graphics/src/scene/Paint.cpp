@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/scene/paint/Paint.hpp"
 
 #include <algorithm>
@@ -52,7 +53,7 @@ namespace cnaui::scene::paint
         double number(std::string_view token, bool& percent, std::string_view whole)
         {
             double value = 0;
-            const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
+            const auto [end, error] = cnaui::detail::fromChars(token.data(), token.data() + token.size(), value);
             const std::string_view rest(end, static_cast<std::size_t>(token.data() + token.size() - end));
             percent = rest == "%";
             if (error != std::errc() || !(rest.empty() || percent))

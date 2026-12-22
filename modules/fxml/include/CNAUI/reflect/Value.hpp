@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/event/EventHandler.hpp"
 #include "CNAUI/reflect/EnumNames.hpp"
@@ -96,7 +97,7 @@ namespace cnaui::reflect
         {
             T result{};
             const char *first = text.data() + (text.starts_with('+') ? 1 : 0), *last = text.data() + text.size();
-            const auto read = std::from_chars(first, last, result);
+            const auto read = cnaui::detail::fromChars(first, last, result);
             if (read.ec != std::errc() || read.ptr != last)
                 throw std::invalid_argument("\"" + text + "\" is not a number");
             return result;

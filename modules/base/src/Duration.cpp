@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/util/Duration.hpp"
 
 #include <charconv>
@@ -10,7 +11,7 @@ namespace cnaui::util
     Duration Duration::valueOf(std::string_view text)
     {
         double value = 0.0;
-        const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+        const auto [end, error] = cnaui::detail::fromChars(text.data(), text.data() + text.size(), value);
         const std::string_view unit(end, static_cast<std::size_t>(text.data() + text.size() - end));
         if (error == std::errc())
         {

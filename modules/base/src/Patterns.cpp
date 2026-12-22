@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/detail/Patterns.hpp"
 
 #include <algorithm>
@@ -149,7 +150,7 @@ namespace cnaui::detail
             double value = 0;
             if (!any || !rest.substr(at).starts_with(suffix))
                 return std::nullopt;
-            std::from_chars(digits.data(), digits.data() + digits.size(), value);
+            cnaui::detail::fromChars(digits.data(), digits.data() + digits.size(), value);
             return value / multiplier_;
         };
         if (const auto value = read(prefix_, suffix_))

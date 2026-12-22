@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <filesystem>
 #include <vector>
 
@@ -17,6 +18,9 @@
 #include <thread>
 #include <unistd.h>
 extern char** environ; // NOLINT
+#endif
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 namespace cnaui::application
@@ -108,6 +112,15 @@ namespace cnaui::application
         std::wstring buffer(32768, L'\0');
         buffer.resize(GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size())));
         const std::filesystem::path program(buffer);
+#elif defined(__APPLE__)
+        std::string buffer(4096, '\0');
+        auto size = static_cast<std::uint32_t>(buffer.size());
+        if (_NSGetExecutablePath(buffer.data(), &size) != 0) // too short: size is what is needed
+        {
+            buffer.assign(size, '\0');
+            _NSGetExecutablePath(buffer.data(), &size);
+        }
+        const std::filesystem::path program = std::filesystem::weakly_canonical(std::filesystem::path(buffer.c_str()), error);
 #else
         const auto program = std::filesystem::read_symlink("/proc/self/exe", error);
 #endif
