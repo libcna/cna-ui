@@ -110,6 +110,19 @@ namespace cnaui::cna::native
         constexpr std::uint64_t popupMenu = 0x0000000000080000U, notFocusable = 0x0000000080000000U;
         return sdl().createPopup(above, x, y, width, height, popupMenu | notFocusable);
     }
+    bool canPopup(const Platform& platform, Window& parent)
+    {
+        void* above = hasPopups(platform) ? sdlWindow(platform, parent) : nullptr;
+        if (above == nullptr)
+            return false;
+        // The only way to know is to try: a hidden one, which nobody sees.
+        constexpr std::uint64_t popupMenu = 0x0000000000080000U, notFocusable = 0x0000000080000000U, hidden = 0x0000000000000008U;
+        void* trial = sdl().createPopup(above, 0, 0, 1, 1, popupMenu | notFocusable | hidden);
+        if (trial == nullptr)
+            return false;
+        sdl().destroyWindow(trial);
+        return true;
+    }
     std::uint32_t idOf(void* popup) { return popup != nullptr && sdl().windowId != nullptr ? sdl().windowId(popup) : 0; }
     void placePopup(void* popup, int x, int y, int width, int height)
     {

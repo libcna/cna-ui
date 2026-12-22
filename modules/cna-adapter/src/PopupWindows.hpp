@@ -25,7 +25,8 @@ namespace cnaui::cna
         PopupWindows(const PopupWindows&) = delete;
         PopupWindows& operator=(const PopupWindows&) = delete;
 
-        [[nodiscard]] bool available() const;
+        /// Whether popups can be shown beyond the native window. Not before update() has seen that window.
+        [[nodiscard]] bool available() const { return works_ == 1; }
         /// Makes the native windows agree with what the host has painted last. Call after its frame().
         /// @param parent the native window of the host; nullptr closes them all.
         void update(CNA::Platform::IPlatformWindow* parent);
@@ -57,6 +58,7 @@ namespace cnaui::cna
         std::map<const stage::Window*, Shown> shown_;
         std::vector<detail::Pixel> pixels_;
         std::uint64_t frame_ = 0;
+        int works_ = -1; ///< whether the platform makes windows for popups: not known yet, no, yes
         bool stale_ = false;
     };
 }

@@ -27,6 +27,8 @@ namespace cnaui::cna::native
     /// Makes such a window at a place inside or beside its parent, in the coordinates of the parent. Returns
     /// what SDL calls it, or nullptr.
     [[nodiscard]] void* createPopup(const Platform& platform, Window& parent, int x, int y, int width, int height);
+    /// Whether such a window can really be made for this parent: not every video driver of SDL has them.
+    [[nodiscard]] bool canPopup(const Platform& platform, Window& parent);
     /// The number that CNA knows a window of SDL by, for IPlatform::AdoptWindow().
     [[nodiscard]] std::uint32_t idOf(void* popup);
     void placePopup(void* popup, int x, int y, int width, int height);

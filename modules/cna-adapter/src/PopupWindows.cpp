@@ -11,8 +11,6 @@ namespace cnaui::cna
 {
     using namespace CNA::Platform;
 
-    bool PopupWindows::available() const { return native::hasPopups(platform_) && platform_.Supports(PlatformCapability::SurfacePresentation); }
-
     void PopupWindows::close(Shown& shown)
     {
         if (shown.id != 0)
@@ -46,6 +44,8 @@ namespace cnaui::cna
 
     void PopupWindows::update(IPlatformWindow* parent)
     {
+        if (parent != nullptr && works_ < 0)
+            works_ = platform_.Supports(PlatformCapability::SurfacePresentation) && native::canPopup(platform_, *parent) ? 1 : 0;
         if (parent == nullptr || !available())
             return clear();
         const auto& overhangs = host_.overhangs();
@@ -69,7 +69,11 @@ namespace cnaui::cna
             {
                 shown.handle = native::createPopup(platform_, *parent, whole(b.getMinX()), whole(b.getMinY()), whole(b.getWidth()), whole(b.getHeight()));
                 if (shown.handle == nullptr)
+                {
+                    works_ = 0; // popups stay inside their window from now on
+                    host_.requestFrame();
                     continue;
+                }
                 shown.id = native::idOf(shown.handle);
                 shown.window = platform_.AdoptWindow(shown.id);
                 platform_.adoptOwnWindow(shown.id, [this, window = overhang.window](const WindowEvent& event) {
