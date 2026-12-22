@@ -83,6 +83,9 @@ namespace cnaui::detail
         /// Paints the spans whose index satisfies the caller's choice; used by TextFlow.
         void paintSpan(Painter& painter, int span, double x, double y, const scene::paint::Paint& paint, bool underline, bool strikethrough) const;
 
+        /// The letters and lines of a span as a figure; -1: of all spans.
+        [[nodiscard]] Path2D outline(int span, double x, double y, bool underline = false, bool strikethrough = false) const;
+
         /// Width of a single line of text.
         [[nodiscard]] static double measure(const std::string& text, const scene::text::Font& font);
         [[nodiscard]] static double lineHeight(const scene::text::Font& font);

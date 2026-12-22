@@ -7,6 +7,7 @@
 
 #include "CNAUI/scene/Node.hpp"
 #include "CNAUI/scene/image/Image.hpp"
+#include "CNAUI/scene/image/PixelWriter.hpp"
 #include "CNAUI/scene/text/Font.hpp"
 
 namespace cnaui::scene::canvas
@@ -19,6 +20,9 @@ namespace cnaui::scene::canvas
     /// hides completely, by clearRect() or an opaque fillRect(), are forgotten, so an animation
     /// that starts each frame with one of these does not grow. A program that only ever adds makes
     /// its canvas slower and slower.
+    ///
+    /// applyEffect(), drawing with an effect and the PixelWriter need pixels. What was drawn until
+    /// then becomes an image; for the first two with the resolution of the window.
     class GraphicsContext
     {
     public:
@@ -56,6 +60,35 @@ namespace cnaui::scene::canvas
         [[nodiscard]] shape::FillRule getFillRule() const { return state_.fillRule; }
         /// @}
 
+        /// @name Combining with what is there
+        /// @{
+        /// Modes other than SRC_OVER are done by the processor.
+        void setGlobalBlendMode(std::optional<effect::BlendMode> mode)
+        {
+            if (mode)
+                state_.blend = *mode;
+        }
+        [[nodiscard]] effect::BlendMode getGlobalBlendMode() const { return state_.blend; }
+        /// Everything is drawn with this effect. Later changes of the effect do not change what is drawn already.
+        void setEffect(std::shared_ptr<effect::Effect> effect) { state_.effect = std::move(effect); }
+        /// Not a copy, unlike in JavaFX. @param unused only for compatibility.
+        [[nodiscard]] const std::shared_ptr<effect::Effect>& getEffect(const std::shared_ptr<effect::Effect>& unused = nullptr) const
+        {
+            (void)unused;
+            return state_.effect;
+        }
+        /// Applies an effect to everything drawn until now.
+        void applyEffect(const std::shared_ptr<effect::Effect>& effect);
+        /// Whether magnified images are blurred rather than showing their pixels.
+        void setImageSmoothing(bool smoothing) { state_.smoothing = smoothing; }
+        [[nodiscard]] bool isImageSmoothing() const { return state_.smoothing; }
+        /// Kept for compatibility: edges have shades of gray, never colors.
+        void setFontSmoothingType(text::FontSmoothingType type) { state_.fontSmoothing = type; }
+        [[nodiscard]] text::FontSmoothingType getFontSmoothingType() const { return state_.fontSmoothing; }
+        /// Replaces pixels, whatever the state is. What is outside the canvas is ignored.
+        [[nodiscard]] std::shared_ptr<image::PixelWriter> getPixelWriter();
+        /// @}
+
         /// @name Transformation
         /// @{
         void translate(double x, double y) { transform(transform::Matrix::translation(x, y)); }
@@ -88,6 +121,8 @@ namespace cnaui::scene::canvas
         void fillText(const std::string& text, double x, double y);
         /// @param maxWidth wider text is compressed to it.
         void fillText(const std::string& text, double x, double y, double maxWidth);
+        void strokeText(const std::string& text, double x, double y);
+        void strokeText(const std::string& text, double x, double y, double maxWidth);
         void drawImage(const std::shared_ptr<image::Image>& image, double x, double y);
         void drawImage(const std::shared_ptr<image::Image>& image, double x, double y, double w, double h);
         void drawImage(const std::shared_ptr<image::Image>& image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
@@ -109,6 +144,8 @@ namespace cnaui::scene::canvas
         void stroke();
         /// Restricts all drawing until restore() to the convex hull of the path.
         void clip();
+        /// Whether the path contains a point of the canvas; the transformation does not count.
+        [[nodiscard]] bool isPointInPath(double x, double y) const { return path_.contains(x, y, state_.fillRule == shape::FillRule::EVEN_ODD); }
         /// @}
 
         /// @internal
@@ -127,15 +164,25 @@ namespace cnaui::scene::canvas
             text::TextAlignment textAlign = text::TextAlignment::LEFT;
             geometry::VPos textBaseline = geometry::VPos::BASELINE;
             shape::FillRule fillRule = shape::FillRule::NON_ZERO;
+            effect::BlendMode blend = effect::BlendMode::SRC_OVER;
+            std::shared_ptr<effect::Effect> effect;
+            bool smoothing = true;
+            text::FontSmoothingType fontSmoothing = text::FontSmoothingType::GRAY;
             std::vector<detail::Path2D> clips; ///< in the coordinates of the canvas
         };
         struct Command
         {
             std::function<void(detail::Painter&)> draw;
             std::vector<Bounds> visible; ///< what later clears left over
+            bool blends = false;
         };
         explicit GraphicsContext(Canvas& canvas) : canvas_(canvas) {}
-        void record(std::function<void(detail::Painter&)> draw);
+        /// @param content of what is drawn, without its transform.
+        void record(const Bounds& content, std::function<void(detail::Painter&)> draw);
+        /// Paints an area of the canvas into an image and lets an effect work on it.
+        [[nodiscard]] std::function<void(detail::Painter&)> picture(const Bounds& area, const effect::Effect* effect, const std::function<void(detail::Painter&)>& paint) const;
+        [[nodiscard]] double resolution() const;
+        void drawText(const std::string& text, double x, double y, double maxWidth, bool stroked);
         void replay(detail::Painter& painter) const;
         void hide(const Bounds& area);
         void fillPath(const detail::Path2D& path);
@@ -148,5 +195,6 @@ namespace cnaui::scene::canvas
         std::vector<State> saved_;
         detail::Path2D path_; ///< in the coordinates of the canvas
         std::vector<Command> commands_;
+        std::shared_ptr<detail::TextureSource> bitmap_; ///< of the first command, if a PixelWriter made it
     };
 }

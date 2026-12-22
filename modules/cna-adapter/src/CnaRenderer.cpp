@@ -2,6 +2,7 @@
 #include "CnaRenderer.hpp"
 
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 #include "Microsoft/Xna/Framework/Graphics/BlendState.hpp"
@@ -24,15 +25,28 @@ namespace cnaui::cna
                                       VertexElement(offsetof(detail::Vertex, color), VertexElementFormat::Color, VertexElementUsage::Color, 0)});
         }
 
-        SamplerState samplerFor(const detail::TextureSource& source)
+        SamplerState samplerFor(const detail::TextureSource& source, bool smooth)
         {
             SamplerState state;
             const auto address = source.wrap() == detail::TextureWrap::Clamp    ? TextureAddressMode::Clamp
                                  : source.wrap() == detail::TextureWrap::Repeat ? TextureAddressMode::Wrap
                                                                                : TextureAddressMode::Mirror;
-            state.setFilterProperty(source.smooth() ? TextureFilter::Linear : TextureFilter::Point);
+            state.setFilterProperty(smooth && source.smooth() ? TextureFilter::Linear : TextureFilter::Point);
             state.setAddressUProperty(address);
             state.setAddressVProperty(address);
+            return state;
+        }
+
+        BlendState blendFor(detail::BlendMode mode)
+        {
+            if (mode == detail::BlendMode::SRC_OVER)
+                return BlendState::AlphaBlend;
+            BlendState state;
+            // What is behind counts as opaque.
+            state.setColorSourceBlendProperty(mode == detail::BlendMode::MULTIPLY ? Blend::DestinationColor : Blend::One);
+            state.setColorDestinationBlendProperty(mode == detail::BlendMode::ADD ? Blend::One : mode == detail::BlendMode::SCREEN ? Blend::InverseSourceColor : Blend::InverseSourceAlpha);
+            state.setAlphaSourceBlendProperty(Blend::One);
+            state.setAlphaDestinationBlendProperty(Blend::InverseSourceAlpha);
             return state;
         }
 
@@ -115,12 +129,15 @@ namespace cnaui::cna
         effect_.setProjectionProperty(Matrix::CreateTranslation(-0.5f, -0.5f, 0.0f) *
                                       Matrix::CreateOrthographicOffCenter(0.0f, static_cast<float>(viewport.getWidthProperty()),
                                                                           static_cast<float>(viewport.getHeightProperty()), 0.0f, 0.0f, 1.0f));
+        auto blend = detail::BlendMode::SRC_OVER;
         for (const auto& batch : list.batches)
         {
+            if (std::exchange(blend, batch.mode.blend) != batch.mode.blend)
+                device_.setBlendStateProperty(blendFor(batch.mode.blend));
             Texture2D& texture = textureFor(batch.texture);
             effect_.setTextureProperty(&texture);
             effect_.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
-            device_.getSamplerStatesProperty()(0, samplerFor(*batch.texture));
+            device_.getSamplerStatesProperty()(0, samplerFor(*batch.texture, batch.mode.smooth));
             device_.DrawUserIndexedPrimitives(PrimitiveType::TriangleList, static_cast<const void*>(list.vertices.data() + batch.firstVertex), 0,
                                               static_cast<int>(batch.vertexCount), list.indices.data() + batch.firstIndex, 0,
                                               static_cast<int>(batch.indexCount / 3), layout_);

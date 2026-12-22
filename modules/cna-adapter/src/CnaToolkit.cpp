@@ -109,6 +109,7 @@ namespace cnaui::cna
         {
         public:
             CnaToolkit() : host_(static_cast<CnaPlatform&>(*this)), game_(host_), input_(host_, game_.getWindowProperty()) {}
+            Microsoft::Xna::Framework::Graphics::GraphicsDevice* device() override { return &game_.getGraphicsDeviceProperty(); }
             ~CnaToolkit() override
             {
                 try

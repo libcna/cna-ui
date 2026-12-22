@@ -56,6 +56,6 @@ namespace cnaui::scene::image
     {
         const auto& image = getImage();
         if (image && !image->isError())
-            painter.drawImage(image->texture(), source(), getLayoutBounds());
+            painter.drawImage(image->texture(), source(), getLayoutBounds(), isSmooth());
     }
 }

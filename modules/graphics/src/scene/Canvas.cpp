@@ -4,8 +4,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/render/Raster.hpp"
+#include "CNAUI/detail/render/SoftwareRenderer.hpp"
 #include "CNAUI/detail/render/SvgPath.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::scene::canvas
 {
@@ -35,17 +39,100 @@ namespace cnaui::scene::canvas
             state_.line.width = width;
     }
 
-    void GraphicsContext::record(std::function<void(Painter&)> draw)
+    double GraphicsContext::resolution() const
     {
-        commands_.push_back({[draw = std::move(draw), t = state_.transform, alpha = state_.alpha, clips = state_.clips](Painter& painter) {
+        const auto* scene = canvas_.getScene();
+        const auto* window = scene != nullptr ? scene->getWindow() : nullptr;
+        return window != nullptr ? std::max(1.0, window->getOutputScaleX()) : 1.0;
+    }
+
+    std::function<void(Painter&)> GraphicsContext::picture(const Bounds& area, const effect::Effect* effect, const std::function<void(Painter&)>& paint) const
+    {
+        const double scale = resolution(), reach = effect != nullptr && std::isfinite(effect->reach()) ? effect->reach() : 0;
+        const Bounds needed = area.intersected(all().expanded(reach + 2));
+        if (needed.isEmpty())
+            return [](Painter&) {};
+        const Bounds device = Matrix::scaling(scale, scale).transform(needed);
+        const int left = static_cast<int>(std::floor(device.getMinX())), top = static_cast<int>(std::floor(device.getMinY()));
+        detail::Raster image(left, top, static_cast<int>(std::ceil(device.getMaxX())) - left, static_cast<int>(std::ceil(device.getMaxY())) - top);
+        detail::DrawList list;
+        Painter painter(list, Bounds(0, 0, image.width, image.height));
+        const Matrix toPixels = Matrix::scaling(scale, scale);
+        painter.concat(Matrix::translation(-left, -top) * toPixels);
+        paint(painter);
+        detail::drawSoftware(list, image.pixels, image.width, image.height);
+        if (effect != nullptr)
+            image = effect->apply({toPixels, scale, area}, image);
+        image = image.cropped(0, 0, static_cast<int>(std::ceil(canvas_.getWidth() * scale)), static_cast<int>(std::ceil(canvas_.getHeight() * scale)));
+        if (image.empty())
+            return [](Painter&) {};
+        const auto texture = std::make_shared<detail::TextureSource>(image.width, image.height, std::move(image.pixels));
+        const Bounds from(0, 0, texture->width(), texture->height()), to(0, 0, texture->width() / scale, texture->height() / scale);
+        return [texture, from, to](Painter& p) { p.drawImage(texture, from, to); };
+    }
+
+    void GraphicsContext::record(const Bounds& content, std::function<void(Painter&)> draw)
+    {
+        auto placed = [draw = std::move(draw), t = state_.transform](Painter& painter) {
+            painter.concat(t);
+            draw(painter);
+        };
+        std::function<void(Painter&)> what = std::move(placed);
+        if (state_.effect)
+            what = picture(state_.transform.transform(content), state_.effect.get(), what);
+        commands_.push_back({[what = std::move(what), alpha = state_.alpha, clips = state_.clips, blend = state_.blend](Painter& painter) {
                                  for (const auto& clip : clips)
                                      painter.clip(clip);
                                  painter.multiplyOpacity(alpha);
-                                 painter.concat(t);
-                                 draw(painter);
+                                 painter.setBlendMode(blend);
+                                 what(painter);
                              },
-                             {all()}});
+                             {all()},
+                             state_.blend != effect::BlendMode::SRC_OVER});
         canvas_.requestRepaint();
+    }
+
+    void GraphicsContext::applyEffect(const std::shared_ptr<effect::Effect>& effect)
+    {
+        if (!effect || all().isEmpty())
+            return;
+        auto image = picture(all(), effect.get(), [this](Painter& painter) { replay(painter); });
+        bitmap_.reset();
+        commands_.clear();
+        commands_.push_back({std::move(image), {all()}});
+        canvas_.requestRepaint();
+    }
+
+    std::shared_ptr<image::PixelWriter> GraphicsContext::getPixelWriter()
+    {
+        const auto target = [this]() -> std::shared_ptr<detail::TextureSource> {
+            const int width = std::max(1, static_cast<int>(std::ceil(canvas_.getWidth()))), height = std::max(1, static_cast<int>(std::ceil(canvas_.getHeight())));
+            const Bounds place(0, 0, width, height);
+            const bool current = bitmap_ && commands_.size() == 1 && commands_.front().visible == std::vector{place} && bitmap_->width() == width && bitmap_->height() == height;
+            if (!current)
+            {
+                std::vector<detail::Pixel> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+                detail::DrawList list;
+                Painter painter(list, place);
+                replay(painter);
+                detail::drawSoftware(list, pixels, width, height);
+                bitmap_ = std::make_shared<detail::TextureSource>(width, height, std::move(pixels));
+                commands_.clear();
+                commands_.push_back({[bitmap = bitmap_, place](Painter& p) { p.drawImage(bitmap, place, place); }, {place}});
+            }
+            canvas_.requestRepaint();
+            return bitmap_;
+        };
+        return std::make_shared<image::PixelWriter>(target, nullptr);
+    }
+
+    void Canvas::paint(Painter& painter) const
+    {
+        const bool blends = std::ranges::any_of(context_.commands_, [](const auto& command) { return command.blends; });
+        if (blends)
+            painter.drawLayer({getLayoutBounds(), nullptr, 0, {}}, [this](Painter& p) { context_.replay(p); });
+        else
+            context_.replay(painter);
     }
 
     void GraphicsContext::replay(Painter& painter) const
@@ -97,18 +184,20 @@ namespace cnaui::scene::canvas
     {
         const Bounds box(x, y, w, h);
         const auto* color = state_.fill.asColor();
-        if (state_.clips.empty() && state_.alpha >= 1 && color != nullptr && color->getOpacity() >= 1 && state_.transform.isAxisAligned() && state_.transform.transform(box).contains(all()))
+        if (state_.clips.empty() && state_.alpha >= 1 && !state_.effect && state_.blend == effect::BlendMode::SRC_OVER && color != nullptr && color->getOpacity() >= 1 && state_.transform.isAxisAligned() && state_.transform.transform(box).contains(all()))
             commands_.clear();
-        record([box, fill = state_.fill](Painter& p) { p.fillRect(box, fill); });
+        record(box, [box, fill = state_.fill](Painter& p) { p.fillRect(box, fill); });
     }
 
     void GraphicsContext::fillPath(const Path2D& path)
     {
-        record([path, fill = state_.fill, rule = state_.fillRule](Painter& p) { p.fill(path, fill, rule); });
+        record(path.bounds(), [path, fill = state_.fill, rule = state_.fillRule](Painter& p) { p.fill(path, fill, rule); });
     }
     void GraphicsContext::strokePath(const Path2D& path)
     {
-        record([path, stroke = state_.stroke, line = state_.line, box = path.bounds()](Painter& p) { p.stroke(path, line, stroke, box); });
+        const auto& line = state_.line;
+        const double reach = line.width * (line.join == shape::StrokeLineJoin::MITER ? std::max(1.0, line.miterLimit) : 1.0);
+        record(path.bounds().expanded(reach), [path, stroke = state_.stroke, line, box = path.bounds()](Painter& p) { p.stroke(path, line, stroke, box); });
     }
 
     namespace
@@ -163,8 +252,11 @@ namespace cnaui::scene::canvas
     void GraphicsContext::strokePolygon(const std::vector<double>& x, const std::vector<double>& y) { strokePath(points(x, y, true)); }
     void GraphicsContext::strokePolyline(const std::vector<double>& x, const std::vector<double>& y) { strokePath(points(x, y, false)); }
 
-    void GraphicsContext::fillText(const std::string& text, double x, double y) { fillText(text, x, y, 0); }
-    void GraphicsContext::fillText(const std::string& text, double x, double y, double maxWidth)
+    void GraphicsContext::fillText(const std::string& text, double x, double y) { drawText(text, x, y, 0, false); }
+    void GraphicsContext::fillText(const std::string& text, double x, double y, double maxWidth) { drawText(text, x, y, maxWidth, false); }
+    void GraphicsContext::strokeText(const std::string& text, double x, double y) { drawText(text, x, y, 0, true); }
+    void GraphicsContext::strokeText(const std::string& text, double x, double y, double maxWidth) { drawText(text, x, y, maxWidth, true); }
+    void GraphicsContext::drawText(const std::string& text, double x, double y, double maxWidth, bool stroked)
     {
         const auto layout = std::make_shared<detail::TextLayout>(text, state_.font);
         const double squeeze = maxWidth > 0 && layout->width() > maxWidth ? maxWidth / layout->width() : 1;
@@ -173,8 +265,16 @@ namespace cnaui::scene::canvas
                            : state_.textBaseline == geometry::VPos::CENTER ? -layout->height() / 2
                            : state_.textBaseline == geometry::VPos::BOTTOM ? -layout->height()
                                                                            : -layout->baseline();
-        record([layout, x, y, left, top, squeeze, fill = state_.fill](Painter& p) {
-            p.concat(Matrix::translation(x, y) * Matrix::scaling(squeeze, 1));
+        const Bounds box(left, top, layout->width(), layout->height());
+        const Matrix place = Matrix::translation(x, y) * Matrix::scaling(squeeze, 1);
+        if (stroked)
+        {
+            Path2D letters;
+            letters.append(layout->outline(-1, left, top), place);
+            return strokePath(letters);
+        }
+        record(place.transform(box.expanded(layout->height() / 2)), [layout, left, top, place, fill = state_.fill](Painter& p) {
+            p.concat(place);
             layout->paint(p, left, top, fill);
         });
     }
@@ -192,7 +292,7 @@ namespace cnaui::scene::canvas
     void GraphicsContext::drawImage(const std::shared_ptr<image::Image>& image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)
     {
         if (image && !image->isError())
-            record([image, from = Bounds(sx, sy, sw, sh), to = Bounds(dx, dy, dw, dh)](Painter& p) { p.drawImage(image->texture(), from, to); });
+            record(Bounds(dx, dy, dw, dh), [image, smooth = state_.smoothing, from = Bounds(sx, sy, sw, sh), to = Bounds(dx, dy, dw, dh)](Painter& p) { p.drawImage(image->texture(), from, to, smooth); });
     }
 
     // ---- The current path ---------------------------------------------------------------------

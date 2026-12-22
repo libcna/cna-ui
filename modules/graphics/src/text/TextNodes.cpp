@@ -12,11 +12,11 @@ namespace cnaui::scene::text
     Text::Text(const std::string& text)
         : text_(this, "text", text, [this] { textChanged(); }),
           font_(this, this, "font", "-fx-font", text::Font(), css::StyleableProperty<text::Font>::Reader(css::readFont), [this] { textChanged(); }),
-          x_(this, "x", 0.0, [this] { shapeChanged(); }), y_(this, "y", 0.0, [this] { shapeChanged(); }),
-          textOrigin_(this, this, "textOrigin", "-fx-text-origin", VPos::BASELINE, [this] { shapeChanged(); }), wrappingWidth_(this, "wrappingWidth", 0.0, [this] { textChanged(); }),
+          x_(this, "x", 0.0, [this] { placeChanged(); }), y_(this, "y", 0.0, [this] { placeChanged(); }),
+          textOrigin_(this, this, "textOrigin", "-fx-text-origin", VPos::BASELINE, [this] { placeChanged(); }), wrappingWidth_(this, "wrappingWidth", 0.0, [this] { textChanged(); }),
           textAlignment_(this, this, "textAlignment", "-fx-text-alignment", text::TextAlignment::LEFT, [this] { textChanged(); }),
           lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { textChanged(); }), tabSize_(this, this, "tabSize", "-fx-tab-size", 8, [this] { textChanged(); }),
-          underline_(this, this, "underline", "-fx-underline", false, [this] { requestRepaint(); }), strikethrough_(this, this, "strikethrough", "-fx-strikethrough", false, [this] { requestRepaint(); })
+          underline_(this, this, "underline", "-fx-underline", false, [this] { placeChanged(); }), strikethrough_(this, this, "strikethrough", "-fx-strikethrough", false, [this] { placeChanged(); })
     {
     }
 
@@ -71,7 +71,40 @@ namespace cnaui::scene::text
     {
         layout_.reset();
         part_.reset(); // the flow lays out again, because the bounds have changed
+        placeChanged();
+    }
+    void Text::placeChanged()
+    {
+        visual_.reset();
         shapeChanged();
+        valuesChanged();
+    }
+    void Text::valuesChanged()
+    {
+        if (derived_.selection)
+            derived_.selection->set(getSelectionShape());
+        if (derived_.caret)
+            derived_.caret->set(getCaretShape());
+        if (derived_.baseline)
+            derived_.baseline->set(getBaselineOffset());
+    }
+    beans::property::ReadOnlyProperty<PathElements>& Text::selectionShapeProperty()
+    {
+        if (!derived_.selection)
+            derived_.selection = std::make_unique<beans::property::ReadOnlyWrapper<PathElements>>(this, "selectionShape", getSelectionShape());
+        return *derived_.selection;
+    }
+    beans::property::ReadOnlyProperty<PathElements>& Text::caretShapeProperty()
+    {
+        if (!derived_.caret)
+            derived_.caret = std::make_unique<beans::property::ReadOnlyWrapper<PathElements>>(this, "caretShape", getCaretShape());
+        return *derived_.caret;
+    }
+    beans::property::ReadOnlyProperty<double>& Text::baselineOffsetProperty()
+    {
+        if (!derived_.baseline)
+            derived_.baseline = std::make_unique<beans::property::ReadOnlyWrapper<double>>(this, "baselineOffset", getBaselineOffset());
+        return *derived_.baseline;
     }
 
     const detail::TextLayout& Text::layout() const
@@ -91,11 +124,22 @@ namespace cnaui::scene::text
     geometry::Point2D Text::origin() const
     {
         const auto& l = layout();
+        double top = 0, height = l.height();
+        if (getBoundsType() == TextBoundsType::VISUAL)
+        {
+            if (!visual_)
+                visual_ = l.outline(-1, 0, 0, isUnderline(), isStrikethrough()).bounds();
+            if (!visual_->isEmpty())
+            {
+                top = visual_->getMinY();
+                height = visual_->getHeight();
+            }
+        }
         switch (getTextOrigin())
         {
-        case VPos::TOP: return {getX(), getY()};
-        case VPos::CENTER: return {getX(), getY() - l.height() / 2};
-        case VPos::BOTTOM: return {getX(), getY() - l.height()};
+        case VPos::TOP: return {getX(), getY() - top};
+        case VPos::CENTER: return {getX(), getY() - top - height / 2};
+        case VPos::BOTTOM: return {getX(), getY() - top - height};
         case VPos::BASELINE: break;
         }
         return {getX(), getY() - l.baseline()};
@@ -111,7 +155,26 @@ namespace cnaui::scene::text
             return all.isEmpty() ? Bounds(0, 0, 0, 0) : all;
         }
         const auto o = origin();
+        if (getBoundsType() == TextBoundsType::VISUAL)
+        {
+            const Bounds visible = letters().bounds();
+            return visible.isEmpty() ? Bounds(o.getX(), o.getY(), 0, 0) : visible;
+        }
         return {o.getX(), o.getY(), getWrappingWidth() > 0 ? std::max(getWrappingWidth(), layout().width()) : layout().width(), layout().height()};
+    }
+
+    detail::Path2D Text::letters() const
+    {
+        const auto o = part_ ? geometry::Point2D() : origin();
+        return (part_ ? *part_->layout : layout()).outline(part_ ? part_->span : -1, o.getX(), o.getY(), isUnderline(), isStrikethrough());
+    }
+    Node::Bounds Text::computeContentBounds() const
+    {
+        const Bounds box = getLayoutBounds();
+        if (!hasStroke())
+            return box;
+        const Bounds visible = letters().bounds();
+        return visible.isEmpty() ? box : box.united(visible.expanded(strokeReach()));
     }
 
     detail::Path2D Text::outline() const
@@ -142,8 +205,15 @@ namespace cnaui::scene::text
             if (fill.isVisible())
                 all.paintSpan(painter, part_ ? part_->span : -1, o.getX(), o.getY(), fill, isUnderline(), isStrikethrough());
         };
+        const auto drawStroke = [&] {
+            if (hasStroke())
+                painter.stroke(letters(), strokeStyle(), getStroke(), getLayoutBounds());
+        };
         if (getSelectionStart() < 0 || getSelectionEnd() <= getSelectionStart())
-            return draw(getFill());
+        {
+            draw(getFill());
+            return drawStroke();
+        }
         const int first = part_ ? part_->start : 0, last = part_ ? part_->end : static_cast<int>(all.text().size());
         const int start = std::min(last, first + getSelectionStart()), end = std::min(last, first + getSelectionEnd());
         const auto drawRange = [&](int from, int to, const paint::Paint& fill) {
@@ -157,6 +227,7 @@ namespace cnaui::scene::text
         drawRange(first, start, getFill());
         drawRange(start, end, getSelectionFill());
         drawRange(end, last, getFill());
+        drawStroke();
     }
 
     // ---- TextFlow -----------------------------------------------------------------------------
@@ -227,6 +298,7 @@ namespace cnaui::scene::text
             at += length;
             parts_.push_back(text->weak_from_this());
             text->geometryChanged();
+            text->valuesChanged();
             text->setLayoutX(snappedLeftInset());
             text->setLayoutY(snappedTopInset());
         }

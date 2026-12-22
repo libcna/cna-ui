@@ -30,7 +30,7 @@ namespace cnaui::scene
 
     Scene::Scene(std::shared_ptr<Parent> root, double width, double height, const paint::Paint& fill)
         : styleEngine_(std::make_unique<detail::StyleEngine>(*this)), root_(this, "root", std::move(root), [this] { rootChanged(); }),
-          fill_(this, "fill", fill, [this] { requestFrame(); }), cursor_(this, "cursor", Cursor::DEFAULT), width_(this, "width", std::max(0.0, width)),
+          fill_(this, "fill", fill, [this] { requestFrame(); }), cursor_(this, "cursor", Cursor()), width_(this, "width", std::max(0.0, width)),
           height_(this, "height", std::max(0.0, height)), window_(this, "window", nullptr), focusOwner_(this, "focusOwner", nullptr), requestedWidth_(width),
           requestedHeight_(height)
     {
@@ -177,9 +177,16 @@ namespace cnaui::scene
     void Scene::paint(detail::Painter& painter)
     {
         frameNeeded_ = false;
-        if (!overlay_)
-            painter.fillRect({0, 0, getWidth(), getHeight()}, getFill());
-        attachedRoot_->render(painter);
+        const auto content = [this](detail::Painter& p) {
+            if (!overlay_)
+                p.fillRect({0, 0, getWidth(), getHeight()}, getFill());
+            attachedRoot_->render(p);
+        };
+        // A graphics device cannot read the pixels that some blend modes need.
+        if (attachedRoot_->needsBackdrop())
+            painter.drawLayer({{0, 0, getWidth(), getHeight()}, nullptr, 0, {}}, content);
+        else
+            content(painter);
     }
 
     // ---- Mouse ------------------------------------------------------------------------------
@@ -455,7 +462,7 @@ namespace cnaui::scene
     {
         const auto& chain = buttons_.any() ? pressedChain_ : hovered_;
         for (auto it = chain.rbegin(); it != chain.rend(); ++it)
-            if (const auto node = it->lock(); node && node->getCursor() != Cursor::DEFAULT)
+            if (const auto node = it->lock(); node && node->getCursor() != nullptr)
                 return node->getCursor();
         return getCursor();
     }

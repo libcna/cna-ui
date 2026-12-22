@@ -139,6 +139,12 @@ namespace cnaui::scene
         void removePostLayoutPulseListener(util::Subscription listener) { listener.unsubscribe(); }
         /// A picture of the scene as it looks now, drawn into @p image if there is one.
         std::shared_ptr<image::WritableImage> snapshot(std::shared_ptr<image::WritableImage> image = nullptr);
+        /// Calls @p callback with the picture after the events that are waiting now.
+        template <std::invocable<const SnapshotResult<Scene>&> F>
+        void snapshot(F callback, std::shared_ptr<image::WritableImage> image)
+        {
+            snapshotLater(std::move(callback), std::move(image));
+        }
         void paint(detail::Painter& painter);
         void resize(double width, double height);
         /// Sizes a scene without a given size to its content.
@@ -189,6 +195,7 @@ namespace cnaui::scene
         [[nodiscard]] std::shared_ptr<detail::DragGesture> takeGesture();
 
     private:
+        void snapshotLater(std::function<void(const SnapshotResult<Scene>&)> callback, std::shared_ptr<image::WritableImage> image);
         friend class detail::DragGesture;
         void detectDrag(Node* target, const Modifiers& modifiers);
         input::Dragboard& beginDrag(std::set<input::TransferMode> modes) { return beginDrag(shared_from_this(), std::move(modes)); }

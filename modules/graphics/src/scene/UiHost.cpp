@@ -273,13 +273,13 @@ namespace cnaui::detail
                 dirty_ = dirty_ || scene->isFrameNeeded();
             }
         // Cursor and text input follow from the state after the events of this frame.
-        scene::Cursor cursor = scene::Cursor::DEFAULT;
+        scene::Cursor cursor;
         if (const Window* window = captureWindow_ != nullptr ? captureWindow_ : mouseWindow_; isAlive(window) && window->getScene())
             cursor = window->getScene()->currentCursor();
         if (const Edges edges = hoveredEdges(); edges.any())
         {
             using scene::Cursor;
-            constexpr Cursor cursors[3][3] = {{Cursor::NW_RESIZE, Cursor::N_RESIZE, Cursor::NE_RESIZE}, {Cursor::W_RESIZE, Cursor::DEFAULT, Cursor::E_RESIZE}, {Cursor::SW_RESIZE, Cursor::S_RESIZE, Cursor::SE_RESIZE}};
+            const Cursor cursors[3][3] = {{Cursor::NW_RESIZE, Cursor::N_RESIZE, Cursor::NE_RESIZE}, {Cursor::W_RESIZE, Cursor::DEFAULT, Cursor::E_RESIZE}, {Cursor::SW_RESIZE, Cursor::S_RESIZE, Cursor::SE_RESIZE}};
             cursor = cursors[edges.y + 1][edges.x + 1];
         }
         if (isDragging())

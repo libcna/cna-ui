@@ -19,6 +19,8 @@ batches with `BasicEffect` and `DrawUserIndexedPrimitives`. It knows nothing abo
 - A layer whose content changes in every frame is expensive: 800 x 600 pixels take about 7 ms, with a blur of radius 10 about 17 ms (one
   core of a desktop processor, optimized build). A layer has at most 4096 x 4096 pixels.
 - The `DropShadow` of an opaque box, such as a popup, is drawn without a layer. It is always a Gaussian blur.
-- `Node.blendMode` does not exist; the effect `Blend` does.
-- Text with a stroke is drawn without the stroke.
-- A `Canvas` keeps its commands instead of pixels, so there is no reading back and there are no blend modes.
+- Blend modes: the renderer does `SRC_OVER`, `ADD`, `MULTIPLY` and `SCREEN`. If a node uses another mode, the whole scene becomes a layer,
+  because a graphics device cannot read the pixels behind. Inside a layer every mode is possible.
+  `ADD` stays with the device although translucent colors come out a little too bright, because glowing particles are its usual purpose.
+- A `Canvas` keeps its commands instead of pixels, and turns them into an image when an effect or a
+  `PixelWriter` needs pixels. With a global blend mode the canvas is a layer.

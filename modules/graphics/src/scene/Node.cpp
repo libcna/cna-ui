@@ -57,6 +57,43 @@ namespace cnaui::scene
         }
     }
 
+    namespace
+    {
+        int blendingNodes = 0;
+
+        std::optional<std::pair<std::optional<effect::BlendMode>, css::StyleOrigin>> readBlendMode(const css::StyleLookup& styles, const std::optional<effect::BlendMode>&)
+        {
+            using E = effect::BlendMode;
+            static const css::NameId name = css::nameId("-fx-blend-mode");
+            static constexpr std::pair<std::string_view, E> names[] = {
+                {"add", E::ADD}, {"blue", E::BLUE}, {"color-burn", E::COLOR_BURN}, {"color-dodge", E::COLOR_DODGE}, {"darken", E::DARKEN}, {"difference", E::DIFFERENCE},
+                {"exclusion", E::EXCLUSION}, {"green", E::GREEN}, {"hard-light", E::HARD_LIGHT}, {"lighten", E::LIGHTEN}, {"multiply", E::MULTIPLY}, {"overlay", E::OVERLAY},
+                {"red", E::RED}, {"screen", E::SCREEN}, {"soft-light", E::SOFT_LIGHT}, {"src-atop", E::SRC_ATOP}, {"src-over", E::SRC_OVER}};
+            const auto found = styles.find(name, false);
+            if (!found)
+                return std::nullopt;
+            return std::pair(css::toEnum<E>(found->value, names), found->origin);
+        }
+    }
+
+    Node::BlendProperty::BlendProperty(Node& owner)
+        : StyleableProperty(&owner, &owner, "blendMode", "-fx-blend-mode", std::nullopt, Reader(readBlendMode), [this, &owner] {
+              count();
+              owner.requestRepaint();
+          })
+    {
+    }
+    Node::BlendProperty::~BlendProperty()
+    {
+        if (counted_)
+            --blendingNodes;
+    }
+    void Node::BlendProperty::count()
+    {
+        if (const bool now = get().has_value(); std::exchange(counted_, now) != now)
+            blendingNodes += now ? 1 : -1;
+    }
+
     Node::Node()
         : id_(this, "id", "", [this] { reapplyCss(); }), style_(this, "style", "",
                                                                  [this] {
@@ -82,7 +119,7 @@ namespace cnaui::scene
                        if (auto* parent = getParent())
                            parent->requestLayout();
                    }),
-          opacity_(this, this, "opacity", "-fx-opacity", 1.0, [this] { requestRepaint(); }), cursor_(this, this, "cursor", "-fx-cursor", Cursor::DEFAULT, {}, true),
+          opacity_(this, this, "opacity", "-fx-opacity", 1.0, [this] { requestRepaint(); }), cursor_(this, this, "cursor", "-fx-cursor", Cursor(), {}, true),
           effect_(this, this, "effect", "-fx-effect", nullptr, css::StyleableProperty<EffectPtr>::Reader(readEffect),
                   [this] {
                       effectWatch_ = getEffect() ? util::ScopedSubscription(getEffect()->stampProperty().addListener([this](const beans::Observable&) { geometryChanged(false); })) : util::ScopedSubscription();
@@ -547,6 +584,26 @@ namespace cnaui::scene
         return path;
     }
 
+    bool Node::clipIsMask() const
+    {
+        const auto& clip = getClip();
+        return clip && (!clip->clipsSimply() || clip->getOpacity() < 1 || !clip->isVisible() || clip->getClip() || clip->getEffect());
+    }
+    bool Node::descendantBlends() const
+    {
+        const auto* parent = blendingNodes > 0 ? dynamic_cast<const Parent*>(this) : nullptr;
+        return parent != nullptr && std::ranges::any_of(parent->childNodes(), [](const NodePtr& child) { return child->isVisible() && (child->getBlendMode() || child->descendantBlends()); });
+    }
+    bool Node::needsBackdrop() const
+    {
+        if (blendingNodes == 0 || !isVisible() || getOpacity() <= 0)
+            return false;
+        if (const auto& mode = getBlendMode())
+            return !detail::isSimpleBlend(*mode);
+        const auto* parent = dynamic_cast<const Parent*>(this);
+        return parent != nullptr && getOpacity() >= 1 && !getEffect() && !clipIsMask() && std::ranges::any_of(parent->childNodes(), [](const NodePtr& child) { return child->needsBackdrop(); });
+    }
+
     void Node::render(detail::Painter& painter) const
     {
         if (!isVisible() || getOpacity() <= 0)
@@ -561,7 +618,7 @@ namespace cnaui::scene
         if (const auto& clip = getClip())
         {
             const Matrix& m = clip->getLocalToParentTransform();
-            if (!clip->clipsSimply() || clip->getOpacity() < 1 || !clip->isVisible() || clip->getClip() || clip->getEffect())
+            if (clipIsMask())
                 layer.mask = [&clip](detail::Painter& p) { clip->render(p); };
             else if (const detail::Path2D shape = clip->clipOutline(); m.isAxisAligned() && shape.isRect())
                 painter.clip(m.transform(shape.bounds()));
@@ -588,7 +645,13 @@ namespace cnaui::scene
             layer.effect = getEffect().get();
             layer.effectStamp = getEffect()->stampProperty().getValue();
         }
-        if (layer.effect == nullptr && !layer.mask && (painter.opacity() >= 1 || (!corner && !paintsOverlapping())))
+        const auto& mode = getBlendMode();
+        if (mode)
+            painter.setBlendMode(*mode);
+        // Something that covers no place twice need not become one picture first.
+        const bool together = (mode || getOpacity() < 1) && descendantBlends();
+        const bool plain = painter.opacity() >= 1 && painter.blendMode() == effect::BlendMode::SRC_OVER;
+        if (layer.effect == nullptr && !layer.mask && !together && (plain || (!corner && !paintsOverlapping())))
             return content(painter);
         layer.content = layer.effect != nullptr ? computeContentBounds() : bounds;
         painter.drawLayer(layer, content);

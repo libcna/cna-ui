@@ -17,7 +17,7 @@ namespace cnaui::scene::canvas
 
     protected:
         [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
-        void paint(detail::Painter& painter) const override { context_.replay(painter); }
+        void paint(detail::Painter& painter) const override;
 
     private:
         friend class GraphicsContext;

@@ -309,7 +309,7 @@ namespace cnaui::detail
             arrow_->setVisible(false);
             order_->setVisible(false);
             getChildren().addAll(label_, arrow_, order_);
-            setCursor(scene::Cursor::DEFAULT);
+            setCursor(nullptr);
         }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TableColumnHeader"; }
         [[nodiscard]] const TableColumnPtr& column() const { return column_; }
@@ -391,7 +391,7 @@ namespace cnaui::detail
             dragged_->setVisible(false);
             dragged_->setMouseTransparent(true);
             getChildren().addAll(filler_, view_, button_, dragged_);
-            addEventHandler(MouseEvent::MOUSE_MOVED, [this](MouseEvent& event) { setCursor(edgeAt(event.getX()) >= 0 ? scene::Cursor::H_RESIZE : scene::Cursor::DEFAULT); });
+            addEventHandler(MouseEvent::MOUSE_MOVED, [this](MouseEvent& event) { setCursor(edgeAt(event.getX()) >= 0 ? scene::Cursor::H_RESIZE : scene::Cursor()); });
             addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent& event) { pressed(event); });
             addEventHandler(MouseEvent::MOUSE_DRAGGED, [this](MouseEvent& event) { dragged(event); });
             addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent& event) { released(event); });

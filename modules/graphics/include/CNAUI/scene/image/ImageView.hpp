@@ -12,6 +12,7 @@ namespace cnaui::scene::image
     class ImageView : public Node
     {
     public:
+        static constexpr bool SMOOTH_DEFAULT = true;
         ImageView();
         explicit ImageView(ImagePtr image) : ImageView() { setImage(std::move(image)); }
         explicit ImageView(const std::string& url) : ImageView(std::make_shared<image::Image>(url)) {}

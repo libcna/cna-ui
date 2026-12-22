@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include "CNAUI/detail/render/SoftwareRenderer.hpp"
+
 #include <cmath>
 #include <numbers>
 
@@ -201,4 +203,46 @@ TEST_F(PainterRender, LeavesDeviceStateAlone)
     EXPECT_EQ(device().getRasterizerStateProperty().getCullModeProperty(), CullMode::CullClockwiseFace);
     EXPECT_EQ(device().getSamplerStatesProperty()[0].getAddressUProperty(), TextureAddressMode::Wrap);
     EXPECT_EQ(device().getTexturesProperty()[0], nullptr);
+}
+
+TEST_F(PainterRender, DeviceBlendsLikeTheProcessor)
+{
+    using scene::effect::BlendMode;
+    for (const auto mode : {BlendMode::SRC_OVER, BlendMode::ADD, BlendMode::MULTIPLY, BlendMode::SCREEN})
+    {
+        const auto draw = [&](Painter& g) {
+            g.fillRect({0, 0, 8, 4}, Color::rgb(200, 100, 50));
+            g.setBlendMode(mode);
+            g.fillRect({0, 0, 4, 4}, Color::rgb(100, 200, 150));
+            g.fillRect({4, 0, 4, 4}, Color::rgb(100, 200, 150, 0.5));
+        };
+        const auto device = paint(8, 4, draw);
+        detail::DrawList list;
+        {
+            Painter g(list, {0, 0, 8, 4});
+            draw(g);
+        }
+        std::vector<detail::Pixel> pixels(32);
+        detail::drawSoftware(list, pixels, 8, 4);
+        for (const int x : {1, 6})
+        {
+            if (mode == BlendMode::ADD && x == 6)
+                continue; // the device cuts off the sum after the opacity, see differences.md
+            const auto expected = pixels[static_cast<std::size_t>(8 + x)];
+            EXPECT_NEAR(device.red(x, 1), static_cast<int>(expected & 255), 2) << static_cast<int>(mode) << ' ' << x;
+            EXPECT_NEAR(device.green(x, 1), static_cast<int>((expected >> 8) & 255), 2) << static_cast<int>(mode) << ' ' << x;
+            EXPECT_NEAR(device.blue(x, 1), static_cast<int>((expected >> 16) & 255), 2) << static_cast<int>(mode) << ' ' << x;
+        }
+    }
+}
+
+TEST_F(PainterRender, MagnifiedPixelsStaySharpIfWanted)
+{
+    const auto texture = std::make_shared<detail::TextureSource>(2, 1, std::vector<detail::Pixel>{detail::packPixel(0, 0, 0, 255), ~0u});
+    const auto sharp = paint(20, 4, [&](Painter& g) { g.drawImage(texture, {0, 0, 2, 1}, {0, 0, 20, 4}, false); });
+    EXPECT_EQ(sharp.red(9, 1), 0);
+    EXPECT_EQ(sharp.red(10, 1), 255);
+    const auto smooth = paint(20, 4, [&](Painter& g) { g.drawImage(texture, {0, 0, 2, 1}, {0, 0, 20, 4}); });
+    EXPECT_GT(smooth.red(9, 1), 60);
+    EXPECT_LT(smooth.red(10, 1), 200);
 }

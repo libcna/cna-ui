@@ -2,6 +2,7 @@
 // All effects. The headers with the names of the classes include this one.
 #pragma once
 
+#include "CNAUI/scene/effect/BlendMode.hpp"
 #include "CNAUI/scene/effect/Effect.hpp"
 #include "CNAUI/scene/image/Image.hpp"
 #include "CNAUI/scene/paint/Paint.hpp"
@@ -27,10 +28,6 @@ public:                                                                         
 namespace cnaui::scene::effect
 {
     enum class BlurType { ONE_PASS_BOX, TWO_PASS_BOX, THREE_PASS_BOX, GAUSSIAN };
-    enum class BlendMode
-    {
-        SRC_OVER, SRC_ATOP, ADD, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, COLOR_DODGE, COLOR_BURN, HARD_LIGHT, SOFT_LIGHT, DIFFERENCE, EXCLUSION, RED, GREEN, BLUE
-    };
 
     /// @internal Blur of a shadow: a radius, or the width and height of the blurred area, 2 * radius + 1.
     class ShadowBase : public Effect

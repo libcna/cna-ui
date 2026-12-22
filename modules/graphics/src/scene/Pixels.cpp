@@ -8,7 +8,8 @@
 #include "CNAUI/detail/render/SoftwareRenderer.hpp"
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/Scene.hpp"
-#include "CNAUI/scene/SnapshotParameters.hpp"
+#include "CNAUI/scene/SnapshotResult.hpp"
+#include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/image/WritableImage.hpp"
 
 namespace cnaui::scene::image
@@ -43,13 +44,28 @@ namespace cnaui::scene::image
             const auto type = format.getType();
             if (bytes == (type == Type::INT_ARGB || type == Type::INT_ARGB_PRE))
                 throw std::invalid_argument("The pixel format does not fit the type of the array");
-            const int step = !bytes ? 1 : type == Type::BYTE_RGB ? 3 : 4;
+            const int step = !bytes ? 1 : type == Type::BYTE_RGB ? 3 : type == Type::BYTE_INDEXED ? 1 : 4;
             if (width > 0 && height > 0 &&
                 (offset < 0 || stride < 0 || static_cast<std::size_t>(offset) + static_cast<std::size_t>(height - 1) * static_cast<std::size_t>(stride) + static_cast<std::size_t>(width * step) > size))
                 throw std::out_of_range("The pixels do not fit into the array");
             return step;
         }
         Pixel at(const detail::TextureSource& image, int x, int y) { return image.pixels()[static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width()) + static_cast<std::size_t>(x)]; }
+    }
+
+    std::uint32_t PixelFormat::getArgb(std::span<const std::uint32_t> buffer, int x, int y, int stride) const
+    {
+        (void)checkBuffer(*this, false, buffer.size(), 1, 1, y * stride + x, stride);
+        const std::uint32_t p = buffer[static_cast<std::size_t>(y * stride + x)];
+        return isPremultiplied() ? toStraight(p) : p;
+    }
+    std::uint32_t PixelFormat::getArgb(std::span<const unsigned char> buffer, int x, int y, int stride) const
+    {
+        const int step = type_ == Type::BYTE_RGB ? 3 : type_ == Type::BYTE_INDEXED ? 1 : 4;
+        (void)checkBuffer(*this, true, buffer.size(), 1, 1, y * stride + x * step, stride);
+        const auto* b = buffer.data() + y * stride + x * step;
+        const std::uint32_t p = step == 1 ? colorAt(*b) : step == 3 ? detail::packPixel(b[2], b[1], b[0], 255) : detail::packPixel(b[0], b[1], b[2], b[3]);
+        return isPremultiplied() ? toStraight(p) : p;
     }
 
     std::uint32_t PixelReader::getArgb(int x, int y) const
@@ -90,15 +106,28 @@ namespace cnaui::scene::image
             }
     }
 
+    void PixelWriter::check(int x, int y, int width, int height) const
+    {
+        if (!provider_)
+            checkArea(*target_, x, y, width, height);
+    }
     void PixelWriter::write(int x, int y, int width, int height, const Pixel* pixels)
     {
-        target_->write(x, y, width, height, pixels);
+        if (provider_)
+        {
+            target_ = provider_();
+            const int x0 = std::max(0, x), x1 = std::min(target_->width(), x + width);
+            for (int row = std::max(0, y); row < std::min(target_->height(), y + height) && x0 < x1; ++row)
+                target_->write(x0, row, x1 - x0, 1, pixels + static_cast<std::ptrdiff_t>(row - y) * width + (x0 - x));
+        }
+        else
+            target_->write(x, y, width, height, pixels);
         if (auto* host = detail::UiHost::current())
             host->requestFrame();
     }
     void PixelWriter::setArgb(int x, int y, std::uint32_t argb)
     {
-        checkArea(*target_, x, y, 1, 1);
+        check(x, y, 1, 1);
         const Pixel p = toPremultiplied(swapRedBlue(argb));
         write(x, y, 1, 1, &p);
     }
@@ -109,7 +138,7 @@ namespace cnaui::scene::image
     }
     void PixelWriter::setPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<const std::uint32_t> buffer, int offset, int stride)
     {
-        checkArea(*target_, x, y, width, height);
+        check(x, y, width, height);
         (void)checkBuffer(format, false, buffer.size(), width, height, offset, stride);
         std::vector<Pixel> block;
         for (int row = 0; row < height; ++row)
@@ -122,14 +151,19 @@ namespace cnaui::scene::image
     }
     void PixelWriter::setPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<const unsigned char> buffer, int offset, int stride)
     {
-        checkArea(*target_, x, y, width, height);
+        check(x, y, width, height);
         const int step = checkBuffer(format, true, buffer.size(), width, height, offset, stride);
         std::vector<Pixel> block;
         for (int row = 0; row < height; ++row)
             for (int column = 0; column < width; ++column)
             {
                 const auto* p = buffer.data() + offset + row * stride + column * step;
-                if (step == 3)
+                if (step == 1)
+                {
+                    const Pixel pixel = swapRedBlue(format.colorAt(*p));
+                    block.push_back(format.isPremultiplied() ? pixel : toPremultiplied(pixel));
+                }
+                else if (step == 3)
                     block.push_back(detail::packPixel(p[0], p[1], p[2], 255));
                 else
                 {
@@ -141,7 +175,7 @@ namespace cnaui::scene::image
     }
     void PixelWriter::setPixels(int x, int y, int width, int height, const PixelReader& reader, int sourceX, int sourceY)
     {
-        checkArea(*target_, x, y, width, height);
+        check(x, y, width, height);
         checkArea(*reader.source(), sourceX, sourceY, width, height);
         std::vector<Pixel> block;
         for (int row = 0; row < height; ++row)
@@ -214,6 +248,20 @@ namespace cnaui::scene
     }
 
     std::shared_ptr<image::WritableImage> Node::snapshot(std::nullptr_t, std::shared_ptr<image::WritableImage> image) { return snapshot(SnapshotParameters(), std::move(image)); }
+
+    void Node::snapshotLater(std::function<void(const SnapshotResult<Node>&)> callback, const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image)
+    {
+        detail::UiThread::instance().post([self = shared_from_this(), callback = std::move(callback), parameters, image = std::move(image)] {
+            callback(SnapshotResult<Node>(self->snapshot(parameters, image), *self, parameters));
+        });
+    }
+    void Scene::snapshotLater(std::function<void(const SnapshotResult<Scene>&)> callback, std::shared_ptr<image::WritableImage> image)
+    {
+        detail::UiThread::instance().post([scene = weak_from_this(), callback = std::move(callback), image = std::move(image)] {
+            if (const auto self = scene.lock())
+                callback(SnapshotResult<Scene>(self->snapshot(image), *self, SnapshotParameters()));
+        });
+    }
 
     std::shared_ptr<image::WritableImage> Scene::snapshot(std::shared_ptr<image::WritableImage> image)
     {

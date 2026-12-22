@@ -25,6 +25,10 @@ namespace cnaui::collections
             [[nodiscard]] bool wasAdded() const { return added; }
             [[nodiscard]] bool wasRemoved() const { return !added; }
             [[nodiscard]] const T& getElement() const { return element; }
+            /// nullptr if the element was removed.
+            [[nodiscard]] const T* getElementAdded() const { return added ? &element : nullptr; }
+            /// nullptr if the element was added.
+            [[nodiscard]] const T* getElementRemoved() const { return added ? nullptr : &element; }
         };
         using ChangeFunction = std::function<void(const Change&)>;
 

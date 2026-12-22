@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <memory>
+
 #include "CNAUI/detail/UiHost.hpp"
+#include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
+#include "Microsoft/Xna/Framework/Input/MouseCursor.hpp"
 
 namespace cnaui::cna
 {
@@ -11,15 +15,19 @@ namespace cnaui::cna
     {
     public:
         ~CnaPlatform() override;
-        void setCursor(scene::Cursor cursor) override;
+        void setCursor(const scene::Cursor& cursor) override;
         void setTextInput(const std::optional<geometry::Bounds>& area) override;
 
     protected:
         /// Place of the user interface in the back buffer.
         double x_ = 0, y_ = 0, scale_ = 1;
+        /// nullptr before there is one.
+        [[nodiscard]] virtual Microsoft::Xna::Framework::Graphics::GraphicsDevice* device() = 0;
 
     private:
         bool startedTextInput_ = false;
         bool changedCursor_ = false;
+        /// The pointer made from an image, which has to exist as long as it is shown.
+        std::unique_ptr<Microsoft::Xna::Framework::Input::MouseCursor> pictureCursor_;
     };
 }

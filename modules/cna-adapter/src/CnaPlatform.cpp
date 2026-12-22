@@ -3,8 +3,9 @@
 
 #include <algorithm>
 
+#include "CNAUI/scene/ImageCursor.hpp"
+#include "Microsoft/Xna/Framework/Graphics/Texture2D.hpp"
 #include "Microsoft/Xna/Framework/Input/Mouse.hpp"
-#include "Microsoft/Xna/Framework/Input/MouseCursor.hpp"
 #include "Microsoft/Xna/Framework/Input/TextInputEXT.hpp"
 #include "Microsoft/Xna/Framework/Rectangle.hpp"
 
@@ -19,36 +20,53 @@ namespace cnaui::cna
             TextInputEXT::StopTextInput();
     }
 
-    void CnaPlatform::setCursor(Cursor cursor)
+    void CnaPlatform::setCursor(const Cursor& cursor)
     {
-        if (cursor == Cursor::DEFAULT && !changedCursor_)
+        if (cursor == nullptr && !changedCursor_)
             return; // leave the game's own pointer alone
-        changedCursor_ = cursor != Cursor::DEFAULT;
-        const auto shape = [&]() -> MouseCursor& {
-            switch (cursor)
+        changedCursor_ = cursor != nullptr;
+        auto made = std::make_unique<MouseCursor>();
+        if (cursor.picture())
+            if (const auto& image = cursor.picture()->image.getValue(); image && !image->isError() && device() != nullptr)
             {
-            case Cursor::CROSSHAIR: return MouseCursor::getCrosshairProperty();
-            case Cursor::TEXT: return MouseCursor::getIBeamProperty();
-            case Cursor::WAIT: return MouseCursor::getWaitProperty();
-            case Cursor::SW_RESIZE:
-            case Cursor::NE_RESIZE: return MouseCursor::getSizeNESWProperty();
-            case Cursor::SE_RESIZE:
-            case Cursor::NW_RESIZE: return MouseCursor::getSizeNWSEProperty();
-            case Cursor::N_RESIZE:
-            case Cursor::S_RESIZE:
-            case Cursor::V_RESIZE: return MouseCursor::getSizeNSProperty();
-            case Cursor::W_RESIZE:
-            case Cursor::E_RESIZE:
-            case Cursor::H_RESIZE: return MouseCursor::getSizeWEProperty();
-            case Cursor::HAND:
-            case Cursor::OPEN_HAND:
-            case Cursor::CLOSED_HAND: return MouseCursor::getHandProperty();
-            case Cursor::DISAPPEAR: return MouseCursor::getNoProperty();
-            case Cursor::MOVE: return MouseCursor::getSizeAllProperty();
+                // Pointers have colors that are not multiplied with their opacity.
+                const int width = static_cast<int>(image->getWidth()), height = static_cast<int>(image->getHeight());
+                std::vector<std::uint8_t> bytes;
+                for (int y = 0; y < height; ++y)
+                    for (int x = 0; x < width; ++x)
+                        for (const int shift : {16, 8, 0, 24})
+                            bytes.push_back(static_cast<std::uint8_t>(image->getPixelReader()->getArgb(x, y) >> shift));
+                Microsoft::Xna::Framework::Graphics::Texture2D texture(*device(), width, height);
+                texture.SetData(bytes.data(), static_cast<int>(bytes.size()));
+                *made = MouseCursor::FromTexture2D(texture, static_cast<int>(cursor.picture()->hotspotX.getValue()), static_cast<int>(cursor.picture()->hotspotY.getValue()));
+            }
+        const auto shape = [&]() -> MouseCursor& {
+            switch (cursor.value())
+            {
+            case Cursor::Value::CROSSHAIR: return MouseCursor::getCrosshairProperty();
+            case Cursor::Value::TEXT: return MouseCursor::getIBeamProperty();
+            case Cursor::Value::WAIT: return MouseCursor::getWaitProperty();
+            case Cursor::Value::SW_RESIZE:
+            case Cursor::Value::NE_RESIZE: return MouseCursor::getSizeNESWProperty();
+            case Cursor::Value::SE_RESIZE:
+            case Cursor::Value::NW_RESIZE: return MouseCursor::getSizeNWSEProperty();
+            case Cursor::Value::N_RESIZE:
+            case Cursor::Value::S_RESIZE:
+            case Cursor::Value::V_RESIZE: return MouseCursor::getSizeNSProperty();
+            case Cursor::Value::W_RESIZE:
+            case Cursor::Value::E_RESIZE:
+            case Cursor::Value::H_RESIZE: return MouseCursor::getSizeWEProperty();
+            case Cursor::Value::HAND:
+            case Cursor::Value::OPEN_HAND:
+            case Cursor::Value::CLOSED_HAND: return MouseCursor::getHandProperty();
+            case Cursor::Value::DISAPPEAR: return MouseCursor::getNoProperty();
+            case Cursor::Value::MOVE: return MouseCursor::getSizeAllProperty();
+            case Cursor::Value::Custom: return *made;
             default: return MouseCursor::getArrowProperty();
             }
         };
         Mouse::SetCursor(shape());
+        pictureCursor_ = std::move(made); // the pointer before it is not shown any more
     }
 
     void CnaPlatform::setTextInput(const std::optional<geometry::Bounds>& area)

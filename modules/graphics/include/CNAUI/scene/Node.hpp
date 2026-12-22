@@ -2,6 +2,8 @@
 #pragma once
 
 #include <any>
+#include <concepts>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -38,6 +40,8 @@ namespace cnaui::scene::image
 namespace cnaui::scene
 {
     class SnapshotParameters;
+    template <typename T>
+    class SnapshotResult;
 }
 namespace cnaui::scene
 {
@@ -88,6 +92,12 @@ namespace cnaui::scene
         /// scene has no styles, so controls should be in one.
         std::shared_ptr<image::WritableImage> snapshot(const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image = nullptr);
         std::shared_ptr<image::WritableImage> snapshot(std::nullptr_t = nullptr, std::shared_ptr<image::WritableImage> image = nullptr);
+        /// Calls @p callback with the picture after the events that are waiting now.
+        template <std::invocable<const SnapshotResult<Node>&> F>
+        void snapshot(F callback, const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image = nullptr)
+        {
+            snapshotLater(std::move(callback), parameters, std::move(image));
+        }
         /// Finds the first node matching a CSS selector in this subtree, or nullptr.
         [[nodiscard]] NodePtr lookup(const std::string& selector);
         template <typename T>
@@ -119,6 +129,11 @@ namespace cnaui::scene
         CNAUI_PROPERTY(double, Opacity, opacity)
         CNAUI_PROPERTY(Cursor, Cursor, cursor)
         CNAUI_PROPERTY(std::shared_ptr<effect::Effect>, Effect, effect)
+        /// How this node is combined with what is behind it. With a mode, also SRC_OVER, the children of a group blend
+        /// among themselves first; without one, those with a mode blend with what is behind the group as well. Modes
+        /// other than SRC_OVER, ADD, MULTIPLY and SCREEN make the processor paint the whole scene.
+        CNAUI_PROPERTY(std::optional<effect::BlendMode>, BlendMode, blendMode)
+        void setBlendMode(std::nullptr_t) { setBlendMode(std::optional<effect::BlendMode>()); }
         /// Only the part inside the outline of this node is shown. Outlines that are not convex
         /// clip to their convex hull.
         CNAUI_PROPERTY(NodePtr, Clip, clip)
@@ -378,7 +393,13 @@ namespace cnaui::scene
             using css::OwnedProperty<T>::OwnedProperty;
             void store(T value) { this->storeValue(std::move(value)); }
         };
+        void snapshotLater(std::function<void(const SnapshotResult<Node>&)> callback, const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image);
         [[nodiscard]] Bounds computeBoundsInLocal() const;
+        /// Whether something in here blends with what is behind this node in a way that only the processor can do.
+        [[nodiscard]] bool needsBackdrop() const;
+        [[nodiscard]] bool descendantBlends() const;
+        /// Whether the clip is more than an outline.
+        [[nodiscard]] bool clipIsMask() const;
         [[nodiscard]] Bounds computeBoundsInParent() const;
         input::Dragboard& beginDrag(std::set<input::TransferMode> modes);
         /// The keys of a Mnemonic for this node were pressed. Fires an ActionEvent.
@@ -387,6 +408,18 @@ namespace cnaui::scene
         void boundsInParentChanged();
         void matrixChanged();
         void sceneMatrixChanged();
+
+        /// Counts the nodes whose blending needs the pixels behind them.
+        class BlendProperty final : public css::StyleableProperty<std::optional<effect::BlendMode>>
+        {
+        public:
+            explicit BlendProperty(Node& owner);
+            ~BlendProperty() override;
+
+        private:
+            void count();
+            bool counted_ = false;
+        };
 
         // Style state comes first: the properties below register with it.
         std::vector<int> pseudoClasses_;
@@ -409,6 +442,7 @@ namespace cnaui::scene
         css::StyleableProperty<double> opacity_;
         css::StyleableProperty<Cursor> cursor_;
         css::StyleableProperty<std::shared_ptr<effect::Effect>> effect_;
+        BlendProperty blendMode_{*this};
         util::ScopedSubscription effectWatch_;
         class ClipProperty final : public beans::property::Property<NodePtr>
         {

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "CNAUI/geometry/Bounds.hpp"
+#include "CNAUI/scene/effect/BlendMode.hpp"
 
 namespace cnaui::detail
 {
@@ -58,7 +59,23 @@ namespace cnaui::detail
         Pixel color; ///< multiplied with the texel
     };
 
-    /// Triangles that share one texture. Indices are relative to firstVertex.
+    using scene::effect::BlendMode;
+
+    /// Whether a graphics device can blend like this over an opaque image. Everything else is done by the processor.
+    [[nodiscard]] constexpr bool isSimpleBlend(BlendMode mode)
+    {
+        return mode == BlendMode::SRC_OVER || mode == BlendMode::ADD || mode == BlendMode::MULTIPLY || mode == BlendMode::SCREEN;
+    }
+
+    /// How triangles are drawn, besides their texture.
+    struct DrawMode
+    {
+        BlendMode blend = BlendMode::SRC_OVER;
+        bool smooth = true; ///< false: the nearest texel, whatever the texture says
+        friend bool operator==(const DrawMode&, const DrawMode&) = default;
+    };
+
+    /// Triangles that share one texture and mode. Indices are relative to firstVertex.
     struct DrawBatch
     {
         TexturePtr texture;
@@ -66,10 +83,11 @@ namespace cnaui::detail
         std::uint32_t vertexCount = 0;
         std::uint32_t firstIndex = 0;
         std::uint32_t indexCount = 0;
+        DrawMode mode;
     };
 
-    /// Everything a backend needs to draw one scene: painter's order, premultiplied source-over
-    /// blending, clipping already applied. This is the whole contract between CNAUI and a renderer.
+    /// Everything a backend needs to draw one scene: painter's order, premultiplied
+    /// colors, clipping already applied. Lists for a graphics device have only the blend modes of isSimpleBlend(). This is the whole contract between CNAUI and a renderer.
     struct DrawList
     {
         std::vector<Vertex> vertices;
@@ -78,8 +96,8 @@ namespace cnaui::detail
 
         void clear();
         /// The batch to append @p vertexCount vertices to; starts a new one when needed.
-        DrawBatch& batchFor(const TexturePtr& texture, std::size_t vertexCount);
+        DrawBatch& batchFor(const TexturePtr& texture, std::size_t vertexCount, DrawMode mode = {});
         /// Appends a convex polygon as a triangle fan.
-        void addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count);
+        void addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count, DrawMode mode = {});
     };
 }

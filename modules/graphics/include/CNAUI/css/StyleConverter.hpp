@@ -116,6 +116,7 @@ namespace cnaui::css
         }                                                                                    \
     };
 
+    CNAUI_STYLE_ENUM(scene::text::FontSmoothingType, {"gray", E::GRAY}, {"lcd", E::LCD})
     CNAUI_STYLE_ENUM(geometry::Pos, {"top-left", E::TOP_LEFT}, {"top-center", E::TOP_CENTER}, {"top-right", E::TOP_RIGHT}, {"center-left", E::CENTER_LEFT},
                      {"center", E::CENTER}, {"center-right", E::CENTER_RIGHT}, {"bottom-left", E::BOTTOM_LEFT}, {"bottom-center", E::BOTTOM_CENTER},
                      {"bottom-right", E::BOTTOM_RIGHT}, {"baseline-left", E::BASELINE_LEFT}, {"baseline-center", E::BASELINE_CENTER}, {"baseline-right", E::BASELINE_RIGHT})

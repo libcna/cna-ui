@@ -19,6 +19,8 @@ namespace cnaui::animation
         /// Shows the state at a progress from 0 to 1, to which the interpolator has been applied.
         virtual void interpolate(double fraction) = 0;
         void showTime(double time) override;
+        /// The interpolator in use. A change while the transition runs takes effect at once.
+        [[nodiscard]] InterpolatorPtr getCachedInterpolator() const { return getInterpolator(); }
         /// The node of the SequentialTransition or ParallelTransition around this one.
         [[nodiscard]] scene::NodePtr getParentTargetNode() const { return parentNode_ ? parentNode_() : nullptr; }
 

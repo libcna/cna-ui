@@ -29,8 +29,6 @@ namespace cnaui::scene::text
     using PathElements = std::vector<std::shared_ptr<shape::PathElement>>;
 
     /// Text at a position, with line breaks at newlines and at the wrapping width.
-    ///
-    /// Only the fill is painted; outlined text is not supported.
     class Text : public shape::Shape
     {
     public:
@@ -52,6 +50,10 @@ namespace cnaui::scene::text
         CNAUI_PROPERTY(text::TextAlignment, TextAlignment, textAlignment)
         CNAUI_PROPERTY(double, LineSpacing, lineSpacing)
         CNAUI_PROPERTY(int, TabSize, tabSize)
+        /// What the bounds are made of: the lines, or what is visible. The latter is also what textOrigin places then.
+        CNAUI_PROPERTY(text::TextBoundsType, BoundsType, boundsType)
+        /// Kept for compatibility: edges have shades of gray, never colors.
+        CNAUI_PROPERTY(text::FontSmoothingType, FontSmoothingType, fontSmoothingType)
         CNAUI_BOOL_PROPERTY(Underline, underline)
         CNAUI_BOOL_PROPERTY(Strikethrough, strikethrough)
         [[nodiscard]] HitInfo hitTest(const geometry::Point2D& point) const;
@@ -72,6 +74,9 @@ namespace cnaui::scene::text
         [[nodiscard]] PathElements rangeShape(int start, int end) const;
         [[nodiscard]] PathElements underlineShape(int start, int end) const;
         /// @}
+        [[nodiscard]] beans::property::ReadOnlyProperty<PathElements>& selectionShapeProperty();
+        [[nodiscard]] beans::property::ReadOnlyProperty<PathElements>& caretShapeProperty();
+        [[nodiscard]] beans::property::ReadOnlyProperty<double>& baselineOffsetProperty();
         [[nodiscard]] double getBaselineOffset() const override { return layout().baseline(); }
         using Shape::contains;
         [[nodiscard]] bool contains(double x, double y) const override { return getBoundsInLocal().contains(x, y); }
@@ -84,6 +89,7 @@ namespace cnaui::scene::text
     protected:
         [[nodiscard]] detail::Path2D outline() const override;
         [[nodiscard]] Bounds computeLayoutBounds() const override;
+        [[nodiscard]] Bounds computeContentBounds() const override;
         void paint(detail::Painter& painter) const override;
         /// The letters are the clip, not their outline.
         [[nodiscard]] bool clipsSimply() const override { return false; }
@@ -96,7 +102,17 @@ namespace cnaui::scene::text
             std::shared_ptr<const detail::TextLayout> layout;
             int span = 0, start = 0, end = 0;
         };
+        /// Only what the values of others are made of; see valuesChanged().
+        struct Derived
+        {
+            std::unique_ptr<beans::property::ReadOnlyWrapper<PathElements>> selection, caret;
+            std::unique_ptr<beans::property::ReadOnlyWrapper<double>> baseline;
+        };
         void textChanged();
+        void placeChanged();
+        /// Brings the derived properties up to date, if somebody uses them.
+        void valuesChanged();
+        [[nodiscard]] detail::Path2D letters() const;
         css::OwnedProperty<std::string> text_;
         css::StyleableProperty<text::Font> font_;
         css::OwnedProperty<double> x_, y_;
@@ -106,11 +122,15 @@ namespace cnaui::scene::text
         css::StyleableProperty<double> lineSpacing_;
         css::StyleableProperty<int> tabSize_;
         css::StyleableProperty<bool> underline_, strikethrough_;
-        css::OwnedProperty<int> selectionStart_{this, "selectionStart", -1, [this] { requestRepaint(); }}, selectionEnd_{this, "selectionEnd", -1, [this] { requestRepaint(); }},
-            caretPosition_{this, "caretPosition", -1};
+        css::OwnedProperty<text::TextBoundsType> boundsType_{this, "boundsType", text::TextBoundsType::LOGICAL, [this] { placeChanged(); }};
+        css::StyleableProperty<text::FontSmoothingType> fontSmoothingType_{this, this, "fontSmoothingType", "-fx-font-smoothing-type", text::FontSmoothingType::GRAY};
+        css::OwnedProperty<int> selectionStart_{this, "selectionStart", -1, [this] { valuesChanged(); requestRepaint(); }}, selectionEnd_{this, "selectionEnd", -1, [this] { valuesChanged(); requestRepaint(); }},
+            caretPosition_{this, "caretPosition", -1, [this] { valuesChanged(); }};
         css::OwnedProperty<paint::Paint> selectionFill_{this, "selectionFill", paint::Color::WHITE, [this] { requestRepaint(); }};
-        css::OwnedProperty<bool> caretBias_{this, "caretBias", true};
+        css::OwnedProperty<bool> caretBias_{this, "caretBias", true, [this] { valuesChanged(); }};
         mutable std::optional<detail::TextLayout> layout_;
         std::optional<Part> part_;
+        Derived derived_;
+        mutable std::optional<Bounds> visual_; ///< of the letters, with the top left corner of the layout at (0, 0)
     };
 }

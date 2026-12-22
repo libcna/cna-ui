@@ -31,19 +31,19 @@ namespace cnaui::detail
         batches.clear();
     }
 
-    DrawBatch& DrawList::batchFor(const TexturePtr& texture, std::size_t vertexCount)
+    DrawBatch& DrawList::batchFor(const TexturePtr& texture, std::size_t vertexCount, DrawMode mode)
     {
         constexpr std::size_t limit = 65535;
-        if (batches.empty() || batches.back().texture != texture || batches.back().vertexCount + vertexCount > limit)
-            batches.push_back({texture, static_cast<std::uint32_t>(vertices.size()), 0, static_cast<std::uint32_t>(indices.size()), 0});
+        if (batches.empty() || batches.back().texture != texture || batches.back().mode != mode || batches.back().vertexCount + vertexCount > limit)
+            batches.push_back({texture, static_cast<std::uint32_t>(vertices.size()), 0, static_cast<std::uint32_t>(indices.size()), 0, mode});
         return batches.back();
     }
 
-    void DrawList::addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count)
+    void DrawList::addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count, DrawMode mode)
     {
         if (count < 3)
             return;
-        auto& batch = batchFor(texture, count);
+        auto& batch = batchFor(texture, count, mode);
         const auto base = batch.vertexCount;
         vertices.insert(vertices.end(), polygon, polygon + count);
         for (std::size_t i = 2; i < count; ++i)

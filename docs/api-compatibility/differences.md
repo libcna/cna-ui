@@ -82,8 +82,8 @@ page describes what is different although the name is the same.
   same application. A `DataFormat` may be created twice.
 - **Transforms** are two-dimensional. `Node::getLocalToSceneTransform()` and `getLocalToParentTransform()` return a `Matrix`, an immutable
   value with the same getters as `Transform`; `Affine` is the adjustable transform of JavaFX.
-- **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; there is no
-  variant with a callback. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes, and byte-indexed formats are missing.
+- **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; the variants
+  with a callback need the parameters or the image to be given. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes.
 - **Windows.** The size limits of the primary stage hold only for sizes set by the application, because CNA has none for native windows.
   `requestFocus()` also raises a window. `alwaysOnTop` and `icons` work for the stages inside the native window only. The render scale
   cannot be changed.
@@ -98,17 +98,28 @@ page describes what is different although the name is the same.
 - **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
   one origin the parts always win; JavaFX also compares the specificity of the rules.
 - **Skins.** Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
-- **Shapes of regions.** A border on a region with a shape has one color and width all around. `cacheShape` and `opaqueInsets` are missing.
-- **Text** is kerned, so some words are a little narrower than in JavaFX. `selectionShape` and `caretShape` are getters without
-  properties. `FontWeight.findByName()` returns an
+- **Shapes of regions.** A border on a region with a shape has one color, width and style all around. `cacheShape` and `opaqueInsets` exist
+  but have no effect.
+- **Borders.** `BorderStrokeStyle` is a class, as in JavaFX. `BorderRepeat.ROUND` takes the number of pieces that needs the least scaling.
+  Widths in percent are drawn as computed; JavaFX draws them one pixel wide. Dashes meet a little differently at corners whose sides have
+  different styles.
+- **Text** is kerned, so some words are a little narrower than in JavaFX. `fontSmoothingType` has no effect: letters
+  have shades of gray. `LOGICAL_VERTICAL_CENTER` gives the same bounds as `LOGICAL`. `FontWeight.findByName()` returns an
   empty `std::optional` for unknown names.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects** are shared pointers: `node->setEffect(std::make_shared<DropShadow>())`. Their pixels differ from JavaFX by a few steps of 255.
-  A `Light.Point` is relative to the content, as measured. After changing the samples of a `FloatMap`, set it again. There is no
-  `Node.blendMode`. See [rendering](../architecture/rendering.md) for the cost.
+  A `Light.Point` is relative to the content, as measured. After changing the samples of a `FloatMap`, set it again. See [rendering](../architecture/rendering.md) for the cost.
+- **Blend modes.** `Node::getBlendMode()` is an empty `std::optional` in place of `null`. Colors match JavaFX within rounding, except that
+  a translucent node with `ADD` is brighter where the sum of the colors is above the maximum: the graphics device adds first and cuts off then. Of the embedding
+  game nothing can be read, so in an overlay the modes other than `ADD`, `MULTIPLY` and `SCREEN` only blend with what the scene itself painted.
+- **Canvas.** The commands are kept, so a canvas stays sharp at any scale. What needs pixels turns everything drawn so far into an image:
+  `applyEffect()` and drawing with an effect with the resolution of the window, a `PixelWriter` with one pixel per unit. `getEffect()` returns
+  the effect itself, not a copy; changing it does not change what is drawn already.
+- **Cursors** are values: `node->setCursor(ImageCursor(image, 4, 4))`. A node without a cursor has `nullptr`, as in JavaFX; for a `switch` use
+  `cursor.value()`.
 - **Combined shapes.** `Shape.union()` is `Shape::union_()`, because `union` is a C++ keyword. The results of the three operations have
   many short lines where JavaFX keeps the curves.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

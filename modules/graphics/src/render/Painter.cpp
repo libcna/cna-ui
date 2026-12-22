@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/render/Painter.hpp"
 
+#include <utility>
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -386,7 +387,7 @@ namespace cnaui::detail
         const bool inside = x0 >= clip.getMinX() && y0 >= clip.getMinY() && x1 <= clip.getMaxX() && y1 <= clip.getMaxY();
         if (inside && state_.clipPolygon.empty())
         {
-            target_.addPolygon(texture, polygon, count);
+            target_.addPolygon(texture, polygon, count, state_.mode);
             return;
         }
         std::vector<Vertex> work(polygon, polygon + count);
@@ -403,7 +404,7 @@ namespace cnaui::detail
             const Point2D a = edges[i], e = edges[(i + 1) % edges.size()] - a;
             clipHalfPlane(work, clipped_, [&](const Vertex& v) { return e.getX() * (v.y - a.getY()) - e.getY() * (v.x - a.getX()); });
         }
-        target_.addPolygon(texture, work.data(), work.size());
+        target_.addPolygon(texture, work.data(), work.size(), state_.mode);
     }
 
     void Painter::emitTiles(const Source& source, const std::vector<Vertex>& polygon)
@@ -874,7 +875,7 @@ namespace cnaui::detail
             const auto rounded = [](float v) { return static_cast<int>(std::lround(v * 256)); };
             hash.add(static_cast<int>(list.batches.size()));
             for (const auto& batch : list.batches)
-                hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(batch.texture.get()))).add(batch.texture->appendOnly() ? std::uint64_t(0) : batch.texture->revision()).add(static_cast<int>(batch.indexCount));
+                hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(batch.texture.get()))).add(batch.texture->appendOnly() ? std::uint64_t(0) : batch.texture->revision()).add(static_cast<int>(batch.indexCount)).add(static_cast<int>(batch.mode.blend)).add(static_cast<int>(batch.mode.smooth));
             for (const auto& v : list.vertices)
                 hash.add(rounded(v.x)).add(rounded(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
         };
@@ -925,7 +926,7 @@ namespace cnaui::detail
         emit(region.texture, quad, 4);
     }
 
-    void Painter::drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target)
+    void Painter::drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target, bool smooth)
     {
         if (!texture || target.isEmpty() || isHidden(target))
             return;
@@ -938,7 +939,9 @@ namespace cnaui::detail
         };
         const Vertex quad[] = {corner(target.getMinX(), target.getMinY(), u0, v0), corner(target.getMaxX(), target.getMinY(), u1, v0),
                                corner(target.getMaxX(), target.getMaxY(), u1, v1), corner(target.getMinX(), target.getMaxY(), u0, v1)};
+        const bool before = std::exchange(state_.mode.smooth, smooth);
         emit(texture, quad, 4);
+        state_.mode.smooth = before;
     }
 
     void Painter::drawGlyph(const std::shared_ptr<FontFace>& face, std::uint32_t glyph, double size, double x, double baseline, const Paint& paint, const Bounds& paintBounds)

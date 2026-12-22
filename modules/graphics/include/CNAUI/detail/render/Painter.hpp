@@ -132,6 +132,8 @@ namespace cnaui::detail
         void concat(const Matrix& local) { state_.transform = state_.transform * local; }
         void multiplyOpacity(double opacity) { state_.opacity *= opacity; }
         [[nodiscard]] double opacity() const { return state_.opacity; }
+        [[nodiscard]] BlendMode blendMode() const { return state_.mode.blend; }
+        void setBlendMode(BlendMode mode) { state_.mode.blend = mode; }
         void clip(const Bounds& local);
         /// Clips to the convex hull of @p path.
         void clip(const Path2D& path);
@@ -162,7 +164,8 @@ namespace cnaui::detail
                   const Bounds* paintBounds = nullptr);
         /// @param shapeBounds the area that proportional gradients refer to.
         void stroke(const Path2D& path, const StrokeStyle& style, const scene::paint::Paint& paint, const Bounds& shapeBounds);
-        void drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target);
+        /// @param smooth false: shows the pixels of a magnified image.
+        void drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target, bool smooth = true);
         void drawGlyph(const std::shared_ptr<FontFace>& face, std::uint32_t glyph, double size, double x, double baseline, const scene::paint::Paint& paint,
                        const Bounds& paintBounds);
         /// A soft rounded box, the shadow of a rectangle. @p radius is the blur reach outside it.
@@ -173,6 +176,7 @@ namespace cnaui::detail
         {
             Matrix transform;
             double opacity = 1.0;
+            DrawMode mode;
             Bounds clipBounds;                // device space
             std::vector<Point2D> clipPolygon; // empty: the clip is clipBounds
         };

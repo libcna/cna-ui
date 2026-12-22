@@ -52,6 +52,8 @@ namespace cnaui::cna
         InputPump input;
         stage::Stage stage;
         std::unique_ptr<CnaRenderer> renderer;
+        Microsoft::Xna::Framework::Graphics::GraphicsDevice* graphicsDevice = nullptr;
+        Microsoft::Xna::Framework::Graphics::GraphicsDevice* device() override { return graphicsDevice; }
         bool inputEnabled = true;
         bool inputDone = false;
         bool attachedThread = false;
@@ -111,13 +113,17 @@ namespace cnaui::cna
     {
         DrawableGameComponent::Draw(gameTime);
         if (!implementation_->renderer)
+        {
+            implementation_->graphicsDevice = &getGraphicsDeviceProperty();
             implementation_->renderer = std::make_unique<CnaRenderer>(getGraphicsDeviceProperty());
+        }
         implementation_->renderer->draw(implementation_->host.frame());
     }
 
     void UiComponent::UnloadContent()
     {
         implementation_->renderer.reset();
+        implementation_->graphicsDevice = nullptr;
         DrawableGameComponent::UnloadContent();
     }
     void UiComponent::Dispose(bool disposing)

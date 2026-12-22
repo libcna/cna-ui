@@ -48,6 +48,7 @@ namespace cnaui::scene::text
     inline constexpr FontPosture FontPosture::REGULAR{Value::REGULAR}, FontPosture::ITALIC{Value::ITALIC};
 
     enum class TextAlignment { LEFT, CENTER, RIGHT, JUSTIFY };
+    enum class FontSmoothingType { GRAY, LCD };
     enum class TextBoundsType { LOGICAL, VISUAL, LOGICAL_VERTICAL_CENTER };
 
     /// A font of a certain size; an immutable value.

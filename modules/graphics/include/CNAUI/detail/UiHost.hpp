@@ -45,7 +45,8 @@ namespace cnaui::detail
         virtual void setIconified(bool iconified) { (void)iconified; }
         /// The size of the monitor, while there is no window yet.
         [[nodiscard]] virtual std::pair<double, double> monitorSize() const { return {0, 0}; }
-        virtual void setCursor(scene::Cursor cursor) { (void)cursor; }
+        /// @param cursor nullptr if nothing in the scene has one.
+        virtual void setCursor(const scene::Cursor& cursor) { (void)cursor; }
         /// Text input is wanted at @p area (host coordinates), or not at all.
         virtual void setTextInput(const std::optional<geometry::Bounds>& area) { (void)area; }
         /// Runs one whole frame, with input and drawing, while the caller waits for something. False
@@ -168,7 +169,7 @@ namespace cnaui::detail
         geometry::Bounds movedFrom_;             ///< its place when an edge was pressed
         Point2D moveOffset_;
         bool swallowRelease_ = false;
-        scene::Cursor cursor_ = scene::Cursor::DEFAULT;
+        scene::Cursor cursor_;
         std::optional<geometry::Bounds> textArea_;
     };
 }

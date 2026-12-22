@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/render/SoftwareRenderer.hpp"
 
+#include "Blend.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -23,14 +25,14 @@ namespace cnaui::detail
             return at < size ? at : period - 1 - at;
         }
 
-        Channels sample(const TextureSource& texture, float u, float v)
+        Channels sample(const TextureSource& texture, bool smooth, float u, float v)
         {
             const auto texel = [&](int x, int y) {
                 return unpack(texture.pixels()[static_cast<std::size_t>(wrapped(y, texture.height(), texture.wrap())) * static_cast<std::size_t>(texture.width()) +
                                                static_cast<std::size_t>(wrapped(x, texture.width(), texture.wrap()))]);
             };
             const float x = u * static_cast<float>(texture.width()), y = v * static_cast<float>(texture.height());
-            if (!texture.smooth())
+            if (!smooth)
                 return texel(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(y)));
             const float left = std::floor(x - 0.5f), top = std::floor(y - 0.5f);
             const float fx = x - 0.5f - left, fy = y - 0.5f - top;
@@ -52,8 +54,10 @@ namespace cnaui::detail
             return swap ? -area : area;
         }
 
-        void drawTriangle(const TextureSource& texture, const Vertex& v0, const Vertex* v1, const Vertex* v2, std::vector<Pixel>& pixels, int width, int height)
+        void drawTriangle(const TextureSource& texture, const Vertex& v0, const Vertex* v1, const Vertex* v2, DrawMode how, std::vector<Pixel>& pixels, int width, int height)
         {
+            const BlendMode mode = how.blend;
+            const bool smooth = how.smooth && texture.smooth();
             double area = side(v0, *v1, v2->x, v2->y);
             if (area == 0 || !std::isfinite(area))
                 return;
@@ -74,12 +78,12 @@ namespace cnaui::detail
             Channels constant{};
             if (flat)
             {
-                const Channels texel = sample(texture, v0.u, v0.v);
+                const Channels texel = sample(texture, smooth, v0.u, v0.v);
                 for (std::size_t i = 0; i < 4; ++i)
                     constant[i] = texel[i] * c0[i] / 255;
             }
             const auto wholeByte = [](float v) { return static_cast<std::uint32_t>(v + 0.5f); };
-            const Pixel solid = flat && constant[3] >= 254.99f ? packPixel(wholeByte(constant[0]), wholeByte(constant[1]), wholeByte(constant[2]), 255) : 0;
+            const Pixel solid = flat && mode == BlendMode::SRC_OVER && constant[3] >= 254.99f ? packPixel(wholeByte(constant[0]), wholeByte(constant[1]), wholeByte(constant[2]), 255) : 0;
             for (int y = y0; y < y1; ++y)
             {
                 // Where the row crosses the triangle, with a pixel to spare; the tests below are exact.
@@ -110,13 +114,25 @@ namespace cnaui::detail
                     Channels color = constant;
                     if (!flat)
                     {
-                        const Channels texel = sample(texture, w0 * v0.u + w1 * v1->u + w2 * v2->u, w0 * v0.v + w1 * v1->v + w2 * v2->v);
+                        const Channels texel = sample(texture, smooth, w0 * v0.u + w1 * v1->u + w2 * v2->u, w0 * v0.v + w1 * v1->v + w2 * v2->v);
                         for (std::size_t i = 0; i < 4; ++i)
                             color[i] = texel[i] * (w0 * c0[i] + w1 * c1[i] + w2 * c2[i]) / 255;
                     }
                     if (color[3] <= 0 && color[0] <= 0 && color[1] <= 0 && color[2] <= 0)
                         continue;
                     const Channels below = unpack(target);
+                    if (mode != BlendMode::SRC_OVER)
+                    {
+                        const auto unit = [](Channels c) {
+                            for (float& v : c)
+                                v /= 255;
+                            return c;
+                        };
+                        const Channels mixed = blendColors(mode, unit(color), unit(below));
+                        const auto byte = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(mixed[i], 0.0f, std::min(1.0f, mixed[3])) * 255 + 0.5f); };
+                        target = packPixel(byte(0), byte(1), byte(2), byte(3));
+                        continue;
+                    }
                     const auto blend = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(color[i] + below[i] * (1 - color[3] / 255) + 0.5f, 0.0f, 255.0f)); };
                     target = packPixel(blend(0), blend(1), blend(2), blend(3));
                 }
@@ -131,7 +147,7 @@ namespace cnaui::detail
             const Vertex* vertices = list.vertices.data() + batch.firstVertex;
             const std::uint16_t* indices = list.indices.data() + batch.firstIndex;
             for (std::uint32_t i = 0; i + 2 < batch.indexCount; i += 3)
-                drawTriangle(*batch.texture, vertices[indices[i]], &vertices[indices[i + 1]], &vertices[indices[i + 2]], pixels, width, height);
+                drawTriangle(*batch.texture, vertices[indices[i]], &vertices[indices[i + 1]], &vertices[indices[i + 2]], batch.mode, pixels, width, height);
         }
     }
 }

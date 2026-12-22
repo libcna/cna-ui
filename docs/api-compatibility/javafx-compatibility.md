@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 291 |
+| Implemented | 305 |
 | Intentionally omitted | 187 |
-| Partially implemented | 186 |
-| Planned | 86 |
+| Partially implemented | 177 |
+| Planned | 81 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5877 of 6760 (86 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -32,12 +32,12 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | PathTransition.OrientationType | Implemented |  |
 | PauseTransition | Implemented |  |
 | RotateTransition | Partially implemented | `axisProperty`, `getAxis`, `setAxis`: two dimensions only |
-| ScaleTransition | Partially implemented | missing: `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty` |
+| ScaleTransition | Partially implemented | `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty`: two dimensions only |
 | SequentialTransition | Implemented |  |
 | StrokeTransition | Implemented |  |
 | Timeline | Implemented |  |
-| Transition | Partially implemented | missing: `getCachedInterpolator` |
-| TranslateTransition | Partially implemented | missing: `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty` |
+| Transition | Implemented |  |
+| TranslateTransition | Partially implemented | `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty`: two dimensions only |
 
 ## javafx.application → cnaui::application (5 of 11)
 
@@ -255,7 +255,7 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | ObservableMap | Implemented |  |
 | ObservableSet | Implemented |  |
 | SetChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
-| SetChangeListener.Change | Partially implemented | missing: `getElementAdded`, `getElementRemoved` |
+| SetChangeListener.Change | Implemented |  |
 | WeakListChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakMapChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakSetChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
@@ -428,7 +428,7 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (8 of 24)
+## javafx.scene → cnaui::scene (10 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -439,21 +439,21 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | AmbientLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | CacheHint | Implemented |  |
 | Camera | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Cursor | Partially implemented | missing: `cursor` |
+| Cursor | Implemented |  |
 | DepthTest | Unsupported | 3D scenes; the game draws 3D with CNA |
 | DirectionalLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Group | Implemented |  |
-| ImageCursor | Planned |  |
+| ImageCursor | Implemented |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `blendModeProperty`, `effectiveNodeOrientationProperty`, `getBlendMode`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setBlendMode`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial(); `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial(); `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | SceneAntialiasing | Implemented |  |
-| SnapshotParameters | Partially implemented | missing: `isDepthBuffer`, `setDepthBuffer`; `getCamera`, `setCamera`: two dimensions only |
-| SnapshotResult | Planned |  |
+| SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
+| SnapshotResult | Implemented |  |
 | SpotLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | SubScene | Unsupported | 3D scenes; the game draws 3D with CNA |
 
@@ -462,7 +462,7 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | Canvas | Implemented |  |
-| GraphicsContext | Partially implemented | missing: `applyEffect`, `getEffect`, `getFontSmoothingType`, `getGlobalBlendMode`, `getPixelWriter`, `isImageSmoothing`, `isPointInPath`, `setEffect`, `setFontSmoothingType`, `setGlobalBlendMode`, `setImageSmoothing`, `strokeText` |
+| GraphicsContext | Implemented |  |
 
 ## javafx.scene.chart → cnaui::scene::chart (20 of 20)
 
@@ -705,7 +705,7 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | TreeTableViewSkin | Planned |  |
 | TreeViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | VirtualContainerBase | Planned |  |
-| VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setHeight`, `setPannable`, `setPosition`, `setWidth` |
+| VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setPannable`, `setPosition` |
 
 ## javafx.scene.effect → cnaui::scene::effect (25 of 25)
 
@@ -742,10 +742,10 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | Image | Implemented |  |
-| ImageView | Partially implemented | missing: `SMOOTH_DEFAULT`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ImageView | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | PixelBuffer | Planned |  |
-| PixelFormat | Partially implemented | missing: `createByteIndexedInstance`, `createByteIndexedPremultipliedInstance`, `getArgb` |
-| PixelFormat.Type | Partially implemented | missing: `BYTE_INDEXED` |
+| PixelFormat | Implemented |  |
+| PixelFormat.Type | Implemented |  |
 | PixelReader | Implemented |  |
 | PixelWriter | Implemented |  |
 | WritableImage | Implemented |  |
@@ -790,24 +790,24 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | TransferMode | Implemented |  |
 | ZoomEvent | Planned |  |
 
-## javafx.scene.layout → cnaui::scene::layout (25 of 27)
+## javafx.scene.layout → cnaui::scene::layout (27 of 27)
 
 | Class | Status | Details |
 |---|---|---|
 | AnchorPane | Implemented |  |
-| Background | Partially implemented | missing: `getOutsets`, `isFillPercentageBased`; `getClassCssMetaData`: not needed, properties register themselves |
+| Background | Partially implemented | `getClassCssMetaData`: not needed, properties register themselves |
 | BackgroundFill | Implemented |  |
 | BackgroundImage | Implemented |  |
-| BackgroundPosition | Partially implemented | missing: `getHorizontalSide`, `getVerticalSide` |
+| BackgroundPosition | Implemented |  |
 | BackgroundRepeat | Implemented |  |
 | BackgroundSize | Implemented |  |
-| Border | Partially implemented | missing: `getImages`, `getOutsets`; `getClassCssMetaData`: not needed, properties register themselves |
-| BorderImage | Planned |  |
+| Border | Partially implemented | `getClassCssMetaData`: not needed, properties register themselves |
+| BorderImage | Implemented |  |
 | BorderPane | Implemented |  |
-| BorderRepeat | Planned |  |
+| BorderRepeat | Implemented |  |
 | BorderStroke | Implemented |  |
-| BorderStrokeStyle | Partially implemented | missing: `getDashArray`, `getDashOffset`, `getLineCap`, `getLineJoin`, `getMiterLimit`, `getType` |
-| BorderWidths | Partially implemented | missing: `AUTO`, `FULL`, `isBottomAsPercentage`, `isLeftAsPercentage`, `isRightAsPercentage`, `isTopAsPercentage` |
+| BorderStrokeStyle | Implemented |  |
+| BorderWidths | Implemented |  |
 | ColumnConstraints | Implemented |  |
 | ConstraintsBase | Partially implemented | `requestLayout`: a change of a property does it |
 | CornerRadii | Implemented |  |
@@ -816,7 +816,7 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | HBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Pane | Implemented |  |
 | Priority | Implemented |  |
-| Region | Partially implemented | missing: `cacheShapeProperty`, `getOpaqueInsets`, `insetsProperty`, `isCacheShape`, `opaqueInsetsProperty`, `setCacheShape`, `setHeight`, `setOpaqueInsets`, `setWidth`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Region | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RowConstraints | Implemented |  |
 | StackPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TilePane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
@@ -884,19 +884,19 @@ Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by 
 | VLineTo | Implemented |  |
 | VertexFormat | Unsupported | 3D scenes; the game draws 3D with CNA |
 
-## javafx.scene.text → cnaui::scene::text (8 of 9)
+## javafx.scene.text → cnaui::scene::text (9 of 9)
 
 | Class | Status | Details |
 |---|---|---|
 | Font | Implemented |  |
 | FontPosture | Implemented |  |
-| FontSmoothingType | Planned |  |
+| FontSmoothingType | Implemented |  |
 | FontWeight | Implemented |  |
 | HitInfo | Implemented |  |
-| Text | Partially implemented | missing: `baselineOffsetProperty`, `boundsTypeProperty`, `caretShapeProperty`, `fontSmoothingTypeProperty`, `getBoundsType`, `getFontSmoothingType`, `selectionShapeProperty`, `setBoundsType`, `setFontSmoothingType`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Text | Partially implemented | missing: `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextAlignment | Implemented |  |
 | TextBoundsType | Implemented |  |
-| TextFlow | Partially implemented | missing: `setWidth`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFlow | Partially implemented | missing: `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 
 ## javafx.scene.transform → cnaui::scene::transform (9 of 9)
 

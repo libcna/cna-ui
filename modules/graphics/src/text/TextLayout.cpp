@@ -506,6 +506,28 @@ namespace cnaui::detail
         }
     }
 
+    Path2D TextLayout::outline(int span, double x, double y, bool underline, bool strikethrough) const
+    {
+        Path2D result;
+        for (const auto& line : lines_)
+            for (const auto& run : line.runs)
+            {
+                if (span >= 0 && run.span != span)
+                    continue;
+                const double baseline = y + line.y + line.ascent;
+                for (const auto& glyph : run.glyphs)
+                    if (glyph.id != 0xFFFFFFFF)
+                        result.append(run.face->outline(glyph.id, run.size), Matrix::translation(x + line.x + glyph.x, baseline + glyph.offsetY));
+                const auto& m = run.face->metrics();
+                const double thickness = m.underlineThickness * run.size;
+                if (underline)
+                    result.addRect({x + line.x + run.x, baseline + m.underlinePosition * run.size, run.width, thickness});
+                if (strikethrough)
+                    result.addRect({x + line.x + run.x, baseline - m.xHeight * run.size / 2, run.width, thickness});
+            }
+        return result;
+    }
+
     double TextLayout::measure(const std::string& text, const Font& font) { return TextLayout(text, font).width(); }
 
     double TextLayout::lineHeight(const Font& font) { return font.face()->metrics().lineHeight() * font.getSize(); }
