@@ -3,7 +3,7 @@
 # Runs a program with real windows away from the desktop of the user, plays a script of user input and takes
 # pictures: for checking by eye what tests cannot see.
 #
-# usage: tools/run_in_window.sh [--weston] <prefix for the output files> <program> [arguments]
+# usage: tools/run_in_window.sh [--weston | --wayland] <prefix for the output files> <program> [arguments]
 #
 # Without --weston the program runs in a private Xvfb with no window manager. Windows are then where the
 # program puts them, but nothing hands the keyboard from one window to another: after a dialog or a popup
@@ -11,6 +11,8 @@
 # With --weston, Weston runs as one window inside the private Xvfb and the program under its XWayland, so
 # that there is a real window manager. The keyboard and pictures work; the place of the pointer does not
 # reach the program, because SDL follows it by relative movements, which the script cannot make.
+# With --wayland the program is a Wayland client of that Weston. Mouse and keyboard work; `tree`, `focus` and
+# `resize` do not, because the windows are no X windows.
 #
 # The script is read from the standard input, one command a line:
 #   shot              a picture of the whole screen, <prefix>-0.png and so on
@@ -23,9 +25,11 @@
 # for --weston, weston with its xwayland module.
 set -u
 weston=0
+wayland=0
 if [ "${1:-}" = --weston ]; then weston=1; shift; fi
+if [ "${1:-}" = --wayland ]; then weston=1; wayland=1; shift; fi
 [ $# -ge 2 ] || { sed -n '3,22p' "$0"; exit 2; }
-export OUT=$1 WESTON=$weston; shift
+export OUT=$1 WESTON=$weston WAYLAND=$wayland; shift
 export SCRIPT; SCRIPT="$(cat)"
 export SDL_AUDIODRIVER=dummy CNA_GRAPHICS_RENDERER=${CNA_GRAPHICS_RENDERER:-OPENGLES3}
 unset WAYLAND_DISPLAY
@@ -41,7 +45,11 @@ if [ $WESTON = 1 ]; then
     [ -n "$inner" ] || { echo "weston did not start; see $OUT.weston.log"; kill $compositor; exit 1; }
 fi
 windows() { DISPLAY=$inner xwininfo -root -tree | grep -E "^ +0x" | grep -v " 1x1+\| 10x10+\| 8192x8192+" | awk "{print \$1}"; }
-DISPLAY=$inner SDL_VIDEO_DRIVER=x11 "$@" > "$OUT.log" 2>&1 & program=$!
+if [ $WAYLAND = 1 ]; then
+    env -u DISPLAY WAYLAND_DISPLAY=cnaui-test SDL_VIDEO_DRIVER=wayland "$@" > "$OUT.log" 2>&1 & program=$!
+else
+    DISPLAY=$inner SDL_VIDEO_DRIVER=x11 "$@" > "$OUT.log" 2>&1 & program=$!
+fi
 sleep ${START:-3}; n=0
 while IFS= read -r line; do
     [ -z "$line" ] && continue

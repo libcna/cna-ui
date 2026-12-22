@@ -34,8 +34,9 @@ printf 'key Tab\ntype abc\nshot\n' | tools/run_in_window.sh --weston build/shots
 
 The first form has no window manager: windows are where the program puts them, which is right for checking places and sizes, but
 nothing hands the keyboard from one window to another. The second form runs the program under Weston, a real window manager, for
-everything about focus; there the place of the pointer does not reach the program, so the script has to use the keyboard. The
-comment at the top of the script lists its commands. Never try such things on the desktop that somebody is working on.
+everything about focus; there the place of the pointer does not reach the program, so the script has to use the keyboard. With
+`--wayland` in place of `--weston` the program is a Wayland client of that Weston, with mouse and keyboard. The comment at the top
+of the script lists its commands. Never try such things on the desktop that somebody is working on.
 
 ## Examples
 
