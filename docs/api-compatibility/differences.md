@@ -34,9 +34,11 @@ page describes what is different although the name is the same.
   images that show it. The pixels are copied when the buffer is updated.
 - **Input methods.** The parts of a composed text are `UNSELECTED_RAW` or `SELECTED_RAW`, because CNA does not tell more. Positions are
   byte offsets, as everywhere in texts.
-- **Windows.** All stages of an application share one native window. The primary stage fills it. Other stages are drawn inside with a
-  title bar of their own. “Screen” coordinates are relative to the content of the native window, and `Screen` describes that area.
-  Only before the primary stage is shown, `Screen::getPrimary()` is the monitor.
+- **Windows.** In a standalone application every stage has a native window, placed in desktop coordinates like in JavaFX; see
+  [decision 15](../decisions/0015-native-windows.md). The place of a stage is that of the content of its window, without the frame of
+  the window system. Popups, menus and tooltips are drawn inside the window of their stage and end at its edge. Inside a game all
+  stages share the window of the game: the primary stage fills it, other stages are drawn inside with a title bar of their own, and
+  “screen” coordinates and `Screen` describe the content of that window.
 - **File dialogs.** `FileChooser` and `DirectoryChooser` show a dialog of CNAUI, not the one of the system. Files are
   `std::filesystem::path`s, and an empty `std::optional` or `std::vector` stands for `null`. Inside a game use the variants with a callback,
   because the others throw as `showAndWait()` does.
@@ -119,9 +121,11 @@ page describes what is different although the name is the same.
   value with the same getters as `Transform`; `Affine` is the adjustable transform of JavaFX.
 - **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; the variants
   with a callback need the parameters or the image to be given. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes.
-- **Windows.** The size limits of the primary stage hold only for sizes set by the application, because CNA has none for native windows.
-  `requestFocus()` also raises a window. `alwaysOnTop` and `icons` work for the stages inside the native window only. The render scale
-  cannot be changed.
+- **Windows.** `requestFocus()` also raises a window. The size limits, `alwaysOnTop` and `opacity` of a stage with a native window are
+  those of that window while CNA's platform is SDL3; elsewhere the limits hold only for sizes set by the application. `icons` and
+  `toBack()` work for the stages inside a native window only. A maximized stage fills its whole monitor, panels of the desktop included.
+  A `TRANSPARENT` stage has no frame but is opaque. A dialog appears in the middle of the monitor, not of its owner. The render scale
+  cannot be changed. On Wayland, which an application uses only when the user asks for it, windows cannot be placed.
 - **Skins of popups.** `Skin` belongs to a `Control`. The skin of a `PopupControl` is a `PopupSkin` with `getNode()` and `dispose()`; a
   class derived from it takes the place of `Skin<PopupControl>`. `getStyleableNode()` has the identifier, style and style classes of the
   popup. With `setPrefSize()` and the like the popup really gets that size; in JavaFX the skin has to see to it.

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: MIT
+// A standalone application whose stages have native windows, with CNA's real platform. What the windows are
+// like is asked of SDL, where the build has it.
+#include <gtest/gtest.h>
+
+#include <cstdio>
+#include <functional>
+#include <vector>
+
+#include "CNAUI/application/Application.hpp"
+#include "CNAUI/application/Platform.hpp"
+#include "CNAUI/detail/UiHost.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+
+#if defined(CNAUI_TEST_HAS_SDL3)
+#include <SDL3/SDL.h>
+#endif
+
+using namespace cnaui;
+using stage::Modality;
+using stage::Stage;
+using stage::StageStyle;
+
+namespace
+{
+    struct Seen
+    {
+        int windows = -1, afterClosing = -1;
+        bool primaryFound = false, primaryFrameless = false, dialogFrameless = false, dialogBelongsToPrimary = false, ownHost = false, hostGone = false;
+        int dialogWidth = 0, dialogHeight = 0, primaryWidth = 0;
+        std::string typed;
+        bool blocked = false, focusedField = false;
+    };
+    Seen seen;
+
+#if defined(CNAUI_TEST_HAS_SDL3)
+    std::vector<SDL_Window*> nativeWindows()
+    {
+        int count = 0;
+        SDL_Window** all = SDL_GetWindows(&count);
+        std::vector<SDL_Window*> result(all, all + (all != nullptr ? count : 0));
+        SDL_free(all);
+        return result;
+    }
+#endif
+
+    /// Runs the steps in frames that follow each other.
+    void inTurn(std::shared_ptr<std::vector<std::function<void()>>> steps, std::size_t at = 0)
+    {
+        application::Platform::runLater([steps, at] {
+            (*steps)[at]();
+            if (at + 1 < steps->size())
+                inTurn(steps, at + 1);
+        });
+    }
+
+    class TwoStages final : public application::Application
+    {
+    public:
+        void start(Stage& primary) override
+        {
+            primary.initStyle(StageStyle::UNDECORATED);
+            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 336, 168));
+            primary.show();
+            auto steps = std::make_shared<std::vector<std::function<void()>>>();
+            steps->push_back([this, &primary] {
+                dialog_ = std::make_unique<Stage>(StageStyle::UNDECORATED);
+                dialog_->initOwner(&primary);
+                dialog_->initModality(Modality::APPLICATION_MODAL);
+                field_ = std::make_shared<scene::control::TextField>();
+                dialog_->setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(field_), 448, 366));
+                dialog_->show();
+                field_->requestFocus();
+            });
+            steps->push_back([] {}); // a frame for the window system
+            steps->push_back([this, &primary] {
+                seen.ownHost = dialog_->host() != nullptr && dialog_->host() != primary.host();
+                seen.blocked = primary.host()->blocker() == dialog_->host();
+                seen.dialogWidth = static_cast<int>(dialog_->getWidth());
+                seen.dialogHeight = static_cast<int>(dialog_->getHeight());
+                seen.primaryWidth = static_cast<int>(primary.getWidth());
+                seen.focusedField = field_->isFocused();
+                // Keys go to the stage whose native window has the keyboard.
+                dialog_->host()->keyTyped("a");
+                seen.typed = field_->getText();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                const auto all = nativeWindows();
+                seen.windows = static_cast<int>(all.size());
+                for (SDL_Window* window : all)
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window, &width, &height);
+                    const bool frameless = (SDL_GetWindowFlags(window) & SDL_WINDOW_BORDERLESS) != 0;
+                    if (width == 448 && height == 366)
+                    {
+                        seen.dialogFrameless = frameless;
+                        seen.dialogBelongsToPrimary = SDL_GetWindowParent(window) != nullptr;
+                    }
+                    else if (width == 336 && height == 168)
+                    {
+                        seen.primaryFound = true;
+                        seen.primaryFrameless = frameless;
+                    }
+                }
+#endif
+                dialog_->close();
+            });
+            steps->push_back([] {});
+            steps->push_back([&primary] {
+#if defined(CNAUI_TEST_HAS_SDL3)
+                seen.afterClosing = static_cast<int>(nativeWindows().size());
+#endif
+                seen.hostGone = primary.host()->blocker() == nullptr;
+                application::Platform::exit();
+            });
+            inTurn(steps);
+        }
+
+    private:
+        std::unique_ptr<Stage> dialog_;
+        std::shared_ptr<scene::control::TextField> field_;
+    };
+}
+
+TEST(NativeStageWindows, DialogLargerThanItsOwner)
+{
+    seen = {};
+    char name[] = "test";
+    char* arguments[] = {name};
+    ASSERT_EQ(application::Application::launch<TwoStages>(1, arguments), 0);
+    EXPECT_TRUE(seen.ownHost);
+    EXPECT_TRUE(seen.blocked);
+    EXPECT_TRUE(seen.hostGone);
+    EXPECT_EQ(seen.dialogWidth, 448);
+    EXPECT_EQ(seen.dialogHeight, 366);
+    EXPECT_EQ(seen.primaryWidth, 336);
+    EXPECT_EQ(seen.typed, "a");
+#if defined(CNAUI_TEST_HAS_SDL3)
+    EXPECT_EQ(seen.windows - seen.afterClosing, 1);
+    EXPECT_TRUE(seen.dialogFrameless);
+    // CNA's renderer for memory, which the tests use by default, has no window that SDL knows. With a real one,
+    // as under `xvfb-run -a env CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11`, the rest is checked too.
+    if (seen.primaryFound)
+    {
+        EXPECT_EQ(seen.windows, 2);
+        EXPECT_TRUE(seen.primaryFrameless);
+        EXPECT_TRUE(seen.dialogBelongsToPrimary);
+    }
+    else
+        std::printf("the primary stage has no window that SDL knows; not checked\n");
+#endif
+}

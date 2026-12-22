@@ -84,7 +84,8 @@ namespace cnaui::stage
         virtual void hide();
         /// Fits the window to the preferred size of its content.
         void sizeToScene();
-        /// Moves a window other than the primary stage to the middle of the native window.
+        /// Moves a stage with a native window to the middle of the monitor, and any other window to the middle
+        /// of the native window that it is in.
         void centerOnScreen();
         /// Brings the window above the others, which gives it the focus.
         void requestFocus();
@@ -135,6 +136,7 @@ namespace cnaui::stage
 
     private:
         friend class detail::UiHost;
+        void moved();
         void setOutputScale(double scale);
         detail::UiHost* host_ = nullptr;
     };

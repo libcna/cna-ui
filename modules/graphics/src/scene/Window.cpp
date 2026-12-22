@@ -18,16 +18,7 @@
 namespace cnaui::stage
 {
     Window::Window()
-        : scene_(this, "scene", nullptr, [this] { setSceneInternal(scene_.get()); }), x_(this, "x", 0.0,
-                                                                                          [this] {
-                                                                                              if (host_ != nullptr)
-                                                                                                  host_->requestFrame();
-                                                                                          }),
-          y_(this, "y", 0.0,
-             [this] {
-                 if (host_ != nullptr)
-                     host_->requestFrame();
-             }),
+        : scene_(this, "scene", nullptr, [this] { setSceneInternal(scene_.get()); }), x_(this, "x", 0.0, [this] { moved(); }), y_(this, "y", 0.0, [this] { moved(); }),
           width_(this, "width", 0.0,
                  [this] {
                      explicitWidth_ = explicitWidth_ || !resizing_;
@@ -40,8 +31,11 @@ namespace cnaui::stage
                   }),
           opacity_(this, "opacity", 1.0,
                    [this] {
-                       if (host_ != nullptr)
-                           host_->requestFrame();
+                       if (host_ == nullptr)
+                           return;
+                       host_->requestFrame();
+                       if (host_->mainWindow() == this)
+                           host_->platform().setOpacity(getOpacity());
                    }),
           showing_(this, "showing", false), focused_(this, "focused", false), outputScaleX_(this, "outputScaleX", 1.0),
           outputScaleY_(this, "outputScaleY", 1.0), userData_(this, "userData", std::any())
@@ -60,17 +54,37 @@ namespace cnaui::stage
         outputScaleY_.store(scale);
     }
 
+    void Window::moved()
+    {
+        if (host_ == nullptr)
+            return;
+        host_->requestFrame();
+        if (host_->mainWindow() == this)
+            host_->mainMoved();
+    }
+
     void Window::centerOnScreen()
     {
-        if (host_ == nullptr || host_->mainWindow() == this)
+        if (host_ == nullptr)
             return;
-        setX(std::max(0.0, std::round((host_->width() - getWidth()) / 2)));
-        setY(std::max(0.0, std::round((host_->height() - getHeight()) / 3))); // as JavaFX does
+        // In the middle, and a third of the free height above: as JavaFX does.
+        const auto place = [this](const geometry::Bounds& area) {
+            setX(area.getMinX() + std::max(0.0, std::round((area.getWidth() - getWidth()) / 2)));
+            setY(area.getMinY() + std::max(0.0, std::round((area.getHeight() - getHeight()) / 3)));
+        };
+        if (host_->mainWindow() != this)
+            place({host_->screenOrigin().getX(), host_->screenOrigin().getY(), host_->width(), host_->height()});
+        else if (const auto monitor = host_->platform().monitorBounds())
+            place(*monitor); // the native window itself
     }
 
     void Window::requestFocus()
     {
-        if (host_ != nullptr)
+        if (host_ == nullptr)
+            return;
+        if (host_->mainWindow() == this)
+            host_->platform().toFront();
+        else
             host_->raise(*this);
     }
 
@@ -243,20 +257,24 @@ namespace cnaui::stage
                       }),
           iconified_(this, "iconified", false,
                      [this] {
-                         if (host() != nullptr && host()->mainWindow() == this)
+                         if (host() != nullptr && host()->mainWindow() == this && !host()->isFollowingNative())
                              host()->platform().setIconified(isIconified());
                      }),
           maximized_(this, "maximized", false,
                      [this] {
-                         if (host() != nullptr && host()->mainWindow() != this)
+                         if (host() != nullptr)
                              maximize();
                      }),
-          minWidth_(this, "minWidth", 0.0, [this] { sizeRequested(); }), minHeight_(this, "minHeight", 0.0, [this] { sizeRequested(); }),
-          maxWidth_(this, "maxWidth", std::numeric_limits<double>::max(), [this] { sizeRequested(); }), maxHeight_(this, "maxHeight", std::numeric_limits<double>::max(), [this] { sizeRequested(); }),
+          minWidth_(this, "minWidth", 0.0, [this] { limitsChanged(); }), minHeight_(this, "minHeight", 0.0, [this] { limitsChanged(); }),
+          maxWidth_(this, "maxWidth", std::numeric_limits<double>::max(), [this] { limitsChanged(); }), maxHeight_(this, "maxHeight", std::numeric_limits<double>::max(), [this] { limitsChanged(); }),
           fullScreenExitKey_(this, "fullScreenExitKeyCombination", {}), fullScreenExitHint_(this, "fullScreenExitHint", std::nullopt),
           alwaysOnTop_(this, "alwaysOnTop", false,
                        [this] {
-                           if (host() != nullptr)
+                           if (host() == nullptr)
+                               return;
+                           if (host()->mainWindow() == this)
+                               host()->platform().setAlwaysOnTop(isAlwaysOnTop());
+                           else
                                host()->raise(*this);
                        }),
           style_(style)
@@ -311,11 +329,30 @@ namespace cnaui::stage
         return {std::max(getMinWidth(), std::min(width, getMaxWidth())), std::max(getMinHeight(), std::min(height, getMaxHeight()))};
     }
 
+    void Stage::limitsChanged()
+    {
+        sizeRequested();
+        if (host() == nullptr || host()->mainWindow() != this)
+            return;
+        // The user is held to them as well, where the platform can do that. No limit is 0 there.
+        const auto limit = [](double value) { return value >= 1e9 ? 0.0 : std::max(0.0, value); };
+        host()->platform().setSizeLimits(limit(getMinWidth()), limit(getMinHeight()), limit(getMaxWidth()), limit(getMaxHeight()));
+    }
+
     void Stage::maximize()
     {
         if (isMaximized())
             restored_ = {getX(), getY(), getWidth(), getHeight()};
-        const auto to = isMaximized() ? geometry::Bounds(0, 0, host()->width(), host()->height()) : restored_;
+        const auto origin = host()->screenOrigin();
+        geometry::Bounds all(origin.getX(), origin.getY(), host()->width(), host()->height());
+        if (host()->mainWindow() == this)
+        {
+            const auto monitor = host()->platform().monitorBounds();
+            if (!monitor)
+                return;
+            all = *monitor;
+        }
+        const auto to = isMaximized() ? all : restored_;
         setX(to.getMinX());
         setY(to.getMinY());
         setWidth(to.getWidth());
@@ -323,6 +360,18 @@ namespace cnaui::stage
     }
 
     Stage::~Stage() { Stage::hide(); }
+
+    void Stage::hide()
+    {
+        Window::hide();
+        if (!nativeWindow_)
+            return;
+        // The host of the window may be the one that is passing on the event that closes the stage, so it
+        // leaves the screen now and the memory later.
+        nativeWindow_->close();
+        std::shared_ptr<detail::NativeWindow> gone = std::move(nativeWindow_);
+        detail::UiThread::instance().post([gone] {});
+    }
 
     void Stage::makePrimary(detail::UiHost& host)
     {
@@ -354,20 +403,52 @@ namespace cnaui::stage
     {
         if (isShowing())
             return;
-        if (primaryHost_ != nullptr)
-        {
-            showIn(*primaryHost_, true);
-            auto& platform = primaryHost_->platform();
+        const bool placed = getX() != 0 || getY() != 0;
+        const bool decorated = style_ == StageStyle::DECORATED || style_ == StageStyle::UTILITY || style_ == StageStyle::UNIFIED;
+        // What a stage with a native window of its own does after it has its size.
+        const auto appear = [&](detail::UiHost& own) {
+            auto& platform = own.platform();
             platform.setTitle(getTitle());
             platform.setResizable(isResizable());
+            limitsChanged();
+            if (isAlwaysOnTop())
+                platform.setAlwaysOnTop(true);
+            if (getOpacity() < 1)
+                platform.setOpacity(getOpacity());
+            if (placed)
+                platform.setPosition(getX(), getY());
+            else if (!isPrimary())
+                centerOnScreen();
             if (isFullScreen())
                 enterFullScreen();
+        };
+        if (primaryHost_ != nullptr)
+        {
+            primaryHost_->platform().setDecorated(decorated);
+            showIn(*primaryHost_, true);
+            appear(*primaryHost_);
+            if (const auto position = primaryHost_->platform().position())
+                primaryHost_->nativeMoved(*position);
+            if (isMaximized())
+                maximize();
             return;
         }
         auto* host = owner_ != nullptr && owner_->host() != nullptr ? owner_->host() : detail::UiHost::current();
         if (host == nullptr)
             throw std::logic_error("Stage.show: there is no window to show the stage in; show the primary stage first");
-        const bool placed = getX() != 0 || getY() != 0;
+        nativeWindow_ = host->platform().openWindow({getTitle(), decorated, isResizable(), owner_ != nullptr ? owner_->host() : nullptr, modality_ != Modality::NONE});
+        if (nativeWindow_)
+        {
+            auto& own = nativeWindow_->host();
+            showIn(own, true);
+            appear(own);
+            nativeWindow_->show();
+            if (const auto position = own.platform().position())
+                own.nativeMoved(*position);
+            if (isMaximized())
+                maximize();
+            return;
+        }
         showIn(*host, false);
         if (!placed)
             centerOnScreen();
@@ -397,7 +478,11 @@ namespace cnaui::stage
 
     void Stage::toFront()
     {
-        if (host() != nullptr)
+        if (host() == nullptr)
+            return;
+        if (host()->mainWindow() == this)
+            host()->platform().toFront();
+        else
             host()->raise(*this);
     }
 
@@ -464,7 +549,17 @@ namespace cnaui::stage
             const Window* main = host->mainWindow();
             size = host->width() > 0 ? std::pair(host->width(), host->height()) : main != nullptr ? std::pair(main->getWidth(), main->getHeight()) : host->platform().monitorSize();
         }
-        const Screen now({0, 0, size.first, size.second}, host != nullptr ? host->scale() : 1);
+        // The monitor where the platform knows it; else the content of the native window, which is all that
+        // a scene embedded in a game can use.
+        geometry::Rectangle2D bounds(0, 0, size.first, size.second);
+        if (host != nullptr)
+        {
+            if (const auto monitor = host->platform().monitorBounds())
+                bounds = *monitor;
+            else if (host->mainWindow() != nullptr)
+                bounds = {host->screenOrigin().getX(), host->screenOrigin().getY(), size.first, size.second};
+        }
+        const Screen now(bounds, host != nullptr ? host->scale() : 1);
         if (allScreens().isEmpty())
             allScreens().add(now);
         else if (!(allScreens().get(0) == now))
@@ -516,8 +611,10 @@ namespace cnaui::stage
         screenY -= anchorPart(true);
         if (isAutoFix())
         {
-            screenX = std::max(0.0, std::min(screenX, host->width() - getWidth()));
-            screenY = std::max(0.0, std::min(screenY, host->height() - getHeight()));
+            // Popups stay inside their native window.
+            const auto origin = host->screenOrigin();
+            screenX = origin.getX() + std::max(0.0, std::min(screenX - origin.getX(), host->width() - getWidth()));
+            screenY = origin.getY() + std::max(0.0, std::min(screenY - origin.getY(), host->height() - getHeight()));
         }
         setX(std::round(screenX));
         setY(std::round(screenY));

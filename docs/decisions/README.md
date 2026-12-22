@@ -16,3 +16,4 @@
 | 12 | [Media and web](0012-media-and-web.md) |
 | 13 | [Layers are drawn by the processor](0013-layers-by-the-processor.md) |
 | 14 | [Enumerations with methods are classes](0014-enumerations-with-methods.md) |
+| 15 | [Stages have native windows in a standalone application](0015-native-windows.md) |

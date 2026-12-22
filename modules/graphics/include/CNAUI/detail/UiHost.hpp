@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -24,6 +25,29 @@ namespace cnaui::stage
 
 namespace cnaui::detail
 {
+    class UiHost;
+
+    /// A further native window with a host of its own, opened by HostPlatform::openWindow(). It is hidden
+    /// at first. Destroying it closes it.
+    class NativeWindow
+    {
+    public:
+        virtual ~NativeWindow() = default;
+        [[nodiscard]] virtual UiHost& host() = 0;
+        virtual void show() = 0;
+        /// Takes the window off the screen at once. The object may go later.
+        virtual void close() = 0;
+    };
+    struct NativeWindowRequest
+    {
+        std::string title;
+        bool decorated = true;
+        bool resizable = true;
+        /// The native window of the stage that owns the new one; nullptr without an owner.
+        UiHost* owner = nullptr;
+        bool modal = false;
+    };
+
     /// What a native window (or a game) does for the user interface inside it. Every method has a
     /// harmless default, because a game keeps control over its window.
     class HostPlatform
@@ -44,6 +68,39 @@ namespace cnaui::detail
             return false;
         }
         virtual void setIconified(bool iconified) { (void)iconified; }
+        /// Shows or removes the frame that the window system draws around the native window.
+        virtual void setDecorated(bool decorated) { (void)decorated; }
+        /// Moves the content of the native window to a place on the desktop. False when the platform cannot.
+        virtual bool setPosition(double x, double y)
+        {
+            (void)x;
+            (void)y;
+            return false;
+        }
+        /// Where the content of the native window is on the desktop, if the platform can tell.
+        [[nodiscard]] virtual std::optional<geometry::Point2D> position() const { return std::nullopt; }
+        /// The monitor that the native window is on, in desktop coordinates, if the platform can tell.
+        [[nodiscard]] virtual std::optional<geometry::Bounds> monitorBounds() const { return std::nullopt; }
+        /// Puts the native window above the others and gives it the focus.
+        virtual void toFront() {}
+        /// Keeps the native window above those of other applications.
+        virtual void setAlwaysOnTop(bool onTop) { (void)onTop; }
+        /// Lets what is below the native window shine through; 1 is opaque.
+        virtual void setOpacity(double opacity) { (void)opacity; }
+        /// The sizes of the content that the user may give the native window; 0 for no limit.
+        virtual void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight)
+        {
+            (void)minWidth;
+            (void)minHeight;
+            (void)maxWidth;
+            (void)maxHeight;
+        }
+        /// A further native window; nullptr when the platform has only one, as inside a game.
+        [[nodiscard]] virtual std::unique_ptr<NativeWindow> openWindow(const NativeWindowRequest& request)
+        {
+            (void)request;
+            return nullptr;
+        }
         /// The size of the monitor, while there is no window yet.
         [[nodiscard]] virtual std::pair<double, double> monitorSize() const { return {0, 0}; }
         /// @param cursor nullptr if nothing in the scene has one.
@@ -112,6 +169,17 @@ namespace cnaui::detail
 
         /// The user wants to close the native window. False when the application refused.
         bool closeRequested();
+        /// The native window was moved by the user or by the window system.
+        void nativeMoved(Point2D position);
+        /// The native window was minimized or brought back by the user or by the window system.
+        void nativeIconified(bool iconified);
+        /// Whether the main window is taking over the state of the native one, which then needs no telling.
+        [[nodiscard]] bool isFollowingNative() const { return followingNative_; }
+        /// Where the content of the native window is on the desktop: the place of the main window. Places of
+        /// windows and "screen" coordinates of events count from the same corner as this.
+        [[nodiscard]] Point2D screenOrigin() const;
+        /// The host of a modal stage in another native window that keeps input away from this one, or nullptr.
+        [[nodiscard]] UiHost* blocker() const;
 
         /// Called by the windows. @{
         void add(stage::Window& window, bool main);
@@ -121,6 +189,9 @@ namespace cnaui::detail
         [[nodiscard]] stage::Window* mainWindow() const { return main_; }
         [[nodiscard]] const std::vector<stage::Window*>& layers() const { return layers_; }
         void requestFrame() { dirty_ = true; }
+        /// The main window has another place: the other windows of the host go with it, and so does the
+        /// native window.
+        void mainMoved();
         /// The host whose window has the focus, or the one created last; nullptr without any.
         [[nodiscard]] static UiHost* current();
         /// The same, or a host whose first window is still to come.
@@ -148,6 +219,8 @@ namespace cnaui::detail
         void takeGesture(scene::Scene& scene);
 
         HostPlatform& platform_;
+        Point2D lastOrigin_;         ///< screenOrigin() when the other windows were placed
+        bool followingNative_ = false; ///< the main window is taking the place of the native one
         std::shared_ptr<class DragGesture> gesture_;
         Point2D mouse_;
         stage::Window* main_ = nullptr;
