@@ -7,6 +7,11 @@
 
 #include "CNAUI/stage/Window.hpp"
 
+namespace cnaui::detail
+{
+    class NativeWindow;
+}
+
 namespace cnaui::stage
 {
     class PopupWindow;
@@ -15,8 +20,10 @@ namespace cnaui::stage
 
     /// A top-level window.
     ///
-    /// The primary stage, passed to Application::start(), is the native window. Every other stage
-    /// appears as a framed, movable window inside the primary one.
+    /// The primary stage, passed to Application::start(), is the native window of the application. Another
+    /// stage gets a native window of its own where the platform has them, as in a standalone application
+    /// on a desktop. Elsewhere, as inside a game, it appears as a framed, movable window inside the
+    /// primary one.
     class Stage : public Window
     {
     public:
@@ -31,6 +38,7 @@ namespace cnaui::stage
         /// stage inside a game cannot stop the game's loop, so there this throws std::logic_error;
         /// use show() and setOnHidden() instead.
         void showAndWait();
+        void hide() override;
         void close() { hide(); }
         void toFront();
         /// Puts the stage below the others, above the primary one.
@@ -71,6 +79,8 @@ namespace cnaui::stage
         /// @internal The stage given to Application::start().
         void makePrimary(detail::UiHost& host);
         [[nodiscard]] bool isPrimary() const { return primaryHost_ != nullptr; }
+        /// @internal Whether the stage has a native window of its own, as opposed to a place inside one.
+        [[nodiscard]] bool isNative() const { return primaryHost_ != nullptr || nativeWindow_ != nullptr; }
 
     protected:
         [[nodiscard]] std::pair<double, double> limitSize(double width, double height) const override;
@@ -93,5 +103,6 @@ namespace cnaui::stage
         Modality modality_ = Modality::NONE;
         Window* owner_ = nullptr;
         detail::UiHost* primaryHost_ = nullptr;
+        std::unique_ptr<detail::NativeWindow> nativeWindow_; ///< of a stage other than the primary one, while it is shown
     };
 }

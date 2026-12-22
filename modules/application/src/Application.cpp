@@ -73,16 +73,23 @@ namespace cnaui::application
                 return false;
             try
             {
-                shown = shown || host.mainWindow() != nullptr;
-                if (shown && host.mainWindow() == nullptr && runtime.implicitExit)
+                // The application ends with its last window, as in JavaFX.
+                const bool open = host.mainWindow() != nullptr || toolkit->hasWindows();
+                shown = shown || open;
+                if (shown && !open && runtime.implicitExit)
                 {
                     runtime.exiting = true;
                     return false;
                 }
-                if (host.mainWindow() == nullptr)
+                if (!open)
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
                 else if (!toolkit->frame())
-                    host.closeRequested();
+                {
+                    if (toolkit->isQuitting())
+                        runtime.exiting = true;
+                    else
+                        host.closeRequested();
+                }
                 thread.pump();
                 host.pulse();
             }

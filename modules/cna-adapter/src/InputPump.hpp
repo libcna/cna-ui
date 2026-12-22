@@ -31,6 +31,13 @@ namespace cnaui::cna
         InputPump(const InputPump&) = delete;
         InputPump& operator=(const InputPump&) = delete;
 
+        /// Sends the input to hosts of other native windows: to that of the window with the keyboard, nullptr
+        /// when none of them has it, and to that of the window under the pointer. Who has the focus is then
+        /// the business of the caller.
+        void setTargets(detail::UiHost* keyboard, detail::UiHost* pointer);
+        /// A host is going.
+        void forget(const detail::UiHost& host);
+
         /// @param active whether the window has the input focus.
         /// @param x, y, scale place of the user interface in the back buffer, and pixels per unit.
         void poll(bool active, double x, double y, double scale);
@@ -43,6 +50,9 @@ namespace cnaui::cna
         void pollKeys(const scene::input::Modifiers& modifiers, const std::set<Keys>& down);
 
         detail::UiHost& host_;
+        detail::UiHost* keys_ = &host_;    ///< never nullptr
+        detail::UiHost* pointer_ = &host_; ///< never nullptr
+        bool routed_ = false;
         Microsoft::Xna::Framework::GameWindow& window_;
         std::size_t dropToken_ = 0;
         std::vector<std::string> dropped_;

@@ -52,7 +52,7 @@ namespace cnaui::detail
     geometry::Insets UiHost::frameInsets(const Window& window)
     {
         const auto* stage = dynamic_cast<const Stage*>(&window);
-        const bool framed = stage != nullptr && !stage->isPrimary() && (stage->getStyle() == stage::StageStyle::DECORATED || stage->getStyle() == stage::StageStyle::UTILITY || stage->getStyle() == stage::StageStyle::UNIFIED);
+        const bool framed = stage != nullptr && !stage->isNative() && (stage->getStyle() == stage::StageStyle::DECORATED || stage->getStyle() == stage::StageStyle::UTILITY || stage->getStyle() == stage::StageStyle::UNIFIED);
         return framed ? geometry::Insets(titleBar, border, border, border) : geometry::Insets();
     }
 
@@ -67,17 +67,78 @@ namespace cnaui::detail
 
     bool UiHost::isAlive(const Window* window) const { return window != nullptr && (window == main_ || std::ranges::find(layers_, window) != layers_.end()); }
 
+    UiHost::Point2D UiHost::screenOrigin() const { return main_ != nullptr ? Point2D(main_->getX(), main_->getY()) : Point2D(); }
+
     UiHost::Point2D UiHost::origin(const Window& window) const
     {
         if (&window == main_)
             return {};
         const auto frame = frameInsets(window);
-        return {window.getX() + frame.getLeft(), window.getY() + frame.getTop()};
+        const auto screen = screenOrigin();
+        return {window.getX() - screen.getX() + frame.getLeft(), window.getY() - screen.getY() + frame.getTop()};
     }
 
     geometry::Bounds UiHost::outerBounds(const Window& window) const
     {
-        return &window == main_ ? geometry::Bounds(0, 0, width_, height_) : geometry::Bounds(window.getX(), window.getY(), window.getWidth(), window.getHeight());
+        const auto screen = screenOrigin();
+        return &window == main_ ? geometry::Bounds(0, 0, width_, height_) : geometry::Bounds(window.getX() - screen.getX(), window.getY() - screen.getY(), window.getWidth(), window.getHeight());
+    }
+
+    void UiHost::mainMoved()
+    {
+        const auto now = screenOrigin(), by = now - lastOrigin_;
+        lastOrigin_ = now;
+        if (by == Point2D())
+            return;
+        for (Window* window : std::vector<Window*>(layers_))
+            if (isAlive(window))
+            {
+                window->setX(window->getX() + by.getX());
+                window->setY(window->getY() + by.getY());
+            }
+        if (!followingNative_)
+            platform_.setPosition(now.getX(), now.getY());
+        dirty_ = true;
+    }
+
+    void UiHost::nativeMoved(Point2D position)
+    {
+        if (main_ == nullptr || position == screenOrigin())
+            return;
+        followingNative_ = true;
+        main_->setX(position.getX());
+        main_->setY(position.getY());
+        followingNative_ = false;
+    }
+
+    UiHost* UiHost::blocker() const
+    {
+        // Whether a window belongs to a stage, directly or through its owners.
+        const auto ownedBy = [](const Window* window, const Window* owner) {
+            for (int depth = 0; window != nullptr && depth < 64; ++depth)
+            {
+                if (window == owner)
+                    return true;
+                if (const auto* stage = dynamic_cast<const Stage*>(window))
+                    window = stage->getOwner();
+                else if (const auto* popup = dynamic_cast<const PopupWindow*>(window))
+                    window = popup->getOwnerWindow();
+                else
+                    break;
+            }
+            return false;
+        };
+        const auto& all = hosts();
+        for (auto it = all.rbegin(); it != all.rend(); ++it)
+        {
+            UiHost* other = *it;
+            const auto* stage = dynamic_cast<const Stage*>(other->main_);
+            if (other == this || stage == nullptr || stage->getModality() == stage::Modality::NONE || ownedBy(main_, stage))
+                continue;
+            if (stage->getModality() == stage::Modality::APPLICATION_MODAL || ownedBy(stage->getOwner(), main_))
+                return other;
+        }
+        return nullptr;
     }
 
     void UiHost::resize(double width, double height, double scale)
@@ -108,6 +169,7 @@ namespace cnaui::detail
         if (main)
         {
             main_ = &window;
+            lastOrigin_ = screenOrigin();
             if (width_ > 0 && height_ > 0)
                 window.contentResized(width_, height_);
         }
@@ -197,10 +259,11 @@ namespace cnaui::detail
     void UiHost::dragStage(Point2D p)
     {
         auto& stage = *movedStage_;
+        const auto screen = screenOrigin(); // the places of stages count from there, the pointer from the host
         if (!movedEdges_.any())
         {
-            stage.setX(std::clamp(p.getX() - moveOffset_.getX(), titleBar - stage.getWidth(), std::max(0.0, width_ - titleBar)));
-            stage.setY(std::clamp(p.getY() - moveOffset_.getY(), 0.0, std::max(0.0, height_ - titleBar)));
+            stage.setX(screen.getX() + std::clamp(p.getX() - moveOffset_.getX(), titleBar - stage.getWidth(), std::max(0.0, width_ - titleBar)));
+            stage.setY(screen.getY() + std::clamp(p.getY() - moveOffset_.getY(), 0.0, std::max(0.0, height_ - titleBar)));
             return;
         }
         // The opposite edge stays, also when the size limits of the stage stop the drag.
@@ -209,14 +272,14 @@ namespace cnaui::detail
         {
             stage.setWidth(std::max(4 * titleBar, movedFrom_.getWidth() + movedEdges_.x * moved.getX()));
             if (movedEdges_.x < 0)
-                stage.setX(movedFrom_.getMaxX() - stage.getWidth());
+                stage.setX(screen.getX() + movedFrom_.getMaxX() - stage.getWidth());
         }
         if (movedEdges_.y != 0)
         {
             const double down = movedEdges_.y < 0 ? std::max(moved.getY(), -movedFrom_.getMinY()) : moved.getY(); // the title bar stays visible
             stage.setHeight(std::max(titleBar + border, movedFrom_.getHeight() + movedEdges_.y * down));
             if (movedEdges_.y < 0)
-                stage.setY(movedFrom_.getMaxY() - stage.getHeight());
+                stage.setY(screen.getY() + movedFrom_.getMaxY() - stage.getHeight());
         }
     }
 
@@ -440,6 +503,8 @@ namespace cnaui::detail
 
     bool UiHost::filesDropped(Point2D p, const std::vector<std::string>& files)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         auto board = std::make_unique<scene::input::Dragboard>(std::set<scene::input::TransferMode>{scene::input::TransferMode::COPY});
         board->setContent(scene::input::ClipboardContent().putFiles({files.begin(), files.end()}));
         gesture_ = std::make_shared<DragGesture>(std::weak_ptr<event::EventTarget>(), nullptr, std::move(board));
@@ -451,6 +516,11 @@ namespace cnaui::detail
     bool UiHost::mouseMoved(Point2D p, const Modifiers& modifiers)
     {
         mouse_ = p;
+        if (captureWindow_ == nullptr && blocker() != nullptr)
+        {
+            moveFocusOfMouse(nullptr);
+            return true;
+        }
         if (isDragging())
         {
             moveGesture(p, modifiers);
@@ -482,6 +552,11 @@ namespace cnaui::detail
 
     bool UiHost::mousePressed(Point2D p, MouseButton button, const Modifiers& modifiers)
     {
+        if (UiHost* modal = blocker())
+        {
+            modal->platform().toFront();
+            return true;
+        }
         if (isDragging())
             return true;
         Window* window = captureWindow_ != nullptr ? captureWindow_ : windowAt(p);
@@ -544,7 +619,7 @@ namespace cnaui::detail
                     return true;
                 movedStage_ = stage;
                 movedEdges_ = {};
-                moveOffset_ = p - Point2D(stage->getX(), stage->getY());
+                moveOffset_ = p - Point2D(outer.getMinX(), outer.getMinY());
                 return true;
             }
         }
@@ -604,6 +679,8 @@ namespace cnaui::detail
 
     bool UiHost::touched(std::vector<TouchInput> fingers, const Modifiers& modifiers)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         if (fingers.empty())
             return false;
         if (touchWindow_ == nullptr)
@@ -621,6 +698,8 @@ namespace cnaui::detail
 
     bool UiHost::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         Window* window = windowAt(p);
         if (window == nullptr || !window->getScene())
             return modalStage() != nullptr;
@@ -629,6 +708,8 @@ namespace cnaui::detail
 
     bool UiHost::keyPressed(KeyCode code, const Modifiers& modifiers)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         if (isDragging())
         {
             if (code == KeyCode::ESCAPE)
@@ -696,6 +777,8 @@ namespace cnaui::detail
 
     bool UiHost::keyTyped(const std::string& text, const Modifiers& modifiers)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
             if (dynamic_cast<PopupWindow*>(layers_[i]) != nullptr && layers_[i]->getScene() && layers_[i]->getScene()->getFocusOwner() != nullptr &&
                 layers_[i]->getScene()->keyTyped(text, modifiers))
@@ -707,6 +790,8 @@ namespace cnaui::detail
 
     bool UiHost::textComposed(const std::string& text, int caret, int selected)
     {
+        if (blocker() != nullptr)
+            return true; // a modal stage in another native window is open
         Window* window = activeWindow();
         const auto scene = window != nullptr ? window->getScene() : nullptr;
         return scene && scene->textComposed(text, caret, selected);
@@ -714,6 +799,8 @@ namespace cnaui::detail
 
     bool UiHost::closeRequested()
     {
+        if (blocker() != nullptr)
+            return false;
         if (main_ == nullptr)
             return true;
         stage::WindowEvent request(stage::WindowEvent::WINDOW_CLOSE_REQUEST);

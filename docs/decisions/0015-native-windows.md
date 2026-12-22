@@ -1,0 +1,54 @@
+# 15. Stages have native windows in a standalone application
+
+Status: accepted
+
+## Context
+
+JavaFX applications place their stages on the desktop: an undecorated window with a title bar of its own that the user drags, a dialog
+that is larger than the window it belongs to, a window in the middle of the monitor. Until now only the primary stage was a native window.
+Every other stage was drawn inside it and cut off at its edge, places of stages were places inside that window, and
+`initStyle(UNDECORATED)` did nothing for the primary stage.
+
+A CNA `Game` has one window. Its loop takes the events of every window for its own: the close button of any window ends the game, and a
+window that gets the focus makes the game active. The graphics device draws into the window of the game only. CNA's *platform*, however,
+which a game hands out through `Game::GetPlatformEXT()` and takes through its constructor, can create windows, tell their bounds and
+their focus, show pixels from memory in a window (`IPlatformSurfacePresenter`), and it reports every event with the window that it
+belongs to. What it cannot do is move a window after it was created, raise one, or make one belong to another.
+
+## Decision
+
+- **One host per native window.** A stage other than the primary one asks the platform of its owner for a native window
+  (`HostPlatform::openWindow()`), and gets a `UiHost` of its own. Popups, menus and tooltips of that stage belong to that host. Where
+  the platform has no further windows, as for a scene embedded in a game or in the tests, the stage is drawn inside the window as before.
+- **The game hears nothing of the other windows.** The hidden game is constructed with a `PlatformProxy`, which passes everything on
+  to CNA's platform but keeps the window events of the application's own windows to itself. Keys, text and the mouse stay with CNA's
+  input state, which is one for all windows; the adapter sends them to the host of the window that has the keyboard or is under the
+  pointer.
+- **The other windows are drawn by the processor.** Their draw lists go through `drawSoftware()`, which exists for snapshots, and the
+  pixels through CNA's surface presenter. A window is drawn again only when its scene has changed.
+- **Screen coordinates are those of the desktop.** The place of a stage with a native window is the place of the content of that window
+  on the desktop. Places of popups and of stages inside a window, `localToScreen()` and the screen coordinates of events count from the
+  same corner, so that a title bar of the application can move its window with `stage.setX(event.getScreenX() + offset)`. When a native
+  window moves, the windows inside it move with it. `Screen` is the monitor.
+- **What CNA's windows cannot do is asked of SDL.** While CNA's platform is SDL3 and the build finds SDL, `NativeWindows.cpp` calls
+  `SDL_SetWindowPosition`, `SDL_RaiseWindow`, `SDL_SetWindowParent` and `SDL_SetWindowModal` for windows that CNA has created. CNA has
+  loaded that library anyway, and no events are read from it. Without SDL a stage is still placed where it is created, but cannot be
+  moved afterwards.
+- **X11 is preferred on Linux.** Wayland neither tells nor takes places of windows, so that none of the above could work there. Unless
+  the user has set `SDL_VIDEO_DRIVER` or `SDL_VIDEODRIVER`, a standalone application asks for X11 first, which on a Wayland desktop means
+  XWayland. JavaFX itself goes through X11 on Linux.
+
+## Consequences
+
+- A dialog may be larger than its owner and anywhere on the desktop; `UNDECORATED` and `TRANSPARENT` stages have no frame of the window
+  system, the primary stage included.
+- A modal stage keeps input from the other native windows of the application; a click on one of them brings the modal stage to the front.
+- The application ends when its last stage with a native window is closed, as in JavaFX. Hiding the primary stage while another stage is
+  open hides its native window.
+- Popups are still cut off at the edge of their native window, and so are menus and tooltips of a small dialog.
+- Effects and large animated scenes in a window other than the primary one cost processor time, see [rendering](../architecture/rendering.md).
+- A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
+- On Wayland (when the user asks for it) stages are where the compositor puts them, `getX()` and `getY()` do not follow, and a title bar of
+  the application cannot move its window.
+- The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()` and `SetOwner()` in CNA would replace them; the gap is
+  listed in [cna-integration](../architecture/cna-integration.md).

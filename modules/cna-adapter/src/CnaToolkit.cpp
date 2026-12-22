@@ -4,12 +4,17 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 #include <thread>
 
+#include "CNA/Platform/PlatformFactory.hpp"
 #include "CnaPlatform.hpp"
 #include "CnaRenderer.hpp"
 #include "InputPump.hpp"
+#include "NativeWindows.hpp"
+#include "PlatformProxy.hpp"
+#include "StageWindow.hpp"
 #include "Microsoft/Xna/Framework/Game.hpp"
 #include "Microsoft/Xna/Framework/GameWindow.hpp"
 #include "Microsoft/Xna/Framework/Graphics/DisplayMode.hpp"
@@ -28,7 +33,7 @@ namespace cnaui::cna
         class WindowGame final : public Game
         {
         public:
-            explicit WindowGame(detail::UiHost& host) : host_(host), graphics_(this)
+            WindowGame(detail::UiHost& host, std::unique_ptr<PlatformProxy> platform) : Game(std::move(platform)), host_(host), graphics_(this)
             {
                 graphics_.setPreferredPresentationModeProperty(PresentationMode::NativeBackBuffer);
                 graphics_.setSynchronizeWithVerticalRetraceProperty(true);
@@ -124,13 +129,17 @@ namespace cnaui::cna
             bool wasActive_ = false;
         };
 
-        class CnaToolkit final : public detail::Toolkit, private CnaPlatform
+        class CnaToolkit final : public detail::Toolkit, private CnaPlatform, private StageWindowOwner
         {
         public:
-            CnaToolkit() : host_(static_cast<CnaPlatform&>(*this)), game_(host_), input_(host_, game_.getWindowProperty()) {}
+            CnaToolkit() : host_(static_cast<CnaPlatform&>(*this)), game_(host_, makeProxy()), input_(host_, game_.getWindowProperty()) {}
             Microsoft::Xna::Framework::Graphics::GraphicsDevice* device() override { return &game_.getGraphicsDeviceProperty(); }
             ~CnaToolkit() override
             {
+                // Stages may outlive the toolkit, but their windows belong to the platform of the game.
+                for (StageWindow* window : std::vector<StageWindow*>(windows_))
+                    window->detach();
+                windows_.clear();
                 try
                 {
                     game_.finish();
@@ -143,31 +152,219 @@ namespace cnaui::cna
             bool frame() override
             {
                 const bool open = game_.frame();
-                input_.poll(game_.getIsActiveProperty(), 0, 0, 1);
+                if (proxy_->takeExposure())
+                    uncovered_ = std::max(uncovered_, 1);
+                if (uncovered_ > 0)
+                {
+                    // Nothing has changed, but the window system has lost a part of the pictures.
+                    --uncovered_;
+                    host_.requestFrame();
+                    for (StageWindow* window : windows_)
+                        window->repaint();
+                }
+                route();
+                input_.poll(keyboard_ != nullptr, 0, 0, 1);
+                for (StageWindow* window : std::vector<StageWindow*>(windows_))
+                    if (std::ranges::find(windows_, window) != windows_.end()) // an earlier one may have closed it
+                        window->step();
+                follow();
                 return open;
             }
+            [[nodiscard]] bool hasWindows() const override { return !windows_.empty(); }
+            [[nodiscard]] bool isQuitting() const override { return proxy_->isQuitting(); }
             void setFrameRunner(std::function<bool()> runner) override { runner_ = std::move(runner); }
 
         private:
+            [[nodiscard]] std::unique_ptr<PlatformProxy> makeProxy()
+            {
+#if defined(__linux__)
+                // Wayland neither tells nor takes the places of windows, so that Stage::setX() could do nothing
+                // there. JavaFX goes through X11 on Linux for the same reason. The user's own choice wins.
+                const auto set = [](const char* name) {
+                    const char* value = std::getenv(name);
+                    return value != nullptr && *value != 0;
+                };
+                if (!set("SDL_VIDEO_DRIVER") && !set("SDL_VIDEODRIVER") && set("DISPLAY"))
+                    ::setenv("SDL_VIDEO_DRIVER", "x11,wayland", 0);
+#endif
+                auto proxy = std::make_unique<PlatformProxy>(CNA::Platform::PlatformFactory::Create());
+                proxy_ = proxy.get();
+                return proxy;
+            }
+
+            /// Finds the windows that have the keyboard and the pointer, and tells every host about its focus.
+            void route()
+            {
+                const bool active = game_.getIsActiveProperty();
+                host_.setFocused(active);
+                keyboard_ = active ? &host_ : nullptr;
+                detail::UiHost* pointer = &host_;
+                const auto* mouse = proxy_->GetMouse();
+                const auto under = mouse != nullptr ? mouse->GetSnapshot().window : 0;
+                StageWindow* entered = nullptr;
+                for (StageWindow* window : windows_)
+                {
+                    if (window->hasFocus())
+                        keyboard_ = &window->host();
+                    if (window->window() != nullptr && window->window()->GetId() == under)
+                    {
+                        pointer = &window->host();
+                        entered = window;
+                    }
+                }
+                if (pointer != pointer_)
+                {
+                    // There is one pointer for all windows; it looks as the scene below it wants.
+                    if (entered != nullptr)
+                        entered->showCursor();
+                    else
+                        CnaPlatform::setCursor(cursor_);
+                }
+                pointer_ = pointer;
+                input_.setTargets(keyboard_, pointer_);
+            }
+            /// Takes over the place of the window of the game.
+            void follow()
+            {
+                const auto* window = proxy_->gameWindow();
+                if (window == nullptr || !native::hasPlaces(*window) || host_.mainWindow() == nullptr)
+                    return;
+                const auto bounds = window->GetClientBounds();
+                host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
+            }
+
+            // ---- the window of the game ----------------------------------------------------------------
             void setTitle(const std::string& title) override { game_.getWindowProperty().setTitleProperty(title); }
-            void setContentSize(double width, double height) override { game_.setSize(static_cast<int>(std::ceil(width)), static_cast<int>(std::ceil(height))); }
+            void setContentSize(double width, double height) override
+            {
+                game_.setSize(static_cast<int>(std::ceil(width)), static_cast<int>(std::ceil(height)));
+                if (std::exchange(hidden_, false) && proxy_->gameWindow() != nullptr)
+                    proxy_->gameWindow()->Show(); // the primary stage is shown again
+            }
+            void mainWindowHidden() override
+            {
+                // Other stages may go on; the application ends when the last of them is closed.
+                if (auto* window = proxy_->gameWindow(); window != nullptr && !windows_.empty())
+                {
+                    window->Hide();
+                    hidden_ = true;
+                }
+            }
             [[nodiscard]] std::pair<double, double> monitorSize() const override
             {
                 const auto mode = Microsoft::Xna::Framework::Graphics::GraphicsAdapter::getDefaultAdapterProperty().getCurrentDisplayModeProperty();
                 return {mode.getWidthProperty(), mode.getHeightProperty()};
             }
             void setResizable(bool resizable) override { game_.getWindowProperty().setAllowUserResizingProperty(resizable); }
+            void setDecorated(bool decorated) override
+            {
+                proxy_->decorateGameWindow(decorated); // CNA does not use its property when it makes the window
+                game_.getWindowProperty().setIsBorderlessEXTProperty(!decorated);
+            }
             bool setFullScreen(bool fullScreen) override
             {
                 game_.setFullScreen(fullScreen);
                 return true;
             }
             void setIconified(bool iconified) override { iconified ? game_.getWindowProperty().MinimizeEXT() : game_.getWindowProperty().RestoreEXT(); }
-            bool runNestedFrame() override { return runner_ && runner_(); }
+            bool setPosition(double x, double y) override
+            {
+                const int left = static_cast<int>(std::lround(x)), top = static_cast<int>(std::lround(y));
+                auto* window = proxy_->gameWindow();
+                if (window == nullptr)
+                {
+                    proxy_->placeGameWindow(left, top); // the game makes its window there
+                    return true;
+                }
+                const auto now = window->GetClientBounds();
+                return (now.x == left && now.y == top) || native::move(*proxy_, *window, left, top);
+            }
+            [[nodiscard]] std::optional<geometry::Point2D> position() const override
+            {
+                const auto* window = proxy_->gameWindow();
+                if (window == nullptr || !native::hasPlaces(*window))
+                    return std::nullopt;
+                const auto bounds = window->GetClientBounds();
+                return geometry::Point2D(bounds.x, bounds.y);
+            }
+            [[nodiscard]] std::optional<geometry::Bounds> monitorBounds() const override
+            {
+                auto* displays = proxy_->GetDisplays();
+                if (displays == nullptr)
+                    return std::nullopt;
+                CNA::Platform::DisplayInfo display;
+                if (const auto* window = proxy_->gameWindow(); window != nullptr && native::hasPlaces(*window) && displays->TryGetDisplayForWindow(*window, display))
+                    return geometry::Bounds(display.x, display.y, display.width, display.height);
+                // Before there is a window: the first monitor.
+                const auto all = displays->GetDisplays();
+                if (all.empty() || all.front().width <= 0)
+                    return std::nullopt;
+                return geometry::Bounds(all.front().x, all.front().y, all.front().width, all.front().height);
+            }
+            void toFront() override
+            {
+                if (auto* window = proxy_->gameWindow())
+                    native::raise(*proxy_, *window);
+            }
+            void setCursor(const scene::Cursor& cursor) override
+            {
+                cursor_ = cursor;
+                if (pointer_ == &host_)
+                    CnaPlatform::setCursor(cursor);
+            }
+            [[nodiscard]] std::unique_ptr<detail::NativeWindow> openWindow(const detail::NativeWindowRequest& request) override { return open(request); }
+            bool runNestedFrame() override { return runFrame(); }
 
+            // ---- further windows -----------------------------------------------------------------------
+            [[nodiscard]] PlatformProxy& platform() override { return *proxy_; }
+            [[nodiscard]] Microsoft::Xna::Framework::Graphics::GraphicsDevice* graphicsDevice() override { return device(); }
+            [[nodiscard]] CNA::Platform::IPlatformWindow* gameWindow() override { return proxy_->gameWindow(); }
+            [[nodiscard]] std::unique_ptr<detail::NativeWindow> open(const detail::NativeWindowRequest& request) override
+            {
+                using Capability = CNA::Platform::PlatformCapability;
+                if (!proxy_->Supports(Capability::MultipleWindows) || !proxy_->Supports(Capability::SurfacePresentation))
+                    return nullptr;
+                // The game must have its window first: CNA takes the first window of all for it.
+                if (!game_.isStarted())
+                {
+                    if (host_.mainWindow() == nullptr)
+                        return nullptr;
+                    game_.frame();
+                }
+                return std::make_unique<StageWindow>(static_cast<StageWindowOwner&>(*this), request);
+            }
+            bool runFrame() override { return runner_ && runner_(); }
+            void added(StageWindow& window) override { windows_.push_back(&window); }
+            void uncovered() override { uncovered_ = 3; } // the window system needs a moment
+            void removed(StageWindow& window) override
+            {
+                std::erase(windows_, &window);
+                input_.forget(window.host());
+                if (keyboard_ == &window.host())
+                    keyboard_ = nullptr;
+                if (pointer_ == &window.host())
+                    pointer_ = &host_;
+            }
+            [[nodiscard]] CNA::Platform::IPlatformWindow* windowOf(const detail::UiHost* host) override
+            {
+                if (host == &host_)
+                    return proxy_->gameWindow();
+                for (StageWindow* window : windows_)
+                    if (&window->host() == host)
+                        return window->window();
+                return nullptr;
+            }
+
+            PlatformProxy* proxy_ = nullptr; ///< owned by the game
             detail::UiHost host_;
             WindowGame game_;
             InputPump input_;
+            std::vector<StageWindow*> windows_;
+            detail::UiHost* keyboard_ = nullptr; ///< the host of the window with the keyboard
+            detail::UiHost* pointer_ = &host_;   ///< the host of the window under the pointer
+            scene::Cursor cursor_;
+            bool hidden_ = false; ///< the window of the game, while other stages are open
+            int uncovered_ = 0;   ///< frames that are still to be drawn again in every window
             std::function<bool()> runner_;
         };
     }

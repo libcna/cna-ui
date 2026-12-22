@@ -118,12 +118,31 @@ namespace cnaui::cna
         }
     }
 
+    void InputPump::setTargets(detail::UiHost* keyboard, detail::UiHost* pointer)
+    {
+        routed_ = true;
+        keys_ = keyboard != nullptr ? keyboard : &host_;
+        if (pointer == nullptr)
+            pointer = &host_;
+        if (pointer != pointer_)
+            pointer_->mouseLeft();
+        pointer_ = pointer;
+    }
+    void InputPump::forget(const detail::UiHost& host)
+    {
+        if (keys_ == &host)
+            keys_ = &host_;
+        if (pointer_ == &host)
+            pointer_ = &host_;
+    }
+
     void InputPump::poll(bool active, double x, double y, double scale)
     {
         if (active != active_)
         {
             active_ = active;
-            host_.setFocused(active);
+            if (!routed_)
+                host_.setFocused(active);
         }
         std::set<Keys> down;
         if (active)
@@ -166,7 +185,7 @@ namespace cnaui::cna
         for (const auto& [id, p] : gone)
             now.push_back({id, State::RELEASED, p});
         if (!now.empty())
-            host_.touched(now, modifiers);
+            pointer_->touched(now, modifiers);
         if (taps.empty())
             return;
         std::erase_if(now, [](const detail::TouchInput& finger) { return finger.state == State::RELEASED; });
@@ -177,7 +196,7 @@ namespace cnaui::cna
             auto all = now;
             for (const auto& tap : taps)
                 all.push_back({tap.id, state, tap.position});
-            host_.touched(std::move(all), modifiers);
+            pointer_->touched(std::move(all), modifiers);
         }
     }
 
@@ -194,34 +213,34 @@ namespace cnaui::cna
         const MouseState before = *std::exchange(mouse_, now);
         // The window does not have to be the active one to receive a drop.
         if (!dropped_.empty())
-            host_.filesDropped(p, std::exchange(dropped_, {}));
+            pointer_->filesDropped(p, std::exchange(dropped_, {}));
         if (!active_)
         {
-            host_.mouseLeft();
+            pointer_->mouseLeft();
             return;
         }
-        const bool inside = p.getX() >= 0 && p.getY() >= 0 && p.getX() < host_.width() && p.getY() < host_.height();
+        const bool inside = p.getX() >= 0 && p.getY() >= 0 && p.getX() < pointer_->width() && p.getY() < pointer_->height();
         if (now.getXProperty() != before.getXProperty() || now.getYProperty() != before.getYProperty())
         {
             if (inside)
-                host_.mouseMoved(p, modifiers);
+                pointer_->mouseMoved(p, modifiers);
             else
             {
-                host_.mouseLeft();
-                host_.mouseMoved(p, modifiers); // a drag goes on outside
+                pointer_->mouseLeft();
+                pointer_->mouseMoved(p, modifiers); // a drag goes on outside
             }
         }
         const auto button = [&](MouseButton which, int index, ButtonState was, ButtonState is) {
             const bool wasDown = was == ButtonState::Pressed, isDown = is == ButtonState::Pressed;
             if (!wasDown && (isDown || clicked.contains(index)) && inside)
-                host_.mousePressed(p, which, modifiers);
+                pointer_->mousePressed(p, which, modifiers);
             else if (wasDown && isDown && clicked.contains(index)) // released and pressed again
             {
-                host_.mouseReleased(p, which, modifiers);
-                host_.mousePressed(p, which, modifiers);
+                pointer_->mouseReleased(p, which, modifiers);
+                pointer_->mousePressed(p, which, modifiers);
             }
             if (!isDown && (wasDown || (clicked.contains(index) && inside)))
-                host_.mouseReleased(p, which, modifiers);
+                pointer_->mouseReleased(p, which, modifiers);
         };
         button(MouseButton::PRIMARY, 0, before.getLeftButtonProperty(), now.getLeftButtonProperty());
         button(MouseButton::MIDDLE, 1, before.getMiddleButtonProperty(), now.getMiddleButtonProperty());
@@ -231,7 +250,7 @@ namespace cnaui::cna
         const double wheelY = (now.getScrollWheelValueProperty() - before.getScrollWheelValueProperty()) / 120.0;
         const double wheelX = (now.getHorizontalScrollWheelValueEXTProperty() - before.getHorizontalScrollWheelValueEXTProperty()) / 120.0;
         if ((wheelX != 0 || wheelY != 0) && inside)
-            host_.scrolled(p, -wheelX * ScrollEvent::NOTCH, wheelY * ScrollEvent::NOTCH, modifiers);
+            pointer_->scrolled(p, -wheelX * ScrollEvent::NOTCH, wheelY * ScrollEvent::NOTCH, modifiers);
     }
 
     void InputPump::pollKeys(const Modifiers& modifiers, const std::set<Keys>& down)
@@ -239,7 +258,7 @@ namespace cnaui::cna
         const auto now = Clock::now();
         const auto pressed = std::exchange(pressedSince_, {});
         const auto before = std::exchange(down_, down);
-        const auto release = [&](Keys key) { host_.keyReleased(toKeyCode(key), modifiers); };
+        const auto release = [&](Keys key) { keys_->keyReleased(toKeyCode(key), modifiers); };
         // The events keep the order of the keys; the state has those that the events missed.
         std::vector<Keys> fresh;
         for (const Keys key : pressed)
@@ -255,7 +274,7 @@ namespace cnaui::cna
         {
             held.insert(key);
             const Modifiers then = modifiersOf(held);
-            host_.keyPressed(toKeyCode(key), then);
+            keys_->keyPressed(toKeyCode(key), then);
             if (!toKeyCode(key).isModifierKey())
             {
                 typing = then;
@@ -268,7 +287,7 @@ namespace cnaui::cna
         if (repeating_ && now >= repeatAt_)
         {
             repeatAt_ = now + repeatInterval;
-            host_.keyPressed(toKeyCode(*repeating_), modifiers);
+            keys_->keyPressed(toKeyCode(*repeating_), modifiers);
         }
         if (composed_)
         {
@@ -283,11 +302,11 @@ namespace cnaui::cna
             };
             // No start means the end.
             const int start = composed.start < 0 ? static_cast<int>(composed.text.size()) : bytes(composed.start);
-            host_.textComposed(composed.text, start, composed.start < 0 || composed.length <= 0 ? 0 : bytes(composed.start + composed.length) - start);
+            keys_->textComposed(composed.text, start, composed.start < 0 || composed.length <= 0 ? 0 : bytes(composed.start + composed.length) - start);
         }
         for (const auto& character : takeCharacters(typed_))
             if (active_ && (!typing.control || typing.alt) && !typing.meta)
-                host_.keyTyped(character, typing);
+                keys_->keyTyped(character, typing);
         for (const Keys key : before)
             if (!down.contains(key))
                 release(key);

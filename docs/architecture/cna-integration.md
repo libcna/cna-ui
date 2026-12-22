@@ -33,7 +33,9 @@ event.
 
 | Gap | Consequence | What would help |
 |---|---|---|
-| One window per `Game` | further stages and popups are drawn inside the one window, with a frame of their own | creating additional windows |
+| One window per `Game`; its loop takes the events of all windows | further stages get windows from CNA's platform, behind a proxy that keeps their events from the game, and are drawn by the processor; popups are drawn inside the window of their stage; see [decision 15](../decisions/0015-native-windows.md) | a game that leaves other windows alone, and a graphics device that can draw into them |
+| A window cannot be moved, raised or made to belong to another | the adapter asks SDL while CNA's platform is SDL3 | `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()` |
+| No windows with transparency | a `TRANSPARENT` stage is opaque | a transparent window in `WindowDescription` |
 | The back buffer does not follow the window size | the adapter compares sizes and calls `ApplyChanges()` | – |
 | `SOFTWARE` renderer shows nothing | good for tests, not for users | – |
 | No stencil-free clipping by a path | clips are done on the CPU against convex outlines | – |
