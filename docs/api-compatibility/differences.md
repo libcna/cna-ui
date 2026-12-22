@@ -187,6 +187,8 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Accelerators of a context menu.** They are in the scene of the control for as long as the control has the menu, as in JavaFX,
+  also after the same menu was taken away and set again, where JavaFX leaves them out until the control enters a scene anew.
 - **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the
   windows of CNAUI as if the user had made them, the pointer of the desktop stays where it is, and a picture shows the windows of the
   application on black. A letter, a digit or the space is typed as well as pressed.

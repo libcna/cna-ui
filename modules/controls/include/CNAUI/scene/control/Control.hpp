@@ -43,10 +43,12 @@ namespace cnaui::scene::control
         friend class Skin;
         void skinChanged();
         void installContextMenu();
+        void installMenuKeys();
         css::OwnedProperty<SkinPtr> skin_;
         SkinPtr installedSkin_;
         css::OwnedProperty<std::shared_ptr<Tooltip>> tooltip_;
         css::OwnedProperty<std::shared_ptr<ContextMenu>> contextMenu_;
         std::vector<util::ScopedSubscription> popupHandlers_;
+        std::shared_ptr<void> menuKeys_; ///< the accelerators of the context menu in the scene
     };
 }

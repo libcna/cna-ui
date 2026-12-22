@@ -1,13 +1,79 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/scene/control/Control.hpp"
 
+#include <set>
+
+#include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/Menu.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::control
 {
+    namespace
+    {
+        /// The accelerators of the items of a context menu, kept in the scene of its control: they work wherever the
+        /// focus is and without the menu ever being shown, as observed in JavaFX. Items that come later, those of
+        /// submenus and accelerators that change are followed.
+        class MenuKeys
+        {
+        public:
+            MenuKeys(Scene& scene, std::shared_ptr<ContextMenu> menu) : scene_(scene), menu_(std::move(menu)) { update(); }
+            MenuKeys(const MenuKeys&) = delete;
+            MenuKeys& operator=(const MenuKeys&) = delete;
+            ~MenuKeys() { remove(); }
+
+        private:
+            void remove()
+            {
+                for (const auto& key : keys_)
+                    scene_.getAccelerators().remove(key);
+                keys_.clear();
+                changes_.clear();
+            }
+            void update()
+            {
+                remove();
+                collect(menu_->getItems());
+            }
+            void collect(collections::ObservableList<MenuItemPtr>& items)
+            {
+                changes_.emplace_back(items.subscribe([this] { updateLater(); }));
+                for (const auto& item : items)
+                {
+                    changes_.emplace_back(item->acceleratorProperty().subscribe([this, raw = item.get()] {
+                        (void)raw->getAccelerator();
+                        updateLater();
+                    }));
+                    if (!item->getAccelerator().isNull())
+                    {
+                        scene_.getAccelerators().put(item->getAccelerator(), [weak = std::weak_ptr(item)] {
+                            if (const auto chosen = weak.lock(); chosen && !chosen->isDisable())
+                                chosen->fire();
+                        });
+                        keys_.insert(item->getAccelerator());
+                    }
+                    if (auto* submenu = dynamic_cast<Menu*>(item.get()))
+                        collect(submenu->getItems());
+                }
+            }
+            /// Not at once: the caller is one of the subscriptions that go away.
+            void updateLater()
+            {
+                later_ = cnaui::detail::UiThread::instance().schedule(std::chrono::milliseconds(0), [this] { update(); });
+            }
+
+            Scene& scene_; ///< valid: a scene leaves its nodes before it is destroyed
+            std::shared_ptr<ContextMenu> menu_;
+            std::set<input::KeyCombination> keys_;
+            std::vector<util::ScopedSubscription> changes_;
+            util::ScopedSubscription later_;
+        };
+    }
+
     Control::Control()
         : skin_(this, "skin", nullptr, [this] { skinChanged(); }), tooltip_(this, "tooltip", nullptr, [this] { installContextMenu(); }),
           contextMenu_(this, "contextMenu", nullptr, [this] { installContextMenu(); })
@@ -57,11 +123,20 @@ namespace cnaui::scene::control
                 getContextMenu()->show(*this, event.getScreenX(), event.getScreenY());
                 event.consume();
             }));
+        installMenuKeys();
+    }
+
+    void Control::installMenuKeys()
+    {
+        menuKeys_.reset();
+        if (getScene() != nullptr && getContextMenu())
+            menuKeys_ = std::make_shared<MenuKeys>(*getScene(), getContextMenu());
     }
 
     void Control::sceneChanged(Scene* oldScene)
     {
         Region::sceneChanged(oldScene);
+        installMenuKeys();
         if (getScene() != nullptr)
             ensureSkin();
     }

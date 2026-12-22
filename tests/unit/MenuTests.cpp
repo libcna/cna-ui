@@ -227,3 +227,58 @@ TEST_F(Menus, ValidationBeforeAccelerators)
     item->setSelected(true);
     EXPECT_EQ(std::any_cast<std::string>(group->getSelectedToggle()->getUserData()), "value");
 }
+
+// The numbers are those that JavaFX 21 gives for the same steps.
+TEST_F(Menus, AcceleratorsOfAContextMenuWorkInTheWholeScene)
+{
+    using input::KeyCombination;
+    int fired = 0;
+    auto a = std::make_shared<Button>("a"), b = std::make_shared<Button>("b");
+    auto item = std::make_shared<MenuItem>("Copy");
+    item->setAccelerator(KeyCombination(KeyCode::C, KeyCombination::CONTROL_DOWN));
+    item->setOnAction([&] { ++fired; });
+    auto menu = std::make_shared<ContextMenu>(item);
+    a->setContextMenu(menu);
+    auto box = std::make_shared<VBox>(a, b);
+    show(box);
+    EXPECT_EQ(scene->getAccelerators().size(), 1);
+    b->requestFocus(); // the focus is somewhere else and the menu was never shown
+    type(KeyCode::C, {.control = true});
+    EXPECT_EQ(fired, 1);
+    item->setDisable(true);
+    type(KeyCode::C, {.control = true});
+    EXPECT_EQ(fired, 1);
+    item->setDisable(false);
+
+    auto second = std::make_shared<MenuItem>("Second");
+    second->setAccelerator(KeyCombination(KeyCode::D, KeyCombination::CONTROL_DOWN));
+    menu->getItems().add(second);
+    frame();
+    EXPECT_EQ(scene->getAccelerators().size(), 2);
+    item->setAccelerator(KeyCombination(KeyCode::E, KeyCombination::CONTROL_DOWN));
+    frame();
+    EXPECT_EQ(scene->getAccelerators().size(), 2);
+    type(KeyCode::C, {.control = true});
+    EXPECT_EQ(fired, 1);
+    type(KeyCode::E, {.control = true});
+    EXPECT_EQ(fired, 2);
+    auto inner = std::make_shared<MenuItem>("Inner");
+    inner->setAccelerator(KeyCombination(KeyCode::F, KeyCombination::CONTROL_DOWN));
+    menu->getItems().add(std::make_shared<Menu>("Sub", nullptr, inner));
+    frame();
+    EXPECT_EQ(scene->getAccelerators().size(), 3);
+
+    a->setContextMenu(nullptr);
+    EXPECT_EQ(scene->getAccelerators().size(), 0);
+    a->setContextMenu(menu); // JavaFX leaves them out here until the control comes into a scene again
+    EXPECT_EQ(scene->getAccelerators().size(), 3);
+    box->getChildren().remove(a);
+    EXPECT_EQ(scene->getAccelerators().size(), 0);
+    box->getChildren().add(a);
+    EXPECT_EQ(scene->getAccelerators().size(), 3);
+    frame(); // nothing that was planned is left behind
+    a.reset();
+    box->getChildren().clear();
+    frame();
+    EXPECT_EQ(scene->getAccelerators().size(), 0);
+}

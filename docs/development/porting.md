@@ -1,14 +1,16 @@
 # Porting a JavaFX application
 
 Packages, classes, methods and enumerations have the names of JavaFX, so most of a port is mechanical.
-Four small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
+Five small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
 original: [`examples/ported-contacts`](../../examples/ported-contacts) (`Contacts.java` and `main.cpp`: a table with a filter, a
 form, bindings, dialogs and a task), [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
 shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys),
 [`examples/ported-notes`](../../examples/ported-notes) (`Notes.java` and `main.cpp`: a tree, an editor, a search, accelerators, a
-clock and a question before the window closes) and [`examples/ported-dashboard`](../../examples/ported-dashboard)
+clock and a question before the window closes), [`examples/ported-dashboard`](../../examples/ported-dashboard)
 (`Dashboard.java`, `main.cpp` and a style sheet that both use: charts with new data, a form that checks its fields with pseudo
-classes, transitions and an animation timer on a canvas). This page lists what had to change and why.
+classes, transitions and an animation timer on a canvas) and [`examples/ported-library`](../../examples/ported-library)
+(`Library.java` and `main.cpp`: a tree table, a control of its own, drag and drop between a list and a tree, the clipboard, a
+context menu with accelerators, tooltips and a service). This page lists what had to change and why.
 [differences.md](../api-compatibility/differences.md) has the complete list, and
 [javafx-compatibility.md](../api-compatibility/javafx-compatibility.md) tells which classes and members exist.
 
@@ -48,9 +50,13 @@ The compiler names the right one whenever the wrong one is written.
 
 - **Generic types.** A `TableView<Person>` of JavaFX holds references, so its port is a `TableView<std::shared_ptr<Person>>`. `Number`
   is the number type itself: `TableColumn<PersonPtr, int>`.
+- **Varargs of objects.** `shelf("Novels", new Entry("Middlemarch", 880), new Entry("Persuasion", 249))` with a parameter
+  `Entry... entries` becomes a `std::initializer_list<Entry>`: `shelf("Novels", {{"Middlemarch", 880}, {"Persuasion", 249}})`.
 - **Anonymous classes** become local classes: `new TableCell<>() { @Override protected void updateItem(...) }` is a
   `class AgeCell : public TableCell<PersonPtr, int>` inside the function, and the cell factory returns `std::make_shared<AgeCell>()`.
-  A local class cannot use the variables around it, so it gets what it needs through its constructor.
+  A local class cannot use the variables around it, so it gets what it needs through its constructor: the `Task` that an
+  anonymous `Service` creates in Java, with a local variable in it, is two local classes and a constructor argument in C++.
+  A control of your own overrides the same methods as in JavaFX; those that compute a size are `const`.
 - **Who keeps what alive.** There is no garbage collector. A lambda that copies a shared pointer keeps that object alive as long as
   the lambda exists, and two objects whose handlers refer to each other are never freed. In an application with one window
   that is of little consequence, but a window that is opened and closed many times must not leak: let one direction of such a
@@ -89,5 +95,5 @@ The compiler names the right one whenever the wrong one is written.
 
 ## What is not there
 
-3D, `WebView`, video, printing, Swing and SWT interoperation, accessibility and `javafx.scene.robot` do not exist. Further stages
-are drawn inside the window of the primary stage. The look is CNAUI's own style sheet, so pictures do not match pixel by pixel.
+3D, `WebView`, video, printing, Swing and SWT interoperation and accessibility do not exist. Music plays, one `MediaPlayer` at a
+time. A `Robot` acts inside the application only. The look is CNAUI's own style sheet, so pictures do not match pixel by pixel.
