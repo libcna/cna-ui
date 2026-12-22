@@ -24,6 +24,7 @@ add_executable(cnaui_unit_tests
     unit/ListTests.cpp
     unit/MnemonicTests.cpp
     unit/AccessibilityTests.cpp
+    unit/KeyTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp
@@ -56,7 +57,7 @@ target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui
 gtest_discover_tests(cnaui_unit_tests)
 
 if(CNAUI_BUILD_CNA)
-    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp render/SceneRenderTests.cpp integration/AudioClipTests.cpp integration/NativeStageWindowTests.cpp
+    add_executable(cnaui_render_tests support/RenderFixture.cpp render/PainterTests.cpp render/SceneRenderTests.cpp integration/AudioClipTests.cpp integration/PlatformProxyTests.cpp integration/NativeStageWindowTests.cpp
         integration/UiComponentTests.cpp)
     target_include_directories(cnaui_render_tests PRIVATE support "${PROJECT_SOURCE_DIR}/modules/cna-adapter/src")
     target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_FONT="${PROJECT_SOURCE_DIR}/third_party/dejavu/DejaVuSans.ttf")

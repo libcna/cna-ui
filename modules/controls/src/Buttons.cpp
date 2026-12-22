@@ -178,11 +178,14 @@ namespace cnaui::scene::control
                         return;
                     const int step = code == KeyCode::UP || code == KeyCode::LEFT ? -1 : 1;
                     const auto& toggles = group->getToggles();
-                    for (int i = toggles.indexOf(&button) + step; i >= 0 && i < toggles.size(); i += step)
-                        if (auto* next = dynamic_cast<ToggleButton*>(toggles.get(i)); next != nullptr && !next->isDisabled() && next->isVisible())
+                    // Around the group, as in JavaFX: after the last one comes the first. The toggle is selected
+                    // before it gets the focus.
+                    const int count = toggles.size(), from = toggles.indexOf(&button);
+                    for (int tried = 1; tried < count; ++tried)
+                        if (auto* next = dynamic_cast<ToggleButton*>(toggles.get(((from + step * tried) % count + count) % count)); next != nullptr && !next->isDisabled() && next->isVisible())
                         {
-                            next->requestFocus();
                             next->setSelected(true);
+                            next->requestFocus();
                             break;
                         }
                     event.consume();
@@ -226,19 +229,16 @@ namespace cnaui::scene::control
             return;
         if (isAllowIndeterminate())
         {
-            // unchecked, checked, undefined
+            // unchecked, undefined, checked: the order of JavaFX
             if (!isSelected() && !isIndeterminate())
-                setSelected(true);
-            else if (isSelected() && !isIndeterminate())
-            {
                 setIndeterminate(true);
-                setSelected(false);
+            else if (isIndeterminate())
+            {
+                setSelected(true);
+                setIndeterminate(false);
             }
             else
-            {
-                setIndeterminate(false);
                 setSelected(false);
-            }
         }
         else
         {

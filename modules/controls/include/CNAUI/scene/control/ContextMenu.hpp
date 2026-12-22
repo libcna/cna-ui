@@ -37,6 +37,12 @@ namespace cnaui::scene::control
         void showItemsOf(collections::ObservableList<MenuItemPtr>& items);
         void setSideways(std::function<void(int)> action);
         void selectFirst();
+
+    public:
+        /// @internal Puts the keyboard at an item of the open menu.
+        void selectItemAt(int index);
+
+    protected:
         /// Called after an item was chosen, to close the menus around this one.
         std::function<void()> onChosen;
 

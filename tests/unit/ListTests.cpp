@@ -311,7 +311,9 @@ TEST_F(Lists, ChoiceBoxSelection)
     auto box = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
     show(std::make_shared<VBox>(box));
     box->requestFocus();
-    type(KeyCode::DOWN);
+    type(KeyCode::ENTER);
+    EXPECT_FALSE(box->isShowing()); // only the space bar opens the list, as in JavaFX
+    type(KeyCode::SPACE);
     EXPECT_TRUE(box->isShowing());
     type(KeyCode::DOWN);
     type(KeyCode::DOWN);

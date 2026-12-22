@@ -153,7 +153,8 @@ namespace cnaui::scene::control
                 }));
                 this->keep(box.addEventHandler(input::KeyEvent::KEY_PRESSED, [&box](input::KeyEvent& event) {
                     using input::KeyCode;
-                    if (const auto code = event.getCode(); code == KeyCode::DOWN || code == KeyCode::UP || code == KeyCode::SPACE || code == KeyCode::ENTER)
+                    // Only the space bar opens the list, as in JavaFX; the arrow keys go on to the next control.
+                    if (event.getCode() == KeyCode::SPACE)
                     {
                         box.show();
                         event.consume();
@@ -209,6 +210,9 @@ namespace cnaui::scene::control
                 }
                 menu_->getItems().setAll(std::move(items));
                 menu_->show(box, geometry::Side::BOTTOM, 0, 0);
+                // The keyboard starts at the item that is chosen.
+                if (const int chosen = box.getSelectionModel()->getSelectedIndex(); chosen >= 0)
+                    menu_->selectItemAt(chosen);
             }
             std::shared_ptr<Label> label_;
             std::shared_ptr<layout::StackPane> arrow_;

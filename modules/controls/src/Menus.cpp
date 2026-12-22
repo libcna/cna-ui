@@ -265,6 +265,11 @@ namespace cnaui::scene::control
             select(-1);
             step(1);
         }
+        void selectItemAt(int index)
+        {
+            if (index >= 0 && index < static_cast<int>(rows_.size()))
+                select(index);
+        }
         void closeSubmenu()
         {
             hover_ = {};
@@ -489,6 +494,7 @@ namespace cnaui::scene::control
     }
     void ContextMenu::setSideways(std::function<void(int)> action) { box_->sideways = std::move(action); }
     void ContextMenu::selectFirst() { box_->selectFirst(); }
+    void ContextMenu::selectItemAt(int index) { box_->selectItemAt(index); }
     void ContextMenu::hide()
     {
         box_->closeSubmenu();

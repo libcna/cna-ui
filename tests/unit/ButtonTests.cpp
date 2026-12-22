@@ -90,11 +90,14 @@ TEST_F(Buttons, CheckBoxStates)
     EXPECT_TRUE(box->isSelected());
     click(*box);
     EXPECT_FALSE(box->isSelected());
-    box->setAllowIndeterminate(true);
-    click(*box);
+    box->setAllowIndeterminate(true); // then, as in JavaFX: unchecked, undefined, checked
     click(*box);
     EXPECT_TRUE(box->isIndeterminate());
+    EXPECT_FALSE(box->isSelected());
     EXPECT_TRUE(box->hasPseudoClass(cnaui::css::PseudoClass::getPseudoClass("indeterminate")));
+    click(*box);
+    EXPECT_FALSE(box->isIndeterminate());
+    EXPECT_TRUE(box->isSelected());
     click(*box);
     EXPECT_FALSE(box->isIndeterminate());
     EXPECT_FALSE(box->isSelected());

@@ -123,8 +123,8 @@ namespace cnaui::scene::control
             watch_ = {};
             if (const auto& factory = getValueFactory())
                 watch_ = factory->valueProperty().subscribe([this, raw = factory.get()] {
+                    showValue(); // the editor first, as in JavaFX
                     value_.store(raw->getValue());
-                    showValue();
                 });
             value_.store(getValueFactory() ? getValueFactory()->getValue() : T());
             showValue();

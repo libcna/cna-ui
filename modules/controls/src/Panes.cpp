@@ -374,7 +374,7 @@ namespace cnaui::scene::control
                         toggle();
                 }));
                 keep(pane.addEventHandler(KeyEvent::KEY_PRESSED, [this, &pane](KeyEvent& event) {
-                    if (pane.isFocused() && (event.getCode() == KeyCode::SPACE || event.getCode() == KeyCode::ENTER))
+                    if (pane.isFocused() && event.getCode() == KeyCode::SPACE) // not Enter, as in JavaFX
                     {
                         toggle();
                         event.consume();
