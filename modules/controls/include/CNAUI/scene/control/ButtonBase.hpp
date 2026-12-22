@@ -19,6 +19,9 @@ namespace cnaui::scene::control
         CNAUI_ON_EVENT(Action, event::ActionEvent, ACTION)
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ButtonBase"; }
 
+        /// FIRE fires the button unless it is disabled.
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         explicit ButtonBase(const std::string& text = {}, NodePtr graphic = nullptr);
         [[nodiscard]] SkinPtr createDefaultSkin() override;

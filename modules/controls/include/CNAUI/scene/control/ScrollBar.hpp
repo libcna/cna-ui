@@ -24,6 +24,10 @@ namespace cnaui::scene::control
         void adjustValue(double position);
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ScrollBar"; }
 
+        /// Adds VALUE, MIN_VALUE, MAX_VALUE and ORIENTATION; INCREMENT, DECREMENT, BLOCK_INCREMENT, BLOCK_DECREMENT and SET_VALUE with a number.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 

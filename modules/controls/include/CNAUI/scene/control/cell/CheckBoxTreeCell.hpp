@@ -21,6 +21,7 @@ namespace cnaui::scene::control::cell
             : Core(std::move(converter)), selectedStateCallback_(this, "selectedStateCallback", std::move(callback), [this] { this->refresh(); })
         {
             this->getStyleClass().add("check-box-tree-cell");
+            this->setAccessibleRole(AccessibleRole::CHECK_BOX_TREE_ITEM);
         }
         [[nodiscard]] static typename TreeView<T>::CellFactory forTreeView(SelectedStateCallback callback = nullptr, ConverterPtr converter = detail::defaultConverter<T>())
         {

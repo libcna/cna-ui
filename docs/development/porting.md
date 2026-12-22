@@ -95,5 +95,5 @@ The compiler names the right one whenever the wrong one is written.
 
 ## What is not there
 
-3D, `WebView`, video, printing, Swing and SWT interoperation and accessibility do not exist. Music plays, one `MediaPlayer` at a
-time. A `Robot` acts inside the application only. The look is CNAUI's own style sheet, so pictures do not match pixel by pixel.
+3D, `WebView`, video, printing and Swing and SWT interoperation do not exist. Music plays, one `MediaPlayer` at a
+time. Accessible texts, roles, questions and actions work inside the program, but no reader of screens gets them. A `Robot` acts inside the application only. The look is CNAUI's own style sheet, so pictures do not match pixel by pixel.

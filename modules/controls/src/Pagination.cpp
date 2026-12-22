@@ -152,6 +152,7 @@ namespace cnaui::scene::control
           pageFactory_(this, "pageFactory", nullptr)
     {
         getStyleClass().setAll("pagination");
+        setAccessibleRole(AccessibleRole::PAGINATION);
         css::setInitial(focusTraversableProperty(), true);
     }
     skin::PaginationSkin::PaginationSkin(Pagination& control) : PublicSkin(control, [&control] { return std::make_shared<control::PaginationSkin>(control); }) {}

@@ -742,7 +742,7 @@ namespace cnaui::scene::control
         };
     }
 
-    MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); }
+    MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); setAccessibleRole(AccessibleRole::MENU_BAR); }
     skin::MenuBarSkin::MenuBarSkin(MenuBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuBarSkin>(control); }) {}
     css::StyleableProperty<double>& skin::MenuBarSkin::spacingProperty() const { return static_cast<control::MenuBarSkin&>(parts()).spacing; }
     css::StyleableProperty<geometry::Pos>& skin::MenuBarSkin::containerAlignmentProperty() const { return static_cast<control::MenuBarSkin&>(parts()).containerAlignment; }
@@ -805,6 +805,7 @@ namespace cnaui::scene::control
         : ButtonBase(text, std::move(graphic)), showing_(this, "showing", false, [this] { pseudoClassStateChanged(pseudo("showing"), isShowing()); }), popupSide_(this, "popupSide", Side::BOTTOM)
     {
         getStyleClass().setAll("menu-button");
+        setAccessibleRole(AccessibleRole::MENU_BUTTON);
     }
     MenuButton::~MenuButton()
     {
@@ -849,7 +850,7 @@ namespace cnaui::scene::control
     skin::MenuButtonSkin::MenuButtonSkin(MenuButton& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuButtonSkin<skin::LabeledSkin>>(control); }) {}
     SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<skin::MenuButtonSkin>(*this); }
 
-    SplitMenuButton::SplitMenuButton() { getStyleClass().setAll("split-menu-button"); }
+    SplitMenuButton::SplitMenuButton() { getStyleClass().setAll("split-menu-button"); setAccessibleRole(AccessibleRole::SPLIT_MENU_BUTTON); }
     void SplitMenuButton::fire()
     {
         if (!isDisabled())

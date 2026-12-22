@@ -48,6 +48,7 @@ namespace cnaui::scene::control
           })
     {
         getStyleClass().add("button");
+        setAccessibleRole(AccessibleRole::BUTTON);
         css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
     }
     Button::~Button() = default;
@@ -136,6 +137,7 @@ namespace cnaui::scene::control
           })
     {
         getStyleClass().add("toggle-button");
+        setAccessibleRole(AccessibleRole::TOGGLE_BUTTON);
         css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
     }
     ToggleButton::~ToggleButton()
@@ -188,6 +190,7 @@ namespace cnaui::scene::control
     RadioButton::RadioButton(const std::string& text) : ToggleButton(text)
     {
         getStyleClass().setAll("radio-button");
+        setAccessibleRole(AccessibleRole::RADIO_BUTTON);
         css::setInitial(alignmentProperty(), geometry::Pos::CENTER_LEFT);
     }
     void RadioButton::fire()
@@ -208,6 +211,7 @@ namespace cnaui::scene::control
           allowIndeterminate_(this, "allowIndeterminate", false)
     {
         getStyleClass().add("check-box");
+        setAccessibleRole(AccessibleRole::CHECK_BOX);
         pseudoClassStateChanged(pseudo("determinate"), true);
     }
     void CheckBox::fire()
@@ -244,6 +248,7 @@ namespace cnaui::scene::control
         : ButtonBase(text, std::move(graphic)), visited_(this, "visited", false, [this] { pseudoClassStateChanged(pseudo("visited"), isVisited()); })
     {
         getStyleClass().add("hyperlink");
+        setAccessibleRole(AccessibleRole::HYPERLINK);
         css::setInitial(cursorProperty(), Cursor::HAND);
         setMnemonicParsing(false);
     }
@@ -375,5 +380,32 @@ namespace cnaui::scene::control::skin
         const double top = y + (vpos == geometry::VPos::TOP ? 0 : vpos == geometry::VPos::BOTTOM ? h - maxHeight : (h - maxHeight) / 2);
         layoutLabelInArea(start + bw + g, top, control().snapSize(labelWidth), std::min(h, maxHeight));
         box_->resizeRelocate(std::round(start), std::round(top + (maxHeight - bh) / 2), bw, bh);
+    }
+}
+
+namespace cnaui::scene::control
+{
+    void ButtonBase::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        if (action != AccessibleAction::FIRE)
+            return Labeled::executeAccessibleAction(action, parameters);
+        if (!isDisabled())
+            fire();
+    }
+    std::any ToggleButton::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        return attribute == AccessibleAttribute::SELECTED ? std::any(isSelected()) : ButtonBase::queryAccessibleAttribute(attribute, parameters);
+    }
+    std::any CheckBox::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        if (attribute == AccessibleAttribute::SELECTED)
+            return isSelected();
+        if (attribute == AccessibleAttribute::INDETERMINATE)
+            return isIndeterminate();
+        return ButtonBase::queryAccessibleAttribute(attribute, parameters);
+    }
+    std::any Hyperlink::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        return attribute == AccessibleAttribute::VISITED ? std::any(isVisited()) : ButtonBase::queryAccessibleAttribute(attribute, parameters);
     }
 }

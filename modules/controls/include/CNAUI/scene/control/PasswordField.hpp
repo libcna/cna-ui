@@ -14,6 +14,9 @@ namespace cnaui::scene::control
         void copy() override {}
         [[nodiscard]] std::string_view getTypeSelector() const override { return "PasswordField"; }
 
+        /// Does not tell its text.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] bool isMasked() const override { return true; }
     };

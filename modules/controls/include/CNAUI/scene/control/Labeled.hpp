@@ -44,6 +44,9 @@ namespace cnaui::scene::control
         [[nodiscard]] std::optional<geometry::Orientation> getContentBias() const override { return isWrapText() ? std::optional(geometry::Orientation::HORIZONTAL) : std::nullopt; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Labeled"; }
 
+        /// TEXT is the accessible text, else the text without the mark of a mnemonic; MNEMONIC is the marked character.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         explicit Labeled(const std::string& text = {}, NodePtr graphic = nullptr);
 

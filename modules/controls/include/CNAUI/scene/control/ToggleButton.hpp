@@ -24,6 +24,9 @@ namespace cnaui::scene::control
         void fire() override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ToggleButton"; }
 
+        /// Adds SELECTED.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 

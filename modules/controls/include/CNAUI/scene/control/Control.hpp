@@ -24,6 +24,9 @@ namespace cnaui::scene::control
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Control"; }
         [[nodiscard]] double getBaselineOffset() const override;
 
+        /// HELP is the accessible help, else the text of the tooltip, else an empty text.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         Control();
         /// Creates the skin used when no other was set.

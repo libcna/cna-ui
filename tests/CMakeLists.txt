@@ -23,6 +23,7 @@ add_executable(cnaui_unit_tests
     unit/ButtonTests.cpp
     unit/ListTests.cpp
     unit/MnemonicTests.cpp
+    unit/AccessibilityTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp

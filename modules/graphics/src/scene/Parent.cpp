@@ -10,6 +10,7 @@ namespace cnaui::scene
 {
     Parent::Parent() : children_(*this), needsLayout_(this, "needsLayout", true)
     {
+        setAccessibleRole(AccessibleRole::PARENT);
         stylesheets_.subscribe([this] { reapplyCss(); });
     }
 
@@ -264,5 +265,12 @@ namespace cnaui::scene
             places.push_back(place);
         }
         return false;
+    }
+
+    std::any Parent::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        if (attribute == AccessibleAttribute::CHILDREN)
+            return children_.asVector();
+        return Node::queryAccessibleAttribute(attribute, parameters);
     }
 }

@@ -34,6 +34,7 @@ namespace cnaui::scene::control
               initialDelay_(this, "initialDelay", util::Duration::millis(300)), repeatDelay_(this, "repeatDelay", util::Duration::millis(60))
         {
             this->getStyleClass().setAll("spinner");
+            this->setAccessibleRole(AccessibleRole::SPINNER);
             editor_->editableProperty().bind(editable_);
             setValueFactory(std::move(factory));
         }
@@ -56,6 +57,22 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(util::Duration, InitialDelay, initialDelay)
         CNAUI_PROPERTY(util::Duration, RepeatDelay, repeatDelay)
         [[nodiscard]] const std::shared_ptr<TextField>& getEditor() const { return editor_; }
+        /// TEXT is the accessible text, else what the editor shows; INCREMENT and DECREMENT take a step.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::TEXT)
+                return !this->getAccessibleText().empty() ? std::any(this->getAccessibleText()) : editor_->getText().empty() ? std::any() : std::any(editor_->getText());
+            return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override
+        {
+            if (action == AccessibleAction::INCREMENT)
+                increment();
+            else if (action == AccessibleAction::DECREMENT)
+                decrement();
+            else
+                Control::executeAccessibleAction(action, parameters);
+        }
         [[nodiscard]] beans::property::ReadOnlyProperty<std::shared_ptr<TextField>>& editorProperty() { return editorProperty_; }
         [[nodiscard]] beans::property::Property<std::string>& promptTextProperty() { return editor_->promptTextProperty(); }
         [[nodiscard]] const std::string& getPromptText() const { return editor_->getPromptText(); }

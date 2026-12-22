@@ -21,6 +21,7 @@ namespace cnaui::scene::image
           preserveRatio_(this, "preserveRatio", false, [this] { geometryChanged(); }), smooth_(this, "smooth", true, [this] { requestRepaint(); }),
           viewport_(this, "viewport", geometry::Rectangle2D(), [this] { geometryChanged(); })
     {
+        setAccessibleRole(AccessibleRole::IMAGE_VIEW);
     }
 
     Node::Bounds ImageView::source() const

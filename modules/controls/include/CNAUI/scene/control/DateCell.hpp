@@ -11,7 +11,7 @@ namespace cnaui::scene::control
     class DateCell : public Cell<std::chrono::year_month_day>
     {
     public:
-        DateCell() { getStyleClass().add("date-cell"); }
+        DateCell() { getStyleClass().add("date-cell"); setAccessibleRole(AccessibleRole::TEXT); }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "DateCell"; }
 
     protected:

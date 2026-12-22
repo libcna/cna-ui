@@ -16,6 +16,9 @@ namespace cnaui::scene::control
         CNAUI_READ_ONLY_BOOL_PROPERTY(Indeterminate, indeterminate)
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ProgressIndicator"; }
 
+        /// Adds VALUE, MIN_VALUE (0), MAX_VALUE (1) and INDETERMINATE.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 

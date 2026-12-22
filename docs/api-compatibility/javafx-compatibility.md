@@ -6,12 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 336 |
+| Implemented | 353 |
 | Intentionally omitted | 217 |
-| Partially implemented | 204 |
-| Unsupported | 43 |
+| Partially implemented | 190 |
+| Unsupported | 39 |
+| Planned | 1 |
 
-Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6629 of 7385 (89 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -46,7 +47,7 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | Application.Parameters | Implemented |  |
 | ConditionalFeature | Implemented |  |
 | HostServices | Implemented |  |
-| Platform | Partially implemented | `accessibilityActiveProperty`, `isAccessibilityActive`: CNA offers no accessibility interface; `startup`: CNAUI starts with Application::launch() or inside a game |
+| Platform | Partially implemented | missing: `accessibilityActiveProperty`, `isAccessibilityActive`; `startup`: CNAUI starts with Application::launch() or inside a game |
 | Preloader | Unsupported | an application starts at once |
 | Preloader.ErrorNotification | Unsupported | an application starts at once |
 | Preloader.PreloaderNotification | Unsupported | an application starts at once |
@@ -427,14 +428,14 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (10 of 24)
+## javafx.scene → cnaui::scene (13 of 24)
 
 | Class | Status | Details |
 |---|---|---|
-| AccessibleAction | Unsupported | CNA offers no accessibility interface |
-| AccessibleAttribute | Unsupported | CNA offers no accessibility interface |
-| AccessibleAttribute.ToggleState | Unsupported | CNA offers no accessibility interface |
-| AccessibleRole | Unsupported | CNA offers no accessibility interface |
+| AccessibleAction | Implemented |  |
+| AccessibleAttribute | Partially implemented | `getReturnType`: builds on Java reflection; the comment of Node::queryAccessibleAttribute() names the types |
+| AccessibleAttribute.ToggleState | Planned |  |
+| AccessibleRole | Implemented |  |
 | AmbientLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | CacheHint | Implemented |  |
 | Camera | Unsupported | 3D scenes; the game draws 3D with CNA |
@@ -444,9 +445,9 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
+| Node | Partially implemented | `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Parent | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateBounds`: bounds are computed when somebody asks |
+| Parent | Partially implemented | `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Scene | Partially implemented | `cameraProperty`, `getCamera`, `setCamera`: two dimensions only |
@@ -498,54 +499,54 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | Button | Implemented |  |
 | ButtonBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | ButtonBar.ButtonData | Implemented |  |
-| ButtonBase | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
+| ButtonBase | Implemented |  |
 | ButtonType | Implemented |  |
 | Cell | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
-| CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| CheckBox | Implemented |  |
 | CheckBoxTreeItem | Implemented |  |
 | CheckBoxTreeItem.TreeModificationEvent | Implemented |  |
 | CheckMenuItem | Implemented |  |
-| ChoiceBox | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ChoiceBox | Implemented |  |
 | ChoiceDialog | Implemented |  |
 | ColorPicker | Implemented |  |
-| ComboBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBox | Implemented |  |
+| ComboBoxBase | Implemented |  |
 | ConstrainedColumnResizeBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | ContentDisplay | Implemented |  |
 | ContextMenu | Implemented |  |
-| Control | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| Control | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | CustomMenuItem | Implemented |  |
-| DateCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| DatePicker | Partially implemented | `chronologyProperty`, `getChronology`, `setChronology`: only the ISO calendar exists; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| DateCell | Implemented |  |
+| DatePicker | Partially implemented | `chronologyProperty`, `getChronology`, `setChronology`: only the ISO calendar exists; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Dialog | Implemented |  |
 | DialogEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | DialogPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | FocusModel | Implemented |  |
-| Hyperlink | Partially implemented | `getInitialCursor`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Hyperlink | Partially implemented | `getInitialCursor`: initial values are set by the constructors and the user agent style sheet |
 | IndexRange | Implemented |  |
 | IndexedCell | Implemented |  |
 | Label | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | Labeled | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet |
-| ListCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ListView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListCell | Implemented |  |
+| ListView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | ListView.EditEvent | Implemented |  |
 | Menu | Implemented |  |
 | MenuBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`: CNA has no access to a menu bar of the system |
-| MenuButton | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
+| MenuButton | Implemented |  |
 | MenuItem | Partially implemented | `getCssMetaData`: not needed, properties register themselves; `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs; `setParentMenu`, `setParentPopup`: deprecated in JavaFX, or meant for its skins only |
 | MultipleSelectionModel | Implemented |  |
 | OverrunStyle | Implemented |  |
 | Pagination | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| PasswordField | Implemented |  |
 | PopupControl | Partially implemented | `bridge`, `getClassCssMetaData`, `getCssMetaData`, `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`: getStyleableNode() is the node that has the style of the popup |
 | PopupControl.CSSBridge | Intentionally omitted | getStyleableNode() is the node that has the style of the popup |
-| ProgressBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ProgressIndicator | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| RadioButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ProgressBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| ProgressIndicator | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| RadioButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet |
 | RadioMenuItem | Implemented |  |
 | ResizeFeaturesBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
-| ScrollBar | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
-| ScrollPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface; `setViewportBounds`: deprecated in JavaFX, or meant for its skins only |
+| ScrollBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| ScrollPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `setViewportBounds`: deprecated in JavaFX, or meant for its skins only |
 | ScrollPane.ScrollBarPolicy | Implemented |  |
 | ScrollToEvent | Implemented |  |
 | SelectionMode | Implemented |  |
@@ -554,23 +555,23 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | SeparatorMenuItem | Implemented |  |
 | SingleSelectionModel | Implemented |  |
 | Skin | Partially implemented | `getSkinnable`: controls are the only owners of skins; SkinBase has getSkinnable() |
-| SkinBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `snapPosition`, `snapSize`, `snapSpace`: deprecated in JavaFX, or meant for its skins only |
+| SkinBase | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `snapPosition`, `snapSize`, `snapSpace`: deprecated in JavaFX, or meant for its skins only |
 | Skinnable | Intentionally omitted | controls are the only owners of skins; SkinBase has getSkinnable() |
-| Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Slider | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Implemented |  |
-| Spinner | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Spinner | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SpinnerValueFactory | Implemented |  |
 | SpinnerValueFactory.DoubleSpinnerValueFactory | Implemented |  |
 | SpinnerValueFactory.IntegerSpinnerValueFactory | Implemented |  |
 | SpinnerValueFactory.ListSpinnerValueFactory | Implemented |  |
-| SplitMenuButton | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| SplitMenuButton | Implemented |  |
 | SplitPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | SplitPane.Divider | Implemented |  |
 | Tab | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TabPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TabPane.TabClosingPolicy | Implemented |  |
 | TabPane.TabDragPolicy | Implemented |  |
-| TableCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableCell | Implemented |  |
 | TableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TableColumn.CellDataFeatures | Implemented |  |
 | TableColumn.CellEditEvent | Implemented |  |
@@ -579,9 +580,9 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | TableFocusModel | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | TablePosition | Implemented |  |
 | TablePositionBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
-| TableRow | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableRow | Implemented |  |
 | TableSelectionModel | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
-| TableView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TableView.ResizeFeatures | Implemented |  |
 | TableView.TableViewFocusModel | Implemented |  |
 | TableView.TableViewSelectionModel | Partially implemented | `getTableModel`: the items are getTableView()->getItems() |
@@ -589,32 +590,32 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | TextField | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextFormatter | Implemented |  |
 | TextFormatter.Change | Implemented |  |
-| TextInputControl | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getContent`: the text belongs to the control: textProperty() |
+| TextInputControl | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getContent`: the text belongs to the control: textProperty() |
 | TextInputControl.Content | Intentionally omitted | the text belongs to the control: textProperty() |
 | TextInputDialog | Implemented |  |
-| TitledPane | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TitledPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | Toggle | Implemented |  |
-| ToggleButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ToggleButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet |
 | ToggleGroup | Implemented |  |
 | ToolBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | Tooltip | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: getStyleableNode() is the node that has the style of the popup; `getStyleableParent`: style sheets see the nodes that show it: headers, menu items and tabs |
-| TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeCell | Implemented |  |
 | TreeItem | Implemented |  |
 | TreeItem.TreeModificationEvent | Implemented |  |
 | TreeSortMode | Implemented |  |
-| TreeTableCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableCell | Implemented |  |
 | TreeTableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TreeTableColumn.CellDataFeatures | Implemented |  |
 | TreeTableColumn.CellEditEvent | Implemented |  |
 | TreeTableColumn.SortType | Implemented | inherited by the column classes |
 | TreeTablePosition | Implemented |  |
-| TreeTableRow | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableView | Partially implemented | `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`: the events of editing are sent to the column: TreeTableColumn::CellEditEvent; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableRow | Implemented |  |
+| TreeTableView | Partially implemented | `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`: the events of editing are sent to the column: TreeTableColumn::CellEditEvent; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TreeTableView.EditEvent | Intentionally omitted | the events of editing are sent to the column: TreeTableColumn::CellEditEvent |
 | TreeTableView.ResizeFeatures | Implemented |  |
 | TreeTableView.TreeTableViewFocusModel | Implemented |  |
 | TreeTableView.TreeTableViewSelectionModel | Implemented |  |
-| TreeView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TreeView.EditEvent | Implemented |  |
 
 ## javafx.scene.control.cell → cnaui::scene::control::cell (21 of 21)
@@ -623,7 +624,7 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 |---|---|---|
 | CheckBoxListCell | Implemented |  |
 | CheckBoxTableCell | Implemented |  |
-| CheckBoxTreeCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| CheckBoxTreeCell | Partially implemented | missing: `queryAccessibleAttribute` |
 | CheckBoxTreeTableCell | Implemented |  |
 | ChoiceBoxListCell | Implemented |  |
 | ChoiceBoxTableCell | Implemented |  |
@@ -655,54 +656,54 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | ChoiceBoxSkin | Implemented |  |
 | ColorPickerSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxBaseSkin | Intentionally omitted | the public skins derive from SkinBase directly |
-| ComboBoxListViewSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBoxListViewSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxPopupControl | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ContextMenuSkin | Implemented |  |
 | DateCellSkin | Implemented |  |
 | DatePickerSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | HyperlinkSkin | Implemented |  |
 | LabelSkin | Implemented |  |
-| LabeledSkinBase | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| LabeledSkinBase | Partially implemented | missing: `queryAccessibleAttribute` |
 | ListCellSkin | Implemented |  |
-| ListViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
-| MenuBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface; `setDefaultSystemMenuBar`: CNA has no access to a menu bar of the system |
-| MenuButtonSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| MenuBarSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setDefaultSystemMenuBar`: CNA has no access to a menu bar of the system |
+| MenuButtonSkin | Partially implemented | missing: `queryAccessibleAttribute` |
 | MenuButtonSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | NestedTableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| PaginationSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| PaginationSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressIndicatorSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RadioButtonSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ScrollBarSkin | Implemented |  |
-| ScrollPaneSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ScrollPaneSkin | Partially implemented | missing: `queryAccessibleAttribute` |
 | SeparatorSkin | Implemented |  |
 | SliderSkin | Implemented |  |
 | SpinnerSkin | Implemented |  |
 | SplitMenuButtonSkin | Implemented |  |
 | SplitPaneSkin | Implemented |  |
-| TabPaneSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TabPaneSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TableCellSkin | Implemented |  |
 | TableCellSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | TableHeaderRow | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| TableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableRowSkin | Partially implemented | missing: `queryAccessibleAttribute`; `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | TableRowSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute` |
 | TableViewSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TextAreaSkin | Partially implemented | `addHighlight`, `getInsertionPoint`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TextFieldSkin | Partially implemented | `addHighlight`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `removeHighlight`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextAreaSkin | Partially implemented | missing: `queryAccessibleAttribute`; `addHighlight`, `getInsertionPoint`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TextFieldSkin | Partially implemented | missing: `queryAccessibleAttribute`; `addHighlight`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `removeHighlight`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | TextInputControlSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.Direction | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.TextUnit | Intentionally omitted | the public skins derive from SkinBase directly |
 | TitledPaneSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ToggleButtonSkin | Implemented |  |
-| ToolBarSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ToolBarSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TooltipSkin | Implemented |  |
 | TreeCellSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableCellSkin | Implemented |  |
-| TreeTableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
-| TreeViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TreeTableRowSkin | Partially implemented | missing: `queryAccessibleAttribute`; `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TreeTableViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TreeViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | VirtualContainerBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | VirtualFlow | Partially implemented | `addAllToPile`, `getAvailableCell`, `getCellIndex`, `getCells`, `getPrivateCell`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `setCellIndex`: protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones |
 
@@ -913,10 +914,10 @@ Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by 
 | FontSmoothingType | Implemented |  |
 | FontWeight | Implemented |  |
 | HitInfo | Implemented |  |
-| Text | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Text | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TextAlignment | Implemented |  |
 | TextBoundsType | Implemented |  |
-| TextFlow | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFlow | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 
 ## javafx.scene.transform → cnaui::scene::transform (9 of 9)
 

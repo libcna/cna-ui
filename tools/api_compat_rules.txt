@@ -42,7 +42,6 @@ Unsupported | scene\.shape\.(Box|Cylinder|Sphere|Mesh.*|TriangleMesh.*|Observabl
 Unsupported | scene\.media\.(MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Spectrum|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track)(\..*)? | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md
 Unsupported | scene\.media\.MediaPlayer#.*([rR]ate|[bB]alance|[sS]tartTime|[sS]topTime|[aA]udioSpectrum|AudioEqualizer|[bB]ufferProgressTime|Marker|Stalled).* | CNA's player of music plays a file from its beginning to its end, with a volume
 Unsupported | scene\.media\.Media#(getMetadata|getTracks) | tags and tracks of a file are not read
-Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members
 Intentionally omitted | fxml\.FXMLLoader#([gs]et(Default)?ClassLoader|[gs]etBuilderFactory|[gs]etCharset|[gs]etLoadListener|loadType) | serve Java classes and tools; documents are UTF-8 and the TypeRegistry makes the objects
@@ -82,7 +81,7 @@ Intentionally omitted | .*#copyFor.* | one event object travels along the whole 
 Unsupported | .*#(getZ|setZ|zProperty|get(Max|Min|Center)Z|getDepth|m[xyz][xyz]Property|[gs]etM(z.|.z)|[gs]etTz|tzProperty|[gs]etPivotZ|pivotZProperty|[XYZ]_AXIS|[gs]etAxis|axisProperty|[gs]etDepthTest|depthTestProperty|cameraProperty|[gs]etCamera|crossProduct|[gs]etTranslateZ|translateZProperty|[gs]etScaleZ|scaleZProperty|[gs]etRotationAxis|rotationAxisProperty|is.*3D.*|.*3DPoints) | two dimensions only
 Unsupported | animation\.(Scale|Translate)Transition#.*Z.* | two dimensions only
 Unsupported | scene\.SnapshotParameters#.*[dD]epthBuffer | two dimensions only
-Unsupported | .*#(.*[aA]ccessib.*) | CNA offers no accessibility interface
+Intentionally omitted | scene\.AccessibleAttribute#getReturnType | builds on Java reflection; the comment of Node::queryAccessibleAttribute() names the types
 Intentionally omitted | scene\.chart\..*#(dataItem(Added|Changed|Removed)|series(Added|Changed|Removed)|updateAxisRange|remove(DataItem|Series)FromDisplay|getDisplayed.*Iterator|(getC|c)urrentDisplayed.*) | a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren()
 Intentionally omitted | scene\.chart\..*#(animate|shouldAnimate|tickMarksUpdated|currentLowerBound|isRangeValid|measureTickMark.*) | changes are shown at once
 

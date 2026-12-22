@@ -15,6 +15,8 @@ namespace cnaui::scene
         ~Parent() override;
 
         [[nodiscard]] const collections::ObservableList<NodePtr>& getChildrenUnmodifiable() const { return children_; }
+        /// Adds CHILDREN, a std::vector<NodePtr>.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
         /// Style sheets for this node and everything below: file paths, `file:` URLs or
         /// `data:text/css,...` with the text itself.
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }

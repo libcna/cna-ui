@@ -85,6 +85,11 @@ namespace cnaui::scene::control
         [[nodiscard]] std::optional<Bounds> textInputArea() const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TextInputControl"; }
 
+        /// TEXT is the accessible text, else the text, else the prompt; adds EDITABLE, CARET_OFFSET, SELECTION_START,
+        /// SELECTION_END and FONT; SET_TEXT with a text and SET_TEXT_SELECTION with two places.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         TextInputControl(const std::string& text, bool multiline);
         /// Words of a password must not be told by the movement of the caret.

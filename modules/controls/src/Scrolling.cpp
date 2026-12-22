@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/AccessibleValues.hpp"
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
@@ -134,6 +135,7 @@ namespace cnaui::scene::control
           visibleAmount_(this, "visibleAmount", 15), unitIncrement_(this, this, "unitIncrement", "-fx-unit-increment", 1), blockIncrement_(this, this, "blockIncrement", "-fx-block-increment", 10)
     {
         getStyleClass().add("scroll-bar");
+        setAccessibleRole(AccessibleRole::SCROLL_BAR);
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("horizontal"), true);
     }
     skin::ScrollBarSkin::ScrollBarSkin(ScrollBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::ScrollBarSkin>(control); }) {}
@@ -412,6 +414,7 @@ namespace cnaui::scene::control
           minViewportHeight_(this, "minViewportHeight", 0), viewportBounds_(this, "viewportBounds", Bounds())
     {
         getStyleClass().setAll("scroll-pane");
+        setAccessibleRole(AccessibleRole::SCROLL_PANE);
     }
     skin::ScrollPaneSkin::ScrollPaneSkin(ScrollPane& control) : PublicSkin(control, [&control] { return std::make_shared<control::ScrollPaneSkin>(control); }) {}
     ScrollBar& skin::ScrollPaneSkin::getHorizontalScrollBar() const { return static_cast<control::ScrollPaneSkin&>(parts()).bar(false); }
@@ -421,5 +424,33 @@ namespace cnaui::scene::control
     {
         if (auto* skin = detail::skinAs<ScrollPaneSkin>(getSkin()))
             skin->reveal(box);
+    }
+
+    std::any ScrollBar::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        switch (attribute)
+        {
+        case AccessibleAttribute::VALUE: return getValue();
+        case AccessibleAttribute::MIN_VALUE: return getMin();
+        case AccessibleAttribute::MAX_VALUE: return getMax();
+        case AccessibleAttribute::ORIENTATION: return getOrientation();
+        default: return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+    void ScrollBar::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        const auto to = [this](double value) { setValue(std::clamp(value, getMin(), getMax())); };
+        switch (action)
+        {
+        case AccessibleAction::INCREMENT: return increment();
+        case AccessibleAction::DECREMENT: return decrement();
+        case AccessibleAction::BLOCK_INCREMENT: return to(getValue() + getBlockIncrement());
+        case AccessibleAction::BLOCK_DECREMENT: return to(getValue() - getBlockIncrement());
+        case AccessibleAction::SET_VALUE:
+            if (const auto value = cnaui::detail::accessibleNumber(parameters))
+                setValue(*value);
+            return;
+        default: return Control::executeAccessibleAction(action, parameters);
+        }
     }
 }

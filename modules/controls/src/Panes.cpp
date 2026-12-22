@@ -476,6 +476,7 @@ namespace cnaui::scene::control
           animated_(this, this, "animated", "-fx-animated", true), collapsible_(this, this, "collapsible", "-fx-collapsible", true)
     {
         getStyleClass().setAll("titled-pane");
+        setAccessibleRole(AccessibleRole::TITLED_PANE);
         css::setInitial(focusTraversableProperty(), true);
         pseudoClassStateChanged(pseudo("expanded"), true);
     }
@@ -752,8 +753,23 @@ namespace cnaui::scene::control
     ToolBar::ToolBar() : orientation_(this, this, "orientation", "-fx-orientation", Orientation::HORIZONTAL, [this] { showOrientation(*this, getOrientation()); })
     {
         getStyleClass().setAll("tool-bar");
+        setAccessibleRole(AccessibleRole::TOOL_BAR);
         showOrientation(*this, Orientation::HORIZONTAL);
     }
     skin::ToolBarSkin::ToolBarSkin(ToolBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::ToolBarSkin>(control); }) {}
     SkinPtr ToolBar::createDefaultSkin() { return std::make_shared<skin::ToolBarSkin>(*this); }
+
+    std::any TitledPane::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        return attribute == AccessibleAttribute::EXPANDED ? std::any(isExpanded()) : Labeled::queryAccessibleAttribute(attribute, parameters);
+    }
+    void TitledPane::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        if (action == AccessibleAction::EXPAND)
+            setExpanded(true);
+        else if (action == AccessibleAction::COLLAPSE)
+            setExpanded(false);
+        else
+            Labeled::executeAccessibleAction(action, parameters);
+    }
 }

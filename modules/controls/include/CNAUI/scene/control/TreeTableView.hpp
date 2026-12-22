@@ -78,7 +78,7 @@ namespace cnaui::scene::control
     class TreeTableCell : public detail::TableCellCore<detail::TreeTableTypes<S>, T>
     {
     public:
-        TreeTableCell() { this->getStyleClass().add("tree-table-cell"); }
+        TreeTableCell() { this->getStyleClass().add("tree-table-cell"); this->setAccessibleRole(AccessibleRole::TREE_TABLE_CELL); }
         [[nodiscard]] TreeTableView<S>* getTreeTableView() const { return this->view_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeTableView<S>*>& treeTableViewProperty() { return this->view_; }
         [[nodiscard]] TreeTableRow<S>* getTableRow() const { return this->row_.get(); }
@@ -95,7 +95,11 @@ namespace cnaui::scene::control
     class TreeTableRow : public detail::TableRowCore<detail::TreeTableTypes<S>>
     {
     public:
-        TreeTableRow() : treeItem_(this, "treeItem", nullptr), disclosureNode_(this, "disclosureNode", nullptr, [this] { updateIndex(this->getIndex()); }) { this->getStyleClass().add("tree-table-row-cell"); }
+        TreeTableRow() : treeItem_(this, "treeItem", nullptr), disclosureNode_(this, "disclosureNode", nullptr, [this] { updateIndex(this->getIndex()); })
+        {
+            this->getStyleClass().add("tree-table-row-cell");
+            this->setAccessibleRole(AccessibleRole::TREE_TABLE_ROW);
+        }
         CNAUI_READ_ONLY_PROPERTY(std::shared_ptr<TreeItem<S>>, TreeItem, treeItem)
         /// Shown instead of the arrow of a branch.
         CNAUI_PROPERTY(NodePtr, DisclosureNode, disclosureNode)
@@ -136,6 +140,7 @@ namespace cnaui::scene::control
               sortMode_(this, "sortMode", TreeSortMode::ALL_DESCENDANTS, [this] { this->sortChanged(); }), expandedItemCount_(this, "expandedItemCount", 0)
         {
             this->getStyleClass().setAll("tree-table-view");
+            this->setAccessibleRole(AccessibleRole::TREE_TABLE_VIEW);
             this->initialize();
             watchFirstSkin();
             setRoot(std::move(root));

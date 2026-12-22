@@ -73,7 +73,7 @@ namespace cnaui::scene::control
     class TableCell : public detail::TableCellCore<detail::TableTypes<S>, T>
     {
     public:
-        TableCell() { this->getStyleClass().add("table-cell"); }
+        TableCell() { this->getStyleClass().add("table-cell"); this->setAccessibleRole(AccessibleRole::TABLE_CELL); }
         [[nodiscard]] TableView<S>* getTableView() const { return this->view_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TableView<S>*>& tableViewProperty() { return this->view_; }
         [[nodiscard]] TableRow<S>* getTableRow() const { return this->row_.get(); }
@@ -86,7 +86,7 @@ namespace cnaui::scene::control
     class TableRow : public detail::TableRowCore<detail::TableTypes<S>>
     {
     public:
-        TableRow() { this->getStyleClass().add("table-row-cell"); }
+        TableRow() { this->getStyleClass().add("table-row-cell"); this->setAccessibleRole(AccessibleRole::TABLE_ROW); }
         [[nodiscard]] TableView<S>* getTableView() const { return this->view_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TableView<S>*>& tableViewProperty() { return this->view_; }
         void updateTableView(TableView<S>* view) { this->updateOwner(view); }
@@ -115,6 +115,7 @@ namespace cnaui::scene::control
         explicit TableView(ItemsPtr items) : items_(this, "items", nullptr, [this] { itemsReplaced(); })
         {
             this->getStyleClass().setAll("table-view");
+            this->setAccessibleRole(AccessibleRole::TABLE_VIEW);
             this->initialize();
             setItems(std::move(items));
         }

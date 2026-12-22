@@ -16,6 +16,9 @@
 #include "CNAUI/detail/StyleMap.hpp"
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/event/EventTarget.hpp"
+#include "CNAUI/scene/AccessibleAction.hpp"
+#include "CNAUI/scene/AccessibleAttribute.hpp"
+#include "CNAUI/scene/AccessibleRole.hpp"
 #include "CNAUI/scene/CacheHint.hpp"
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/effect/Effect.hpp"
@@ -254,6 +257,35 @@ namespace cnaui::scene
         /// Whether Tab and arrow keys stop here.
         CNAUI_BOOL_PROPERTY(FocusTraversable, focusTraversable)
         virtual void requestFocus();
+
+        /// What the node is, what it is called and how it is used, for somebody who cannot see it. No reader of
+        /// screens gets these: CNA has no way to the accessibility of a platform. They are kept, and
+        /// queryAccessibleAttribute() answers with them, so that a program can describe and examine its own nodes. @{
+        [[nodiscard]] beans::property::Property<AccessibleRole>& accessibleRoleProperty();
+        [[nodiscard]] AccessibleRole getAccessibleRole() const;
+        void setAccessibleRole(AccessibleRole value);
+        [[nodiscard]] beans::property::Property<std::string>& accessibleRoleDescriptionProperty();
+        [[nodiscard]] const std::string& getAccessibleRoleDescription() const;
+        void setAccessibleRoleDescription(std::string value);
+        [[nodiscard]] beans::property::Property<std::string>& accessibleTextProperty();
+        [[nodiscard]] const std::string& getAccessibleText() const;
+        void setAccessibleText(std::string value);
+        [[nodiscard]] beans::property::Property<std::string>& accessibleHelpProperty();
+        [[nodiscard]] const std::string& getAccessibleHelp() const;
+        void setAccessibleHelp(std::string value);
+        /// @}
+        /// The answer to a question about this node, or an empty `std::any` where JavaFX answers null. The values of
+        /// JavaFX's variable arguments are given in braces: `queryAccessibleAttribute(AccessibleAttribute::ITEM_AT_INDEX, {1})`.
+        ///
+        /// Every node answers ROLE (AccessibleRole), BOUNDS (geometry::Bounds on the screen), DISABLED, FOCUSED and
+        /// VISIBLE (bool), PARENT (Parent*) and SCENE (Scene*), and, if they were set, TEXT, HELP and ROLE_DESCRIPTION
+        /// (std::string). A parent answers CHILDREN (std::vector<NodePtr>). Controls add what their comments name;
+        /// numbers are `double`, counts and places in a text `int`.
+        [[nodiscard]] virtual std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {});
+        /// Does what is asked for if the node can; every node can REQUEST_FOCUS.
+        virtual void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {});
+        /// For a node that answers an attribute by itself. Nobody listens: there is no reader of screens to tell.
+        void notifyAccessibleAttributeChanged(AccessibleAttribute attribute) { (void)attribute; }
         /// Makes a node that takes text by itself work with input methods.
         CNAUI_PROPERTY(std::shared_ptr<input::InputMethodRequests>, InputMethodRequests, inputMethodRequests)
         using EventTarget::eventDispatcherProperty;
@@ -477,6 +509,10 @@ namespace cnaui::scene
         collections::ObservableList<std::string> styleClass_;
         beans::property::Property<std::any> userData_;
         std::map<std::string, std::any> properties_;
+        struct Accessibility;
+        Accessibility& accessibility();
+        std::shared_ptr<Accessibility> accessibility_; ///< made when a property is asked for or a text is set
+        AccessibleRole accessibleRole_ = AccessibleRole::NODE;
         Internal<Parent*> parent_;
         Internal<Scene*> scene_;
         css::StyleableProperty<bool> visible_;

@@ -31,7 +31,11 @@ namespace cnaui::scene::control
     class TreeCell : public IndexedCell<T>
     {
     public:
-        TreeCell() : treeView_(this, "treeView", nullptr), treeItem_(this, "treeItem", nullptr), disclosureNode_(this, "disclosureNode", nullptr) { this->getStyleClass().add("tree-cell"); }
+        TreeCell() : treeView_(this, "treeView", nullptr), treeItem_(this, "treeItem", nullptr), disclosureNode_(this, "disclosureNode", nullptr)
+        {
+            this->getStyleClass().add("tree-cell");
+            this->setAccessibleRole(AccessibleRole::TREE_ITEM);
+        }
         CNAUI_READ_ONLY_PROPERTY(TreeView<T>*, TreeView, treeView)
         CNAUI_READ_ONLY_PROPERTY(std::shared_ptr<TreeItem<T>>, TreeItem, treeItem)
         /// The arrow that opens and closes a branch.
@@ -93,6 +97,7 @@ namespace cnaui::scene::control
               expandedItemCount_(this, "expandedItemCount", 0)
         {
             this->getStyleClass().setAll("tree-view");
+            this->setAccessibleRole(AccessibleRole::TREE_VIEW);
             css::setInitial(this->focusTraversableProperty(), true);
             setOnEditCommit([](EditEvent& event) {
                 if (event.getTreeItem())

@@ -87,6 +87,9 @@ namespace cnaui::scene::text
         [[nodiscard]] const detail::TextLayout& layout() const;
         [[nodiscard]] geometry::Point2D origin() const;
 
+        /// TEXT is the accessible text, else the text.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] detail::Path2D outline() const override;
         [[nodiscard]] Bounds computeLayoutBounds() const override;

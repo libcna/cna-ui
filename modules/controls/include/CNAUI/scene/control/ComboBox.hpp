@@ -28,6 +28,7 @@ namespace cnaui::scene::control
               visibleRowCount_(this, "visibleRowCount", 10)
         {
             this->getStyleClass().add("combo-box");
+            this->setAccessibleRole(AccessibleRole::COMBO_BOX);
             setSelectionModel(std::make_shared<Selection>(*this));
             setItems(std::move(items));
         }

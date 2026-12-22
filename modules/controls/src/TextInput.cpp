@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "CNAUI/detail/AccessibleValues.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
 #include "CNAUI/scene/control/PasswordField.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
@@ -328,9 +329,10 @@ namespace cnaui::scene::control
           alignment_(this, this, "alignment", "-fx-alignment", geometry::Pos::CENTER_LEFT, [this] { requestLayout(); })
     {
         getStyleClass().add("text-field");
+        setAccessibleRole(AccessibleRole::TEXT_FIELD);
     }
 
-    PasswordField::PasswordField() { getStyleClass().add("password-field"); }
+    PasswordField::PasswordField() { getStyleClass().add("password-field"); setAccessibleRole(AccessibleRole::PASSWORD_FIELD); }
 
     TextArea::TextArea(const std::string& text)
         : TextInputControl(text, true), prefColumnCount_(this, this, "prefColumnCount", "-fx-pref-column-count", DEFAULT_PREF_COLUMN_COUNT, [this] { requestLayout(); }),
@@ -338,6 +340,7 @@ namespace cnaui::scene::control
           wrapText_(this, this, "wrapText", "-fx-wrap-text", false, [this] { requestLayout(); })
     {
         getStyleClass().add("text-area");
+        setAccessibleRole(AccessibleRole::TEXT_AREA);
     }
     std::vector<std::string> TextArea::getParagraphs() const
     {
@@ -351,5 +354,39 @@ namespace cnaui::scene::control
                 return result;
             start = end + 1;
         }
+    }
+
+    std::any TextInputControl::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        switch (attribute)
+        {
+        case AccessibleAttribute::TEXT: return cnaui::detail::accessibleText(!getAccessibleText().empty() ? getAccessibleText() : !getText().empty() ? getText() : getPromptText());
+        case AccessibleAttribute::EDITABLE: return isEditable();
+        case AccessibleAttribute::CARET_OFFSET: return getCaretPosition();
+        case AccessibleAttribute::SELECTION_START: return getSelection().getStart();
+        case AccessibleAttribute::SELECTION_END: return getSelection().getEnd();
+        case AccessibleAttribute::FONT: return getFont();
+        default: return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+    void TextInputControl::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        if (action == AccessibleAction::SET_TEXT)
+        {
+            if (const auto text = cnaui::detail::accessibleString(parameters))
+                setText(*text);
+        }
+        else if (action == AccessibleAction::SET_TEXT_SELECTION)
+        {
+            const auto start = cnaui::detail::accessibleNumber(parameters, 0), end = cnaui::detail::accessibleNumber(parameters, 1);
+            if (start && end)
+                selectRange(static_cast<int>(*start), static_cast<int>(*end));
+        }
+        else
+            Control::executeAccessibleAction(action, parameters);
+    }
+    std::any PasswordField::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        return attribute == AccessibleAttribute::TEXT ? std::any() : TextField::queryAccessibleAttribute(attribute, parameters);
     }
 }

@@ -42,4 +42,4 @@ event.
 | `SOFTWARE` renderer shows nothing | good for tests, not for users | – |
 | No stencil-free clipping by a path | clips are done on the CPU against convex outlines | – |
 | No way to wait for an event, and a frame costs time even when it draws nothing | an application at rest uses about 1 % of a processor core | a blocking wait for events with a time limit |
-| No accessibility interface | screen readers see nothing | – |
+| No accessibility interface | screen readers see nothing; roles, texts, questions and actions work inside the program only | – |

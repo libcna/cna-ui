@@ -237,6 +237,7 @@ namespace cnaui::scene::control
           converter_(this, "converter", std::make_shared<util::converter::LocalDateStringConverter>(), [this] { showInEditor(); })
     {
         getStyleClass().add("date-picker");
+        setAccessibleRole(AccessibleRole::DATE_PICKER);
         setEditable(true); // with a field of twelve columns, as in JavaFX
         if (value.ok())
             setValue(value);

@@ -14,6 +14,9 @@ namespace cnaui::scene::control
         void fire() override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Hyperlink"; }
 
+        /// Adds VISITED.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+
     private:
         css::OwnedProperty<bool> visited_;
     };

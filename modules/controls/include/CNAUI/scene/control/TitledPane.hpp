@@ -17,6 +17,10 @@ namespace cnaui::scene::control
         [[nodiscard]] std::optional<geometry::Orientation> getContentBias() const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TitledPane"; }
 
+        /// Adds EXPANDED; EXPAND and COLLAPSE.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override;
+
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/AccessibleValues.hpp"
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/text/TextFlow.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
@@ -19,6 +20,13 @@ namespace cnaui::scene::text
           lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { textChanged(); }), tabSize_(this, this, "tabSize", "-fx-tab-size", 8, [this] { textChanged(); }),
           underline_(this, this, "underline", "-fx-underline", false, [this] { placeChanged(); }), strikethrough_(this, this, "strikethrough", "-fx-strikethrough", false, [this] { placeChanged(); })
     {
+        setAccessibleRole(AccessibleRole::TEXT);
+    }
+    std::any Text::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        if (attribute == AccessibleAttribute::TEXT)
+            return detail::accessibleText(getAccessibleText().empty() ? getText() : getAccessibleText());
+        return Shape::queryAccessibleAttribute(attribute, parameters);
     }
 
     namespace
@@ -237,6 +245,7 @@ namespace cnaui::scene::text
         : textAlignment_(this, this, "textAlignment", "-fx-text-alignment", text::TextAlignment::LEFT, [this] { requestLayout(); }),
           lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { requestLayout(); }), tabSize_(this, this, "tabSize", "-fx-tab-size", 8, [this] { requestLayout(); })
     {
+        setAccessibleRole(AccessibleRole::TEXT);
     }
 
     TextFlow::~TextFlow()

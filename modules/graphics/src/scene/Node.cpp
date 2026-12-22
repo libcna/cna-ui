@@ -478,6 +478,72 @@ namespace cnaui::scene
             resize(clamp(prefWidth(-1), minWidth(-1), maxWidth(-1)), clamp(prefHeight(-1), minHeight(-1), maxHeight(-1)));
     }
 
+    /// Few nodes are described, so the properties exist only for those that are.
+    struct Node::Accessibility
+    {
+        Accessibility(Node& node, AccessibleRole initialRole)
+            : role(&node, "accessibleRole", initialRole), roleDescription(&node, "accessibleRoleDescription", std::string()), text(&node, "accessibleText", std::string()),
+              help(&node, "accessibleHelp", std::string())
+        {
+        }
+        css::OwnedProperty<AccessibleRole> role;
+        css::OwnedProperty<std::string> roleDescription, text, help;
+    };
+    Node::Accessibility& Node::accessibility()
+    {
+        if (!accessibility_)
+            accessibility_ = std::make_shared<Accessibility>(*this, accessibleRole_);
+        return *accessibility_;
+    }
+    namespace
+    {
+        const std::string NO_TEXT;
+    }
+    beans::property::Property<AccessibleRole>& Node::accessibleRoleProperty() { return accessibility().role; }
+    AccessibleRole Node::getAccessibleRole() const { return accessibility_ ? accessibility_->role.get() : accessibleRole_; }
+    void Node::setAccessibleRole(AccessibleRole value)
+    {
+        if (accessibility_)
+            accessibility_->role.set(value);
+        else
+            accessibleRole_ = value;
+    }
+    beans::property::Property<std::string>& Node::accessibleRoleDescriptionProperty() { return accessibility().roleDescription; }
+    const std::string& Node::getAccessibleRoleDescription() const { return accessibility_ ? accessibility_->roleDescription.get() : NO_TEXT; }
+    void Node::setAccessibleRoleDescription(std::string value) { accessibility().roleDescription.set(std::move(value)); }
+    beans::property::Property<std::string>& Node::accessibleTextProperty() { return accessibility().text; }
+    const std::string& Node::getAccessibleText() const { return accessibility_ ? accessibility_->text.get() : NO_TEXT; }
+    void Node::setAccessibleText(std::string value) { accessibility().text.set(std::move(value)); }
+    beans::property::Property<std::string>& Node::accessibleHelpProperty() { return accessibility().help; }
+    const std::string& Node::getAccessibleHelp() const { return accessibility_ ? accessibility_->help.get() : NO_TEXT; }
+    void Node::setAccessibleHelp(std::string value) { accessibility().help.set(std::move(value)); }
+
+    std::any Node::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        (void)parameters;
+        const auto text = [](const std::string& value) { return value.empty() ? std::any() : std::any(value); };
+        switch (attribute)
+        {
+        case AccessibleAttribute::ROLE: return getAccessibleRole();
+        case AccessibleAttribute::ROLE_DESCRIPTION: return text(getAccessibleRoleDescription());
+        case AccessibleAttribute::TEXT: return text(getAccessibleText());
+        case AccessibleAttribute::HELP: return text(getAccessibleHelp());
+        case AccessibleAttribute::PARENT: return getParent() != nullptr ? std::any(getParent()) : std::any();
+        case AccessibleAttribute::SCENE: return getScene() != nullptr ? std::any(getScene()) : std::any();
+        case AccessibleAttribute::BOUNDS: return localToScreen(getBoundsInLocal());
+        case AccessibleAttribute::DISABLED: return isDisabled();
+        case AccessibleAttribute::FOCUSED: return isFocused();
+        case AccessibleAttribute::VISIBLE: return isVisible(); // of the node itself, also in a parent that is not visible
+        default: return {};
+        }
+    }
+    void Node::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        (void)parameters;
+        if (action == AccessibleAction::REQUEST_FOCUS && isFocusTraversable())
+            requestFocus();
+    }
+
     void Node::requestFocus()
     {
         if (auto* scene = getScene())

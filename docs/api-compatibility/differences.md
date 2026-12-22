@@ -191,6 +191,15 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Accessibility.** `setAccessibleText()`, `setAccessibleHelp()`, `setAccessibleRole()` and `setAccessibleRoleDescription()` keep
+  their values, the nodes have the roles of JavaFX, and `queryAccessibleAttribute()` and `executeAccessibleAction()` answer and act
+  inside the program. No reader of screens is told anything, because CNA has no way to the accessibility of a platform, and
+  `notifyAccessibleAttributeChanged()` therefore does nothing. An answer is a `std::any`, empty for `null`; the values of JavaFX's
+  variable arguments are given in braces: `executeAccessibleAction(AccessibleAction::SET_VALUE, {70.0})`. `CHILDREN` is a
+  `std::vector<NodePtr>`, `PARENT` a `Parent*`, `SCENE` a `Scene*`. What is answered so far: the attributes of every node and parent,
+  and those of labels, buttons, toggles, check boxes, hyperlinks, sliders, scroll bars, progress indicators, titled panes, text
+  inputs, spinners and the counts of a list view; cells, tables, trees, tabs, menus and combo boxes answer as plain nodes, and
+  `LABELED_BY` is not answered. `BLOCK_DECREMENT` of a scroll bar goes down by a block; in JavaFX 21 it goes up.
 - **Accelerators of a context menu.** They are in the scene of the control for as long as the control has the menu, as in JavaFX,
   also after the same menu was taken away and set again, where JavaFX leaves them out until the control enters a scene anew.
 - **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the

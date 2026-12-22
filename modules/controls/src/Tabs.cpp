@@ -477,6 +477,7 @@ namespace cnaui::scene::control
           tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE)
     {
         getStyleClass().setAll("tab-pane");
+        setAccessibleRole(AccessibleRole::TAB_PANE);
         css::setInitial(focusTraversableProperty(), true);
         showSide(*this, Side::TOP);
         setSelectionModel(std::make_shared<TabSelectionModel>(*this));

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 
+#include "CNAUI/detail/AccessibleValues.hpp"
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
@@ -270,6 +271,7 @@ namespace cnaui::scene::control
           indeterminate_(this, "indeterminate", true), progressColor_(this, this, "progressColor", "-fx-progress-color", paint::Color::DODGERBLUE)
     {
         getStyleClass().setAll("progress-indicator");
+        setAccessibleRole(AccessibleRole::PROGRESS_INDICATOR);
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("indeterminate"), true);
         setProgress(progress);
     }
@@ -493,6 +495,7 @@ namespace cnaui::scene::control
           snapToTicks_(this, this, "snapToTicks", "-fx-snap-to-ticks", false), blockIncrement_(this, this, "blockIncrement", "-fx-block-increment", 10), labelFormatter_(this, "labelFormatter", nullptr)
     {
         getStyleClass().setAll("slider");
+        setAccessibleRole(AccessibleRole::SLIDER);
         css::setInitial(focusTraversableProperty(), true);
         showOrientation(*this, Orientation::HORIZONTAL);
         limit();
@@ -514,5 +517,46 @@ namespace cnaui::scene::control
             newValue = std::min(getMax(), getMin() + std::round((newValue - getMin()) / unit) * unit);
         }
         setValue(newValue);
+    }
+
+    std::any ProgressIndicator::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        switch (attribute)
+        {
+        case AccessibleAttribute::VALUE: return getProgress();
+        case AccessibleAttribute::MIN_VALUE: return 0.0;
+        case AccessibleAttribute::MAX_VALUE: return 1.0;
+        case AccessibleAttribute::INDETERMINATE: return isIndeterminate();
+        default: return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+    std::any ProgressBar::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        return attribute == AccessibleAttribute::ORIENTATION ? std::any(geometry::Orientation::HORIZONTAL) : ProgressIndicator::queryAccessibleAttribute(attribute, parameters);
+    }
+    std::any Slider::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        switch (attribute)
+        {
+        case AccessibleAttribute::VALUE: return getValue();
+        case AccessibleAttribute::MIN_VALUE: return getMin();
+        case AccessibleAttribute::MAX_VALUE: return getMax();
+        case AccessibleAttribute::ORIENTATION: return getOrientation();
+        default: return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+    void Slider::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        if (action == AccessibleAction::INCREMENT)
+            increment();
+        else if (action == AccessibleAction::DECREMENT)
+            decrement();
+        else if (action == AccessibleAction::SET_VALUE)
+        {
+            if (const auto value = cnaui::detail::accessibleNumber(parameters))
+                setValue(*value);
+        }
+        else
+            Control::executeAccessibleAction(action, parameters);
     }
 }

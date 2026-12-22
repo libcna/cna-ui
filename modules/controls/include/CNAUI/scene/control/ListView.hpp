@@ -25,7 +25,7 @@ namespace cnaui::scene::control
     class ListCell : public IndexedCell<T>
     {
     public:
-        ListCell() : listView_(this, "listView", nullptr) { this->getStyleClass().add("list-cell"); }
+        ListCell() : listView_(this, "listView", nullptr) { this->getStyleClass().add("list-cell"); this->setAccessibleRole(AccessibleRole::LIST_ITEM); }
         CNAUI_READ_ONLY_PROPERTY(ListView<T>*, ListView, listView)
         /// Called by the control.
         void updateListView(ListView<T>* view) { listView_.store(view); }
@@ -77,6 +77,7 @@ namespace cnaui::scene::control
               fixedCellSize_(this, this, "fixedCellSize", "-fx-fixed-cell-size", layout::Region::USE_COMPUTED_SIZE), editable_(this, "editable", false), editingIndex_(this, "editingIndex", -1)
         {
             this->getStyleClass().setAll("list-view");
+            this->setAccessibleRole(AccessibleRole::LIST_VIEW);
             css::setInitial(this->focusTraversableProperty(), true);
             showOrientation();
             setItems(std::move(items));
@@ -95,6 +96,15 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(geometry::Orientation, Orientation, orientation)
         /// Shown while there are no items.
         CNAUI_PROPERTY(NodePtr, Placeholder, placeholder)
+        /// Adds ITEM_COUNT (int) and MULTIPLE_SELECTION.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::ITEM_COUNT)
+                return static_cast<int>(getItems().size());
+            if (attribute == AccessibleAttribute::MULTIPLE_SELECTION)
+                return getSelectionModel() && getSelectionModel()->getSelectionMode() == SelectionMode::MULTIPLE;
+            return Control::queryAccessibleAttribute(attribute, parameters);
+        }
         /// A positive size makes long lists faster, because no cell has to be measured.
         CNAUI_PROPERTY(double, FixedCellSize, fixedCellSize)
         CNAUI_BOOL_PROPERTY(Editable, editable)

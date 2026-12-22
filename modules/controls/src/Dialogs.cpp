@@ -194,6 +194,7 @@ namespace cnaui::scene::control
           expandableContent_(this, "expandableContent", nullptr, [this] { rebuild(); }), expanded_(this, "expanded", false, [this] { rebuild(); }), contentLabel_(std::make_shared<Label>())
     {
         getStyleClass().setAll("dialog-pane");
+        setAccessibleRole(AccessibleRole::DIALOG);
         contentLabel_->getStyleClass().add("content");
         contentLabel_->setWrapText(true);
         contentLabel_->setPrefWidth(360);

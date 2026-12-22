@@ -126,6 +126,13 @@ namespace cnaui::scene::control
         installMenuKeys();
     }
 
+    std::any Control::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        if (attribute == AccessibleAttribute::HELP)
+            return !getAccessibleHelp().empty() ? getAccessibleHelp() : getTooltip() ? getTooltip()->getText() : std::string();
+        return Region::queryAccessibleAttribute(attribute, parameters);
+    }
+
     void Control::installMenuKeys()
     {
         menuKeys_.reset();

@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "CNAUI/detail/MnemonicText.hpp"
+#include "CNAUI/detail/AccessibleValues.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Label.hpp"
@@ -43,7 +44,23 @@ namespace cnaui::scene::control
 
     // ---- Label --------------------------------------------------------------------------------
 
-    Label::Label(const std::string& text, NodePtr graphic) : Labeled(text, std::move(graphic)), labelFor_(this, "labelFor", nullptr) { getStyleClass().add("label"); }
+    Label::Label(const std::string& text, NodePtr graphic) : Labeled(text, std::move(graphic)), labelFor_(this, "labelFor", nullptr)
+    {
+        getStyleClass().add("label");
+        setAccessibleRole(AccessibleRole::TEXT);
+    }
+
+    std::any Labeled::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
+    {
+        if (attribute == AccessibleAttribute::TEXT || attribute == AccessibleAttribute::MNEMONIC)
+        {
+            const cnaui::detail::MnemonicText parsed(getText(), isMnemonicParsing());
+            if (attribute == AccessibleAttribute::MNEMONIC)
+                return parsed.index >= 0 ? std::any(parsed.text.substr(static_cast<std::size_t>(parsed.index), 1)) : std::any();
+            return cnaui::detail::accessibleText(getAccessibleText().empty() ? parsed.text : getAccessibleText());
+        }
+        return Control::queryAccessibleAttribute(attribute, parameters);
+    }
     namespace
     {
         class PlainLabelSkin final : public skin::LabeledSkin
