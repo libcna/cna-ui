@@ -231,6 +231,7 @@ namespace cnaui::scene::control
             };
 
         public:
+            [[nodiscard]] int getItemCount() const { return this->getSkinnable().getItems().size(); }
             explicit ListViewSkin(View& view)
                 : SkinBase<View>(view), flow_(std::make_shared<VirtualFlow>()), empty_(std::make_shared<layout::StackPane>()), behavior_(view, *flow_, std::make_unique<Rows>(view))
             {

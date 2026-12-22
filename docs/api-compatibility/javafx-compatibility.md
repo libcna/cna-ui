@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 328 |
+| Implemented | 331 |
 | Intentionally omitted | 217 |
-| Partially implemented | 205 |
+| Partially implemented | 202 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -284,21 +284,21 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 |---|---|---|
 | CompoundSelector | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | CssMetaData | Intentionally omitted | styleable properties register themselves with their node; see css::StyleableProperty |
-| CssParser | Partially implemented | missing: `errorsProperty` |
-| CssParser.ParseError | Partially implemented | missing: `getMessage` |
+| CssParser | Partially implemented | `errorsProperty`: every parse returns its own errors |
+| CssParser.ParseError | Implemented |  |
 | CssParser.ParseError.InlineStyleParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
 | CssParser.ParseError.PropertySetError | Intentionally omitted | css::ParseError has the line and the message of every error |
 | CssParser.ParseError.StringParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
 | CssParser.ParseError.StylesheetParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
-| Declaration | Partially implemented | missing: `getParsedValue`, `getRule`, `isImportant` |
+| Declaration | Partially implemented | `getRule`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong |
 | FontCssMetaData | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | FontFace | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | Match | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | ParsedValue | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | PseudoClass | Implemented |  |
-| Rule | Partially implemented | missing: `getDeclarations`, `getOrigin`, `getSelectors`, `getStylesheet` |
-| Selector | Partially implemented | missing: `applies`, `createMatch`, `createSelector`, `getOrdinal`, `getRule`, `setOrdinal`, `stateMatches`; `writeBinary`: style sheets are always read as text |
-| SimpleSelector | Partially implemented | missing: `applies`, `createMatch`, `getId`, `getName`, `getNodeOrientation`, `getStyleClassSet`, `getStyleClasses`, `stateMatches`; `writeBinary`: style sheets are always read as text |
+| Rule | Partially implemented | `getOrigin`, `getStylesheet`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong |
+| Selector | Partially implemented | `applies`, `createMatch`, `createSelector`, `getOrdinal`, `getRule`, `setOrdinal`, `stateMatches`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong; `writeBinary`: style sheets are always read as text |
+| SimpleSelector | Partially implemented | `applies`, `createMatch`, `getNodeOrientation`, `getStyleClassSet`, `stateMatches`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong; `writeBinary`: style sheets are always read as text |
 | SimpleStyleableBooleanProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | SimpleStyleableDoubleProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | SimpleStyleableFloatProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
@@ -310,7 +310,7 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | SizeUnits | Intentionally omitted | converters get pixels: css::StyleConverter<double>, css::toSize() |
 | Style | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleClass | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
-| StyleConverter | Partially implemented | missing: `cacheValue`, `clearCache`, `getBooleanConverter`, `getCachedValue`, `getColorConverter`, `getDurationConverter`, `getEffectConverter`, `getEnumConverter`, `getFontConverter`, `getInsetsConverter`, `getPaintConverter`, `getSizeConverter`, `getStringConverter`, `getUrlConverter`; `readBinary`, `writeBinary`: style sheets are always read as text |
+| StyleConverter | Partially implemented | `cacheValue`, `clearCache`, `getBooleanConverter`, `getCachedValue`, `getColorConverter`, `getDurationConverter`, `getEffectConverter`, `getEnumConverter`, `getFontConverter`, `getInsetsConverter`, `getPaintConverter`, `getSizeConverter`, `getStringConverter`, `getUrlConverter`: the converter of a type is the specialization css::StyleConverter<T>; values are not cached; `readBinary`, `writeBinary`: style sheets are always read as text |
 | StyleConverter.StringStore | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleOrigin | Implemented |  |
 | Styleable | Partially implemented | `getCssMetaData`, `getId`, `getPseudoClassStates`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: only nodes are styleable, and Node has these members |
@@ -323,7 +323,7 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | StyleableProperty | Partially implemented | `getCssMetaData`: not needed, properties register themselves; one template, css::StyleableProperty, for all types |
 | StyleablePropertyFactory | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | StyleableStringProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| Stylesheet | Partially implemented | missing: `getFontFaces`, `getOrigin`, `getUrl`, `setOrigin`; `convertToBinary`, `loadBinary`: style sheets are always read as text |
+| Stylesheet | Partially implemented | `convertToBinary`, `loadBinary`: style sheets are always read as text; `getFontFaces`, `getOrigin`, `getUrl`, `setOrigin`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong |
 
 ## javafx.css.converter → cnaui::css::converter (0 of 31)
 
@@ -379,7 +379,7 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | FXML | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
-| FXMLLoader | Partially implemented | missing: `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`, `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener` |
+| FXMLLoader | Partially implemented | missing: `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener`; `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`: constants of the parser |
 | FXMLLoader.UnknownTypeElement.UnknownValueMap | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 | Initializable | Implemented |  |
 | JavaFXBuilderFactory | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
@@ -585,8 +585,8 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | TableView.ResizeFeatures | Implemented |  |
 | TableView.TableViewFocusModel | Implemented |  |
 | TableView.TableViewSelectionModel | Partially implemented | `getTableModel`: the items are getTableView()->getItems() |
-| TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| TextField | Partially implemented | missing: `getCharacters`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TextArea | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| TextField | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextFormatter | Implemented |  |
 | TextFormatter.Change | Implemented |  |
 | TextInputControl | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getContent`: the text belongs to the control: textProperty() |
@@ -650,29 +650,29 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | AccordionSkin | Implemented |  |
 | ButtonBarSkin | Implemented |  |
 | ButtonSkin | Implemented |  |
-| CellSkinBase | Partially implemented | missing: `cellSizeProperty`, `getCellSize`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| CheckBoxSkin | Partially implemented | missing: `updateChildren` |
+| CellSkinBase | Partially implemented | `cellSizeProperty`, `getCellSize`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| CheckBoxSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ChoiceBoxSkin | Implemented |  |
-| ColorPickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ColorPickerSkin | Partially implemented | missing: `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxBaseSkin | Intentionally omitted | the public skins derive from SkinBase directly |
-| ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `show` |
+| ComboBoxListViewSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBoxPopupControl | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ContextMenuSkin | Implemented |  |
 | DateCellSkin | Implemented |  |
-| DatePickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show` |
+| DatePickerSkin | Partially implemented | missing: `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | HyperlinkSkin | Implemented |  |
 | LabelSkin | Implemented |  |
 | LabeledSkinBase | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ListCellSkin | Implemented |  |
-| ListViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| MenuBarSkin | Partially implemented | missing: `containerAlignmentProperty`, `getContainerAlignment`, `getSpacing`, `setContainerAlignment`, `setDefaultSystemMenuBar`, `setSpacing`, `spacingProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| MenuBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface; `setDefaultSystemMenuBar`: CNA has no access to a menu bar of the system |
 | MenuButtonSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | MenuButtonSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | NestedTableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | PaginationSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ProgressBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressIndicatorSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| RadioButtonSkin | Partially implemented | missing: `updateChildren` |
+| RadioButtonSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ScrollBarSkin | Implemented |  |
 | ScrollPaneSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | SeparatorSkin | Implemented |  |
@@ -681,30 +681,30 @@ Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by 
 | SplitMenuButtonSkin | Implemented |  |
 | SplitPaneSkin | Implemented |  |
 | TabPaneSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableCellSkin | Partially implemented | missing: `tableColumnProperty` |
+| TableCellSkin | Implemented |  |
 | TableCellSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | TableHeaderRow | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| TableRowSkin | Partially implemented | missing: `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableRowSkin | Partially implemented | missing: `getTableColumn`; `createCell`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableRowSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TableViewSkin | Partially implemented | missing: `getItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableViewSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextAreaSkin | Partially implemented | missing: `addHighlight`, `getCaretBounds`, `getCharacterBounds`, `getIndex`, `getInsertionPoint`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `positionCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextFieldSkin | Partially implemented | missing: `addHighlight`, `deleteChar`, `getCharacterBounds`, `getIndex`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `positionCaret`, `removeHighlight`, `replaceText`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextInputControlSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.Direction | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.TextUnit | Intentionally omitted | the public skins derive from SkinBase directly |
-| TitledPaneSkin | Partially implemented | missing: `updateChildren` |
+| TitledPaneSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ToggleButtonSkin | Implemented |  |
 | ToolBarSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TooltipSkin | Implemented |  |
-| TreeCellSkin | Partially implemented | missing: `getIndent`, `indentProperty`, `setIndent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TreeTableCellSkin | Partially implemented | missing: `tableColumnProperty` |
-| TreeTableRowSkin | Partially implemented | missing: `createCell`, `getIndent`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `indentProperty`, `setIndent`, `updateCell`, `updateChildren`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeCellSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TreeTableCellSkin | Implemented |  |
+| TreeTableRowSkin | Partially implemented | missing: `getIndent`, `getTableColumn`, `indentProperty`, `setIndent`; `createCell`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TreeViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | VirtualContainerBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setPannable`, `setPosition` |
+| VirtualFlow | Partially implemented | missing: `getPosition`, `isPannable`, `pannableProperty`, `positionProperty`, `scrollToBottom`, `setPannable`, `setPosition`; `addAllToPile`, `getAvailableCell`, `getCellIndex`, `getCells`, `getPrivateCell`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `setCellIndex`: protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones |
 
 ## javafx.scene.effect → cnaui::scene::effect (25 of 25)
 

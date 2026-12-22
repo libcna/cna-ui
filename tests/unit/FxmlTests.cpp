@@ -20,6 +20,10 @@
 #include "CNAUI/scene/layout/BorderPane.hpp"
 #include "CNAUI/scene/layout/GridPane.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
+#include "CNAUI/scene/chart/BarChart.hpp"
+#include "CNAUI/scene/chart/LineChart.hpp"
+#include "CNAUI/scene/chart/PieChart.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
@@ -43,6 +47,8 @@ namespace
 <?import javafx.scene.paint.*?>
 <?import javafx.scene.shape.*?>
 <?import javafx.scene.text.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.effect.*?>
 <?import javafx.animation.*?>
 <?import javafx.geometry.Insets?>
 <?import javafx.collections.FXCollections?>
@@ -342,7 +348,7 @@ TEST_F(Fxml, FilesResourcesAndRoot)
 TEST_F(Fxml, Errors)
 {
     const auto has = [](const std::string& text, const std::string& part) { return text.find(part) != std::string::npos ? std::string("ok") : text; };
-    EXPECT_EQ(has(errorOf("<VBox>\n<Labl/></VBox>"), "FXML:15: <Labl>"), "ok");
+    EXPECT_EQ(has(errorOf("<VBox>\n<Labl/></VBox>"), "FXML:17: <Labl>"), "ok");
     EXPECT_EQ(has(errorOf("<VBox txt=\"1\"/>"), "no property \"txt\""), "ok");
     EXPECT_EQ(has(errorOf("<VBox spacing=\"wide\"/>"), "not a number"), "ok");
     EXPECT_EQ(has(errorOf("<VBox alignment=\"MIDDLE\"/>"), "not an enumerator"), "ok");
@@ -374,4 +380,68 @@ TEST_F(Fxml, ShapesAndTransformsOfRegions)
     EXPECT_EQ(region->getTransforms().get(0)->getTx(), 5);
     EXPECT_EQ(region->getTransforms().get(0)->getMyy(), 2);
     EXPECT_EQ(region->getTransforms().get(1)->getTx(), -3);
+}
+
+TEST_F(Fxml, Charts)
+{
+    using namespace cnaui::scene::chart;
+    const auto bars = parse<BarChart<std::string, double>>(R"(
+<BarChart xmlns:fx="http://javafx.com/fxml/1" title="Sales" barGap="7" legendVisible="false">
+    <xAxis><CategoryAxis label="Month"/></xAxis>
+    <yAxis><NumberAxis label="Count" upperBound="50" autoRanging="false"/></yAxis>
+    <data>
+        <FXCollections fx:factory="observableArrayList">
+            <XYChart.Series name="2020"><data><XYChart.Data XValue="May" YValue="5"/><XYChart.Data xValue="June" yValue="7.5"/></data></XYChart.Series>
+        </FXCollections>
+    </data>
+</BarChart>)");
+    ASSERT_TRUE(bars);
+    EXPECT_EQ(bars->getTitle(), "Sales");
+    EXPECT_EQ(bars->getBarGap(), 7);
+    EXPECT_FALSE(bars->isLegendVisible());
+    EXPECT_EQ(bars->getXAxis()->getLabel(), "Month");
+    ASSERT_EQ(bars->getData().size(), 1);
+    const auto series = bars->getData().get(0);
+    EXPECT_EQ(series->getName(), "2020");
+    ASSERT_EQ(series->getData().size(), 2);
+    EXPECT_EQ(series->getData().get(0)->getXValue(), "May");
+    EXPECT_EQ(series->getData().get(1)->getYValue(), 7.5);
+
+    const auto line = parse<LineChart<double, double>>(R"(
+<LineChart createSymbols="false"><xAxis><NumberAxis/></xAxis><yAxis><NumberAxis/></yAxis>
+    <data><XYChart.Series><data><XYChart.Data XValue="1" YValue="2"/></data></XYChart.Series></data></LineChart>)");
+    ASSERT_TRUE(line);
+    EXPECT_FALSE(line->getCreateSymbols());
+    EXPECT_EQ(line->getData().get(0)->getData().get(0)->getXValue(), 1);
+
+    const auto pie = parse<PieChart>(R"(<PieChart startAngle="90"><data><PieChart.Data name="a" pieValue="3"/></data></PieChart>)");
+    EXPECT_EQ(pie->getStartAngle(), 90);
+    EXPECT_EQ(pie->getData().get(0)->getPieValue(), 3);
+    EXPECT_NE(errorOf("<LineChart/>").find("needs an xAxis"), std::string::npos);
+    show(std::make_shared<cnaui::scene::layout::VBox>(bars, line, pie), 500, 900);
+}
+
+TEST_F(Fxml, Effects)
+{
+    using namespace cnaui::scene::effect;
+    const auto root = parse<VBox>(R"(
+<VBox>
+    <Label><effect><DropShadow radius="4" offsetX="2" color="RED"><input><GaussianBlur radius="3"/></input></DropShadow></effect></Label>
+    <Label><effect><Lighting surfaceScale="2"><light><Light.Distant azimuth="45" elevation="30"/></light></Lighting></effect></Label>
+    <Label><effect><Blend mode="MULTIPLY"><topInput><ColorInput width="5" height="6" paint="BLUE"/></topInput></Blend></effect></Label>
+</VBox>)");
+    const auto effect = [&](int i) { return root->getChildren().get(i)->getEffect(); };
+    const auto shadow = std::dynamic_pointer_cast<DropShadow>(effect(0));
+    ASSERT_TRUE(shadow);
+    EXPECT_EQ(shadow->getOffsetX(), 2);
+    EXPECT_EQ(shadow->getColor(), cnaui::scene::paint::Color::RED);
+    EXPECT_TRUE(std::dynamic_pointer_cast<GaussianBlur>(shadow->getInput()));
+    const auto lighting = std::dynamic_pointer_cast<Lighting>(effect(1));
+    ASSERT_TRUE(lighting);
+    const auto light = std::dynamic_pointer_cast<Light::Distant>(lighting->getLight());
+    ASSERT_TRUE(light);
+    EXPECT_EQ(light->getElevation(), 30);
+    const auto blend = std::dynamic_pointer_cast<Blend>(effect(2));
+    ASSERT_TRUE(blend);
+    EXPECT_EQ(blend->getMode(), BlendMode::MULTIPLY);
 }

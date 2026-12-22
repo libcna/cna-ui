@@ -14,5 +14,6 @@ namespace cnaui::scene::control::skin
             : cnaui::detail::PublicSkin<TableView<T>>(control, [&control] { return std::make_shared<cnaui::detail::TableSkin>(control); })
         {
         }
+        [[nodiscard]] int getItemCount() const { return this->getSkinnable().getItems().size(); }
     };
 }

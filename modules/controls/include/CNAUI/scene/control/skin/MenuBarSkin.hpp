@@ -11,5 +11,15 @@ namespace cnaui::scene::control::skin
     {
     public:
         explicit MenuBarSkin(MenuBar& control);
+        /// The space between the menus; -fx-spacing in CSS. @{
+        [[nodiscard]] css::StyleableProperty<double>& spacingProperty() const;
+        [[nodiscard]] double getSpacing() const { return spacingProperty().get(); }
+        void setSpacing(double value) { spacingProperty().set(value); }
+        /// @}
+        /// Where the menus are if the bar is wider than they need; -fx-alignment in CSS. @{
+        [[nodiscard]] css::StyleableProperty<geometry::Pos>& containerAlignmentProperty() const;
+        [[nodiscard]] geometry::Pos getContainerAlignment() const { return containerAlignmentProperty().get(); }
+        void setContainerAlignment(geometry::Pos value) { containerAlignmentProperty().set(value); }
+        /// @}
     };
 }

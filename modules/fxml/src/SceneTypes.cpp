@@ -185,6 +185,7 @@ namespace cnaui::fxml
         describeValues();
         describeSceneTypes();
         describeControlTypes();
+        describeChartTypes();
     }
 
     void describeSceneTypes()

@@ -210,13 +210,16 @@ namespace cnaui::fxml
             for (const auto* p = parents; p != nullptr; p = p->next)
                 if (const auto* type = p->type != nullptr ? p->type->nested(name) : nullptr)
                     return type;
+            // Either the whole name, or a class inside of an imported one, such as Light.Distant.
             if (name.find('.') != std::string::npos)
-                return TypeRegistry::find(name);
+                if (const auto* type = TypeRegistry::find(name))
+                    return type;
+            const auto outer = name.substr(0, name.find('.'));
             for (const auto& import : imports_)
             {
                 const auto dot = import.rfind('.');
                 const auto last = import.substr(dot + 1);
-                if (last == name || last == "*")
+                if (last == outer || last == "*")
                     if (const auto* type = TypeRegistry::find(import.substr(0, dot + 1) + name))
                         return type;
             }
@@ -462,10 +465,11 @@ namespace cnaui::fxml
             remember(e, value);
             if (object != nullptr)
             {
+                const Parents made{&object->type(), parents}; // may be more exact than the type
                 for (const auto* attribute : attributes)
                     setAttribute(e, *object, attribute->name, attribute->value, parents);
                 for (const auto* child : children)
-                    content(e, *child, *object, &here);
+                    content(e, *child, *object, &made);
             }
             return value;
         }

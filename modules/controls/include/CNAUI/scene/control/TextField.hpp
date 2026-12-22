@@ -11,6 +11,7 @@ namespace cnaui::scene::control
     {
     public:
         static constexpr int DEFAULT_PREF_COLUMN_COUNT = 12;
+        [[nodiscard]] const std::string& getCharacters() const { return getText(); }
         explicit TextField(const std::string& text = {});
         CNAUI_PROPERTY(int, PrefColumnCount, prefColumnCount)
         CNAUI_PROPERTY(geometry::Pos, Alignment, alignment)

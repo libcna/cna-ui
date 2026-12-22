@@ -233,6 +233,8 @@ namespace cnaui::scene::control
                 }));
                 updateArrow();
             }
+            /// How much further right each level begins.
+            CNAUI_PROPERTY(double, Indent, indent)
             /// To be called when the item was opened, closed or got its first child.
             void updateArrow()
             {
@@ -303,6 +305,7 @@ namespace cnaui::scene::control
             };
 
         public:
+            [[nodiscard]] int getItemCount() const { return this->getSkinnable().getExpandedItemCount(); }
             explicit TreeViewSkin(View& view) : SkinBase<View>(view), flow_(std::make_shared<VirtualFlow>())
             {
                 this->getChildren().setAll(flow_);

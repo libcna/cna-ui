@@ -7,4 +7,5 @@ namespace cnaui::fxml
     void describeJavaFXTypes();
     void describeSceneTypes();
     void describeControlTypes();
+    void describeChartTypes();
 }

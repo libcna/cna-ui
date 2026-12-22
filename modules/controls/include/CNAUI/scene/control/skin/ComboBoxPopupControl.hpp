@@ -68,6 +68,10 @@ namespace cnaui::scene::control::skin
                 popup_->hide();
         }
         using SkinBase<ComboBoxBase<T>>::getSkinnable;
+        /// The editor of an editable control, else nothing.
+        [[nodiscard]] std::shared_ptr<TextField> getEditor() const { return getSkinnable().isEditable() ? editor() : nullptr; }
+        void show() { getSkinnable().show(); }
+        void hide() { getSkinnable().hide(); }
         /// What the popup shows.
         [[nodiscard]] virtual std::shared_ptr<layout::Region> getPopupContent() = 0;
         /// What the control shows while it is not editable.

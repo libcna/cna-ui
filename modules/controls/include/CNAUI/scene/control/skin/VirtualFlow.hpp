@@ -33,6 +33,12 @@ namespace cnaui::scene::control::skin
         /// The same, only for cells that can be seen completely.
         [[nodiscard]] int getFirstFullyVisibleIndex() const;
         [[nodiscard]] int getLastFullyVisibleIndex() const;
+        /// The cell with this index; if it cannot be seen, one that is only good for measuring until the next call.
+        [[nodiscard]] CellPtr getCell(int index) const { return probe(index); }
+        [[nodiscard]] CellPtr getFirstVisibleCellWithinViewport() const { return getVisibleCell(getFirstFullyVisibleIndex()); }
+        [[nodiscard]] CellPtr getLastVisibleCellWithinViewport() const { return getVisibleCell(getLastFullyVisibleIndex()); }
+        [[nodiscard]] ScrollBar& getHbar() const { return isVertical() ? *breadthBar_ : *lengthBar_; }
+        [[nodiscard]] ScrollBar& getVbar() const { return isVertical() ? *lengthBar_ : *breadthBar_; }
         /// Scrolls as little as possible until the cell can be seen.
         void scrollTo(int index);
         /// Scrolls until the cell is the first one.

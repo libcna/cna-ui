@@ -156,7 +156,8 @@ namespace cnaui::scene::control
                     const int index = list_->getSelectionModel()->getSelectedIndex();
                     if (event.getButton() != input::MouseButton::PRIMARY || !overCell(event))
                         return;
-                    this->box().hide();
+                    if (isHideOnClick())
+                        this->box().hide();
                     this->box().getSelectionModel()->select(index);
                 }));
                 this->registerChangeListener(box.itemsProperty(), [this] {
@@ -172,6 +173,8 @@ namespace cnaui::scene::control
                 box.getEditor()->promptTextProperty().bind(box.promptTextProperty());
                 updateCells();
             }
+            /// Whether a click on an item closes the popup.
+            CNAUI_BOOL_PROPERTY(HideOnClick, hideOnClick)
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return list_; }
             [[nodiscard]] NodePtr getDisplayNode() const override { return cell_; }
 
@@ -314,6 +317,7 @@ namespace cnaui::scene::control
                 this->control().requestLayout();
             }
             std::shared_ptr<ListView<T>> list_;
+            css::OwnedProperty<bool> hideOnClick_{this, "hideOnClick", true};
             std::shared_ptr<ListCell<T>> cell_, probe_; ///< the shown one, and one for measuring
             mutable double widest_ = -1;
             mutable bool styled_ = false;

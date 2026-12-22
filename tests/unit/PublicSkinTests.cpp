@@ -9,6 +9,7 @@
 #include "CNAUI/scene/control/skin/LabelSkin.hpp"
 #include "CNAUI/scene/control/skin/ListCellSkin.hpp"
 #include "CNAUI/scene/control/skin/ListViewSkin.hpp"
+#include "CNAUI/scene/control/skin/MenuBarSkin.hpp"
 #include "CNAUI/scene/control/skin/ScrollPaneSkin.hpp"
 #include "CNAUI/scene/control/skin/SliderSkin.hpp"
 #include "CNAUI/scene/control/skin/TableCellSkin.hpp"
@@ -234,4 +235,28 @@ TEST_F(PublicSkins, MenusAndTooltipsCanGetAnotherSkin)
     frame();
     EXPECT_GT(menu.getWidth(), 200); // a popup grows with its content
     EXPECT_GT(menu.getHeight(), height);
+}
+
+TEST_F(PublicSkins, MenuBarsPlaceTheirMenus)
+{
+    auto bar = std::make_shared<MenuBar>();
+    bar->getMenus().addAll(std::make_shared<Menu>("A"), std::make_shared<Menu>("B"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(bar), 400, 200);
+    const auto skin = std::dynamic_pointer_cast<skin::MenuBarSkin>(bar->getSkin());
+    ASSERT_TRUE(skin);
+    const auto titles = [&] {
+        std::vector<double> x;
+        for (const auto& child : bar->getChildrenUnmodifiable())
+            x.push_back(child->getLayoutX());
+        return x;
+    };
+    const auto before = titles();
+    ASSERT_EQ(before.size(), 2U);
+    skin->setSpacing(10);
+    frame();
+    EXPECT_NEAR(titles()[1] - before[1], 10, 0.01);
+    skin->setContainerAlignment(cnaui::geometry::Pos::TOP_RIGHT);
+    frame();
+    EXPECT_GT(titles()[0], 200);
+    EXPECT_NEAR(titles()[1] - titles()[0], before[1] - before[0] + 10, 0.01);
 }

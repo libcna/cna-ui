@@ -70,6 +70,9 @@ page describes what is different although the name is the same.
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a
   `ScheduledService` must call that of the base class. Its running state changes before the event, not after it.
+- **Charts in FXML.** The axes decide about the types: a `CategoryAxis` has `std::string`, a `NumberAxis` has `double`, so that a chart is for
+  example a `LineChart<std::string, double>`; axes of an application cannot be used there. Values of `XYChart.Data` are converted to that
+  type, while JavaFX leaves them texts. `PieChart.Data` can be used, which JavaFX's FXML cannot make.
 - **FXML.** C++ has no reflection, so controllers and own classes are described in code:
   `reflect::TypeRegistry::add<Controller>("app.Controller").field("name", &Controller::name).method("save", &Controller::save)`; see
   [decision 11](../decisions/0011-described-types-for-fxml.md) and `examples/fxml`. `getController<T>()` and `load<T>()` return shared
@@ -107,7 +110,7 @@ page describes what is different although the name is the same.
 - **Charts.** `Number` is `double`: a `LineChart<Number, Number>` becomes a `LineChart<double, double>` with two `NumberAxis`. Series and
   data are shared pointers. Changes appear at once; `animated` has no effect. The bubble radius is an extra value of type `double` or `int`.
   Points outside a fixed range are cut off at the edge of the plot. Automatic ranges follow the same steps as in JavaFX, but the height of
-  the tick labels decides how many there are, so another font may give another range. Charts cannot be used in FXML yet.
+  the tick labels decides how many there are, so another font may give another range.
 - **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
   one origin the parts always win; JavaFX also compares the specificity of the rules.
 - **Skins.** The skins of the package `skin` can be derived from: `slider->setSkin(std::make_shared<MySliderSkin>(*slider))`, where `MySliderSkin`

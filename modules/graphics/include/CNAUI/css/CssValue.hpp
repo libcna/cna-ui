@@ -55,6 +55,8 @@ namespace cnaui::css
         NameId property;
         CssValue value;
         bool important = false;
+        [[nodiscard]] bool isImportant() const { return important; }
+        [[nodiscard]] const CssValue& getParsedValue() const { return value; }
         [[nodiscard]] std::string_view getProperty() const { return nameOf(property); }
     };
 
@@ -65,6 +67,10 @@ namespace cnaui::css
         std::string id;
         std::vector<std::string> styleClasses;
         std::vector<int> pseudoClasses;
+        /// "*" for any.
+        [[nodiscard]] std::string getName() const { return type.empty() ? "*" : type; }
+        [[nodiscard]] const std::string& getId() const { return id; }
+        [[nodiscard]] const std::vector<std::string>& getStyleClasses() const { return styleClasses; }
     };
 
     /// Simple selectors joined by descendant (blank) or child (>) combinators.
@@ -79,12 +85,15 @@ namespace cnaui::css
     {
         std::vector<Selector> selectors;
         std::vector<Declaration> declarations;
+        [[nodiscard]] const std::vector<Selector>& getSelectors() const { return selectors; }
+        [[nodiscard]] const std::vector<Declaration>& getDeclarations() const { return declarations; }
     };
 
     struct ParseError
     {
         int line;
         std::string message;
+        [[nodiscard]] const std::string& getMessage() const { return message; }
     };
 
     /// A parsed style sheet.

@@ -14,6 +14,7 @@ namespace cnaui::scene::control::skin
             : cnaui::detail::PublicSkin<TableCell<S, T>>(control, [&control] { return std::make_shared<cnaui::detail::TableCellSkin>(control); })
         {
         }
+        [[nodiscard]] const auto& tableColumnProperty() const { return this->getSkinnable().tableColumnProperty(); }
         [[nodiscard]] auto getTableColumn() const { return this->getSkinnable().getTableColumn(); }
     };
 }

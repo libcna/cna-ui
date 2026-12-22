@@ -552,7 +552,9 @@ namespace cnaui::scene::control
             };
 
         public:
-            explicit MenuBarSkin(MenuBar& bar) : SkinBase(bar), popup_(std::make_shared<ContextMenu>())
+            explicit MenuBarSkin(MenuBar& bar)
+                : SkinBase(bar), spacing(&bar, &bar, "spacing", "-fx-spacing", 0.0, [&bar] { bar.requestLayout(); }),
+                  containerAlignment(&bar, &bar, "containerAlignment", "-fx-alignment", geometry::Pos::TOP_LEFT, [&bar] { bar.requestLayout(); }), popup_(std::make_shared<ContextMenu>())
             {
                 popup_->setSideways([this](int by) { neighbour(by); });
                 keep(popup_->showingProperty().subscribe([this] {
@@ -578,7 +580,7 @@ namespace cnaui::scene::control
             {
                 double width = 0;
                 for (const auto& title : titles_)
-                    width += std::ceil(title->prefWidth(-1));
+                    width += title->isVisible() ? std::ceil(title->prefWidth(-1)) + (width > 0 ? spacing.get() : 0) : 0;
                 return left + width + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
@@ -590,15 +592,22 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
-            void layoutChildren(double x, double y, double, double h) override
+            void layoutChildren(double x, double y, double w, double h) override
             {
+                const double free = std::max(0.0, w - computePrefWidth(-1, 0, 0, 0, 0));
+                const auto pos = containerAlignment.get().getHpos();
+                x += pos == geometry::HPos::RIGHT ? free : pos == geometry::HPos::CENTER ? std::floor(free / 2) : 0;
                 for (const auto& title : titles_)
                 {
+                    if (!title->isVisible())
+                        continue;
                     const double width = std::ceil(title->prefWidth(-1));
                     title->resizeRelocate(x, y, width, h);
-                    x += width;
+                    x += width + spacing.get();
                 }
             }
+            css::StyleableProperty<double> spacing;
+            css::StyleableProperty<geometry::Pos> containerAlignment;
 
         private:
             void rebuild()
@@ -735,6 +744,8 @@ namespace cnaui::scene::control
 
     MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); }
     skin::MenuBarSkin::MenuBarSkin(MenuBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuBarSkin>(control); }) {}
+    css::StyleableProperty<double>& skin::MenuBarSkin::spacingProperty() const { return static_cast<control::MenuBarSkin&>(parts()).spacing; }
+    css::StyleableProperty<geometry::Pos>& skin::MenuBarSkin::containerAlignmentProperty() const { return static_cast<control::MenuBarSkin&>(parts()).containerAlignment; }
     SkinPtr MenuBar::createDefaultSkin() { return std::make_shared<skin::MenuBarSkin>(*this); }
 
     // ---- MenuButton ---------------------------------------------------------------------------

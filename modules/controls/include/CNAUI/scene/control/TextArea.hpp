@@ -9,7 +9,8 @@ namespace cnaui::scene::control
     class TextArea : public TextInputControl
     {
     public:
-        static constexpr int DEFAULT_PREF_COLUMN_COUNT = 40, DEFAULT_PREF_ROW_COUNT = 10;
+        static constexpr int DEFAULT_PREF_COLUMN_COUNT = 40;
+        static constexpr int DEFAULT_PREF_ROW_COUNT = 10;
         explicit TextArea(const std::string& text = {});
         CNAUI_PROPERTY(int, PrefColumnCount, prefColumnCount)
         CNAUI_PROPERTY(int, PrefRowCount, prefRowCount)
