@@ -17,6 +17,9 @@ page describes what is different although the name is the same.
 | `list.remove(int)` | `removeAt(int)`; `remove(x)` always removes the element |
 | `WeakInvalidationListener` | `util::ScopedSubscription` |
 | `GridPane.setMargin(node, null)` | `GridPane::setMargin(node, std::nullopt)` |
+| `list.removeAll(a, b)`, `new LinearGradient(0, 0, 1, 0, true, cycle, stop1, stop2)` and other variable arguments | the same; an array is a `std::vector` or a `std::span` |
+| `event.getEventType() == KeyEvent.KEY_PRESSED` | the same |
+| `removeEventHandler(type, handler)` | `removeEventHandler(subscription)` with what `addEventHandler()` returned, because C++ functions cannot be compared |
 
 ## Behaviour
 
@@ -66,6 +69,14 @@ page describes what is different although the name is the same.
   itself; a property that is destroyed is left out. Animations and timers belong to the UI thread. One that is made with
   `std::make_shared` keeps itself alive while it runs; any other ends with its owner. `FillTransition` has optional colors in
   place of `null`. There is no `z` and no `RotateTransition.axis`.
+- **Bindings with a converter.** `text.bindBidirectional(number, converter)` takes the converter as a shared pointer. A
+  `NumberStringConverter` serves properties of all numeric types. Text that cannot be read sets the default value of the other side, as in
+  JavaFX, but without a warning.
+- **Extractors.** `FXCollections::observableArrayList<T>(extractor)` reports `wasUpdated()` like JavaFX. The extractor returns a
+  `std::vector<beans::Observable*>`, and these observables must live as long as the element is in the list, so the elements are usually
+  shared pointers.
+- **Close requests.** `stage.fireEvent(WindowEvent(stage, WindowEvent::WINDOW_CLOSE_REQUEST))` closes the window unless a handler consumes
+  the event, as in JavaFX. The first argument is not used: the window that the event is fired at is its source.
 - **Tasks.** A `Task` is made with `std::make_shared` and started with `std::thread([task] { task->run(); })`. C++ cannot interrupt
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a

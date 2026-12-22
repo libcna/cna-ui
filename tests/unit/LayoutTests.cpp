@@ -238,3 +238,35 @@ TEST(Layout, ChangesReachTheRoot)
     EXPECT_EQ(at(leaf).getHeight(), 33);
     EXPECT_EQ(outer->getWidth(), 100);
 }
+
+TEST(Overloads, CoordinatesInsteadOfPoints)
+{
+    using cnaui::geometry::BoundingBox;
+    using cnaui::geometry::Point2D;
+    const Point2D p(3, 4);
+    EXPECT_EQ(p.subtract(1, 1), Point2D(2, 3));
+    EXPECT_EQ(p.distance(0, 0), 5);
+    EXPECT_EQ(p.midpoint(5, 8), Point2D(4, 6));
+    EXPECT_EQ(p.dotProduct(2, 1), 10);
+    const BoundingBox box(0, 0, 10, 10);
+    EXPECT_TRUE(box.contains(2, 2, 3, 3));
+    EXPECT_FALSE(box.contains(8, 8, 3, 3));
+    EXPECT_TRUE(box.intersects(8, 8, 3, 3));
+    auto pane = std::make_shared<cnaui::scene::layout::Pane>();
+    pane->setLayoutX(10);
+    pane->setLayoutY(20);
+    EXPECT_EQ(pane->localToParent(1, 2), Point2D(11, 22));
+    EXPECT_EQ(pane->parentToLocal(11, 22), Point2D(1, 2));
+    EXPECT_EQ(pane->sceneToLocal(11, 22), Point2D(1, 2));
+}
+
+TEST(Overloads, AllConstraintsOfAGridAtOnce)
+{
+    using namespace cnaui::scene::layout;
+    auto child = std::make_shared<Pane>();
+    GridPane::setConstraints(child, 1, 2, 3, 4, cnaui::geometry::HPos::RIGHT, cnaui::geometry::VPos::TOP, Priority::ALWAYS, Priority::SOMETIMES, cnaui::geometry::Insets(5));
+    EXPECT_EQ(GridPane::getRowSpan(child), 4);
+    EXPECT_EQ(GridPane::getHalignment(child), cnaui::geometry::HPos::RIGHT);
+    EXPECT_EQ(GridPane::getVgrow(child), Priority::SOMETIMES);
+    EXPECT_EQ(GridPane::getMargin(child), cnaui::geometry::Insets(5));
+}

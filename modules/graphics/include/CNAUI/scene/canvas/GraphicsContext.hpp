@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <string>
+#include <span>
 #include <vector>
 
 #include "CNAUI/scene/Node.hpp"
@@ -45,6 +46,9 @@ namespace cnaui::scene::canvas
         void setMiterLimit(double limit) { state_.line.miterLimit = limit; }
         [[nodiscard]] double getMiterLimit() const { return state_.line.miterLimit; }
         void setLineDashes(std::vector<double> dashes) { state_.line.dashes = std::move(dashes); }
+        template <typename... Dashes>
+            requires(sizeof...(Dashes) > 0 && (std::is_arithmetic_v<Dashes> && ...))
+        void setLineDashes(Dashes... dashes) { setLineDashes(std::vector<double>{static_cast<double>(dashes)...}); }
         [[nodiscard]] const std::vector<double>& getLineDashes() const { return state_.line.dashes; }
         void setLineDashOffset(double offset) { state_.line.dashOffset = offset; }
         [[nodiscard]] double getLineDashOffset() const { return state_.line.dashOffset; }
@@ -118,6 +122,11 @@ namespace cnaui::scene::canvas
         void fillPolygon(const std::vector<double>& x, const std::vector<double>& y);
         void strokePolygon(const std::vector<double>& x, const std::vector<double>& y);
         void strokePolyline(const std::vector<double>& x, const std::vector<double>& y);
+        /// Only the first @p count points. @{
+        void fillPolygon(std::span<const double> x, std::span<const double> y, int count);
+        void strokePolygon(std::span<const double> x, std::span<const double> y, int count);
+        void strokePolyline(std::span<const double> x, std::span<const double> y, int count);
+        /// @}
         void fillText(const std::string& text, double x, double y);
         /// @param maxWidth wider text is compressed to it.
         void fillText(const std::string& text, double x, double y, double maxWidth);

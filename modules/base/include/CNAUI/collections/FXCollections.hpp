@@ -10,6 +10,7 @@
 
 #include "CNAUI/collections/ObservableArray.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
+#include "CNAUI/detail/ObservingList.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/collections/ObservableSet.hpp"
 
@@ -38,6 +39,20 @@ namespace cnaui::collections
             std::vector<T> values;
             (values.push_back(std::forward<Items>(items)), ...);
             return observableArrayList<T>(std::move(values));
+        }
+        /// A list that also reports a change (Change::wasUpdated()) when one of the observables changes that
+        /// @p extractor returns for an element: `[](const PersonPtr& p) { return std::vector<beans::Observable*>{&p->name}; }`.
+        template <typename T, typename Extractor>
+            requires std::is_invocable_r_v<std::vector<beans::Observable*>, Extractor&, const T&>
+        [[nodiscard]] static std::shared_ptr<ObservableList<T>> observableArrayList(Extractor extractor)
+        {
+            return std::make_shared<detail::ObservingList<T>>(std::move(extractor), std::vector<T>());
+        }
+        template <typename T, typename Extractor>
+            requires std::is_invocable_r_v<std::vector<beans::Observable*>, Extractor&, const T&>
+        [[nodiscard]] static std::shared_ptr<ObservableList<T>> observableList(std::vector<T> items, Extractor extractor)
+        {
+            return std::make_shared<detail::ObservingList<T>>(std::move(extractor), std::move(items));
         }
         /// JavaFX wraps the given list or map; here its elements are copied.
         template <typename T>
@@ -142,6 +157,7 @@ namespace cnaui::collections
             if (order.size() > 1)
                 list.permute(order);
         }
+        /// All elements of some lists in a new one.
         template <typename T, typename... Lists>
         [[nodiscard]] static std::shared_ptr<ObservableList<T>> concat(const ObservableList<T>& first, const Lists&... others)
         {

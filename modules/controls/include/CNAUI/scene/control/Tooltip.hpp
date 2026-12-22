@@ -50,6 +50,11 @@ namespace cnaui::scene::control
 
         static void install(Node& node, const std::shared_ptr<Tooltip>& tooltip);
         static void uninstall(Node& node);
+        static void uninstall(Node& node, const std::shared_ptr<Tooltip>& tooltip)
+        {
+            (void)tooltip; // a node has only one
+            uninstall(node);
+        }
 
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;

@@ -158,6 +158,12 @@ namespace cnaui::collections
         {
             return removeIf([&items](const T& item) { return std::ranges::find(items, item) == items.end(); });
         }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items &&, T> && ...))
+        bool retainAll(Items&&... items)
+        {
+            return retainAll(std::vector<T>{T(std::forward<Items>(items))...});
+        }
         void clear()
         {
             if (!items_.empty())

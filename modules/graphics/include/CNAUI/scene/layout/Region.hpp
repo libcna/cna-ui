@@ -101,6 +101,18 @@ namespace cnaui::scene::layout
         /// @param baseline distance of the common baseline from the top, for VPos::BASELINE.
         static void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, bool fillWidth, bool fillHeight,
                                  geometry::HPos hpos, geometry::VPos vpos, bool snap = true);
+        static void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, geometry::HPos hpos, geometry::VPos vpos)
+        {
+            layoutInArea(child, x, y, width, height, baseline, {}, true, true, hpos, vpos);
+        }
+        static void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, geometry::HPos hpos, geometry::VPos vpos)
+        {
+            layoutInArea(child, x, y, width, height, baseline, margin, true, true, hpos, vpos);
+        }
+        static void positionInArea(Node& child, double x, double y, double width, double height, double baseline, geometry::HPos hpos, geometry::VPos vpos)
+        {
+            positionInArea(child, x, y, width, height, baseline, {}, hpos, vpos);
+        }
         /// Aligns @p child in an area without changing its size.
         static void positionInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, geometry::HPos hpos,
                                    geometry::VPos vpos, bool snap = true);

@@ -25,6 +25,8 @@ namespace cnaui::stage
 
         /// Shows the popup with its anchor at a place in screen coordinates.
         void show(Window& owner, double screenX, double screenY);
+        /// Shows the popup where its anchor is; without one, in the middle of the screen.
+        void show(Window& owner);
         void show(scene::Node& owner, double screenX, double screenY);
         void hide() override;
 

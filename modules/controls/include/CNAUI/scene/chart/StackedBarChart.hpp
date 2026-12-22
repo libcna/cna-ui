@@ -18,6 +18,7 @@ namespace cnaui::scene::chart
             this->getStyleClass().removeAll("bar-chart");
             this->getStyleClass().add("stacked-bar-chart");
         }
+        StackedBarChart(std::shared_ptr<Axis<X>> xAxis, std::shared_ptr<Axis<Y>> yAxis, std::shared_ptr<typename XYChart<X, Y>::SeriesList> data, double categoryGap) : StackedBarChart(std::move(xAxis), std::move(yAxis), std::move(data)) { this->setCategoryGap(categoryGap); }
 
     protected:
         [[nodiscard]] std::vector<double> rangeOf(bool ofX) const override

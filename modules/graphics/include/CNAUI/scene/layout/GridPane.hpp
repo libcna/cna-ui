@@ -103,6 +103,16 @@ namespace cnaui::scene::layout
         static void setColumnSpan(NodeRef child, std::optional<int> value);
         static void setRowSpan(NodeRef child, std::optional<int> value);
         static void setConstraints(NodeRef child, int columnIndex, int rowIndex, int columnSpan = 1, int rowSpan = 1);
+        static void setConstraints(NodeRef child, int columnIndex, int rowIndex, int columnSpan, int rowSpan, std::optional<geometry::HPos> halignment, std::optional<geometry::VPos> valignment,
+                                   std::optional<Priority> hgrow = std::nullopt, std::optional<Priority> vgrow = std::nullopt, std::optional<geometry::Insets> margin = std::nullopt)
+        {
+            setConstraints(child, columnIndex, rowIndex, columnSpan, rowSpan);
+            setHalignment(child, halignment);
+            setValignment(child, valignment);
+            setHgrow(child, hgrow);
+            setVgrow(child, vgrow);
+            setMargin(child, margin);
+        }
         static void setHgrow(NodeRef child, std::optional<Priority> value);
         static void setVgrow(NodeRef child, std::optional<Priority> value);
         static void setHalignment(NodeRef child, std::optional<geometry::HPos> value);

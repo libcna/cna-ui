@@ -276,3 +276,41 @@ TEST(FullScreen, Hint)
     }
     cnaui::detail::UiThread::instance().detach();
 }
+
+TEST_F(Windows, CloseRequestOfTheApplication) // JavaFX 21
+{
+    using cnaui::stage::WindowEvent;
+    show(std::make_shared<Pane>());
+    Stage other;
+    other.setScene(content(100, 50));
+    other.show();
+    std::string log;
+    other.setOnCloseRequest([&](WindowEvent& event) {
+        log += event.getEventType() == WindowEvent::WINDOW_CLOSE_REQUEST ? "request " : "? ";
+        event.consume();
+    });
+    other.setOnHidden([&](WindowEvent&) { log += "hidden "; });
+    other.fireEvent(WindowEvent(other, WindowEvent::WINDOW_CLOSE_REQUEST));
+    EXPECT_TRUE(other.isShowing());
+    other.setOnCloseRequest(nullptr);
+    other.fireEvent(WindowEvent(other, WindowEvent::WINDOW_CLOSE_REQUEST));
+    EXPECT_FALSE(other.isShowing());
+    EXPECT_EQ(log, "request hidden ");
+}
+
+TEST_F(Windows, PopupWithoutAPlace) // JavaFX 21
+{
+    show(std::make_shared<Pane>(), 300, 200);
+    Popup popup;
+    popup.getContent().add(std::make_shared<shape::Rectangle>(20, 20));
+    popup.show(stage);
+    EXPECT_TRUE(popup.isShowing());
+    EXPECT_EQ(popup.getX(), 140);
+    EXPECT_EQ(popup.getY(), 60);
+    popup.hide();
+    popup.setAnchorX(30);
+    popup.setAnchorY(40);
+    popup.show(stage);
+    EXPECT_EQ(popup.getX(), 30);
+    EXPECT_EQ(popup.getY(), 40);
+}

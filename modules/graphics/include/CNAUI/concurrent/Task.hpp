@@ -79,6 +79,12 @@ namespace cnaui::concurrent
                 }
             return false;
         }
+        /// The parameter has no effect, as no thread can be interrupted.
+        bool cancel(bool mayInterruptIfRunning)
+        {
+            (void)mayInterruptIfRunning;
+            return cancel();
+        }
         [[nodiscard]] bool isCancelled() const { return phase_ == Phase::Cancelled; }
         [[nodiscard]] bool isDone() const { return phase_ == Phase::Cancelled || phase_ == Phase::Ended; }
         /// Waits for the result. It throws what call() has thrown, and std::runtime_error if the

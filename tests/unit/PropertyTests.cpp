@@ -5,6 +5,7 @@
 #include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/util/Duration.hpp"
+#include "CNAUI/util/converter/NumberStringConverter.hpp"
 
 using namespace cnaui;
 using namespace cnaui::beans;
@@ -266,4 +267,68 @@ TEST(Duration, ParseAndCompare)
     EXPECT_TRUE(Duration::INDEFINITE.isIndefinite());
     EXPECT_EQ(Duration::UNKNOWN, Duration::UNKNOWN);
     EXPECT_EQ(Duration::millis(250).toString(), "250 ms");
+}
+
+TEST(Property, TextAndNumberFollowEachOther) // JavaFX 21
+{
+    StringProperty text("x");
+    IntegerProperty number(5);
+    const auto converter = std::make_shared<util::converter::NumberStringConverter>();
+    text.bindBidirectional(number, converter);
+    EXPECT_EQ(text.get(), "5");
+    text.set("12");
+    EXPECT_EQ(number.get(), 12);
+    number.set(7);
+    EXPECT_EQ(text.get(), "7");
+    text.set("abc");
+    EXPECT_EQ(number.get(), 0);
+    EXPECT_EQ(text.get(), "abc");
+    text.set("3.7");
+    EXPECT_EQ(number.get(), 3);
+    EXPECT_EQ(text.get(), "3.7");
+    number.set(1234567);
+    EXPECT_EQ(text.get(), "1,234,567");
+    text.unbindBidirectional(number);
+    text.set("9");
+    EXPECT_EQ(number.get(), 1234567);
+
+    Bindings::bindBidirectional(text, number, converter);
+    number.unbindBidirectional(text);
+    number.set(1);
+    EXPECT_EQ(text.get(), "1,234,567");
+    EXPECT_THROW(text.bindBidirectional(number, std::shared_ptr<util::converter::NumberStringConverter>()), std::invalid_argument);
+}
+
+TEST(Property, ConversionEndsWithEitherProperty)
+{
+    const auto converter = std::make_shared<util::converter::NumberStringConverter>();
+    StringProperty text;
+    {
+        DoubleProperty number(2.5);
+        text.bindBidirectional(number, converter);
+        EXPECT_EQ(text.get(), "2.5");
+    }
+    text.set("4");
+    DoubleProperty number(1);
+    {
+        StringProperty other;
+        other.bindBidirectional(number, converter);
+    }
+    number.set(3);
+    EXPECT_EQ(text.get(), "4");
+}
+
+TEST(Bindings, EqualWithTolerance) // JavaFX 21
+{
+    DoubleProperty x(1), y(1.05);
+    EXPECT_TRUE(Bindings::equal(x, y, 0.1)->get());
+    EXPECT_FALSE(Bindings::equal(x, y, 0.01)->get());
+    EXPECT_FALSE(Bindings::notEqual(x, 1.5, 0.5)->get());
+    const auto near = Bindings::equal(x, 3, 0.5);
+    EXPECT_FALSE(near->get());
+    x.set(2.75);
+    EXPECT_TRUE(near->get());
+    StringProperty name("a");
+    EXPECT_TRUE(Bindings::equal(name, "a")->get());
+    EXPECT_TRUE(Bindings::notEqual(name, std::string("b"))->get());
 }

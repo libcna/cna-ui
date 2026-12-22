@@ -108,6 +108,9 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeItem*>& parentProperty() { return parent_; }
         [[nodiscard]] Ptr previousSibling() { return sibling(-1); }
         [[nodiscard]] Ptr nextSibling() { return sibling(1); }
+        /// The neighbour of one of the children of this item.
+        [[nodiscard]] Ptr previousSibling(const Ptr& child) { return child && child->getParent().get() == this ? child->previousSibling() : nullptr; }
+        [[nodiscard]] Ptr nextSibling(const Ptr& child) { return child && child->getParent().get() == this ? child->nextSibling() : nullptr; }
         void buildEventDispatchChain(event::EventDispatchChain& chain) override
         {
             for (TreeItem* item = this; item != nullptr; item = item->parent_.get())

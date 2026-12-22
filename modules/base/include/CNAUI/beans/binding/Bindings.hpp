@@ -108,6 +108,29 @@ namespace cnaui::beans::binding
             return combine(a, b, [](const T& x, const T& y) { return !(x == y); });
         }
 
+        /// With a constant. @{
+        template <typename T, typename U>
+            requires(!std::is_base_of_v<Observable, U>)
+        [[nodiscard]] static BindingPtr<bool> equal(const value::ObservableValue<T>& a, const U& b) { return a.isEqualTo(b); }
+        template <typename T, typename U>
+            requires(!std::is_base_of_v<Observable, U>)
+        [[nodiscard]] static BindingPtr<bool> notEqual(const value::ObservableValue<T>& a, const U& b) { return a.isNotEqualTo(b); }
+        /// @}
+        /// Whether two numbers differ by at most @p epsilon. @{
+        template <Numeric A, Numeric E>
+        [[nodiscard]] static BindingPtr<bool> equal(const value::ObservableValue<A>& a, const value::ObservableValue<A>& b, E epsilon)
+        {
+            return combine(a, b, [epsilon](A x, A y) { return std::abs(static_cast<double>(x) - static_cast<double>(y)) <= static_cast<double>(epsilon); });
+        }
+        template <Numeric A, Numeric B, Numeric E>
+        [[nodiscard]] static BindingPtr<bool> equal(const value::ObservableValue<A>& a, B b, E epsilon)
+        {
+            return map(a, [b, epsilon](A x) { return std::abs(static_cast<double>(x) - static_cast<double>(b)) <= static_cast<double>(epsilon); });
+        }
+        template <Numeric A, typename B, Numeric E>
+        [[nodiscard]] static BindingPtr<bool> notEqual(const value::ObservableValue<A>& a, const B& b, E epsilon) { return equal(a, b, epsilon)->map([](bool same) { return !same; }); }
+        /// @}
+
 #define CNAUI_DETAIL_COMPARISON(name, op)                                                                           \
     template <typename T, typename U>                                                                               \
     [[nodiscard]] static BindingPtr<bool> name(const value::ObservableValue<T>& a, const U& b) { return a.op(b); }
@@ -241,10 +264,13 @@ namespace cnaui::beans::binding
         }
 
         /// Keeps two properties equal in both directions.
-        template <typename PropertyType>
-        static void bindBidirectional(PropertyType& a, PropertyType& b) { a.bindBidirectional(b); }
-        template <typename PropertyType>
-        static void unbindBidirectional(PropertyType& a, PropertyType& b) { a.unbindBidirectional(b); }
+        template <typename A, typename B>
+        static void bindBidirectional(A& a, B& b) { a.bindBidirectional(b); }
+        /// A text and a value of another type.
+        template <typename A, typename B, typename Converter>
+        static void bindBidirectional(A& text, B& value, Converter converter) { text.bindBidirectional(value, std::move(converter)); }
+        template <typename A, typename B>
+        static void unbindBidirectional(A& a, B& b) { a.unbindBidirectional(b); }
 
         /// `when(condition).then(a).otherwise(b)`.
         [[nodiscard]] static auto when(const value::ObservableValue<bool>& condition);

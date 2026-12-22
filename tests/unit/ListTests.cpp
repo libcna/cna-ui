@@ -6,6 +6,8 @@
 #include "CNAUI/scene/control/ComboBox.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/control/cell/ChoiceBoxListCell.hpp"
+#include "CNAUI/scene/control/cell/ComboBoxListCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldListCell.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
@@ -402,4 +404,16 @@ TEST_F(Lists, SpinnerArrowPlaces)
     EXPECT_GT(spinner->getHeight(), before);
     click(*spinner->lookup(".increment-arrow-button"));
     EXPECT_EQ(spinner->getValue(), 6);
+}
+
+TEST(CellFactories, ChoicesAsArguments)
+{
+    using namespace cnaui::scene::control;
+    const auto one = cell::ComboBoxListCell<std::string>::forListView("a", "b");
+    const auto two = cell::ChoiceBoxListCell<std::string>::forListView(std::vector<std::string>{"a", "b"});
+    ListView<std::string> view;
+    const auto combo = std::dynamic_pointer_cast<cell::ComboBoxListCell<std::string>>(one(view));
+    ASSERT_TRUE(combo);
+    EXPECT_EQ(combo->getItems().size(), 2);
+    EXPECT_TRUE(two(view));
 }

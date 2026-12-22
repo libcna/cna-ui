@@ -9,9 +9,20 @@
 
 #include "CNAUI/beans/binding/Dependencies.hpp"
 #include "CNAUI/beans/property/ReadOnlyProperty.hpp"
+#include "CNAUI/util/StringConverter.hpp"
 
 namespace cnaui::beans::property
 {
+    /// @internal Two properties of different types that follow each other. Both own it; the end of one
+    /// ends it.
+    struct ConversionLink
+    {
+        const void* first;
+        const void* second;
+        util::ScopedSubscription subscriptions[2] = {};
+        bool updating = false;
+    };
+
     /// A writable, bindable value; the storage and binding logic behind every concrete property.
     ///
     /// JavaFX separates abstract `StringProperty`, `StringPropertyBase` and `SimpleStringProperty`.
@@ -115,8 +126,62 @@ namespace cnaui::beans::property
         }
         void bindBidirectional(const std::shared_ptr<Property>& other) { bindBidirectional(*other); }
 
+        /// Keeps this text and a value of another type equal. This property takes the text of the value first. If a
+        /// text cannot be converted, the other property gets its default value, as in JavaFX. A converter for
+        /// one type of number, such as NumberStringConverter, serves for all of them.
+        template <typename U, typename Converter>
+            requires(std::is_same_v<T, std::string> && requires(const Converter& c, const U& u) { c.toString(u); static_cast<U>(c.fromString(std::string())); })
+        void bindBidirectional(Property<U>& other, std::shared_ptr<Converter> converter)
+        {
+            if (!converter)
+                throw std::invalid_argument("bindBidirectional: the converter is null");
+            unbindBidirectional(other);
+            setValue(converter->toString(other.getValue()));
+            auto link = std::make_shared<ConversionLink>(this, &other);
+            const std::weak_ptr<ConversionLink> weak = link;
+            const auto once = [weak](const auto& action) {
+                const auto held = weak.lock();
+                if (!held || std::exchange(held->updating, true))
+                    return;
+                struct Reset
+                {
+                    bool& flag;
+                    ~Reset() { flag = false; }
+                } reset{held->updating};
+                action();
+            };
+            link->subscriptions[0] = this->addListener(value::ChangeListener<T>([once, converter, &other](const auto&, const T&, const T& now) {
+                once([&] {
+                    U value{};
+                    try
+                    {
+                        value = static_cast<U>(converter->fromString(now));
+                    }
+                    catch (const std::exception&) // the user may be in the middle of typing
+                    {
+                    }
+                    other.setValue(std::move(value));
+                });
+            }));
+            link->subscriptions[1] = other.addListener(value::ChangeListener<U>([once, converter, this](const auto&, const U&, const U& now) { once([&] { setValue(converter->toString(now)); }); }));
+            conversions_.push_back(link);
+            other.conversions_.push_back(link);
+        }
+        template <typename U>
+        void unbindBidirectional(Property<U>& other)
+        {
+            const auto connects = [&](const auto& link) { return (link->first == this && link->second == &other) || (link->first == &other && link->second == this); };
+            for (const auto& link : conversions_)
+                if (connects(link))
+                    for (auto& subscription : link->subscriptions)
+                        subscription = {};
+            std::erase_if(conversions_, connects);
+            std::erase_if(other.conversions_, connects);
+        }
+
         void unbindBidirectional(Property& other)
         {
+            this->template unbindBidirectional<T>(other);
             for (std::size_t i = links_.size(); i-- > 0;)
                 if (links_[i]->connects(this, &other))
                     removeLink(links_[i]);
@@ -221,6 +286,10 @@ namespace cnaui::beans::property
         {
             while (!links_.empty())
                 removeLink(links_.back());
+            for (const auto& link : conversions_) // the other property only keeps the empty link
+                for (auto& subscription : link->subscriptions)
+                    subscription = {};
+            conversions_.clear();
         }
 
         [[nodiscard]] std::string describe() const { return name_.empty() ? std::string() : std::string(name_) + " : "; }
@@ -231,5 +300,8 @@ namespace cnaui::beans::property
         std::string_view name_;
         std::unique_ptr<BindingRecord> binding_;
         std::vector<std::shared_ptr<Link>> links_;
+        template <typename U>
+        friend class Property;
+        std::vector<std::shared_ptr<ConversionLink>> conversions_;
     };
 }

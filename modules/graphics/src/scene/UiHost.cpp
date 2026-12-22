@@ -537,9 +537,7 @@ namespace cnaui::detail
                 {
                     swallowRelease_ = true;
                     stage::WindowEvent request(stage::WindowEvent::WINDOW_CLOSE_REQUEST);
-                    stage->fireEvent(request);
-                    if (!request.isConsumed())
-                        stage->hide();
+                    stage->fireEvent(request); // hides it
                     return true;
                 }
                 if (stage->isMaximized())
@@ -720,9 +718,6 @@ namespace cnaui::detail
             return true;
         stage::WindowEvent request(stage::WindowEvent::WINDOW_CLOSE_REQUEST);
         main_->fireEvent(request);
-        if (request.isConsumed())
-            return false;
-        main_->hide();
-        return true;
+        return !request.isConsumed();
     }
 }

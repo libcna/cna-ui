@@ -45,6 +45,7 @@ namespace cnaui::collections
             if (!values.empty())
                 fire(false, index, index + static_cast<int>(values.size()));
         }
+        void set(int index, std::span<const T> values, int from, int length) { set(index, part(values, from, length)); }
         void addAll(std::span<const T> values)
         {
             const int from = size();
@@ -53,6 +54,15 @@ namespace cnaui::collections
                 fire(true, from, size());
         }
         void addAll(std::initializer_list<T> values) { addAll(std::span(values.begin(), values.size())); }
+        template <typename... Values>
+            requires(sizeof...(Values) > 0 && (std::is_arithmetic_v<Values> && ...))
+        void addAll(Values... values) { addAll({static_cast<T>(values)...}); }
+        /// Adds a part of an array.
+        void addAll(std::span<const T> values, int from, int length) { addAll(part(values, from, length)); }
+        template <typename... Values>
+            requires(sizeof...(Values) > 0 && (std::is_arithmetic_v<Values> && ...))
+        void setAll(Values... values) { setAll({static_cast<T>(values)...}); }
+        void setAll(std::span<const T> values, int from, int length) { setAll(part(values, from, length)); }
         void setAll(std::span<const T> values)
         {
             const bool resized = values.size() != items_.size();
@@ -79,6 +89,7 @@ namespace cnaui::collections
         /// The elements themselves; valid until the next change of the size.
         [[nodiscard]] std::span<const T> asSpan() const { return items_; }
         [[nodiscard]] std::vector<T> toArray() const { return items_; }
+        void copyTo(int from, std::span<T> target, int targetFrom, int length) const { copyTo(from, part(target, targetFrom, length)); }
         void copyTo(int from, std::span<T> target) const
         {
             const auto at = checked(from, target.size());
@@ -86,6 +97,13 @@ namespace cnaui::collections
         }
 
     private:
+        template <typename U>
+        [[nodiscard]] static std::span<U> part(std::span<U> values, int from, int length)
+        {
+            if (from < 0 || length < 0 || static_cast<std::size_t>(from) + static_cast<std::size_t>(length) > values.size())
+                throw std::out_of_range("ObservableArray: the part exceeds the array");
+            return values.subspan(static_cast<std::size_t>(from), static_cast<std::size_t>(length));
+        }
         [[nodiscard]] std::size_t checked(int index, std::size_t count) const
         {
             if (index < 0 || static_cast<std::size_t>(index) + count > items_.size())

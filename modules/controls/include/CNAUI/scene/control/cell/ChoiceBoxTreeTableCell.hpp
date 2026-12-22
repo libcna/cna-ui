@@ -25,5 +25,11 @@ namespace cnaui::scene::control::cell
         }
         [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(ItemsPtr items) { return forTreeTableColumn(detail::defaultConverter<T>(), std::move(items)); }
         [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(std::vector<T> items) { return forTreeTableColumn(detail::listOf(std::move(items))); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(Items... items) { return forTreeTableColumn(std::vector<T>{T(std::move(items))...}); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(ConverterPtr converter, Items... items) { return forTreeTableColumn(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...})); }
     };
 }

@@ -86,6 +86,10 @@ namespace cnaui::scene::control
         {
             layout::Region::layoutInArea(child, x, y, width, height, baseline, {}, true, true, hpos, vpos, control_.isSnapToPixel());
         }
+        void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, geometry::HPos hpos, geometry::VPos vpos) const
+        {
+            layoutInArea(child, x, y, width, height, baseline, margin, true, true, hpos, vpos);
+        }
         void layoutInArea(Node& child, double x, double y, double width, double height, double baseline, const geometry::Insets& margin, bool fillWidth, bool fillHeight, geometry::HPos hpos,
                           geometry::VPos vpos) const
         {

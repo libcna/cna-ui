@@ -25,5 +25,11 @@ namespace cnaui::scene::control::cell
         }
         [[nodiscard]] static typename ListView<T>::CellFactory forListView(ItemsPtr items) { return forListView(detail::defaultConverter<T>(), std::move(items)); }
         [[nodiscard]] static typename ListView<T>::CellFactory forListView(std::vector<T> items) { return forListView(detail::listOf(std::move(items))); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        [[nodiscard]] static typename ListView<T>::CellFactory forListView(Items... items) { return forListView(std::vector<T>{T(std::move(items))...}); }
+        template <typename... Items>
+            requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items, T> && ...))
+        [[nodiscard]] static typename ListView<T>::CellFactory forListView(ConverterPtr converter, Items... items) { return forListView(std::move(converter), detail::listOf(std::vector<T>{T(std::move(items))...})); }
     };
 }

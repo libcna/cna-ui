@@ -44,6 +44,8 @@ namespace cnaui::geometry
         {
             return !isEmpty() && !b.isEmpty() && b.minX_ >= minX_ && b.minY_ >= minY_ && b.getMaxX() <= getMaxX() && b.getMaxY() <= getMaxY();
         }
+        [[nodiscard]] constexpr bool contains(double x, double y, double width, double height) const { return contains(Bounds(x, y, width, height)); }
+        [[nodiscard]] constexpr bool intersects(double x, double y, double width, double height) const { return intersects(Bounds(x, y, width, height)); }
         [[nodiscard]] constexpr bool intersects(const Bounds& b) const
         {
             return !isEmpty() && !b.isEmpty() && b.getMaxX() >= minX_ && b.getMaxY() >= minY_ && b.minX_ <= getMaxX() && b.minY_ <= getMaxY();

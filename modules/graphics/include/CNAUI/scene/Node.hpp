@@ -187,6 +187,14 @@ namespace cnaui::scene
         [[nodiscard]] Point2D localToScreen(Point2D p) const;
         [[nodiscard]] Bounds localToScreen(const Bounds& b) const;
         [[nodiscard]] Point2D screenToLocal(Point2D p) const;
+        /// The same for a point given by its coordinates. @{
+        [[nodiscard]] Point2D localToParent(double x, double y) const { return localToParent(Point2D(x, y)); }
+        [[nodiscard]] Point2D parentToLocal(double x, double y) const { return parentToLocal(Point2D(x, y)); }
+        [[nodiscard]] Point2D localToScene(double x, double y) const { return localToScene(Point2D(x, y)); }
+        [[nodiscard]] Point2D sceneToLocal(double x, double y) const { return sceneToLocal(Point2D(x, y)); }
+        [[nodiscard]] Point2D localToScreen(double x, double y) const { return localToScreen(Point2D(x, y)); }
+        [[nodiscard]] Point2D screenToLocal(double x, double y) const { return screenToLocal(Point2D(x, y)); }
+        /// @}
         /// The part of the screen that the bounds cover, in square pixels; whatever is hidden counts too.
         [[nodiscard]] double computeAreaInScreen() const;
         /// Whether an area in local coordinates touches the node.

@@ -231,3 +231,68 @@ TEST(BindingsTest, WhenFormatAndCollections)
     EXPECT_EQ(second->get(), std::nullopt);
     EXPECT_FALSE(Bindings::isEmpty(list)->get());
 }
+
+TEST(ObservableList, ExtractorReportsUpdates) // JavaFX 21
+{
+    using Name = std::shared_ptr<cnaui::beans::property::StringProperty>;
+    const auto name = [](std::string text) { return std::make_shared<cnaui::beans::property::StringProperty>(std::move(text)); };
+    const auto list = FXCollections::observableArrayList<Name>([](const Name& n) { return std::vector<cnaui::beans::Observable*>{n.get()}; });
+    std::string log;
+    list->addListener([&](ObservableList<Name>::Change& c) {
+        while (c.next())
+            log += std::format("[{}-{}{}{}{}{}]", c.getFrom(), c.getTo(), c.wasUpdated() ? " upd" : "", c.wasAdded() ? " add" : "", c.wasRemoved() ? " rem" : "", c.wasPermutated() ? " perm" : "");
+    });
+    const auto a = name("a"), b = name("b"), d = name("d");
+    list->addAll({d, a, b});
+    a->set("a2");
+    list->sort([](const Name& x, const Name& y) { return x->get() < y->get(); });
+    a->set("a3");
+    d->set("d2");
+    list->remove(b);
+    (void)b->get();
+    b->set("not in the list any more");
+    EXPECT_EQ(log, "[0-3 add][1-2 upd][0-3 perm][0-1 upd][2-3 upd][1-1 rem]");
+    log.clear();
+    (void)d->get();
+    d->set("d3");
+    EXPECT_EQ(log, "[1-2 upd]");
+
+    const auto filled = FXCollections::observableList<Name>({a, b}, [](const Name& n) { return std::vector<cnaui::beans::Observable*>{n.get()}; });
+    int updates = 0;
+    filled->addListener([&](ObservableList<Name>::Change& c) {
+        while (c.next())
+            updates += c.wasUpdated();
+    });
+    (void)b->get();
+    b->set("b2");
+    EXPECT_EQ(updates, 1);
+}
+
+TEST(ObservableList, SeveralElementsAtOnce)
+{
+    ObservableList<std::string> list{"a", "b", "c", "d", "b"};
+    EXPECT_TRUE(list.removeAll("b", "x"));
+    EXPECT_EQ(joined(list.asVector()), "acd");
+    EXPECT_TRUE(list.retainAll("a", "d"));
+    EXPECT_EQ(joined(list.asVector()), "ad");
+    EXPECT_FALSE(list.retainAll("a", "d"));
+}
+
+TEST(ObservableArray, PartsAndValues)
+{
+    const auto array = FXCollections::observableIntegerArray();
+    array->addAll(1, 2, 3);
+    const std::vector<int> more{10, 20, 30, 40};
+    array->addAll(more, 1, 2);
+    std::vector<int> out(6);
+    array->copyTo(1, out, 2, 4);
+    EXPECT_EQ(out, (std::vector<int>{0, 0, 2, 3, 20, 30}));
+    array->set(0, more, 3, 1);
+    EXPECT_EQ(array->get(0), 40);
+    array->setAll(7, 8);
+    EXPECT_EQ(array->size(), 2);
+    array->setAll(more, 0, 3);
+    EXPECT_EQ(array->size(), 3);
+    EXPECT_THROW(array->addAll(more, 3, 2), std::out_of_range);
+    EXPECT_THROW(array->copyTo(0, out, 5, 3), std::out_of_range);
+}

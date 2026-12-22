@@ -25,6 +25,7 @@ namespace cnaui::event
                     return true;
             return false;
         }
+        friend constexpr bool operator==(const EventTypeBase& a, const EventTypeBase& b) { return &a == &b; }
 
     protected:
         constexpr EventTypeBase(const EventTypeBase* superType, std::string_view name) : superType_(superType), name_(name) {}

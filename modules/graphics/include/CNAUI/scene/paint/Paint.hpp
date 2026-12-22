@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <concepts>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -38,6 +39,12 @@ namespace cnaui::scene::paint
     public:
         /// With @p proportional the coordinates are fractions of the painted shape's bounds.
         LinearGradient(double startX, double startY, double endX, double endY, bool proportional, CycleMethod cycleMethod, std::vector<Stop> stops);
+        template <std::same_as<Stop>... Stops>
+            requires(sizeof...(Stops) > 0)
+        LinearGradient(double startX, double startY, double endX, double endY, bool proportional, CycleMethod cycleMethod, Stops... stops)
+            : LinearGradient(startX, startY, endX, endY, proportional, cycleMethod, std::vector<Stop>{std::move(stops)...})
+        {
+        }
         [[nodiscard]] double getStartX() const { return startX_; }
         [[nodiscard]] double getStartY() const { return startY_; }
         [[nodiscard]] double getEndX() const { return endX_; }
@@ -61,6 +68,12 @@ namespace cnaui::scene::paint
     public:
         RadialGradient(double focusAngle, double focusDistance, double centerX, double centerY, double radius, bool proportional,
                        CycleMethod cycleMethod, std::vector<Stop> stops);
+        template <std::same_as<Stop>... Stops>
+            requires(sizeof...(Stops) > 0)
+        RadialGradient(double focusAngle, double focusDistance, double centerX, double centerY, double radius, bool proportional, CycleMethod cycleMethod, Stops... stops)
+            : RadialGradient(focusAngle, focusDistance, centerX, centerY, radius, proportional, cycleMethod, std::vector<Stop>{std::move(stops)...})
+        {
+        }
         [[nodiscard]] double getFocusAngle() const { return focusAngle_; }
         [[nodiscard]] double getFocusDistance() const { return focusDistance_; }
         [[nodiscard]] double getCenterX() const { return centerX_; }

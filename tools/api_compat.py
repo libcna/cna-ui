@@ -5,7 +5,9 @@
 Only names are compared, taken from the class files with javap (part of the JDK); no JavaFX source
 is read. The result is docs/api-compatibility/javafx-compatibility.md.
 
-usage: tools/api_compat.py <directory with the OpenJFX jars> [--missing CLASS]
+usage: tools/api_compat.py <directory with the OpenJFX jars> [--missing CLASS | --arity CLASS]
+
+--arity lists methods and constructors that exist by name, but not with every number of parameters.
 """
 import collections
 import glob
@@ -20,6 +22,42 @@ OUTPUT = os.path.join(ROOT, "docs", "api-compatibility", "javafx-compatibility.m
 MODULES = ["base", "graphics", "controls", "application", "fxml", "media"]
 # Members every Java object has, and names that exist only because of the Java language.
 IGNORED = {"toString", "equals", "hashCode", "clone", "finalize", "valueOf", "values", "compareTo", "iterator"}
+
+
+# (class, member) -> {(fewest, most) parameters}; constructors have the name of the class.
+java_arity = collections.defaultdict(set)
+cpp_arity = collections.defaultdict(set)
+MANY = 99
+
+
+def java_parameters(line):
+    text = line[line.index("(") + 1:line.rindex(")")]
+    while "<" in text:
+        text, changed = re.subn(r"<[^<>]*>", "", text)
+        if not changed:
+            break
+    names = [p.strip() for p in text.split(",") if p.strip()]
+    return (len(names) - 1, MANY) if names and names[-1].endswith("...") else (len(names), len(names))
+
+
+def cpp_parameters(tokens):
+    """The tokens after the opening parenthesis."""
+    depth, count, optional, something, many = 0, 0, 0, False, False
+    default = False
+    for i, word in enumerate(tokens):
+        if depth == 0 and word in (")", ","):
+            count += something
+            optional += something and default
+            something = default = False
+            if word == ")":
+                break
+            continue
+        something = something or word != "void" or tokens[i + 1] != ")"
+        depth += word in "(<[{"
+        depth -= word in ")>]}"
+        default = default or (depth == 0 and word == "=")
+        many = many or (word == "." and tokens[i:i + 3] == [".", ".", "."])
+    return (count - 1 if many else count - optional, MANY if many else count)
 
 
 def java_api(directory):
@@ -45,6 +83,9 @@ def java_api(directory):
             continue
         if current is None or not line.startswith("  "):
             continue
+        if "(" in line:
+            called = re.sub(r"<.*?>", "", line[:line.index("(")]).split()[-1].replace("$", ".")
+            java_arity[name, called.rpartition(".")[2]].add(java_parameters(line))
         declaration = re.sub(r"<[^()]*>", "", line.strip().rstrip(";"))
         member = re.search(r"([\w.$]+)\(", declaration) or re.search(r"([\w$]+)$", declaration)
         if not member or "." in member[1] or "$" in member[1]:
@@ -92,7 +133,9 @@ def cpp_api():
     while index < len(tokens):
         token = tokens[index]
         kind = stack[-1][0] if stack else "namespace"
-        if token == "{":
+        if statement.count("(") > statement.count(")"):
+            statement.append(token)  # with the braces of default arguments and lambdas
+        elif token == "{":
             words = [w for w in statement]
             entry = ("block", "")
             if "namespace" in words and "(" not in words:
@@ -177,6 +220,17 @@ def note(statement, kind, scope, classes, functions, aliases):
     """Remembers what a declaration declares."""
     if not statement or statement[0] in ("friend", "static_assert", "namespace"):
         return
+    if "requires" in statement and statement[0] == "template":
+        at = end = statement.index("requires")
+        depth = 0
+        while end + 1 < len(statement):  # the clause ends where two names follow each other without an operator
+            end += 1
+            word, after = statement[end], statement[end + 1] if end + 1 < len(statement) else ""
+            depth += word in ("(", "<")
+            depth -= word in (")", ">")
+            if depth == 0 and (word in (")", ">") or re.match(r"\w", word)) and after not in ("&", "|", "::", "<", "(", "="):
+                break
+        statement = statement[:at] + statement[end + 1:]
     if statement[0] == "template" and "using" in statement:
         statement = statement[statement.index("using"):]
     if statement[0] == "using":
@@ -184,6 +238,8 @@ def note(statement, kind, scope, classes, functions, aliases):
             aliases[scope + "::" + statement[1]] = "".join(statement[3:]).removeprefix("typename")
         elif kind == "class":
             classes[scope][1].add(statement[-1])
+            if len(statement) > 3 and statement[-1] == re.sub(r"<.*", "", "".join(statement[1:-2])).split("::")[-1]:
+                cpp_arity[scope, scope.split("::")[-1]].add((0, MANY))  # inherited constructors
         elif "::" in statement:  # using event::Event;
             aliases.setdefault(scope + "::" + statement[-1], "".join(statement[1:]))
         return
@@ -205,6 +261,8 @@ def note(statement, kind, scope, classes, functions, aliases):
         return
     if kind == "class":
         classes[scope][1].add(name)
+        if i < len(statement) and statement[i] == "(" and "~" not in statement[:i]:
+            cpp_arity[scope, name].add(cpp_parameters(statement[i + 1:]))
     elif kind == "namespace":
         functions[scope].add(name)
 
@@ -240,6 +298,20 @@ def main():
         result = set(own)
         for base in bases:
             result |= members(resolve(base, name.rsplit("::", 1)[0]), (*seen, name))
+        return result
+
+    def arities(name, member, seen=()):
+        """Numbers of parameters of a member and of what it hides, as hidden names are often made visible again."""
+        if name in aliases and name not in classes:
+            target = resolve(re.sub(r"<.*", "", aliases[name]), name.rsplit("::", 1)[0])
+            if member == name.rsplit("::", 1)[-1]:
+                member = target.rsplit("::", 1)[-1]
+            return arities(target, member, (*seen, name)) if name not in seen else set()
+        if name not in classes or name in seen:
+            return set()
+        result = set(cpp_arity.get((name, member), ()))
+        for base in classes[name][0]:
+            result |= arities(resolve(base, name.rsplit("::", 1)[0]), member, (*seen, name))
         return result
 
     def resolve(name, scope):
@@ -294,7 +366,21 @@ def main():
             if verdict:
                 details.append(verdict[1])
             if len(sys.argv) > 3 and re.fullmatch(sys.argv[3], name):
-                print(name, *missing)
+                if sys.argv[2] == "--missing":
+                    print(name, *missing)
+                elif kind != "enum":
+                    simple = name.rpartition(".")[2]
+                    lacking = []
+                    for (owner, member), counts in sorted(java_arity.items()):
+                        if owner != name or (member not in present and member != simple) or rule(f"{name}#{member}()"):
+                            continue
+                        own = arities(cpp, member) or ({(0, 0)} if member == simple else {(0, MANY)})
+                        for fewest, most in sorted(counts):
+                            # Java's variable arguments may be none at all, and nobody misses that call. A vector may stand for them.
+                            if not any(a <= fewest + 1 if most == MANY else (a <= fewest and most <= b) for a, b in own):
+                                lacking.append(f"{member}/{fewest}{'+' if most == MANY else ''}")
+                    if lacking:
+                        print(name, *lacking)
         else:
             status, reason = verdict or ("Planned", "")
             details = [reason] if reason else []

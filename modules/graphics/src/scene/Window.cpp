@@ -65,7 +65,7 @@ namespace cnaui::stage
         if (host_ == nullptr || host_->mainWindow() == this)
             return;
         setX(std::max(0.0, std::round((host_->width() - getWidth()) / 2)));
-        setY(std::max(0.0, std::round((host_->height() - getHeight()) / 2)));
+        setY(std::max(0.0, std::round((host_->height() - getHeight()) / 3))); // as JavaFX does
     }
 
     void Window::requestFocus()
@@ -184,6 +184,14 @@ namespace cnaui::stage
         getWindows().add(this);
         host.add(*this, main);
         fireEvent(WindowEvent(WindowEvent::WINDOW_SHOWN));
+    }
+
+    event::Event* Window::dispatchEvent(event::Event& event, event::EventDispatchChain& tail)
+    {
+        auto* result = EventTarget::dispatchEvent(event, tail);
+        if (result != nullptr && event.getEventType() == WindowEvent::WINDOW_CLOSE_REQUEST && event.getTarget() == this)
+            hide();
+        return result;
     }
 
     void Window::hide()
@@ -514,6 +522,16 @@ namespace cnaui::stage
         setX(std::round(screenX));
         setY(std::round(screenY));
         followPosition(); // also when the popup was at this place already
+    }
+
+    void PopupWindow::show(Window& owner)
+    {
+        const double x = getAnchorX(), y = getAnchorY();
+        show(owner, std::isnan(x) ? 0 : x, std::isnan(y) ? 0 : y);
+        if (!std::isnan(x) && !std::isnan(y))
+            return;
+        centerOnScreen();
+        followPosition();
     }
 
     void PopupWindow::show(scene::Node& owner, double screenX, double screenY)

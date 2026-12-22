@@ -19,11 +19,15 @@ namespace cnaui::geometry
         [[nodiscard]] constexpr Point2D add(Point2D p) const { return {x_ + p.x_, y_ + p.y_}; }
         [[nodiscard]] constexpr Point2D add(double x, double y) const { return {x_ + x, y_ + y}; }
         [[nodiscard]] constexpr Point2D subtract(Point2D p) const { return {x_ - p.x_, y_ - p.y_}; }
+        [[nodiscard]] constexpr Point2D subtract(double x, double y) const { return {x_ - x, y_ - y}; }
         [[nodiscard]] constexpr Point2D multiply(double factor) const { return {x_ * factor, y_ * factor}; }
         [[nodiscard]] constexpr Point2D midpoint(Point2D p) const { return {(x_ + p.x_) / 2, (y_ + p.y_) / 2}; }
+        [[nodiscard]] constexpr Point2D midpoint(double x, double y) const { return midpoint(Point2D(x, y)); }
+        [[nodiscard]] constexpr double dotProduct(double x, double y) const { return x_ * x + y_ * y; }
         [[nodiscard]] constexpr double dotProduct(Point2D p) const { return x_ * p.x_ + y_ * p.y_; }
         [[nodiscard]] double magnitude() const { return std::hypot(x_, y_); }
         [[nodiscard]] double distance(Point2D p) const { return subtract(p).magnitude(); }
+        [[nodiscard]] double distance(double x, double y) const { return distance(Point2D(x, y)); }
         [[nodiscard]] Point2D normalize() const
         {
             const double length = magnitude();

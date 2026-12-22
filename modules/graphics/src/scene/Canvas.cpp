@@ -252,6 +252,14 @@ namespace cnaui::scene::canvas
     void GraphicsContext::strokePolygon(const std::vector<double>& x, const std::vector<double>& y) { strokePath(points(x, y, true)); }
     void GraphicsContext::strokePolyline(const std::vector<double>& x, const std::vector<double>& y) { strokePath(points(x, y, false)); }
 
+    namespace
+    {
+        std::vector<double> firstOf(std::span<const double> values, int count) { return {values.begin(), values.begin() + std::clamp(count, 0, static_cast<int>(values.size()))}; }
+    }
+    void GraphicsContext::fillPolygon(std::span<const double> x, std::span<const double> y, int count) { fillPolygon(firstOf(x, count), firstOf(y, count)); }
+    void GraphicsContext::strokePolygon(std::span<const double> x, std::span<const double> y, int count) { strokePolygon(firstOf(x, count), firstOf(y, count)); }
+    void GraphicsContext::strokePolyline(std::span<const double> x, std::span<const double> y, int count) { strokePolyline(firstOf(x, count), firstOf(y, count)); }
+
     void GraphicsContext::fillText(const std::string& text, double x, double y) { drawText(text, x, y, 0, false); }
     void GraphicsContext::fillText(const std::string& text, double x, double y, double maxWidth) { drawText(text, x, y, maxWidth, false); }
     void GraphicsContext::strokeText(const std::string& text, double x, double y) { drawText(text, x, y, 0, true); }

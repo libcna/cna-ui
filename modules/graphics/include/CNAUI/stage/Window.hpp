@@ -31,6 +31,9 @@ namespace cnaui::stage
         /// The user asked to close the window; consuming the event keeps it open.
         static const event::EventType<WindowEvent> WINDOW_CLOSE_REQUEST;
         explicit WindowEvent(const event::EventType<WindowEvent>& type) : Event(type) {}
+        /// As in JavaFX; the window that the event is fired at becomes the source anyway.
+        WindowEvent(const Window& source, const event::EventType<WindowEvent>& type) : Event(type) { (void)source; }
+        WindowEvent(const std::shared_ptr<Window>& source, const event::EventType<WindowEvent>& type) : Event(type) { (void)source; }
     };
     inline constexpr event::EventType<WindowEvent> WindowEvent::ANY{event::Event::ANY, "WINDOW"};
     inline constexpr event::EventType<WindowEvent> WindowEvent::WINDOW_SHOWING{WindowEvent::ANY, "WINDOW_SHOWING"};
@@ -75,6 +78,8 @@ namespace cnaui::stage
         CNAUI_ON_EVENT(Hiding, WindowEvent, WINDOW_HIDING)
         CNAUI_ON_EVENT(Hidden, WindowEvent, WINDOW_HIDDEN)
         CNAUI_ON_EVENT(CloseRequest, WindowEvent, WINDOW_CLOSE_REQUEST)
+        /// A WINDOW_CLOSE_REQUEST that nobody consumes hides the window, so that an application can fire one itself.
+        event::Event* dispatchEvent(event::Event& event, event::EventDispatchChain& tail) override;
 
         virtual void hide();
         /// Fits the window to the preferred size of its content.

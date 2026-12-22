@@ -57,6 +57,19 @@ TEST_F(SceneRender, CssBackgroundAndBorder)
     EXPECT_GT(picture.green(30, 30), 250);
 }
 
+TEST_F(SceneRender, CanvasPolygonOfTheFirstPoints)
+{
+    auto canvas = std::make_shared<canvas::Canvas>(50, 50);
+    auto& g = canvas->getGraphicsContext2D();
+    const std::vector<double> xs{0, 40, 40, 0, 99}, ys{0, 0, 40, 40, 99};
+    g.setFill(Color::RED);
+    g.fillPolygon(xs, ys, 3);
+    const auto picture = show(std::make_shared<layout::Pane>(canvas), 50, 50);
+    EXPECT_LT(picture.green(30, 10), 5);
+    EXPECT_GT(picture.green(10, 30), 250);
+    EXPECT_GT(picture.green(45, 45), 250);
+}
+
 TEST_F(SceneRender, CanvasClearsPartly)
 {
     auto canvas = std::make_shared<canvas::Canvas>(50, 50);

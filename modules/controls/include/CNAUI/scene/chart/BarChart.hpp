@@ -23,6 +23,7 @@ namespace cnaui::scene::chart
         {
             this->getStyleClass().add("bar-chart");
         }
+        BarChart(std::shared_ptr<Axis<X>> xAxis, std::shared_ptr<Axis<Y>> yAxis, std::shared_ptr<typename XYChart<X, Y>::SeriesList> data, double categoryGap) : BarChart(std::move(xAxis), std::move(yAxis), std::move(data)) { this->setCategoryGap(categoryGap); }
         /// Space between the bars of a category.
         CNAUI_PROPERTY(double, BarGap, barGap)
         /// Space between the bars of two categories.
