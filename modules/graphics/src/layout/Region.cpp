@@ -554,8 +554,8 @@ namespace cnaui::scene::layout
                 continue;
             const double sx = scaleShape_.get() && o.getWidth() > 0 ? area.getWidth() / o.getWidth() : 1, sy = scaleShape_.get() && o.getHeight() > 0 ? area.getHeight() / o.getHeight() : 1;
             detail::Path2D shape;
-            shape.append(outline_, transform::Affine::translation(area.getCenterX(), area.getCenterY()) * transform::Affine::scaling(sx, sy) *
-                                       transform::Affine::translation(-o.getCenterX(), -o.getCenterY()));
+            shape.append(outline_, transform::Matrix::translation(area.getCenterX(), area.getCenterY()) * transform::Matrix::scaling(sx, sy) *
+                                       transform::Matrix::translation(-o.getCenterX(), -o.getCenterY()));
             painter.fill(shape, fill.fill);
         }
         for (const auto& image : getBackground().getImages())

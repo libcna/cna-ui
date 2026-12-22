@@ -8,7 +8,7 @@
 
 namespace cnaui::scene::transform
 {
-    Affine Affine::rotation(double degrees)
+    Matrix Matrix::rotation(double degrees)
     {
         // Quarter turns stay exact, so that they keep pixel-aligned edges sharp.
         const double turn = std::remainder(degrees, 360.0);
@@ -25,7 +25,7 @@ namespace cnaui::scene::transform
         return {c, -s, 0, s, c, 0};
     }
 
-    geometry::Bounds Affine::transform(const geometry::Bounds& b) const
+    geometry::Bounds Matrix::transform(const geometry::Bounds& b) const
     {
         if (b.isEmpty())
             return b;
@@ -42,22 +42,120 @@ namespace cnaui::scene::transform
         return geometry::Bounds::ofCorners(x0, y0, x1, y1);
     }
 
-    Affine Affine::createInverse() const
+    Matrix Matrix::createInverse() const
     {
         const double d = determinant();
         if (d == 0.0 || !std::isfinite(d))
-            throw std::domain_error("Affine: the matrix is not invertible");
+            throw NonInvertibleTransformException("The matrix is not invertible");
         const double a = myy_ / d, b = -mxy_ / d, c = -myx_ / d, e = mxx_ / d;
         return {a, b, -(a * tx_ + b * ty_), c, e, -(c * tx_ + e * ty_)};
     }
 
-    Affine Scale::toAffine() const
+    Matrix Scale::toMatrix() const
     {
-        return Affine::translation(getPivotX(), getPivotY()) * Affine::scaling(getX(), getY()) * Affine::translation(-getPivotX(), -getPivotY());
+        return Matrix::translation(getPivotX(), getPivotY()) * Matrix::scaling(getX(), getY()) * Matrix::translation(-getPivotX(), -getPivotY());
     }
 
-    Affine Rotate::toAffine() const
+    Matrix Rotate::toMatrix() const
     {
-        return Affine::translation(getPivotX(), getPivotY()) * Affine::rotation(getAngle()) * Affine::translation(-getPivotX(), -getPivotY());
+        return Matrix::translation(getPivotX(), getPivotY()) * Matrix::rotation(getAngle()) * Matrix::translation(-getPivotX(), -getPivotY());
+    }
+
+    std::shared_ptr<Affine> Transform::affine(double mxx, double myx, double mxy, double myy, double tx, double ty) { return std::make_shared<Affine>(mxx, mxy, tx, myx, myy, ty); }
+    std::shared_ptr<Translate> Transform::translate(double x, double y) { return std::make_shared<Translate>(x, y); }
+    std::shared_ptr<Rotate> Transform::rotate(double angle, double pivotX, double pivotY) { return std::make_shared<Rotate>(angle, pivotX, pivotY); }
+    std::shared_ptr<Scale> Transform::scale(double x, double y) { return std::make_shared<Scale>(x, y); }
+    std::shared_ptr<Scale> Transform::scale(double x, double y, double pivotX, double pivotY) { return std::make_shared<Scale>(x, y, pivotX, pivotY); }
+    std::shared_ptr<Shear> Transform::shear(double x, double y) { return std::make_shared<Shear>(x, y); }
+    std::shared_ptr<Shear> Transform::shear(double x, double y, double pivotX, double pivotY) { return std::make_shared<Shear>(x, y, pivotX, pivotY); }
+
+    std::shared_ptr<Transform> Transform::createConcatenation(const Transform& other) const { return std::make_shared<Affine>(toMatrix() * other.toMatrix()); }
+    std::shared_ptr<Transform> Transform::createInverse() const { return std::make_shared<Affine>(toMatrix().createInverse()); }
+    std::shared_ptr<Transform> Transform::clone() const { return std::make_shared<Affine>(toMatrix()); }
+
+    namespace
+    {
+        geometry::Point2D turn(const Matrix& m, geometry::Point2D p) { return {m.getMxx() * p.getX() + m.getMxy() * p.getY(), m.getMyx() * p.getX() + m.getMyy() * p.getY()}; }
+        void convert(const Matrix& m, std::span<const double> source, std::span<double> destination)
+        {
+            if (source.size() % 2 != 0 || destination.size() < source.size())
+                throw std::out_of_range("Transform: the arrays do not fit");
+            for (std::size_t i = 0; i < source.size(); i += 2)
+            {
+                const auto p = m.transform(geometry::Point2D(source[i], source[i + 1]));
+                destination[i] = p.getX();
+                destination[i + 1] = p.getY();
+            }
+        }
+        int columns(MatrixType type) { return type == MatrixType::MT_2D_2x3 || type == MatrixType::MT_2D_3x3 ? 3 : 4; }
+    }
+    geometry::Point2D Transform::deltaTransform(geometry::Point2D p) const { return turn(toMatrix(), p); }
+    geometry::Point2D Transform::inverseDeltaTransform(geometry::Point2D p) const { return turn(toMatrix().createInverse(), p); }
+    void Transform::transform2DPoints(std::span<const double> source, std::span<double> destination) const { convert(toMatrix(), source, destination); }
+    void Transform::inverseTransform2DPoints(std::span<const double> source, std::span<double> destination) const { convert(toMatrix().createInverse(), source, destination); }
+
+    bool Transform::similarTo(const Transform& other, const geometry::Bounds& range, double maxDelta) const
+    {
+        // The distance is a convex function of the point, so it is largest in a corner.
+        const Matrix a = toMatrix(), b = other.toMatrix();
+        for (const double x : {range.getMinX(), range.getMaxX()})
+            for (const double y : {range.getMinY(), range.getMaxY()})
+                if (a.transform(geometry::Point2D(x, y)).distance(b.transform(geometry::Point2D(x, y))) > maxDelta)
+                    return false;
+        return true;
+    }
+    std::vector<double> Transform::toArray(MatrixType type) const
+    {
+        const Matrix m = toMatrix();
+        switch (type)
+        {
+            case MatrixType::MT_2D_2x3: return {m.getMxx(), m.getMxy(), m.getTx(), m.getMyx(), m.getMyy(), m.getTy()};
+            case MatrixType::MT_2D_3x3: return {m.getMxx(), m.getMxy(), m.getTx(), m.getMyx(), m.getMyy(), m.getTy(), 0, 0, 1};
+            case MatrixType::MT_3D_3x4: return {m.getMxx(), m.getMxy(), 0, m.getTx(), m.getMyx(), m.getMyy(), 0, m.getTy(), 0, 0, 1, 0};
+            case MatrixType::MT_3D_4x4: break;
+        }
+        return {m.getMxx(), m.getMxy(), 0, m.getTx(), m.getMyx(), m.getMyy(), 0, m.getTy(), 0, 0, 1, 0, 0, 0, 0, 1};
+    }
+    std::vector<double> Transform::row(MatrixType type, int row) const
+    {
+        const auto all = toArray(type);
+        const int width = columns(type);
+        if (row < 0 || row >= static_cast<int>(all.size()) / width)
+            throw std::out_of_range("Transform::row");
+        return {all.begin() + row * width, all.begin() + (row + 1) * width};
+    }
+    std::vector<double> Transform::column(MatrixType type, int column) const
+    {
+        const auto all = toArray(type);
+        const int width = columns(type);
+        if (column < 0 || column >= width)
+            throw std::out_of_range("Transform::column");
+        std::vector<double> result;
+        for (std::size_t i = static_cast<std::size_t>(column); i < all.size(); i += static_cast<std::size_t>(width))
+            result.push_back(all[i]);
+        return result;
+    }
+
+    void Affine::assign(const Matrix& m)
+    {
+        if (m == toMatrix())
+            return;
+        assigning_ = true;
+        try
+        {
+            setMxx(m.getMxx());
+            setMxy(m.getMxy());
+            setTx(m.getTx());
+            setMyx(m.getMyx());
+            setMyy(m.getMyy());
+            setTy(m.getTy());
+        }
+        catch (...) // an element is bound
+        {
+            assigning_ = false;
+            throw;
+        }
+        assigning_ = false;
+        transformChanged();
     }
 }

@@ -10,7 +10,7 @@ namespace cnaui::detail
 {
     using geometry::Bounds;
     using geometry::Point2D;
-    using scene::transform::Affine;
+    using scene::transform::Matrix;
 
     /// A geometric outline of lines and curves, in the local coordinates of a node.
     class Path2D
@@ -35,7 +35,7 @@ namespace cnaui::detail
         void addEllipse(double centerX, double centerY, double radiusX, double radiusY);
         /// JavaFX Arc: angles in degrees, counterclockwise from three o'clock.
         void addArc(double centerX, double centerY, double radiusX, double radiusY, double startAngle, double length, bool startNew = true);
-        void append(const Path2D& other, const Affine& transform);
+        void append(const Path2D& other, const Matrix& transform);
 
         [[nodiscard]] bool empty() const { return commands_.empty(); }
         /// Whether this is exactly one rectangle made by addRect().
@@ -46,7 +46,7 @@ namespace cnaui::detail
         [[nodiscard]] bool contains(double x, double y, bool evenOdd = false) const;
 
         /// Transforms and approximates the curves within @p tolerance units of the target space.
-        [[nodiscard]] std::vector<Polyline> flatten(const Affine& transform, double tolerance = 0.1) const;
+        [[nodiscard]] std::vector<Polyline> flatten(const Matrix& transform, double tolerance = 0.1) const;
 
     private:
         enum class Command : unsigned char { Move, Line, Quad, Cubic, Close };

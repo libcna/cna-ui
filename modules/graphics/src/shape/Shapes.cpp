@@ -90,7 +90,7 @@ namespace cnaui::scene::shape
         if (getStrokeLineJoin() != StrokeLineJoin::MITER || path().isRect())
             return box;
         // Sharp corners reach further than half the stroke width.
-        for (const auto& line : path().flatten(transform::Affine()))
+        for (const auto& line : path().flatten(transform::Matrix()))
         {
             const std::size_t n = line.points.size();
             for (std::size_t i = 0; i < n; ++i)
@@ -119,7 +119,7 @@ namespace cnaui::scene::shape
         const Point2D p(x, y);
         const double reach = strokeReach(), inside = getStrokeType() == StrokeType::OUTSIDE ? 0 : getStrokeType() == StrokeType::INSIDE ? getStrokeWidth() : reach;
         const double limit = path().contains(x, y) ? inside : reach;
-        for (const auto& line : path().flatten(transform::Affine()))
+        for (const auto& line : path().flatten(transform::Matrix()))
         {
             const std::size_t n = line.points.size();
             for (std::size_t i = 0; i + (line.closed ? 0 : 1) < n; ++i)

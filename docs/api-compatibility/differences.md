@@ -75,6 +75,8 @@ page describes what is different although the name is the same.
   class, so a `switch` uses `TransferMode::Copy` and so on. A `Dragboard` lives as long as its gesture.
 - **Clipboard.** Only plain text is exchanged with other applications. Every other format, own ones included, can be read back by the
   same application. A `DataFormat` may be created twice.
+- **Transforms** are two-dimensional. `Node::getLocalToSceneTransform()` and `getLocalToParentTransform()` return a `Matrix`, an immutable
+  value with the same getters as `Transform`; `Affine` is the adjustable transform of JavaFX.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.

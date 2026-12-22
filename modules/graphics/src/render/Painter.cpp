@@ -83,12 +83,12 @@ namespace cnaui::detail
             return square / (-b + std::sqrt(std::max(0.0, b * b - square * c)));
         }
 
-        Affine unitSpace(bool proportional, const Bounds& b)
+        Matrix unitSpace(bool proportional, const Bounds& b)
         {
             if (!proportional)
                 return {};
             const double w = b.getWidth() > 0 ? b.getWidth() : 1, h = b.getHeight() > 0 ? b.getHeight() : 1;
-            return Affine::scaling(1 / w, 1 / h) * Affine::translation(-b.getMinX(), -b.getMinY());
+            return Matrix::scaling(1 / w, 1 / h) * Matrix::translation(-b.getMinX(), -b.getMinY());
         }
 
         template <typename Distance>
@@ -177,7 +177,7 @@ namespace cnaui::detail
 
     Painter::Painter(DrawList& target, const Bounds& deviceBounds, double scale) : target_(target), outputScale_(scale)
     {
-        state_.transform = Affine::scaling(scale, scale);
+        state_.transform = Matrix::scaling(scale, scale);
         state_.clipBounds = deviceBounds;
     }
 
@@ -275,7 +275,7 @@ namespace cnaui::detail
         Source source;
         source.color = Color::WHITE;
         const double determinant = state_.transform.determinant();
-        const Affine toLocal = determinant == 0 || !std::isfinite(determinant) ? Affine() : state_.transform.createInverse();
+        const Matrix toLocal = determinant == 0 || !std::isfinite(determinant) ? Matrix() : state_.transform.createInverse();
 
         if (const auto* linear = paint.asLinearGradient())
         {
@@ -302,10 +302,10 @@ namespace cnaui::detail
             });
             const double dx = linear->getEndX() - linear->getStartX(), dy = linear->getEndY() - linear->getStartY(), square = dx * dx + dy * dy;
             // The row whose x is the gradient parameter t.
-            const Affine parameter = square == 0 ? Affine(0, 0, 1, 0, 0, 0)
-                                                 : Affine(dx / square, dy / square, -(linear->getStartX() * dx + linear->getStartY() * dy) / square, 0, 0, 0);
+            const Matrix parameter = square == 0 ? Matrix(0, 0, 1, 0, 0, 0)
+                                                 : Matrix(dx / square, dy / square, -(linear->getStartX() * dx + linear->getStartY() * dy) / square, 0, 0, 0);
             const double texel = (ramp.u1 - ramp.u0) / ramp.width, v = (ramp.v0 + ramp.v1) / 2;
-            const Affine toRamp = cyclic ? Affine(1, 0, 0, 0, 0, 0.5) : Affine(255 * texel, 0, ramp.u0 + 2.5 * texel, 0, 0, v);
+            const Matrix toRamp = cyclic ? Matrix(1, 0, 0, 0, 0, 0.5) : Matrix(255 * texel, 0, ramp.u0 + 2.5 * texel, 0, 0, v);
             source.texture = ramp.texture;
             source.toTexture = toRamp * parameter * unitSpace(linear->isProportional(), paintBounds) * toLocal;
             source.clampU = !cyclic;
@@ -335,7 +335,7 @@ namespace cnaui::detail
                 return region;
             }).texture;
             const double r = std::max(radial->getRadius(), 1e-9) * reach * 2;
-            source.toTexture = Affine(1 / r, 0, 0.5 - radial->getCenterX() / r, 0, 1 / r, 0.5 - radial->getCenterY() / r) *
+            source.toTexture = Matrix(1 / r, 0, 0.5 - radial->getCenterX() / r, 0, 1 / r, 0.5 - radial->getCenterY() / r) *
                                unitSpace(radial->isProportional(), paintBounds) * toLocal;
             return source;
         }
@@ -775,7 +775,7 @@ namespace cnaui::detail
         const auto* linear = paint.asLinearGradient();
         const auto* radial = paint.asRadialGradient();
         const auto* pattern = paint.asImagePattern();
-        const Affine toUnits = plain ? Affine() : unitSpace(linear ? linear->isProportional() : radial != nullptr && radial->isProportional(), paintBounds) * state_.transform.createInverse();
+        const Matrix toUnits = plain ? Matrix() : unitSpace(linear ? linear->isProportional() : radial != nullptr && radial->isProportional(), paintBounds) * state_.transform.createInverse();
         if (!plain)
         {
             hash.add(toUnits.getMxx()).add(toUnits.getMxy()).add(toUnits.getTx() + left * toUnits.getMxx() + top * toUnits.getMxy());
@@ -863,7 +863,7 @@ namespace cnaui::detail
         if (solid == nullptr || pixelSize > 160)
         {
             Path2D outline;
-            outline.append(face->outline(glyph, size), Affine::translation(x, baseline));
+            outline.append(face->outline(glyph, size), Matrix::translation(x, baseline));
             return fill(outline, paint, FillRule::NON_ZERO, &paintBounds);
         }
         const Pixel color = premultiply(*solid, state_.opacity);

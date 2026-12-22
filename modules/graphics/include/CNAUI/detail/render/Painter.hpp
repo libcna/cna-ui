@@ -121,8 +121,8 @@ namespace cnaui::detail
 
         class Scope;
 
-        [[nodiscard]] const Affine& transform() const { return state_.transform; }
-        void concat(const Affine& local) { state_.transform = state_.transform * local; }
+        [[nodiscard]] const Matrix& transform() const { return state_.transform; }
+        void concat(const Matrix& local) { state_.transform = state_.transform * local; }
         void multiplyOpacity(double opacity) { state_.opacity *= opacity; }
         [[nodiscard]] double opacity() const { return state_.opacity; }
         void clip(const Bounds& local);
@@ -152,7 +152,7 @@ namespace cnaui::detail
     private:
         struct State
         {
-            Affine transform;
+            Matrix transform;
             double opacity = 1.0;
             Bounds clipBounds;                // device space
             std::vector<Point2D> clipPolygon; // empty: the clip is clipBounds
@@ -161,7 +161,7 @@ namespace cnaui::detail
         struct Source
         {
             TexturePtr texture;
-            Affine toTexture; // device space to texture coordinates
+            Matrix toTexture; // device space to texture coordinates
             float minU = 0, maxU = 1;
             bool clampU = false;
             bool tiled = false;       // repeats the unit square of texture coordinates

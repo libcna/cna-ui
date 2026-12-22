@@ -32,6 +32,7 @@ add_executable(cnaui_unit_tests
     unit/TableTests.cpp
     unit/TextInputTests.cpp
     unit/TextTests.cpp
+    unit/TransformTests.cpp
     unit/TreeTests.cpp)
 # The application module without its toolkit: the tests bring their own.
 target_include_directories(cnaui_unit_tests PRIVATE support)

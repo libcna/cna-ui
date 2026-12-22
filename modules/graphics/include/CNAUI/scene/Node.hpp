@@ -115,8 +115,8 @@ namespace cnaui::scene
         /// Degrees, clockwise, around the center of the layout bounds.
         CNAUI_PROPERTY(double, Rotate, rotate)
         [[nodiscard]] collections::ObservableList<std::shared_ptr<transform::Transform>>& getTransforms() { return transforms_; }
-        [[nodiscard]] const transform::Affine& getLocalToParentTransform() const;
-        [[nodiscard]] transform::Affine getLocalToSceneTransform() const;
+        [[nodiscard]] const transform::Matrix& getLocalToParentTransform() const;
+        [[nodiscard]] transform::Matrix getLocalToSceneTransform() const;
 
         [[nodiscard]] Point2D localToParent(Point2D p) const { return getLocalToParentTransform().transform(p); }
         [[nodiscard]] Point2D parentToLocal(Point2D p) const;
@@ -363,7 +363,7 @@ namespace cnaui::scene
         css::OwnedProperty<bool> mouseTransparent_, pickOnBounds_;
         Internal<bool> hover_, pressed_, focused_, focusVisible_, focusWithin_;
         css::StyleableProperty<bool> focusTraversable_;
-        mutable std::optional<transform::Affine> localToParent_;
+        mutable std::optional<transform::Matrix> localToParent_;
         std::vector<Node*> clipping_; ///< the nodes that use this one as clip
     };
 }

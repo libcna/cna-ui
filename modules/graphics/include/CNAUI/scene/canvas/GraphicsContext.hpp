@@ -58,12 +58,16 @@ namespace cnaui::scene::canvas
 
         /// @name Transformation
         /// @{
-        void translate(double x, double y) { transform(transform::Affine::translation(x, y)); }
-        void rotate(double degrees) { transform(transform::Affine::rotation(degrees)); }
-        void scale(double x, double y) { transform(transform::Affine::scaling(x, y)); }
-        void transform(const transform::Affine& t) { state_.transform = state_.transform * t; }
-        void setTransform(const transform::Affine& t) { state_.transform = t; }
-        [[nodiscard]] const transform::Affine& getTransform() const { return state_.transform; }
+        void translate(double x, double y) { transform(transform::Matrix::translation(x, y)); }
+        void rotate(double degrees) { transform(transform::Matrix::rotation(degrees)); }
+        void scale(double x, double y) { transform(transform::Matrix::scaling(x, y)); }
+        void transform(const transform::Matrix& t) { state_.transform = state_.transform * t; }
+        void transform(const transform::Transform& t) { transform(t.toMatrix()); }
+        void transform(double mxx, double myx, double mxy, double myy, double mxt, double myt) { transform(transform::Matrix(mxx, mxy, mxt, myx, myy, myt)); }
+        void setTransform(const transform::Transform& t) { setTransform(t.toMatrix()); }
+        void setTransform(double mxx, double myx, double mxy, double myy, double mxt, double myt) { setTransform(transform::Matrix(mxx, mxy, mxt, myx, myy, myt)); }
+        void setTransform(const transform::Matrix& t) { state_.transform = t; }
+        [[nodiscard]] const transform::Matrix& getTransform() const { return state_.transform; }
         /// @}
 
         /// @name Figures
@@ -115,7 +119,7 @@ namespace cnaui::scene::canvas
         using Bounds = geometry::Bounds;
         struct State
         {
-            transform::Affine transform;
+            transform::Matrix transform;
             paint::Paint fill = paint::Color::BLACK, stroke = paint::Color::BLACK;
             detail::StrokeStyle line;
             double alpha = 1;

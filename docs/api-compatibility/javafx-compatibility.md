@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 239 |
+| Planned | 236 |
 | Partially implemented | 188 |
-| Implemented | 165 |
+| Implemented | 168 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4407 of 5671 (77 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4524 of 5681 (79 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -898,19 +898,19 @@ Of the members of the classes that exist in CNAUI, 4407 of 5671 (77 %) exist by 
 | TextBoundsType | Implemented |  |
 | TextFlow | Partially implemented | missing: `caretShape`, `getTabSize`, `hitTest`, `rangeShape`, `setTabSize`, `setWidth`, `tabSizeProperty`, `underlineShape`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 
-## javafx.scene.transform → cnaui::scene::transform (6 of 9)
+## javafx.scene.transform → cnaui::scene::transform (9 of 9)
 
 | Class | Status | Details |
 |---|---|---|
-| Affine | Partially implemented | missing: `append`, `appendRotation`, `appendScale`, `appendShear`, `appendTranslation`, `createConcatenation`, `deltaTransform`, `inverseDeltaTransform`, `inverseTransform`, `invert`, `prepend`, `prependRotation`, `prependScale`, `prependShear`, `prependTranslation`, `setElement`, `setMxx`, `setMxy`, `setMyx`, `setMyy`, `setToIdentity`, `setToTransform`, `setTx`, `setTy`, `txProperty`, `tyProperty`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `mxxProperty`, `mxyProperty`, `mxzProperty`, `myxProperty`, `myyProperty`, `myzProperty`, `mzxProperty`, `mzyProperty`, `mzzProperty`, `setMxz`, `setMyz`, `setMzx`, `setMzy`, `setMzz`, `setTz`, `tzProperty`: two dimensions only |
-| MatrixType | Planned |  |
-| NonInvertibleTransformException | Planned |  |
-| Rotate | Partially implemented | missing: `createConcatenation`, `createInverse`, `deltaTransform`, `getMxx`, `getMxy`, `getMyx`, `getMyy`, `getTx`, `getTy`, `inverseDeltaTransform`, `inverseTransform`, `transform`, `transformChanged`; `X_AXIS`, `Y_AXIS`, `Z_AXIS`, `axisProperty`, `getAxis`, `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getPivotZ`, `getTz`, `pivotZProperty`, `setAxis`, `setPivotZ`: two dimensions only |
-| Scale | Partially implemented | missing: `createConcatenation`, `createInverse`, `deltaTransform`, `getMxx`, `getMyy`, `getTx`, `getTy`, `inverseDeltaTransform`, `inverseTransform`, `transform`; `getMzz`, `getPivotZ`, `getTz`, `getZ`, `pivotZProperty`, `setPivotZ`, `setZ`, `zProperty`: two dimensions only |
-| Shear | Partially implemented | missing: `createConcatenation`, `createInverse`, `deltaTransform`, `getMxy`, `getMyx`, `getPivotX`, `getPivotY`, `getTx`, `getTy`, `inverseDeltaTransform`, `inverseTransform`, `pivotXProperty`, `pivotYProperty`, `setPivotX`, `setPivotY`, `transform` |
-| Transform | Partially implemented | missing: `addEventFilter`, `addEventHandler`, `affine`, `buildEventDispatchChain`, `column`, `createConcatenation`, `createInverse`, `deltaTransform`, `determinant`, `getElement`, `getMxx`, `getMxy`, `getMyx`, `getMyy`, `getOnTransformChanged`, `getTx`, `getTy`, `identityProperty`, `inverseDeltaTransform`, `inverseTransform`, `inverseTransform2DPoints`, `isIdentity`, `isType2D`, `onTransformChangedProperty`, `removeEventFilter`, `removeEventHandler`, `rotate`, `row`, `scale`, `setOnTransformChanged`, `shear`, `similarTo`, `toArray`, `transform`, `transform2DPoints`, `transformChanged`, `translate`, `type2DProperty`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `inverseTransform3DPoints`, `transform3DPoints`: two dimensions only |
-| TransformChangedEvent | Planned |  |
-| Translate | Partially implemented | missing: `createConcatenation`, `createInverse`, `deltaTransform`, `getTx`, `getTy`, `inverseDeltaTransform`, `inverseTransform`, `transform`; `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
+| Affine | Partially implemented | missing: `setElement`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `mxzProperty`, `myzProperty`, `mzxProperty`, `mzyProperty`, `mzzProperty`, `setMxz`, `setMyz`, `setMzx`, `setMzy`, `setMzz`, `setTz`, `tzProperty`: two dimensions only |
+| MatrixType | Partially implemented | missing: `columns`, `elements`, `is2D`, `rows` |
+| NonInvertibleTransformException | Implemented |  |
+| Rotate | Partially implemented | `X_AXIS`, `Y_AXIS`, `Z_AXIS`, `axisProperty`, `getAxis`, `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getPivotZ`, `getTz`, `pivotZProperty`, `setAxis`, `setPivotZ`: two dimensions only |
+| Scale | Partially implemented | `getMzz`, `getPivotZ`, `getTz`, `getZ`, `pivotZProperty`, `setPivotZ`, `setZ`, `zProperty`: two dimensions only |
+| Shear | Implemented |  |
+| Transform | Partially implemented | missing: `getElement`, `identityProperty`, `type2DProperty`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `inverseTransform3DPoints`, `transform3DPoints`: two dimensions only |
+| TransformChangedEvent | Implemented |  |
+| Translate | Partially implemented | `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
 
 ## javafx.stage → cnaui::stage (7 of 12)
 

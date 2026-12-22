@@ -12,7 +12,7 @@ namespace cnaui::scene::canvas
     using detail::Painter;
     using detail::Path2D;
     using geometry::Point2D;
-    using transform::Affine;
+    using transform::Matrix;
 
     Canvas::Canvas(double width, double height)
         : width_(this, "width", width, [this] { geometryChanged(); }), height_(this, "height", height, [this] { geometryChanged(); }), context_(*this)
@@ -174,7 +174,7 @@ namespace cnaui::scene::canvas
                            : state_.textBaseline == geometry::VPos::BOTTOM ? -layout->height()
                                                                            : -layout->baseline();
         record([layout, x, y, left, top, squeeze, fill = state_.fill](Painter& p) {
-            p.concat(Affine::translation(x, y) * Affine::scaling(squeeze, 1));
+            p.concat(Matrix::translation(x, y) * Matrix::scaling(squeeze, 1));
             layout->paint(p, left, top, fill);
         });
     }

@@ -263,7 +263,7 @@ namespace cnaui::detail
             painter.multiplyOpacity(window->getOpacity());
             paintFrame(painter, *window);
             const Point2D o = origin(*window);
-            painter.concat(scene::transform::Affine::translation(o.getX(), o.getY()));
+            painter.concat(scene::transform::Matrix::translation(o.getX(), o.getY()));
             if (window == main_ || dynamic_cast<const Stage*>(window) != nullptr)
                 painter.clip(geometry::Bounds(0, 0, window->getScene()->getWidth(), window->getScene()->getHeight()));
             window->getScene()->paint(painter);

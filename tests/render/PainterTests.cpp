@@ -9,7 +9,7 @@ using cnaui::detail::Corners;
 using cnaui::detail::Painter;
 using cnaui::geometry::Bounds;
 using cnaui::scene::paint::Color;
-using cnaui::scene::transform::Affine;
+using cnaui::scene::transform::Matrix;
 using cnaui::test::Picture;
 
 class PainterRender : public cnaui::test::RenderTest
@@ -74,7 +74,7 @@ TEST_F(PainterRender, AreasOfAntialiasedShapesAreRight)
     const auto disc = paint(40, 40, [](Painter& g) { g.fillRoundRect({5.3, 5.6, 28, 28}, Corners::uniform(14), Color::WHITE); });
     EXPECT_NEAR(sum(disc), std::numbers::pi * 14 * 14, 4);
     const auto rotated = paint(40, 40, [](Painter& g) {
-        g.concat(Affine::translation(20, 20) * Affine::rotation(30));
+        g.concat(Matrix::translation(20, 20) * Matrix::rotation(30));
         g.fillRect({-10, -5, 20, 10}, Color::WHITE);
     });
     EXPECT_NEAR(sum(rotated), 200, 2);
@@ -82,7 +82,7 @@ TEST_F(PainterRender, AreasOfAntialiasedShapesAreRight)
     const double corners = std::numbers::pi * (64 - 49) - 4 * 0.0;
     EXPECT_NEAR(sum(ring), 4 * 14 + corners, 4);
     const auto thin = paint(40, 40, [](Painter& g) {
-        g.concat(Affine::translation(5, 5) * Affine::rotation(20));
+        g.concat(Matrix::translation(5, 5) * Matrix::rotation(20));
         g.fillRect({0, 0, 25, 0.25}, Color::WHITE);
     });
     EXPECT_NEAR(sum(thin), 6.25, 0.8);
@@ -158,7 +158,7 @@ TEST_F(PainterRender, ClipsUnderRotationAndRestores)
     const auto p = paint(40, 40, [](Painter& g) {
         {
             const Painter::Scope scope(g);
-            g.concat(Affine::translation(20, 20) * Affine::rotation(45));
+            g.concat(Matrix::translation(20, 20) * Matrix::rotation(45));
             g.clip(Bounds(-10, -10, 20, 20));
             g.fillRect({-100, -100, 200, 200}, Color::RED);
         }

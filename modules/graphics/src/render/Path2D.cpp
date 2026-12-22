@@ -81,7 +81,7 @@ namespace cnaui::detail
         else if (!sweep && extent > 0)
             extent -= 2 * std::numbers::pi;
 
-        const Affine toUser(cosPhi * rx, -sinPhi * ry, cx, sinPhi * rx, cosPhi * ry, cy);
+        const Matrix toUser(cosPhi * rx, -sinPhi * ry, cx, sinPhi * rx, cosPhi * ry, cy);
         const int segments = std::max(1, static_cast<int>(std::ceil(std::abs(extent) / (std::numbers::pi / 2) - 1e-9)));
         const double step = extent / segments, handle = 4.0 / 3.0 * std::tan(step / 4);
         for (int i = 0; i < segments; ++i)
@@ -150,7 +150,7 @@ namespace cnaui::detail
         }
     }
 
-    void Path2D::append(const Path2D& other, const Affine& transform)
+    void Path2D::append(const Path2D& other, const Matrix& transform)
     {
         commands_.insert(commands_.end(), other.commands_.begin(), other.commands_.end());
         for (const auto& p : other.points_)
@@ -158,7 +158,7 @@ namespace cnaui::detail
         start_ = transform.transform(other.start_);
     }
 
-    std::vector<Path2D::Polyline> Path2D::flatten(const Affine& transform, double tolerance) const
+    std::vector<Path2D::Polyline> Path2D::flatten(const Matrix& transform, double tolerance) const
     {
         std::vector<Polyline> result;
         Point2D current;

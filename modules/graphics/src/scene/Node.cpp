@@ -15,7 +15,7 @@ namespace cnaui::scene
 {
     using event::Event;
     using input::MouseEvent;
-    using transform::Affine;
+    using transform::Matrix;
 
     namespace
     {
@@ -208,27 +208,27 @@ namespace cnaui::scene
         }
     }
 
-    const Affine& Node::getLocalToParentTransform() const
+    const Matrix& Node::getLocalToParentTransform() const
     {
         if (!localToParent_)
         {
-            Affine m = Affine::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY());
+            Matrix m = Matrix::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY());
             if (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0)
             {
                 const Bounds& b = getLayoutBounds();
                 const double x = b.isEmpty() ? 0 : b.getCenterX(), y = b.isEmpty() ? 0 : b.getCenterY();
-                m = m * Affine::translation(x, y) * Affine::rotation(getRotate()) * Affine::scaling(getScaleX(), getScaleY()) * Affine::translation(-x, -y);
+                m = m * Matrix::translation(x, y) * Matrix::rotation(getRotate()) * Matrix::scaling(getScaleX(), getScaleY()) * Matrix::translation(-x, -y);
             }
             for (const auto& item : transforms_)
-                m = m * item->toAffine();
+                m = m * item->toMatrix();
             localToParent_ = m;
         }
         return *localToParent_;
     }
 
-    Affine Node::getLocalToSceneTransform() const
+    Matrix Node::getLocalToSceneTransform() const
     {
-        Affine m = getLocalToParentTransform();
+        Matrix m = getLocalToParentTransform();
         for (const Parent* parent = getParent(); parent != nullptr; parent = parent->getParent())
             m = parent->getLocalToParentTransform() * m;
         return m;
@@ -236,13 +236,13 @@ namespace cnaui::scene
 
     namespace
     {
-        geometry::Point2D inverse(const Affine& m, geometry::Point2D p) { return m.determinant() == 0 ? geometry::Point2D() : m.createInverse().transform(p); }
+        geometry::Point2D inverse(const Matrix& m, geometry::Point2D p) { return m.determinant() == 0 ? geometry::Point2D() : m.createInverse().transform(p); }
     }
     Node::Point2D Node::parentToLocal(Point2D p) const { return inverse(getLocalToParentTransform(), p); }
     Node::Point2D Node::sceneToLocal(Point2D p) const { return inverse(getLocalToSceneTransform(), p); }
     Node::Bounds Node::sceneToLocal(const Bounds& b) const
     {
-        const Affine m = getLocalToSceneTransform();
+        const Matrix m = getLocalToSceneTransform();
         return m.determinant() == 0 ? Bounds() : m.createInverse().transform(b);
     }
     Node::Point2D Node::localToScreen(Point2D p) const
@@ -484,7 +484,7 @@ namespace cnaui::scene
         {
             detail::Path2D outline;
             const detail::Path2D shape = clip->clipOutline();
-            const Affine& m = clip->getLocalToParentTransform();
+            const Matrix& m = clip->getLocalToParentTransform();
             const bool plain = m.isAxisAligned() && shape.isRect();
             if (plain)
                 painter.clip(m.transform(shape.bounds()));
