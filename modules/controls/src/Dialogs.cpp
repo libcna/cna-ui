@@ -416,8 +416,14 @@ namespace cnaui::scene::control
         for (const auto& [type, node] : buttons_)
             if (const auto* button = dynamic_cast<Button*>(node.get()); button != nullptr && button->isDefaultButton())
                 return node->requestFocus();
-        if (!buttons_.empty())
-            buttons_.front().second->requestFocus();
+        // No default button: the one that stands first, at the left, which need not be the first of the list. In
+        // JavaFX the first key goes there.
+        Node* first = nullptr;
+        for (const auto& [type, node] : buttons_)
+            if (first == nullptr || node->localToScene(geometry::Point2D(0, 0)).getX() < first->localToScene(geometry::Point2D(0, 0)).getX())
+                first = node.get();
+        if (first != nullptr)
+            first->requestFocus();
     }
 
     // ---- Dialog -------------------------------------------------------------------------------

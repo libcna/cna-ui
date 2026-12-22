@@ -232,3 +232,104 @@ TEST_F(Dialogs, AppearInTheMiddleOfTheirOwner) // JavaFX 21: an alert of 360 x 1
     EXPECT_EQ(placed.getX(), 10);
     EXPECT_EQ(placed.getY(), 20);
 }
+
+#include <format>
+
+// Buttons, titles and results of dialogs as in JavaFX 21 on Linux (~/deps/cnaui-javafx-probes/DialogLab.java): the order
+// of the buttons from left to right, `*` for the default button and `^` for one that cancels, the node with the focus,
+// and what Enter, Escape and the space bar give.
+namespace
+{
+    std::string named(const std::optional<ButtonType>& type)
+    {
+        if (!type)
+            return "null";
+        static const char* const data[] = {"LEFT", "RIGHT", "HELP", "HELP_2", "YES", "NO", "NEXT_FORWARD", "BACK_PREVIOUS", "FINISH", "APPLY", "CANCEL_CLOSE", "OK_DONE", "OTHER", "BIG_GAP", "SMALL_GAP"};
+        return type->getText() + "(" + data[type->getButtonData().ordinal()] + ")";
+    }
+}
+
+class DialogsLikeJavaFX : public Dialogs
+{
+protected:
+    /// What a dialog shows, and what three keys give; the dialog is made anew for each key.
+    template <typename Make, typename Result>
+    std::string tried(Make make, Result result)
+    {
+        std::string text;
+        for (const KeyCode key : {KeyCode::ENTER, KeyCode::ESCAPE, KeyCode::SPACE})
+        {
+            auto dialog = make();
+            dialog->show();
+            frame();
+            if (text.empty())
+            {
+                std::vector<std::shared_ptr<Button>> buttons;
+                if (const auto bar = dialog->getDialogPane()->lookup(".button-bar"))
+                    for (const auto& node : bar->lookupAll(".button"))
+                        if (auto button = std::dynamic_pointer_cast<Button>(node))
+                            buttons.push_back(button);
+                std::ranges::sort(buttons, {}, [](const auto& button) { return button->localToScene(Point2D(0, 0)).getX(); });
+                text = "[";
+                for (std::size_t i = 0; i < buttons.size(); ++i)
+                    text += (i > 0 ? " " : "") + buttons[i]->getText() + (buttons[i]->isDefaultButton() ? "*" : "") + (buttons[i]->isCancelButton() ? "^" : "");
+                const auto* owner = dialog->getDialogPane()->getScene() != nullptr ? dialog->getDialogPane()->getScene()->getFocusOwner() : nullptr;
+                const auto* labeled = dynamic_cast<const Labeled*>(owner);
+                text += "] title '" + dialog->getTitle() + "' header '" + dialog->getHeaderText() + "' focus " + (labeled != nullptr ? labeled->getText() : owner != nullptr ? "other" : "null") + ":";
+            }
+            type(key);
+            frame();
+            text += std::string(" ") + (key == KeyCode::ENTER ? "Enter" : key == KeyCode::ESCAPE ? "Escape" : "Space") + "=" + (dialog->isShowing() ? "open" : result(*dialog));
+            if (dialog->isShowing())
+                dialog->getDialogPane()->getScene()->getWindow()->hide();
+            frame();
+        }
+        return text;
+    }
+    std::string alert(Alert::AlertType type, std::vector<ButtonType> buttons = {})
+    {
+        return tried([&] { return buttons.empty() ? std::make_shared<Alert>(type, "text") : std::make_shared<Alert>(type, "text", buttons); }, [](Alert& dialog) { return named(dialog.getResult()); });
+    }
+};
+
+TEST_F(DialogsLikeJavaFX, Alerts)
+{
+    using Type = Alert::AlertType;
+    EXPECT_EQ(alert(Type::NONE), "[] title '' header '' focus null: Enter=open Escape=open Space=open");
+    EXPECT_EQ(alert(Type::INFORMATION), "[OK*] title 'Message' header 'Message' focus OK: Enter=OK(OK_DONE) Escape=null Space=OK(OK_DONE)");
+    EXPECT_EQ(alert(Type::WARNING), "[OK*] title 'Warning' header 'Warning' focus OK: Enter=OK(OK_DONE) Escape=null Space=OK(OK_DONE)");
+    EXPECT_EQ(alert(Type::CONFIRMATION), "[Cancel^ OK*] title 'Confirmation' header 'Confirmation' focus OK: Enter=OK(OK_DONE) Escape=Cancel(CANCEL_CLOSE) Space=OK(OK_DONE)");
+    EXPECT_EQ(alert(Type::ERROR), "[OK*] title 'Error' header 'Error' focus OK: Enter=OK(OK_DONE) Escape=null Space=OK(OK_DONE)");
+    EXPECT_EQ(alert(Type::CONFIRMATION, {ButtonType::YES, ButtonType::NO}), "[No^ Yes*] title 'Confirmation' header 'Confirmation' focus Yes: Enter=Yes(YES) Escape=No(NO) Space=Yes(YES)");
+    EXPECT_EQ(alert(Type::CONFIRMATION, {ButtonType::YES, ButtonType::NO, ButtonType::CANCEL}),
+              "[No^ Yes* Cancel^] title 'Confirmation' header 'Confirmation' focus Yes: Enter=Yes(YES) Escape=Cancel(CANCEL_CLOSE) Space=Yes(YES)");
+    EXPECT_EQ(alert(Type::NONE, {ButtonType::CLOSE, ButtonType::APPLY, ButtonType::FINISH, ButtonType::NEXT, ButtonType::PREVIOUS, ButtonType::OK, ButtonType::CANCEL, ButtonType::YES, ButtonType::NO}),
+              "[No^ Yes Apply Close^ Cancel^ Previous Next Finish* OK] title '' header '' focus Finish: Enter=Finish(FINISH) Escape=Cancel(CANCEL_CLOSE) Space=Finish(FINISH)");
+    EXPECT_EQ(alert(Type::NONE, {ButtonType("Mine"), ButtonType("Left", ButtonBar::ButtonData::LEFT), ButtonType("Help", ButtonBar::ButtonData::HELP), ButtonType("Other", ButtonBar::ButtonData::OTHER)}),
+              "[Left Help Mine Other] title '' header '' focus Left: Enter=Left(LEFT) Escape=open Space=Left(LEFT)"); // JavaFX: no focus until the first key
+}
+
+TEST_F(DialogsLikeJavaFX, OtherDialogs)
+{
+    EXPECT_EQ(tried([] { return std::make_shared<TextInputDialog>("initial"); }, [](TextInputDialog& dialog) { return dialog.getResult().value_or("null"); }),
+              "[Cancel^ OK*] title 'Confirmation' header 'Confirmation' focus other: Enter=initial Escape=null Space=open");
+    EXPECT_EQ(tried([] { return std::make_shared<ChoiceDialog<std::string>>("b", "a", "b", "c"); }, [](ChoiceDialog<std::string>& dialog) { return dialog.getResult().value_or("null"); }),
+              "[Cancel^ OK*] title 'Confirmation' header 'Confirmation' focus other: Enter=b Escape=null Space=open");
+    EXPECT_EQ(tried(
+                  [] {
+                      auto dialog = std::make_shared<Dialog<std::string>>();
+                      dialog->setContentText("plain");
+                      return dialog;
+                  },
+                  [](Dialog<std::string>& dialog) { return dialog.getResult().value_or("null"); }),
+              "[] title '' header '' focus null: Enter=open Escape=open Space=open");
+    EXPECT_EQ(tried(
+                  [] {
+                      auto dialog = std::make_shared<Dialog<std::string>>();
+                      dialog->getDialogPane()->getButtonTypes().add(ButtonType::OK);
+                      dialog->setResultConverter([](const std::optional<ButtonType>& used) { return std::optional<std::string>("converted " + named(used)); });
+                      return dialog;
+                  },
+                  [](Dialog<std::string>& dialog) { return dialog.getResult().value_or("null"); }),
+              "[OK*] title '' header '' focus OK: Enter=converted OK(OK_DONE) Escape=converted null Space=converted OK(OK_DONE)");
+}
