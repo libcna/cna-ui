@@ -70,7 +70,7 @@ namespace cnaui::scene::control
     -fx-background-color: transparent, -fx-outer-border, -fx-control-inner-background;
     -fx-background-insets: 0, 0, 1;
     -fx-background-radius: 5, 3, 2;
-    -fx-padding: 4;
+    -fx-padding: 5;
 }
 .radio-button > .radio { -fx-background-radius: 1em; }
 .check-box:focused > .box, .radio-button:focused > .radio {
@@ -110,7 +110,7 @@ namespace cnaui::scene::control
 
 .scroll-bar { -fx-background-color: transparent; }
 .scroll-bar > .track { -fx-background-color: derive(-fx-background, -5%); }
-.scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 5.5; }
+.scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 7; }
 .scroll-bar > .thumb:hover { -fx-background-color: derive(-fx-base, -36%); }
 .scroll-bar > .thumb:pressed { -fx-background-color: -fx-accent; }
 
@@ -131,7 +131,7 @@ namespace cnaui::scene::control
 .progress-indicator > .percentage { -fx-fill: -fx-text-background-color; }
 .progress-bar { -fx-padding: 0; }
 .progress-bar > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
-.progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.6em; }
+.progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.754em; }
 
 .slider > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; -fx-padding: 2.5; }
 .slider > .thumb { -fx-background-color: transparent, -fx-outer-border, -fx-color; -fx-background-insets: 0, 0, 1; -fx-background-radius: 1em; -fx-padding: 8; }
@@ -157,8 +157,8 @@ namespace cnaui::scene::control
 .menu-item > .accelerator-text { -fx-opacity: 0.65; }
 .separator-menu-item { -fx-padding: 3 0 3 0; }
 
-.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 3 1 3; }
-.menu-bar > .menu { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-background: derive(-fx-base, 20%); }
+.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; }
+.menu-bar > .menu { -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%); }
 .menu-bar > .menu:hover { -fx-background-color: derive(-fx-base, -6%); }
 .menu-bar > .menu:showing { -fx-background: -fx-accent; -fx-background-color: -fx-accent; }
 
@@ -207,7 +207,7 @@ namespace cnaui::scene::control
 .titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
 .titled-pane:disabled { -fx-opacity: 0.45; }
 
-.tool-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.333em 0.5em 0.417em 0.5em; }
+.tool-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.417em 0.5em 0.417em 0.5em; }
 .tool-bar:vertical { -fx-background-insets: 0, 0 1 0 0; -fx-padding: 0.5em 0.417em 0.5em 0.333em; }
 .tool-bar > .container { -fx-spacing: 0.333em; }
 .tool-bar-overflow-button { -fx-padding: 0 4 0 6; }
@@ -219,7 +219,7 @@ namespace cnaui::scene::control
 .tab-pane:bottom > .tab-header-area { -fx-padding: 0 0.417em 0.417em 0.417em; }
 .tab-header-background { -fx-background-color: -fx-box-border, derive(-fx-background, -7%); -fx-background-insets: 0, 0 0 1 0; }
 .tab-pane:bottom > .tab-header-area > .tab-header-background { -fx-background-insets: 0, 1 0 0 0; }
-.tab { -fx-background-color: transparent; -fx-padding: 0.333em 0.833em 0.333em 0.833em; }
+.tab { -fx-background-color: transparent; -fx-padding: 0.385em 1.154em 0.385em 1.154em; }
 .tab:hover { -fx-background-color: derive(-fx-background, -14%); -fx-background-radius: 4 4 0 0; }
 .tab:selected { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1 1 0 1; -fx-background-radius: 4 4 0 0, 3 3 0 0; }
 .tab:selected:bottom { -fx-background-insets: 0, 0 1 1 1; -fx-background-radius: 0 0 4 4, 0 0 3 3; }

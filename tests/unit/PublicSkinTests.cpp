@@ -400,3 +400,95 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
     EXPECT_EQ(titled->prefHeight(-1), 41);
     EXPECT_EQ(accordion->prefHeight(-1), 24);
 }
+
+#include <cstdio>
+#include "CNAUI/scene/control/ButtonBar.hpp"
+#include "CNAUI/scene/control/CheckBox.hpp"
+#include "CNAUI/scene/control/ChoiceBox.hpp"
+#include "CNAUI/scene/control/ColorPicker.hpp"
+#include "CNAUI/scene/control/Hyperlink.hpp"
+#include "CNAUI/scene/control/MenuBar.hpp"
+#include "CNAUI/scene/control/MenuButton.hpp"
+#include "CNAUI/scene/control/Pagination.hpp"
+#include "CNAUI/scene/control/PasswordField.hpp"
+#include "CNAUI/scene/control/ProgressBar.hpp"
+#include "CNAUI/scene/control/ProgressIndicator.hpp"
+#include "CNAUI/scene/control/RadioButton.hpp"
+#include "CNAUI/scene/control/ScrollBar.hpp"
+#include "CNAUI/scene/control/ScrollPane.hpp"
+#include "CNAUI/scene/control/Separator.hpp"
+#include "CNAUI/scene/control/Slider.hpp"
+#include "CNAUI/scene/control/SplitMenuButton.hpp"
+#include "CNAUI/scene/control/SplitPane.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TextArea.hpp"
+#include "CNAUI/scene/control/ToggleButton.hpp"
+#include "CNAUI/scene/control/ToolBar.hpp"
+
+// Not a test: prints the default sizes of the controls in the format of ~/deps/cnaui-javafx-probes/ProbeSizes.java, to
+// compare the two side by side. Run it with --gtest_also_run_disabled_tests --gtest_filter=*PrintDefaultSizes.
+TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    using Push = cnaui::scene::control::Button;
+    std::vector<std::pair<std::string, std::shared_ptr<Control>>> c;
+    const auto put = [&](const char* name, std::shared_ptr<Control> control) { c.emplace_back(name, std::move(control)); };
+    const auto label = [](const char* text) { return std::make_shared<Label>(text); };
+    put("Button OK", std::make_shared<Push>("OK"));
+    put("Button Cancel", std::make_shared<Push>("Cancel"));
+    put("ToggleButton", std::make_shared<ToggleButton>("Toggle"));
+    put("CheckBox", std::make_shared<CheckBox>("Check"));
+    put("RadioButton", std::make_shared<RadioButton>("Radio"));
+    put("Label", label("Label"));
+    put("Hyperlink", std::make_shared<Hyperlink>("link"));
+    put("TextField", std::make_shared<TextField>());
+    put("PasswordField", std::make_shared<PasswordField>());
+    put("TextArea", std::make_shared<TextArea>());
+    put("Spinner", std::make_shared<Spinner<int>>(0, 10, 5));
+    put("ComboBox empty", std::make_shared<ComboBox<std::string>>());
+    auto filled = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("One", "Two", "Three"));
+    filled->setValue("One");
+    put("ComboBox items", filled);
+    auto editable = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("One", "Two", "Three"));
+    editable->setEditable(true);
+    put("ComboBox editable", editable);
+    auto choice = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("One", "Two", "Three"));
+    choice->setValue("One");
+    put("ChoiceBox", choice);
+    put("DatePicker", std::make_shared<DatePicker>());
+    put("ColorPicker", std::make_shared<ColorPicker>());
+    put("Slider", std::make_shared<Slider>());
+    auto upright = std::make_shared<Slider>();
+    upright->setOrientation(cnaui::geometry::Orientation::VERTICAL);
+    put("Slider vertical", upright);
+    put("ProgressBar", std::make_shared<ProgressBar>(0.5));
+    put("ProgressIndicator", std::make_shared<ProgressIndicator>(0.5));
+    put("ProgressIndicator indeterminate", std::make_shared<ProgressIndicator>());
+    put("ScrollBar", std::make_shared<ScrollBar>());
+    put("Separator", std::make_shared<Separator>());
+    put("MenuButton", std::make_shared<MenuButton>("Menu"));
+    put("SplitMenuButton", std::make_shared<SplitMenuButton>());
+    put("ListView", std::make_shared<ListView<std::string>>());
+    put("TableView", std::make_shared<TableView<std::string>>());
+    put("TreeView", std::make_shared<TreeView<std::string>>());
+    put("TabPane", std::make_shared<TabPane>(std::make_shared<Tab>("Tab", label("content"))));
+    put("TitledPane", std::make_shared<TitledPane>("Title", label("content")));
+    put("Accordion", std::make_shared<Accordion>(std::make_shared<TitledPane>("Title", label("content"))));
+    put("ToolBar", std::make_shared<ToolBar>(std::make_shared<Push>("OK")));
+    put("MenuBar", std::make_shared<MenuBar>(std::make_shared<Menu>("File")));
+    put("Pagination", std::make_shared<Pagination>(5));
+    put("ButtonBar", std::make_shared<ButtonBar>());
+    put("ScrollPane", std::make_shared<ScrollPane>(label("content")));
+    put("SplitPane", std::make_shared<SplitPane>(label("a"), label("b")));
+    auto wide = std::make_shared<TextField>();
+    wide->setPrefColumnCount(20);
+    put("Tooltip-less TextField 20", wide);
+    auto box = std::make_shared<cnaui::scene::layout::VBox>();
+    for (const auto& [name, control] : c)
+        box->getChildren().add(control);
+    show(box, 600, 3000);
+    frame();
+    for (const auto& [name, k] : c)
+        std::printf("%-34s pref %7.2f x %7.2f  min %7.2f x %7.2f\n", name.c_str(), k->prefWidth(-1), k->prefHeight(-1), k->minWidth(-1), k->minHeight(-1));
+}
