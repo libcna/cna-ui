@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Partially implemented | 203 |
-| Implemented | 201 |
-| Planned | 188 |
-| Intentionally omitted | 156 |
+| Implemented | 235 |
+| Partially implemented | 214 |
+| Intentionally omitted | 178 |
+| Planned | 121 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -60,18 +60,18 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | DefaultProperty | Intentionally omitted | Java annotations; the FXML type registry takes their place |
-| InvalidationListener | Partially implemented | missing: `invalidated` |
+| InvalidationListener | Partially implemented | `invalidated`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | NamedArg | Intentionally omitted | Java annotations; the FXML type registry takes their place |
 | Observable | Implemented |  |
 | WeakInvalidationListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 
-## javafx.beans.binding → cnaui::beans::binding (9 of 30)
+## javafx.beans.binding → cnaui::beans::binding (10 of 30)
 
 | Class | Status | Details |
 |---|---|---|
 | Binding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
-| Bindings | Partially implemented | missing: `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional`; `and`, `not`, `or`: C++ keywords, therefore and_, or_ and not_; `booleanValueAt`, `doubleValueAt`, `floatValueAt`, `integerValueAt`, `longValueAt`, `stringValueAt`: valueAt works for all types; `select`, `selectBoolean`, `selectDouble`, `selectFloat`, `selectInteger`, `selectLong`, `selectString`: builds on Java reflection; use flatMap |
+| Bindings | Partially implemented | `and`, `not`, `or`: C++ keywords, therefore and_, or_ and not_; `booleanValueAt`, `doubleValueAt`, `floatValueAt`, `integerValueAt`, `longValueAt`, `stringValueAt`: valueAt works for all types; `select`, `selectBoolean`, `selectDouble`, `selectFloat`, `selectInteger`, `selectLong`, `selectString`: builds on Java reflection; use flatMap; `unbindContent`, `unbindContentBidirectional`: ends with the subscription that the binding function returns |
 | BooleanBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
 | BooleanExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | DoubleBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
@@ -80,28 +80,28 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | FloatExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | IntegerBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
 | IntegerExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| ListBinding | Planned |  |
+| ListBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | ListExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | LongBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
 | LongExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| MapBinding | Planned |  |
+| MapBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | MapExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| NumberBinding | Planned |  |
+| NumberBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | NumberExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| NumberExpressionBase | Planned |  |
-| ObjectBinding | Planned |  |
+| NumberExpressionBase | Intentionally omitted | covered by the templates binding::Binding and binding::When |
+| ObjectBinding | Partially implemented | `allowValidation`, `bind`, `computeValue`, `getDependencies`, `isObserved`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
 | ObjectExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| SetBinding | Planned |  |
+| SetBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | SetExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | StringBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
 | StringExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | When | Implemented |  |
-| When.BooleanConditionBuilder | Planned |  |
-| When.NumberConditionBuilder | Planned |  |
-| When.ObjectConditionBuilder | Planned |  |
-| When.StringConditionBuilder | Planned |  |
+| When.BooleanConditionBuilder | Intentionally omitted | covered by the templates binding::Binding and binding::When |
+| When.NumberConditionBuilder | Intentionally omitted | covered by the templates binding::Binding and binding::When |
+| When.ObjectConditionBuilder | Intentionally omitted | covered by the templates binding::Binding and binding::When |
+| When.StringConditionBuilder | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 
-## javafx.beans.property → cnaui::beans::property (24 of 62)
+## javafx.beans.property → cnaui::beans::property (42 of 62)
 
 | Class | Status | Details |
 |---|---|---|
@@ -113,13 +113,13 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | FloatPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | IntegerProperty | Partially implemented | `asObject`, `integerProperty`: C++ has no boxed types |
 | IntegerPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ListProperty | Planned |  |
+| ListProperty | Implemented |  |
 | ListPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | LongProperty | Partially implemented | `asObject`, `longProperty`: C++ has no boxed types |
 | LongPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| MapProperty | Planned |  |
+| MapProperty | Implemented |  |
 | MapPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ObjectProperty | Planned |  |
+| ObjectProperty | Implemented |  |
 | ObjectPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | Property | Implemented |  |
 | ReadOnlyBooleanProperty | Partially implemented | missing: `readOnlyBooleanProperty`; `asObject`: C++ has no boxed types |
@@ -130,40 +130,40 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | ReadOnlyDoubleWrapper | Implemented |  |
 | ReadOnlyFloatProperty | Partially implemented | missing: `readOnlyFloatProperty`; `asObject`: C++ has no boxed types |
 | ReadOnlyFloatPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlyFloatWrapper | Planned |  |
+| ReadOnlyFloatWrapper | Implemented |  |
 | ReadOnlyIntegerProperty | Partially implemented | missing: `readOnlyIntegerProperty`; `asObject`: C++ has no boxed types |
 | ReadOnlyIntegerPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyIntegerWrapper | Implemented |  |
-| ReadOnlyListProperty | Planned |  |
+| ReadOnlyListProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
 | ReadOnlyListPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlyListWrapper | Planned |  |
+| ReadOnlyListWrapper | Implemented |  |
 | ReadOnlyLongProperty | Partially implemented | missing: `readOnlyLongProperty`; `asObject`: C++ has no boxed types |
 | ReadOnlyLongPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlyLongWrapper | Planned |  |
-| ReadOnlyMapProperty | Planned |  |
+| ReadOnlyLongWrapper | Implemented |  |
+| ReadOnlyMapProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
 | ReadOnlyMapPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlyMapWrapper | Planned |  |
-| ReadOnlyObjectProperty | Planned |  |
+| ReadOnlyMapWrapper | Implemented |  |
+| ReadOnlyObjectProperty | Implemented |  |
 | ReadOnlyObjectPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlyObjectWrapper | Planned |  |
+| ReadOnlyObjectWrapper | Implemented |  |
 | ReadOnlyProperty | Implemented |  |
-| ReadOnlySetProperty | Planned |  |
+| ReadOnlySetProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
 | ReadOnlySetPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
-| ReadOnlySetWrapper | Planned |  |
+| ReadOnlySetWrapper | Implemented |  |
 | ReadOnlyStringProperty | Implemented |  |
 | ReadOnlyStringPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyStringWrapper | Implemented |  |
-| SetProperty | Planned |  |
+| SetProperty | Implemented |  |
 | SetPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | SimpleBooleanProperty | Implemented |  |
 | SimpleDoubleProperty | Implemented |  |
 | SimpleFloatProperty | Implemented |  |
 | SimpleIntegerProperty | Implemented |  |
-| SimpleListProperty | Planned |  |
+| SimpleListProperty | Implemented |  |
 | SimpleLongProperty | Implemented |  |
-| SimpleMapProperty | Planned |  |
-| SimpleObjectProperty | Planned |  |
-| SimpleSetProperty | Planned |  |
+| SimpleMapProperty | Implemented |  |
+| SimpleObjectProperty | Implemented |  |
+| SimpleSetProperty | Implemented |  |
 | SimpleStringProperty | Implemented |  |
 | StringProperty | Implemented |  |
 | StringPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
@@ -203,11 +203,11 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | ReadOnlyJavaBeanStringProperty | Intentionally omitted | builds on Java reflection |
 | ReadOnlyJavaBeanStringPropertyBuilder | Intentionally omitted | builds on Java reflection |
 
-## javafx.beans.value → cnaui::beans::value (1 of 27)
+## javafx.beans.value → cnaui::beans::value (2 of 27)
 
 | Class | Status | Details |
 |---|---|---|
-| ChangeListener | Planned |  |
+| ChangeListener | Partially implemented | `changed`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | ObservableBooleanValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | ObservableDoubleValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | ObservableFloatValue | Intentionally omitted | one template, beans::value::ObservableValue |
@@ -220,7 +220,7 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | ObservableSetValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | ObservableStringValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | ObservableValue | Implemented | one template, beans::value::ObservableValue |
-| ObservableValueBase | Planned |  |
+| ObservableValueBase | Intentionally omitted | the observable classes are concrete and can be derived from |
 | WeakChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WritableBooleanValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | WritableDoubleValue | Intentionally omitted | one template, beans::value::ObservableValue |
@@ -235,27 +235,27 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | WritableStringValue | Intentionally omitted | one template, beans::value::ObservableValue |
 | WritableValue | Intentionally omitted | one template, beans::value::ObservableValue |
 
-## javafx.collections → cnaui::collections (6 of 20)
+## javafx.collections → cnaui::collections (14 of 20)
 
 | Class | Status | Details |
 |---|---|---|
-| ArrayChangeListener | Planned |  |
-| FXCollections | Partially implemented | missing: `copy`, `emptyObservableList`, `emptyObservableMap`, `emptyObservableSet`, `observableFloatArray`, `observableIntegerArray`, `observableList`, `observableMap`, `singletonObservableList`; `checkedObservableList`, `checkedObservableMap`, `checkedObservableSet`, `synchronizedObservableList`, `synchronizedObservableMap`, `synchronizedObservableSet`, `unmodifiableObservableList`, `unmodifiableObservableMap`, `unmodifiableObservableSet`: types are checked when compiling, collections belong to the UI thread, and const references are read-only |
-| ListChangeListener | Partially implemented | missing: `onChanged` |
+| ArrayChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| FXCollections | Partially implemented | `checkedObservableList`, `checkedObservableMap`, `checkedObservableSet`, `synchronizedObservableList`, `synchronizedObservableMap`, `synchronizedObservableSet`, `unmodifiableObservableList`, `unmodifiableObservableMap`, `unmodifiableObservableSet`: types are checked when compiling, collections belong to the UI thread, and const references are read-only |
+| ListChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | ListChangeListener.Change | Implemented |  |
-| MapChangeListener | Planned |  |
-| MapChangeListener.Change | Planned |  |
-| ModifiableObservableListBase | Planned |  |
-| ObservableArray | Planned |  |
-| ObservableArrayBase | Planned |  |
-| ObservableFloatArray | Planned |  |
-| ObservableIntegerArray | Planned |  |
-| ObservableList | Partially implemented | missing: `filtered`, `sorted` |
-| ObservableListBase | Planned |  |
+| MapChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| MapChangeListener.Change | Partially implemented | missing: `getKey`, `getMap`, `getValueAdded`, `getValueRemoved`, `wasAdded`, `wasRemoved` |
+| ModifiableObservableListBase | Intentionally omitted | the observable classes are concrete and can be derived from |
+| ObservableArray | Implemented |  |
+| ObservableArrayBase | Intentionally omitted | the observable classes are concrete and can be derived from |
+| ObservableFloatArray | Implemented |  |
+| ObservableIntegerArray | Implemented |  |
+| ObservableList | Partially implemented | `filtered`, `sorted`: these lists share their source; use std::make_shared<FilteredList<T>>(source, predicate) |
+| ObservableListBase | Intentionally omitted | the observable classes are concrete and can be derived from |
 | ObservableMap | Implemented |  |
 | ObservableSet | Implemented |  |
-| SetChangeListener | Planned |  |
-| SetChangeListener.Change | Planned |  |
+| SetChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| SetChangeListener.Change | Partially implemented | missing: `getElementAdded`, `getElementRemoved`, `getSet`, `wasAdded`, `wasRemoved` |
 | WeakListChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakMapChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakSetChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
@@ -264,9 +264,9 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| FilteredList | Partially implemented | missing: `sourceChanged` |
-| SortedList | Partially implemented | missing: `sourceChanged` |
-| TransformationList | Partially implemented | missing: `getSourceIndexFor`, `isInTransformationChain`, `sourceChanged` |
+| FilteredList | Partially implemented | `sourceChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| SortedList | Partially implemented | `sourceChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| TransformationList | Partially implemented | `sourceChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 
 ## javafx.concurrent → cnaui::concurrent (5 of 6)
 
@@ -387,25 +387,25 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | LoadException | Implemented |  |
 | LoadListener | Planned |  |
 
-## javafx.geometry → cnaui::geometry (10 of 15)
+## javafx.geometry → cnaui::geometry (14 of 15)
 
 | Class | Status | Details |
 |---|---|---|
 | BoundingBox | Implemented |  |
 | Bounds | Partially implemented | `getCenterZ`, `getDepth`, `getMaxZ`, `getMinZ`: two dimensions only |
-| Dimension2D | Planned |  |
+| Dimension2D | Implemented |  |
 | HPos | Implemented |  |
-| HorizontalDirection | Planned |  |
+| HorizontalDirection | Implemented |  |
 | Insets | Implemented |  |
 | NodeOrientation | Planned |  |
 | Orientation | Implemented |  |
-| Point2D | Partially implemented | missing: `angle`, `interpolate`; `crossProduct`: two dimensions only |
-| Point3D | Planned |  |
+| Point2D | Partially implemented | `crossProduct`: two dimensions only |
+| Point3D | Implemented |  |
 | Pos | Implemented |  |
-| Rectangle2D | Partially implemented | missing: `EMPTY` |
-| Side | Partially implemented | missing: `isHorizontal`, `isVertical` |
+| Rectangle2D | Implemented |  |
+| Side | Implemented |  |
 | VPos | Implemented |  |
-| VerticalDirection | Planned |  |
+| VerticalDirection | Implemented |  |
 
 ## javafx.print → cnaui::print (0 of 16)
 
@@ -637,12 +637,12 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | MapValueFactory | Planned |  |
 | ProgressBarTableCell | Implemented |  |
 | ProgressBarTreeTableCell | Implemented |  |
-| PropertyValueFactory | Partially implemented | missing: `call` |
+| PropertyValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | TextFieldListCell | Implemented |  |
 | TextFieldTableCell | Implemented |  |
 | TextFieldTreeCell | Implemented |  |
 | TextFieldTreeTableCell | Implemented |  |
-| TreeItemPropertyValueFactory | Partially implemented | missing: `call` |
+| TreeItemPropertyValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 
 ## javafx.scene.control.skin → cnaui::scene::control::skin (9 of 58)
 
@@ -707,7 +707,7 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | VirtualContainerBase | Planned |  |
 | VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setHeight`, `setPannable`, `setPosition`, `setWidth` |
 
-## javafx.scene.effect → cnaui::scene::effect (22 of 25)
+## javafx.scene.effect → cnaui::scene::effect (25 of 25)
 
 | Class | Status | Details |
 |---|---|---|
@@ -727,9 +727,9 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | ImageInput | Implemented |  |
 | InnerShadow | Implemented |  |
 | Light | Implemented |  |
-| Light.Distant | Planned |  |
-| Light.Point | Planned |  |
-| Light.Spot | Planned |  |
+| Light.Distant | Implemented |  |
+| Light.Point | Implemented |  |
+| Light.Spot | Implemented |  |
 | Lighting | Implemented |  |
 | MotionBlur | Implemented |  |
 | PerspectiveTransform | Implemented |  |
@@ -929,41 +929,41 @@ Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by 
 | Window | Partially implemented | missing: `eventDispatcherProperty`, `forceIntegerRenderScaleProperty`, `getEventDispatcher`, `getRenderScaleX`, `getRenderScaleY`, `isForceIntegerRenderScale`, `renderScaleXProperty`, `renderScaleYProperty`, `setEventDispatcher`, `setForceIntegerRenderScale`, `setRenderScaleX`, `setRenderScaleY`, `setScene`, `show` |
 | WindowEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 
-## javafx.util → cnaui::util (3 of 8)
+## javafx.util → cnaui::util (5 of 8)
 
 | Class | Status | Details |
 |---|---|---|
-| Builder | Planned |  |
-| BuilderFactory | Planned |  |
-| Callback | Planned |  |
-| Duration | Partially implemented | missing: `greaterThanOrEqualTo`, `lessThanOrEqualTo` |
-| FXPermission | Planned |  |
-| Pair | Planned |  |
+| Builder | Intentionally omitted | C++ objects are built directly; FXML uses the type registry |
+| BuilderFactory | Intentionally omitted | C++ objects are built directly; FXML uses the type registry |
+| Callback | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
+| Duration | Implemented |  |
+| FXPermission | Intentionally omitted | C++ objects are built directly; FXML uses the type registry |
+| Pair | Implemented |  |
 | StringConverter | Implemented |  |
-| Subscription | Partially implemented | missing: `EMPTY`; `and`: C++ keyword, therefore and_ |
+| Subscription | Partially implemented | `and`: C++ keyword, therefore and_ |
 
-## javafx.util.converter → cnaui::util::converter (7 of 21)
+## javafx.util.converter → cnaui::util::converter (15 of 21)
 
 | Class | Status | Details |
 |---|---|---|
-| BigDecimalStringConverter | Planned |  |
-| BigIntegerStringConverter | Planned |  |
+| BigDecimalStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
+| BigIntegerStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
 | BooleanStringConverter | Implemented |  |
-| ByteStringConverter | Planned |  |
-| CharacterStringConverter | Planned |  |
-| CurrencyStringConverter | Planned |  |
-| DateStringConverter | Planned |  |
-| DateTimeStringConverter | Planned |  |
+| ByteStringConverter | Implemented |  |
+| CharacterStringConverter | Implemented |  |
+| CurrencyStringConverter | Partially implemented | missing: `getNumberFormat` |
+| DateStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
+| DateTimeStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
 | DefaultStringConverter | Implemented |  |
 | DoubleStringConverter | Implemented |  |
 | FloatStringConverter | Implemented |  |
-| FormatStringConverter | Planned |  |
+| FormatStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
 | IntegerStringConverter | Implemented |  |
 | LocalDateStringConverter | Implemented |  |
-| LocalDateTimeStringConverter | Planned |  |
-| LocalTimeStringConverter | Planned |  |
+| LocalDateTimeStringConverter | Implemented |  |
+| LocalTimeStringConverter | Implemented |  |
 | LongStringConverter | Implemented |  |
-| NumberStringConverter | Planned |  |
-| PercentageStringConverter | Planned |  |
-| ShortStringConverter | Planned |  |
-| TimeStringConverter | Planned |  |
+| NumberStringConverter | Partially implemented | missing: `getNumberFormat` |
+| PercentageStringConverter | Partially implemented | missing: `getNumberFormat` |
+| ShortStringConverter | Implemented |  |
+| TimeStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |

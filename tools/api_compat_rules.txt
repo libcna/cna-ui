@@ -2,6 +2,13 @@
 # Class status
 Intentionally omitted | css\.CssMetaData | styleable properties register themselves with their node; see css::StyleableProperty
 Intentionally omitted | css\.(Simple)?Styleable.*Property(Factory)? | one template, css::StyleableProperty, for all types
+Intentionally omitted | util\.converter\.(BigDecimal|BigInteger|Date|DateTime|Time|Format)StringConverter | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime
+Intentionally omitted | util\.(Builder|BuilderFactory|FXPermission) | C++ objects are built directly; FXML uses the type registry
+Intentionally omitted | collections\.(Modifiable)?ObservableListBase|collections\.ObservableArrayBase|beans\.value\.ObservableValueBase | the observable classes are concrete and can be derived from
+Intentionally omitted | beans\.binding\.When\..*|beans\.binding\.(NumberBinding|NumberExpressionBase|ListBinding|MapBinding|SetBinding) | covered by the templates binding::Binding and binding::When
+Intentionally omitted | beans\.binding\.Bindings#unbindContent.* | ends with the subscription that the binding function returns
+Intentionally omitted | collections\.ObservableList#(filtered|sorted) | these lists share their source; use std::make_shared<FilteredList<T>>(source, predicate)
+Intentionally omitted | .*#(invalidated|changed|onChanged|call|sourceChanged) | listeners and callbacks are functions; refresh() replaces sourceChanged()
 Intentionally omitted | css\.converter\..* | conversions are functions of css::StyleConverter
 Intentionally omitted | (beans|collections)\..*(Adapter|JavaBean).* | builds on Java reflection
 Intentionally omitted | beans\.property\.adapter\..* | builds on Java reflection

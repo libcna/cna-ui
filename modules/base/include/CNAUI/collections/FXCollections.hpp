@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "CNAUI/collections/ObservableArray.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/collections/ObservableSet.hpp"
@@ -37,6 +38,61 @@ namespace cnaui::collections
             std::vector<T> values;
             (values.push_back(std::forward<Items>(items)), ...);
             return observableArrayList<T>(std::move(values));
+        }
+        /// JavaFX wraps the given list or map; here its elements are copied.
+        template <typename T>
+        [[nodiscard]] static std::shared_ptr<ObservableList<T>> observableList(std::vector<T> items)
+        {
+            return observableArrayList<T>(std::move(items));
+        }
+        template <typename Map>
+        [[nodiscard]] static auto observableMap(const Map& items)
+        {
+            auto map = std::make_shared<ObservableMap<typename Map::key_type, typename Map::mapped_type>>();
+            for (const auto& [key, value] : items)
+                map->put(key, value);
+            return map;
+        }
+        /// Empty collections that nobody can change.
+        template <typename T>
+        [[nodiscard]] static std::shared_ptr<const ObservableList<T>> emptyObservableList()
+        {
+            return std::make_shared<const ObservableList<T>>();
+        }
+        template <typename T>
+        [[nodiscard]] static std::shared_ptr<const ObservableSet<T>> emptyObservableSet()
+        {
+            return std::make_shared<const ObservableSet<T>>();
+        }
+        template <typename K, typename V>
+        [[nodiscard]] static std::shared_ptr<const ObservableMap<K, V>> emptyObservableMap()
+        {
+            return std::make_shared<const ObservableMap<K, V>>();
+        }
+        template <typename T>
+        [[nodiscard]] static std::shared_ptr<const ObservableList<T>> singletonObservableList(T item)
+        {
+            return std::make_shared<const ObservableList<T>>(std::vector<T>{std::move(item)});
+        }
+        template <typename... Items>
+        [[nodiscard]] static std::shared_ptr<ObservableFloatArray> observableFloatArray(Items... items)
+        {
+            return std::shared_ptr<ObservableFloatArray>(new ObservableFloatArray{static_cast<float>(items)...});
+        }
+        template <typename... Items>
+        [[nodiscard]] static std::shared_ptr<ObservableIntegerArray> observableIntegerArray(Items... items)
+        {
+            return std::shared_ptr<ObservableIntegerArray>(new ObservableIntegerArray{static_cast<int>(items)...});
+        }
+        /// Copies the elements over the first ones of @p target, which must have at least as many.
+        template <typename T>
+        static void copy(ObservableList<T>& target, const std::vector<T>& source)
+        {
+            auto items = target.asVector();
+            if (items.size() < source.size())
+                throw std::out_of_range("Source does not fit in dest");
+            std::ranges::copy(source, items.begin());
+            target.setAll(std::move(items));
         }
         template <typename K, typename V>
         [[nodiscard]] static std::shared_ptr<ObservableMap<K, V>> observableHashMap()

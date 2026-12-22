@@ -13,6 +13,8 @@
 
 #include "CNAUI/beans/binding/Binding.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
+#include "CNAUI/collections/ObservableMap.hpp"
+#include "CNAUI/collections/ObservableSet.hpp"
 
 namespace cnaui::beans::binding
 {
@@ -167,6 +169,39 @@ namespace cnaui::beans::binding
             target.setAll(source.asVector());
             return source.addListener([&target](typename collections::ObservableList<T>::Change& change) { target.setAll(change.getList().asVector()); });
         }
+        template <typename T>
+        static util::Subscription bindContent(collections::ObservableSet<T>& target, collections::ObservableSet<T>& source)
+        {
+            copyContent(target, source);
+            return source.addListener([&target](const typename collections::ObservableSet<T>::Change& change) { apply(target, change); });
+        }
+        template <typename K, typename V>
+        static util::Subscription bindContent(collections::ObservableMap<K, V>& target, collections::ObservableMap<K, V>& source)
+        {
+            copyContent(target, source);
+            return source.addListener([&target](const typename collections::ObservableMap<K, V>::Change& change) { apply(target, change); });
+        }
+        /// Gives @p a the content of @p b and keeps both equal until the subscription ends.
+        template <typename T>
+        static util::Subscription bindContentBidirectional(collections::ObservableList<T>& a, collections::ObservableList<T>& b)
+        {
+            using Change = typename collections::ObservableList<T>::Change;
+            a.setAll(b.asVector());
+            const auto follow = [busy = std::make_shared<bool>(false)](collections::ObservableList<T>& other) {
+                return [&other, busy](Change& change) { once(*busy, [&] { other.setAll(change.getList().asVector()); }); };
+            };
+            return a.addListener(follow(b)).and_(b.addListener(follow(a)));
+        }
+        template <typename T>
+        static util::Subscription bindContentBidirectional(collections::ObservableSet<T>& a, collections::ObservableSet<T>& b)
+        {
+            return bindBoth(a, b);
+        }
+        template <typename K, typename V>
+        static util::Subscription bindContentBidirectional(collections::ObservableMap<K, V>& a, collections::ObservableMap<K, V>& b)
+        {
+            return bindBoth(a, b);
+        }
         /// @}
 
         /// Text from a std::format string. Observable arguments are read again when they change.
@@ -238,6 +273,64 @@ namespace cnaui::beans::binding
         }
 
     private:
+        template <typename F>
+        static void once(bool& busy, F action)
+        {
+            if (busy)
+                return;
+            busy = true;
+            try
+            {
+                action();
+            }
+            catch (...)
+            {
+                busy = false;
+                throw;
+            }
+            busy = false;
+        }
+        template <typename T, typename Change>
+        static void apply(collections::ObservableSet<T>& target, const Change& change)
+        {
+            change.wasAdded() ? target.add(change.getElement()) : target.remove(change.getElement());
+        }
+        template <typename K, typename V, typename Change>
+        static void apply(collections::ObservableMap<K, V>& target, const Change& change)
+        {
+            if (change.wasAdded())
+                target.put(change.getKey(), change.getValueAdded());
+            else
+                target.remove(change.getKey());
+        }
+        template <typename T>
+        static void copyContent(collections::ObservableSet<T>& target, const collections::ObservableSet<T>& source)
+        {
+            for (const auto& item : std::vector<T>(target.begin(), target.end()))
+                if (!source.contains(item))
+                    target.remove(item);
+            for (const auto& item : source)
+                target.add(item);
+        }
+        template <typename K, typename V>
+        static void copyContent(collections::ObservableMap<K, V>& target, const collections::ObservableMap<K, V>& source)
+        {
+            for (const auto& [key, value] : std::vector<std::pair<K, V>>(target.begin(), target.end()))
+                if (!source.containsKey(key))
+                    target.remove(key);
+            for (const auto& [key, value] : source)
+                target.put(key, value);
+        }
+        template <typename Collection>
+        static util::Subscription bindBoth(Collection& a, Collection& b)
+        {
+            copyContent(a, b);
+            const auto follow = [busy = std::make_shared<bool>(false)](Collection& other) {
+                return [&other, busy](const typename Collection::Change& change) { once(*busy, [&] { apply(other, change); }); };
+            };
+            return a.addListener(follow(b)).and_(b.addListener(follow(a)));
+        }
+
         template <typename T, typename F, typename... D>
         [[nodiscard]] static BindingPtr<T> make(F f, const D&... d)
         {

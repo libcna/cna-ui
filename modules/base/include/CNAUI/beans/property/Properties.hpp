@@ -57,6 +57,8 @@ namespace cnaui::beans::property
     using ReadOnlyStringWrapper = ReadOnlyWrapper<std::string>;
     using ReadOnlyBooleanWrapper = ReadOnlyWrapper<bool>;
     using ReadOnlyIntegerWrapper = ReadOnlyWrapper<int>;
+    using ReadOnlyLongWrapper = ReadOnlyWrapper<long long>;
+    using ReadOnlyFloatWrapper = ReadOnlyWrapper<float>;
     using ReadOnlyDoubleWrapper = ReadOnlyWrapper<double>;
 
     /// A property holding a shared observable collection. It notifies its listeners both when it is
@@ -76,6 +78,13 @@ namespace cnaui::beans::property
         }
 
         [[nodiscard]] int getSize() const { return this->getValue() ? this->getValue()->size() : 0; }
+        [[nodiscard]] bool isEmpty() const { return getSize() == 0; }
+        /// Follow the content of the current collection.
+        [[nodiscard]] ReadOnlyIntegerProperty& sizeProperty() { return counts().size; }
+        [[nodiscard]] ReadOnlyBooleanProperty& emptyProperty() { return counts().empty; }
+        /// Keep the content of the current collection equal to that of @p other until the subscription ends.
+        util::Subscription bindContent(Collection& other) { return binding::Bindings::bindContent(*this->getValue(), other); }
+        util::Subscription bindContentBidirectional(Collection& other) { return binding::Bindings::bindContentBidirectional(*this->getValue(), other); }
         Collection* operator->() const { return this->getValue().get(); }
         Collection& operator*() const { return *this->getValue(); }
 
@@ -95,6 +104,29 @@ namespace cnaui::beans::property
                                     : util::ScopedSubscription();
         }
 
+        struct Counts
+        {
+            explicit Counts(const void* bean) : size(bean, "size"), empty(bean, "empty") {}
+            ReadOnlyIntegerWrapper size;
+            ReadOnlyBooleanWrapper empty;
+            util::ScopedSubscription subscription;
+        };
+        Counts& counts()
+        {
+            if (!counts_)
+            {
+                counts_ = std::make_unique<Counts>(this);
+                const auto count = [this] {
+                    counts_->size.set(getSize());
+                    counts_->empty.set(isEmpty());
+                };
+                count();
+                counts_->subscription = util::Subscription(this->addListener(InvalidationListener([count](const Observable&) { count(); })));
+            }
+            return *counts_;
+        }
+
+        std::unique_ptr<Counts> counts_;
         std::weak_ptr<Collection> observed_;
         bool observing_ = false;
         util::ScopedSubscription subscription_;
@@ -106,6 +138,27 @@ namespace cnaui::beans::property
     using SetProperty = CollectionProperty<collections::ObservableSet<T>>;
     template <typename K, typename V>
     using MapProperty = CollectionProperty<collections::ObservableMap<K, V>>;
+    /// Collection properties that only their owner can set. The content is shared all the same.
+    template <typename T>
+    using ReadOnlyListProperty = ReadOnlyProperty<std::shared_ptr<collections::ObservableList<T>>>;
+    template <typename T>
+    using ReadOnlySetProperty = ReadOnlyProperty<std::shared_ptr<collections::ObservableSet<T>>>;
+    template <typename K, typename V>
+    using ReadOnlyMapProperty = ReadOnlyProperty<std::shared_ptr<collections::ObservableMap<K, V>>>;
+    template <typename Collection>
+    class ReadOnlyCollectionWrapper : public CollectionProperty<Collection>
+    {
+    public:
+        using CollectionProperty<Collection>::CollectionProperty;
+        [[nodiscard]] ReadOnlyProperty<std::shared_ptr<Collection>>& getReadOnlyProperty() { return *this; }
+        [[nodiscard]] const ReadOnlyProperty<std::shared_ptr<Collection>>& getReadOnlyProperty() const { return *this; }
+    };
+    template <typename T>
+    using ReadOnlyListWrapper = ReadOnlyCollectionWrapper<collections::ObservableList<T>>;
+    template <typename T>
+    using ReadOnlySetWrapper = ReadOnlyCollectionWrapper<collections::ObservableSet<T>>;
+    template <typename K, typename V>
+    using ReadOnlyMapWrapper = ReadOnlyCollectionWrapper<collections::ObservableMap<K, V>>;
     template <typename T>
     using SimpleListProperty = ListProperty<T>;
     template <typename T>

@@ -12,6 +12,8 @@ namespace cnaui::geometry
     class Bounds
     {
     public:
+        /// JavaFX: Rectangle2D.EMPTY, a point at 0, 0.
+        static const Bounds EMPTY;
         /// An empty box.
         constexpr Bounds() : Bounds(0, 0, -1, -1) {}
         constexpr Bounds(double minX, double minY, double width, double height)
@@ -68,6 +70,7 @@ namespace cnaui::geometry
     private:
         double minX_, minY_, width_, height_;
     };
+    inline constexpr Bounds Bounds::EMPTY{0, 0, 0, 0};
     using BoundingBox = Bounds;
     using Rectangle2D = Bounds;
 }

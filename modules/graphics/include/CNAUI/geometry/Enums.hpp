@@ -7,6 +7,12 @@ namespace cnaui::geometry
     enum class VPos { TOP, CENTER, BASELINE, BOTTOM };
     enum class Orientation { HORIZONTAL, VERTICAL };
     enum class Side { TOP, BOTTOM, LEFT, RIGHT };
+    enum class HorizontalDirection { LEFT, RIGHT };
+    enum class VerticalDirection { UP, DOWN };
+
+    /// JavaFX: side.isHorizontal(). The top and the bottom side are horizontal.
+    [[nodiscard]] constexpr bool isHorizontal(Side side) { return side == Side::TOP || side == Side::BOTTOM; }
+    [[nodiscard]] constexpr bool isVertical(Side side) { return !isHorizontal(side); }
 
     /// A combination of a vertical and a horizontal position.
     enum class Pos

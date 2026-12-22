@@ -31,6 +31,9 @@ namespace cnaui::util
         {
         }
 
+        /// Ends nothing.
+        static const Subscription EMPTY;
+
         /// Removes the listener. Calling it again, or after the subject is gone, does nothing.
         void unsubscribe()
         {
@@ -73,6 +76,8 @@ namespace cnaui::util
         std::uint64_t id_ = 0;
         std::shared_ptr<std::function<void()>> action_;
     };
+
+    inline const Subscription Subscription::EMPTY{};
 
     /// RAII owner of a Subscription: unsubscribes when destroyed or reassigned.
     class ScopedSubscription

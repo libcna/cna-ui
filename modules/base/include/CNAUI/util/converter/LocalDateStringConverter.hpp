@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include <charconv>
 #include <chrono>
-#include <format>
-#include <stdexcept>
 
+#include "CNAUI/detail/Patterns.hpp"
 #include "CNAUI/util/StringConverter.hpp"
 
 namespace cnaui::util::converter
@@ -22,78 +20,18 @@ namespace cnaui::util::converter
         {
             if (!date.ok())
                 return {};
-            std::string result;
-            for (std::size_t i = 0; i < pattern_.size();)
-            {
-                const char c = pattern_[i];
-                if (!isField(c))
-                {
-                    result += pattern_[i++];
-                    continue;
-                }
-                const int width = run(i);
-                int value = c == 'y' ? static_cast<int>(date.year()) : c == 'M' ? static_cast<int>(static_cast<unsigned>(date.month())) : static_cast<int>(static_cast<unsigned>(date.day()));
-                if (c == 'y' && width == 2)
-                    value %= 100;
-                result += std::format("{:0{}}", value, width);
-            }
-            return result;
+            return detail::formatDateTime(pattern_, {static_cast<int>(date.year()), static_cast<int>(static_cast<unsigned>(date.month())), static_cast<int>(static_cast<unsigned>(date.day()))});
         }
         /// An empty text is no date: LocalDate{}. Text that is not a date throws std::invalid_argument.
         [[nodiscard]] LocalDate fromString(const std::string& text) const override
         {
-            const auto skip = [&](std::size_t& at) {
-                while (at < text.size() && text[at] == ' ')
-                    ++at;
-            };
-            std::size_t at = 0;
-            skip(at);
-            if (at == text.size())
+            if (detail::isBlank(text))
                 return LocalDate{};
-            int year = 0, month = 0, day = 0;
-            for (std::size_t i = 0; i < pattern_.size();)
-            {
-                const char c = pattern_[i];
-                if (c == ' ')
-                {
-                    skip(at);
-                    ++i;
-                    continue;
-                }
-                if (!isField(c))
-                {
-                    if (at >= text.size() || text[at] != c)
-                        fail(text);
-                    ++at;
-                    ++i;
-                    continue;
-                }
-                const int width = run(i);
-                int value = 0;
-                const auto read = std::from_chars(text.data() + at, text.data() + text.size(), value);
-                if (read.ec != std::errc() || value < 0)
-                    fail(text);
-                at = static_cast<std::size_t>(read.ptr - text.data());
-                (c == 'y' ? year : c == 'M' ? month : day) = c == 'y' && width == 2 && value < 100 ? 2000 + value : value;
-            }
-            skip(at);
-            const LocalDate result{std::chrono::year(year), std::chrono::month(static_cast<unsigned>(month)), std::chrono::day(static_cast<unsigned>(day))};
-            if (at != text.size() || !result.ok())
-                fail(text);
-            return result;
+            const auto f = detail::parseDateTime(pattern_, text);
+            return {std::chrono::year(f.year), std::chrono::month(static_cast<unsigned>(f.month)), std::chrono::day(static_cast<unsigned>(f.day))};
         }
 
     private:
-        static bool isField(char c) { return c == 'y' || c == 'M' || c == 'd'; }
-        /// The number of equal letters from @p i on, which moves behind them.
-        [[nodiscard]] int run(std::size_t& i) const
-        {
-            const std::size_t start = i;
-            while (i < pattern_.size() && pattern_[i] == pattern_[start])
-                ++i;
-            return static_cast<int>(i - start);
-        }
-        [[noreturn]] static void fail(const std::string& text) { throw std::invalid_argument("Not a date: " + text); }
         std::string pattern_;
     };
 }

@@ -24,6 +24,23 @@ namespace cnaui::collections::transformation
             return found == origin_.end() ? -1 : static_cast<int>(found - origin_.begin());
         }
 
+        /// Index in @p list, which is the source or the source of a source, of the element at @p index here.
+        [[nodiscard]] int getSourceIndexFor(const ObservableList<T>& list, int index) const
+        {
+            const int above = getSourceIndex(index);
+            if (source_.get() == &list)
+                return above;
+            const auto* next = dynamic_cast<const TransformationList*>(source_.get());
+            if (!next)
+                throw std::invalid_argument("TransformationList::getSourceIndexFor: the list is not a source");
+            return next->getSourceIndexFor(list, above);
+        }
+        [[nodiscard]] bool isInTransformationChain(const ObservableList<T>& list) const
+        {
+            const auto* next = dynamic_cast<const TransformationList*>(source_.get());
+            return source_.get() == &list || (next && next->isInTransformationChain(list));
+        }
+
     protected:
         explicit TransformationList(std::shared_ptr<ObservableList<T>> source) : source_(std::move(source))
         {

@@ -110,8 +110,11 @@ def cpp_api():
                         at = i
                         break
                 if at is not None and "(" not in words[:at]:
-                    entry = ("class", words[at + 1] if at + 1 < len(words) else "")
-                    head = words[at + 2:]
+                    end = at + 2
+                    while end + 1 < len(words) and words[end] == "::":  # defined outside of its class
+                        end += 2
+                    entry = ("class", "".join(words[at + 1:end]))
+                    head = words[end:]
                     if ":" in head:
                         bases, depth, name = [], 0, []
                         for w in head[head.index(":") + 1:] + [","]:
@@ -174,9 +177,11 @@ def note(statement, kind, scope, classes, functions, aliases):
     """Remembers what a declaration declares."""
     if not statement or statement[0] in ("friend", "static_assert", "namespace"):
         return
+    if statement[0] == "template" and "using" in statement:
+        statement = statement[statement.index("using"):]
     if statement[0] == "using":
         if "=" in statement:
-            aliases[scope + "::" + statement[1]] = "".join(statement[3:])
+            aliases[scope + "::" + statement[1]] = "".join(statement[3:]).removeprefix("typename")
         elif kind == "class":
             classes[scope][1].add(statement[-1])
         return

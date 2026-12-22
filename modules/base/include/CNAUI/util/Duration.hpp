@@ -44,6 +44,9 @@ namespace cnaui::util
         [[nodiscard]] constexpr bool lessThan(Duration other) const { return millis_ < other.millis_; }
         [[nodiscard]] constexpr bool greaterThan(Duration other) const { return millis_ > other.millis_; }
 
+        [[nodiscard]] constexpr bool lessThanOrEqualTo(Duration other) const { return millis_ <= other.millis_; }
+        [[nodiscard]] constexpr bool greaterThanOrEqualTo(Duration other) const { return millis_ >= other.millis_; }
+
         /// UNKNOWN equals UNKNOWN, unlike NaN.
         friend bool operator==(Duration a, Duration b)
         {
