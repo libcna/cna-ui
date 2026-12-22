@@ -38,7 +38,8 @@ page describes what is different although the name is the same.
   [decision 15](../decisions/0015-native-windows.md). The place of a stage is that of the content of its window, without the frame of
   the window system. Popups, menus and tooltips may reach beyond the window of their stage while CNA's platform is SDL3; elsewhere they end at its edge. Inside a game all
   stages share the window of the game: the primary stage fills it, other stages are drawn inside with a title bar of their own, and
-  “screen” coordinates and `Screen` describe the content of that window.
+  “screen” coordinates and `Screen` describe the content of that window. In a standalone application `Screen::getScreens()` has the
+  monitors of the desktop; their visual bounds are their whole bounds, because CNA does not tell where panels are.
 - **File dialogs.** `FileChooser` and `DirectoryChooser` show a dialog of CNAUI, not the one of the system. Files are
   `std::filesystem::path`s, and an empty `std::optional` or `std::vector` stands for `null`. Inside a game use the variants with a callback,
   because the others throw as `showAndWait()` does.
@@ -111,7 +112,8 @@ page describes what is different although the name is the same.
   without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
   follows later in the file; JavaFX fails there. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
-- **Drag and drop** works between the windows of one CNAUI host. Of other applications only files are received: they arrive as one
+- **Drag and drop** works between the windows inside one native window: a stage, its popups and, inside a game, the other stages. It
+  does not reach from one native window of the application to another yet. Of other applications only files are received: they arrive as one
   drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer
   mode if the target did not call `setDropCompleted(true)`, as documented; JavaFX on Linux reports the accepted mode. `TransferMode` is a
   class, so a `switch` uses `TransferMode::Copy` and so on. A `Dragboard` lives as long as its gesture.

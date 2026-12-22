@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "CNA/Platform/IPlatform.hpp"
 #include "CNAUI/detail/UiHost.hpp"
 #include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
 #include "Microsoft/Xna/Framework/Input/MouseCursor.hpp"
@@ -18,6 +19,8 @@ namespace cnaui::cna
         void setCursor(const scene::Cursor& cursor) override;
         void setTextInput(const std::optional<geometry::Bounds>& area) override;
 
+        /// The monitors that a platform of CNA tells, the primary one first.
+        [[nodiscard]] static std::vector<Monitor> monitorsOf(CNA::Platform::IPlatform& platform);
         /// The bytes of an icon out of the pixels of a texture: colors not multiplied with their opacity.
         [[nodiscard]] static std::vector<std::uint8_t> iconBytes(const std::vector<detail::Pixel>& pixels);
 

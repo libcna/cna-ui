@@ -81,6 +81,14 @@ namespace cnaui::detail
         [[nodiscard]] virtual std::optional<geometry::Point2D> position() const { return std::nullopt; }
         /// The monitor that the native window is on, in desktop coordinates, if the platform can tell.
         [[nodiscard]] virtual std::optional<geometry::Bounds> monitorBounds() const { return std::nullopt; }
+        /// A monitor of the desktop.
+        struct Monitor
+        {
+            geometry::Bounds bounds; ///< in desktop coordinates
+            double scale = 1;        ///< device pixels per unit
+        };
+        /// All monitors, the primary one first; none if the platform cannot tell.
+        [[nodiscard]] virtual std::vector<Monitor> monitors() const { return {}; }
         /// Puts the native window above the others and gives it the focus.
         virtual void toFront() {}
         /// The picture of the native window in task bars and the like; no pixels for that of the platform.

@@ -57,6 +57,10 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   the same 1 % of a processor core at rest as without it, and 2 to 3 % while a caret blinks in the dialog (measured with software
   OpenGL under Xvfb). Effects and large animated scenes there cost processor time, see [rendering](../architecture/rendering.md).
 - A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
+- Drag and drop does not reach from one native window of the application to another: a gesture belongs to one host.
+- On an X server without a window manager SDL gives the keyboard to every window that it shows, and nothing gives it back when a
+  dialog or a popup beyond its window closes. A stage counts as focused while one of its popups has the keyboard, but after that
+  a window has to be focused again from outside. With a window manager the keyboard stays with the stage.
 - On Wayland (when the user asks for it) stages are where the compositor puts them, `getX()` and `getY()` do not follow, and a title bar of
   the application cannot move its window.
 - The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()`, `SetAlwaysOnTop()`, `SetOpacity()`, `SetIcon()` and `SetSizeLimits()` in CNA would replace them; the gap is

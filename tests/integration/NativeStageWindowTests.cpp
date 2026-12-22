@@ -272,5 +272,7 @@ TEST(NativeStageWindows, ApplicationEndsWithItsLastStage)
     EXPECT_TRUE(ending.primaryShownAgain);
     EXPECT_LT(ending.frames, 20);
     if (ending.primaryKnown) // with a renderer that has a window, see above
+    {
         EXPECT_TRUE(ending.primaryHidden);
+    }
 }

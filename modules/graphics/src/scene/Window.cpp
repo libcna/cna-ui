@@ -578,11 +578,15 @@ namespace cnaui::stage
             else if (host->mainWindow() != nullptr)
                 bounds = {host->screenOrigin().getX(), host->screenOrigin().getY(), size.first, size.second};
         }
-        const Screen now(bounds, host != nullptr ? host->scale() : 1);
-        if (allScreens().isEmpty())
-            allScreens().add(now);
-        else if (!(allScreens().get(0) == now))
-            allScreens().set(0, now);
+        // All monitors where the platform tells them; else the one area found above.
+        std::vector<Screen> screens;
+        if (host != nullptr)
+            for (const auto& monitor : host->platform().monitors())
+                screens.push_back(Screen(monitor.bounds, monitor.scale));
+        if (screens.empty())
+            screens.push_back(Screen(bounds, host != nullptr ? host->scale() : 1));
+        if (allScreens().asVector() != screens)
+            allScreens().setAll(std::move(screens));
     }
     Screen Screen::getPrimary()
     {
@@ -596,8 +600,12 @@ namespace cnaui::stage
     }
     std::vector<Screen> Screen::getScreensForRectangle(double x, double y, double width, double height)
     {
-        const Screen screen = getPrimary();
-        return screen.getBounds().intersects(geometry::Rectangle2D(x, y, width, height)) ? std::vector{screen} : std::vector<Screen>();
+        update();
+        std::vector<Screen> result;
+        for (const Screen& screen : allScreens())
+            if (screen.getBounds().intersects(geometry::Rectangle2D(x, y, width, height)))
+                result.push_back(screen);
+        return result;
     }
 
     PopupWindow::~PopupWindow() { PopupWindow::hide(); }

@@ -77,6 +77,7 @@ namespace cnaui::cna
         [[nodiscard]] std::optional<geometry::Point2D> position() const override;
         [[nodiscard]] std::optional<geometry::Bounds> monitorBounds() const override;
         [[nodiscard]] std::pair<double, double> monitorSize() const override;
+        [[nodiscard]] std::vector<Monitor> monitors() const override { return owner_ != nullptr ? monitorsOf(owner_->platform()) : std::vector<Monitor>(); }
         void toFront() override;
         void setIcon(int width, int height, const std::vector<detail::Pixel>& pixels) override;
         void setAlwaysOnTop(bool onTop) override;

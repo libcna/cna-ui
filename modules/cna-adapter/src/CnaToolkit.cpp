@@ -379,6 +379,7 @@ namespace cnaui::cna
                     return std::nullopt;
                 return geometry::Bounds(all.front().x, all.front().y, all.front().width, all.front().height);
             }
+            [[nodiscard]] std::vector<Monitor> monitors() const override { return monitorsOf(*proxy_); }
             void toFront() override
             {
                 if (auto* window = proxy_->gameWindow())
