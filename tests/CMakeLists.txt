@@ -22,6 +22,7 @@ add_executable(cnaui_unit_tests
     unit/ConcurrentTests.cpp
     unit/DialogTests.cpp
     unit/EventTests.cpp
+    unit/FxmlTests.cpp
     unit/PickerTests.cpp
     unit/LayoutTests.cpp
     unit/SceneTests.cpp
@@ -32,7 +33,7 @@ add_executable(cnaui_unit_tests
     unit/TreeTests.cpp)
 # The application module without its toolkit: the tests bring their own.
 target_include_directories(cnaui_unit_tests PRIVATE support)
-target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::application gtest_main cnaui_build_flags)
+target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui::application gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
 
 if(CNAUI_BUILD_CNA)

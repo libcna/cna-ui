@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 250 |
-| Partially implemented | 184 |
-| Implemented | 158 |
+| Planned | 245 |
+| Partially implemented | 187 |
+| Implemented | 160 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4202 of 5534 (75 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4217 of 5607 (75 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -375,16 +375,16 @@ Of the members of the classes that exist in CNAUI, 4202 of 5534 (75 %) exist by 
 | EventType | Partially implemented | missing: `ROOT` |
 | WeakEventHandler | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 
-## javafx.fxml → cnaui::fxml (0 of 7)
+## javafx.fxml → cnaui::fxml (3 of 7)
 
 | Class | Status | Details |
 |---|---|---|
 | FXML | Planned |  |
-| FXMLLoader | Planned |  |
+| FXMLLoader | Partially implemented | missing: `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`, `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener` |
 | FXMLLoader.UnknownTypeElement.UnknownValueMap | Planned |  |
-| Initializable | Planned |  |
+| Initializable | Implemented |  |
 | JavaFXBuilderFactory | Planned |  |
-| LoadException | Planned |  |
+| LoadException | Implemented |  |
 | LoadListener | Planned |  |
 
 ## javafx.geometry → cnaui::geometry (10 of 15)
@@ -618,7 +618,7 @@ Of the members of the classes that exist in CNAUI, 4202 of 5534 (75 %) exist by 
 | TreeView | Partially implemented | missing: `getNodeLevel`, `getOnScrollTo`, `onScrollToProperty`, `setOnScrollTo`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
-## javafx.scene.control.cell → cnaui::scene::control::cell (18 of 21)
+## javafx.scene.control.cell → cnaui::scene::control::cell (20 of 21)
 
 | Class | Status | Details |
 |---|---|---|
@@ -637,12 +637,12 @@ Of the members of the classes that exist in CNAUI, 4202 of 5534 (75 %) exist by 
 | MapValueFactory | Planned |  |
 | ProgressBarTableCell | Implemented |  |
 | ProgressBarTreeTableCell | Implemented |  |
-| PropertyValueFactory | Planned |  |
+| PropertyValueFactory | Partially implemented | missing: `call` |
 | TextFieldListCell | Implemented |  |
 | TextFieldTableCell | Implemented |  |
 | TextFieldTreeCell | Implemented |  |
 | TextFieldTreeTableCell | Implemented |  |
-| TreeItemPropertyValueFactory | Planned |  |
+| TreeItemPropertyValueFactory | Partially implemented | missing: `call` |
 
 ## javafx.scene.control.skin → cnaui::scene::control::skin (9 of 58)
 

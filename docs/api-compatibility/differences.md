@@ -41,7 +41,7 @@ page describes what is different although the name is the same.
   just a value; a lambda that returns a property needs the return type `auto&`. `TableColumnBase` has no type parameters. Columns
   belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a
   rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
-  needs reflection and is not available.
+  finds properties in the `TypeRegistry`, see FXML.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
 - **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
   `const std::optional<ButtonType>&`. The methods of the enum `ButtonBar.ButtonData` are free functions: `getTypeCode(data)`,
@@ -61,6 +61,14 @@ page describes what is different although the name is the same.
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a
   `ScheduledService` must call that of the base class. Its running state changes before the event, not after it.
+- **FXML.** C++ has no reflection, so controllers and own classes are described in code:
+  `reflect::TypeRegistry::add<Controller>("app.Controller").field("name", &Controller::name).method("save", &Controller::save)`; see
+  [decision 11](../decisions/0011-described-types-for-fxml.md) and `examples/fxml`. `getController<T>()` and `load<T>()` return shared
+  pointers. The root node owns the controller; a controller that holds the root uses a `std::weak_ptr`. Tables, lists and other
+  templates get their type from the field with the same `fx:id`, whose class needs `#include <CNAUI/fxml/ControlTypes.hpp>`; a
+  `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
+  without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. Not supported: `fx:script`,
+  `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

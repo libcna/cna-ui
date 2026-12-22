@@ -12,3 +12,4 @@
 | 8 | [The game asks whether input was used](0008-input-is-reported-not-taken.md) |
 | 9 | [Text positions are UTF-8 byte offsets](0009-utf8-byte-offsets.md) |
 | 10 | [An own default style sheet](0010-own-default-style-sheet.md) |
+| 11 | [FXML uses descriptions of classes](0011-described-types-for-fxml.md) |

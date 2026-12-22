@@ -1,0 +1,583 @@
+// SPDX-License-Identifier: MIT
+#include "CNAUI/fxml/FXMLLoader.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <optional>
+#include <sstream>
+
+#include "CNAUI/fxml/Initializable.hpp"
+#include "CNAUI/scene/Node.hpp"
+#include "Expression.hpp"
+#include "Types.hpp"
+#include "Xml.hpp"
+
+namespace cnaui::fxml
+{
+    using reflect::AnyHandler;
+    using reflect::Arguments;
+    using reflect::Object;
+    using reflect::Type;
+    using reflect::TypeRegistry;
+    using reflect::Value;
+
+    namespace
+    {
+        bool isClassName(const std::string& name)
+        {
+            const auto dot = name.rfind('.');
+            const char first = name[dot == std::string::npos ? 0 : dot + 1];
+            return first >= 'A' && first <= 'Z';
+        }
+
+        /// Keeps a property equal to an expression. The properties in the expression own it.
+        class Binding : public std::enable_shared_from_this<Binding>
+        {
+        public:
+            /// Objects are not held: the expression may belong to one that contains the other.
+            struct Variable
+            {
+                Value value;
+                std::weak_ptr<void> object;
+                const Type* type = nullptr;
+            };
+            Binding(Expression expression, const Object& target, const reflect::Member* member, void* self)
+                : expression_(std::move(expression)), target_(target.shared()), member_(member), self_(self)
+            {
+            }
+            std::map<std::string, Variable> variables;
+            void update()
+            {
+                if (updating_)
+                    return;
+                const auto keep = shared_from_this();
+                const auto target = target_.lock();
+                watches_.clear();
+                if (!target)
+                    return;
+                updating_ = true;
+                try
+                {
+                    std::vector<Expression::Source> sources;
+                    const auto value = expression_.evaluate(
+                        [this](const std::string& name) -> Value {
+                            const auto it = variables.find(name);
+                            if (it == variables.end())
+                                throw std::invalid_argument("There is no \"" + name + "\"");
+                            const auto& variable = it->second;
+                            if (variable.type == nullptr)
+                                return variable.value;
+                            auto object = variable.object.lock();
+                            return object ? Value(Object(std::move(object), *variable.type)) : Value();
+                        },
+                        &sources);
+                    for (const auto& source : sources)
+                        watches_.emplace_back(source.member->observe(source.self, [keep] { keep->update(); }));
+                    member_->set(self_, value);
+                }
+                catch (...)
+                {
+                    updating_ = false;
+                    throw;
+                }
+                updating_ = false;
+            }
+
+        private:
+            Expression expression_;
+            std::weak_ptr<void> target_;
+            const reflect::Member* member_;
+            void* self_;
+            std::vector<util::ScopedSubscription> watches_;
+            bool updating_ = false;
+        };
+    }
+
+    /// Builds the objects of one document.
+    class DocumentLoader
+    {
+    public:
+        DocumentLoader(FXMLLoader& loader, XmlDocument document) : loader_(loader), document_(std::move(document)) {}
+
+        void run()
+        {
+            for (const auto& instruction : document_.instructions)
+                if (instruction.target == "import")
+                    imports_.push_back(instruction.data.substr(0, instruction.data.find_last_not_of(" \t\n\r;") + 1));
+            auto& root = document_.root;
+            if (const auto* name = root.attribute("fx:controller"))
+                at(root, [&] { makeController(*name); });
+            if (loader_.controller_)
+                loader_.namespace_.put("controller", loader_.controller_);
+            const Value value = element(root, nullptr);
+            const auto* object = std::any_cast<Object>(&value);
+            if (object == nullptr)
+                at(root, [] { throw std::invalid_argument("The root is not an object"); });
+            loader_.root_ = *object;
+            for (const auto& [node, action] : later_)
+                at(*node, action);
+            if (loader_.controller_)
+            {
+                own();
+                at(root, [&] { initialize(); });
+            }
+        }
+
+    private:
+        struct Parents
+        {
+            const Type* type;
+            const Parents* next;
+        };
+
+        /// Adds the place to errors.
+        template <typename F>
+        auto at(const XmlElement& element, const F& action) -> decltype(action())
+        {
+            try
+            {
+                return action();
+            }
+            catch (const LoadException&)
+            {
+                throw;
+            }
+            catch (const std::exception& error)
+            {
+                throw LoadException((loader_.location_.empty() ? "FXML" : loader_.location_) + ":" + std::to_string(element.line) + ": <" + element.name + ">: " + error.what());
+            }
+        }
+
+        // ---- the controller ---------------------------------------------------------------
+
+        void makeController(const std::string& name)
+        {
+            if (loader_.controller_)
+                throw std::invalid_argument("There is a controller already");
+            if (loader_.controllerFactory_)
+                loader_.controller_ = loader_.controllerFactory_(name);
+            else if (const auto* type = resolve(name, nullptr))
+                loader_.controller_ = type->create();
+            else
+                throw std::invalid_argument("The TypeRegistry has no controller " + name);
+            if (!loader_.controller_)
+                throw std::invalid_argument("The controller " + name + " cannot be made");
+        }
+        /// The handlers do not own the controller, or it could never be destroyed. The root does.
+        void own()
+        {
+            if (const auto node = loader_.root_.as<scene::Node>())
+                node->getProperties()["cnaui.fxml.controller" + std::to_string(reinterpret_cast<std::uintptr_t>(loader_.controller_.get()))] = loader_.controller_.shared();
+        }
+        void initialize()
+        {
+            const auto& controller = loader_.controller_;
+            if (const auto initializable = controller.as<Initializable>())
+                initializable->initialize(loader_.location_, loader_.resources_);
+            else if (const auto method = controller.type().method("initialize", controller.get()))
+                (*method.member)(method.self, nullptr);
+        }
+        void inject(const std::string& name, const Object& object)
+        {
+            const auto& controller = loader_.controller_;
+            if (!controller)
+                return;
+            if (const auto field = controller.type().field(name, controller.get()))
+                field.member->set(field.self, object);
+        }
+        AnyHandler handler(const std::string& name)
+        {
+            const auto& controller = loader_.controller_;
+            if (!controller)
+                throw std::invalid_argument("There is no controller for #" + name);
+            const auto method = controller.type().method(name, controller.get());
+            if (!method)
+                throw std::invalid_argument("The controller has no method " + name);
+            // A root that is not a node cannot own the controller, so there the handlers do.
+            const bool owned = rootIsNode();
+            return [weak = std::weak_ptr<void>(controller.shared()), strong = owned ? nullptr : controller.shared(), function = *method.member, self = method.self](event::Event& event) {
+                if (const auto alive = weak.lock())
+                    function(self, &event);
+            };
+        }
+
+        // ---- names ------------------------------------------------------------------------
+
+        /// Null if the class is unknown.
+        const Type* resolve(const std::string& name, const Parents* parents) const
+        {
+            for (const auto* p = parents; p != nullptr; p = p->next)
+                if (const auto* type = p->type != nullptr ? p->type->nested(name) : nullptr)
+                    return type;
+            if (name.find('.') != std::string::npos)
+                return TypeRegistry::find(name);
+            for (const auto& import : imports_)
+            {
+                const auto dot = import.rfind('.');
+                const auto last = import.substr(dot + 1);
+                if (last == name || last == "*")
+                    if (const auto* type = TypeRegistry::find(import.substr(0, dot + 1) + name))
+                        return type;
+            }
+            return TypeRegistry::find("java.lang." + name);
+        }
+        const Type& typeOf(const XmlElement& element, const std::string& name, const Parents* parents) const
+        {
+            // The field of the controller knows the type parameters.
+            if (const auto* id = element.attribute("fx:id"); id != nullptr && loader_.controller_)
+                if (const auto field = loader_.controller_.type().field(*id))
+                    if (const auto& type = field.member->type(); type.getSimpleName() == name.substr(name.rfind('.') + 1))
+                        return type;
+            if (const auto* type = resolve(name, parents))
+                return *type;
+            throw std::invalid_argument("The class " + name + " is not imported, or the TypeRegistry does not have it");
+        }
+
+        // ---- values -----------------------------------------------------------------------
+
+        Value variable(const std::string& name) const
+        {
+            if (const auto* value = loader_.namespace_.get(name))
+                return *value;
+            throw std::invalid_argument("There is no \"" + name + "\"");
+        }
+        /// The path of a file that is given relative to the document.
+        std::string locate(const std::string& path) const
+        {
+            if (path.find("://") != std::string::npos || std::filesystem::path(path).is_absolute())
+                return path;
+            return (std::filesystem::path(loader_.location_).parent_path() / path).string();
+        }
+        Value textValue(const std::string& text) const
+        {
+            if (text.starts_with('\\'))
+                return text.substr(1);
+            if (text.starts_with('@'))
+                return locate(text.substr(1));
+            if (text.starts_with('%'))
+            {
+                if (!loader_.resources_)
+                    throw std::invalid_argument("There are no resources for " + text);
+                return loader_.resources_->getString(std::string_view(text).substr(1));
+            }
+            if (text == "$null")
+                return {};
+            if (text.starts_with('$'))
+                return Expression(std::string_view(text).substr(1)).evaluate([this](const std::string& name) { return variable(name); });
+            return text;
+        }
+        static bool isBinding(const std::string& text) { return text.starts_with("${") && text.ends_with('}'); }
+
+        void setText(const XmlElement& element, const Object& object, const std::string& name, const std::string& text)
+        {
+            const auto found = object.type().member(name, object.get());
+            if (!found)
+                throw std::invalid_argument(object.type().getName() + " has no property \"" + name + "\"");
+            if (found.member->isHandler())
+            {
+                if (text.starts_with('#'))
+                    found.member->set(found.self, handler(text.substr(1)));
+                else if (text.starts_with('$'))
+                    found.member->set(found.self, textValue(text));
+                else
+                    throw std::invalid_argument("Scripts are not supported; use " + name + "=\"#method\"");
+            }
+            else if (found.member->isList())
+            {
+                for (std::size_t start = 0; start <= text.size();)
+                {
+                    const auto end = std::min(text.find(',', start), text.size());
+                    auto part = text.substr(start, end - start);
+                    part.erase(0, part.find_first_not_of(' '));
+                    part.erase(part.find_last_not_of(' ') + 1);
+                    if (!part.empty())
+                        found.member->add(found.self, textValue(part));
+                    start = end + 1;
+                }
+            }
+            else if (isBinding(text))
+            {
+                // Later, because it may use objects that come below.
+                auto binding = std::make_shared<Binding>(Expression(std::string_view(text).substr(2, text.size() - 3)), object, found.member, found.self);
+                later_.emplace_back(&element, [this, binding, object] {
+                    for (const auto& [key, value] : loader_.namespace_)
+                        if (const auto* o = std::any_cast<Object>(&value))
+                            binding->variables[key] = {{}, o->shared(), &o->type()};
+                        else
+                            binding->variables[key] = {value, {}, nullptr};
+                    binding->update();
+                });
+            }
+            else
+                found.member->set(found.self, textValue(text));
+        }
+
+        /// The value of an element that stands for an object. Null for one that has none.
+        Value element(const XmlElement& e, const Parents* parents)
+        {
+            return at(e, [&]() -> Value {
+                if (e.name == "fx:define")
+                {
+                    for (const auto& child : e.children)
+                        (void)element(child, parents);
+                    return {};
+                }
+                if (e.name == "fx:include")
+                    return remember(e, include(e));
+                if (e.name == "fx:reference")
+                    return remember(e, variable(need(e, "source")));
+                if (e.name == "fx:root")
+                {
+                    if (&e != &document_.root)
+                        throw std::invalid_argument("Only the root can be fx:root");
+                    if (!loader_.root_)
+                        throw std::invalid_argument("Call setRoot() before loading");
+                    const auto object = loader_.root_;
+                    fill(e, object, parents);
+                    return object;
+                }
+                if (e.name.starts_with("fx:"))
+                    throw std::invalid_argument("This element is not supported");
+                const auto& type = typeOf(e, e.name, parents);
+                if (const auto* name = e.attribute("fx:factory"))
+                {
+                    if (type.getName() != "javafx.collections.FXCollections" || !name->starts_with("observable"))
+                        throw std::invalid_argument("The factory " + *name + " is not supported");
+                    std::vector<Value> values;
+                    for (const auto& child : e.children)
+                        values.push_back(element(child, parents));
+                    return remember(e, values);
+                }
+                if (const auto* name = e.attribute("fx:constant"))
+                {
+                    const auto* value = type.constant(*name);
+                    return value != nullptr ? remember(e, *value) : throw std::invalid_argument("There is no constant " + *name);
+                }
+                if (const auto* text = e.attribute("fx:value"); text != nullptr || (type.textReader() && e.attributes.empty() && e.children.empty()))
+                {
+                    if (!type.textReader())
+                        throw std::invalid_argument("The class has no values that are text");
+                    return remember(e, type.textReader()(text != nullptr ? *text : e.text));
+                }
+                if (type.constructor() != nullptr)
+                    return construct(e, type, parents);
+                const auto object = type.create();
+                if (!object)
+                    throw std::invalid_argument("The class cannot be instantiated");
+                remember(e, object);
+                fill(e, object, parents);
+                return object;
+            });
+        }
+
+        static const std::string& need(const XmlElement& e, std::string_view name)
+        {
+            const auto* value = e.attribute(name);
+            return value != nullptr ? *value : throw std::invalid_argument("The attribute " + std::string(name) + " is missing");
+        }
+
+        Value remember(const XmlElement& e, const Value& value)
+        {
+            if (const auto* id = e.attribute("fx:id"))
+            {
+                loader_.namespace_.put(*id, value);
+                if (const auto* object = std::any_cast<Object>(&value); object != nullptr && *object)
+                {
+                    inject(*id, *object);
+                    if (const auto member = object->type().member("id", object->get()); member && e.name != "fx:reference" && e.attribute("id") == nullptr)
+                        member.member->set(member.self, *id);
+                }
+            }
+            return value;
+        }
+
+        Value include(const XmlElement& e)
+        {
+            if (loader_.depth_ >= 50)
+                throw std::invalid_argument("The documents include each other");
+            FXMLLoader inner(locate(need(e, "source")), loader_.resources_);
+            if (const auto* resources = e.attribute("resources"))
+                inner.setResources(util::ResourceBundle::getBundle(locate(*resources)));
+            inner.setControllerFactory(loader_.controllerFactory_);
+            inner.depth_ = loader_.depth_ + 1;
+            inner.load();
+            const auto object = inner.root_;
+            if (const auto* id = e.attribute("fx:id"); id != nullptr && inner.controller_)
+            {
+                loader_.namespace_.put(*id + "Controller", inner.controller_);
+                inject(*id + "Controller", inner.controller_);
+            }
+            for (const auto& attribute : e.attributes)
+                if (attribute.name != "source" && attribute.name != "resources" && attribute.name != "charset" && !attribute.name.starts_with("fx:"))
+                    setAttribute(e, object, attribute.name, attribute.value, nullptr);
+            return object;
+        }
+
+        /// Makes a value from named arguments.
+        Value construct(const XmlElement& e, const Type& type, const Parents* parents)
+        {
+            const auto& constructor = *type.constructor();
+            const auto known = [](const std::vector<std::string>& names, const std::string& name) { return std::ranges::find(names, name) != names.end(); };
+            const Parents here{&type, parents};
+            Arguments arguments;
+            std::vector<const XmlElement::Attribute*> attributes;
+            std::vector<const XmlElement*> children;
+            const auto put = [&](const std::string& name, Value value) {
+                if (known(constructor.lists, name))
+                {
+                    auto& list = arguments.values[name];
+                    if (!list.has_value())
+                        list = std::vector<Value>();
+                    std::any_cast<std::vector<Value>&>(list).push_back(std::move(value));
+                }
+                else
+                    arguments.values[name] = std::move(value);
+            };
+            for (const auto& attribute : e.attributes)
+                if (attribute.name.starts_with("fx:") || attribute.name.starts_with("xmlns"))
+                    continue;
+                else if (known(constructor.arguments, attribute.name) || known(constructor.lists, attribute.name))
+                    put(attribute.name, textValue(attribute.value));
+                else
+                    attributes.push_back(&attribute);
+            for (const auto& child : e.children)
+                if (child.name.starts_with("fx:define"))
+                    (void)element(child, &here);
+                else if (isClassName(child.name) && !type.defaultProperty().empty() && known(constructor.lists, type.defaultProperty()))
+                    put(type.defaultProperty(), element(child, &here));
+                else if (known(constructor.arguments, child.name) || known(constructor.lists, child.name))
+                {
+                    for (const auto& value : child.children)
+                        put(child.name, element(value, &here));
+                    if (child.children.empty())
+                        put(child.name, textValue(child.text));
+                }
+                else
+                    children.push_back(&child);
+            const Value value = constructor.make(arguments);
+            const auto* object = std::any_cast<Object>(&value);
+            if (object == nullptr && !(attributes.empty() && children.empty()))
+                throw std::invalid_argument("The class has no \"" + (attributes.empty() ? children.front()->name : attributes.front()->name) + "\"");
+            remember(e, value);
+            if (object != nullptr)
+            {
+                for (const auto* attribute : attributes)
+                    setAttribute(e, *object, attribute->name, attribute->value, parents);
+                for (const auto* child : children)
+                    content(e, *child, *object, &here);
+            }
+            return value;
+        }
+
+        void setAttribute(const XmlElement& e, const Object& object, const std::string& name, const std::string& text, const Parents* parents)
+        {
+            const auto dot = name.rfind('.');
+            dot == std::string::npos ? setText(e, object, name, text) : attach(object, name, dot, textValue(text), parents);
+        }
+        void attach(const Object& object, const std::string& name, std::size_t dot, const Value& value, const Parents* parents) const
+        {
+            const auto* type = resolve(name.substr(0, dot), parents);
+            const auto* writer = type != nullptr ? type->attached(name.substr(dot + 1)) : nullptr;
+            if (writer == nullptr)
+                throw std::invalid_argument("There is no " + name);
+            (*writer)(object, value);
+        }
+
+        void fill(const XmlElement& e, const Object& object, const Parents* parents)
+        {
+            const Parents here{&object.type(), parents};
+            for (const auto& attribute : e.attributes)
+                if (!attribute.name.starts_with("fx:") && !attribute.name.starts_with("xmlns") && !(e.name == "fx:root" && attribute.name == "type"))
+                    setAttribute(e, object, attribute.name, attribute.value, parents);
+            for (const auto& child : e.children)
+                content(e, child, object, &here);
+            if (!e.text.empty())
+                setText(e, object, defaultProperty(object), e.text);
+        }
+        static std::string defaultProperty(const Object& object)
+        {
+            auto name = object.type().defaultProperty();
+            return !name.empty() ? name : throw std::invalid_argument(object.type().getName() + " has no default property for its content");
+        }
+
+        /// A child element: a property, or something for the default property.
+        void content(const XmlElement& parent, const XmlElement& child, const Object& object, const Parents* here)
+        {
+            at(child, [&] {
+                if (child.name == "fx:define")
+                    return (void)element(child, here);
+                if (child.name.starts_with("fx:") || isClassName(child.name))
+                    return give(object, defaultProperty(object), element(child, here));
+                const auto dot = child.name.rfind('.');
+                if (!child.attributes.empty())
+                    throw std::invalid_argument("A property has no attributes");
+                if (child.children.empty())
+                {
+                    if (!child.text.empty())
+                        setAttribute(parent, object, child.name, child.text, here);
+                    return;
+                }
+                for (const auto& each : child.children)
+                    if (const auto value = element(each, here); each.name != "fx:define")
+                        dot == std::string::npos ? give(object, child.name, value) : attach(object, child.name, dot, value, here);
+            });
+        }
+        static void give(const Object& object, const std::string& name, const Value& value)
+        {
+            const auto found = object.type().member(name, object.get());
+            if (!found)
+                throw std::invalid_argument(object.type().getName() + " has no property \"" + name + "\"");
+            found.member->isList() && value.type() != typeid(std::vector<Value>) ? found.member->add(found.self, value) : found.member->set(found.self, value);
+        }
+        bool rootIsNode() const
+        {
+            const auto& name = document_.root.name;
+            if (name == "fx:root")
+                return loader_.root_.as<scene::Node>() != nullptr;
+            const auto* type = resolve(name, nullptr);
+            return type != nullptr && type->derivesFrom(typeid(scene::Node));
+        }
+
+        FXMLLoader& loader_;
+        XmlDocument document_;
+        std::vector<std::string> imports_;
+        std::vector<std::pair<const XmlElement*, std::function<void()>>> later_;
+    };
+
+    FXMLLoader::FXMLLoader(std::string location, Resources resources) : location_(std::move(location)), resources_(std::move(resources)) { describeTypes(); }
+
+    void FXMLLoader::describeTypes()
+    {
+        static std::once_flag once;
+        std::call_once(once, [] { describeJavaFXTypes(); });
+    }
+    void FXMLLoader::loadFile()
+    {
+        if (location_.empty())
+            throw LoadException("FXMLLoader: the location is not set");
+        std::ifstream file(location_, std::ios::binary);
+        if (!file)
+            throw LoadException("FXMLLoader: cannot read " + location_);
+        loadStream(file);
+    }
+    void FXMLLoader::loadStream(std::istream& input)
+    {
+        std::ostringstream text;
+        text << input.rdbuf();
+        loadText(text.str());
+    }
+    void FXMLLoader::loadText(const std::string& text)
+    {
+        XmlDocument document;
+        try
+        {
+            document = parseXml(text);
+        }
+        catch (const XmlError& error)
+        {
+            throw LoadException((location_.empty() ? "FXML" : location_) + ":" + std::to_string(error.line) + ": " + error.message);
+        }
+        DocumentLoader(*this, std::move(document)).run();
+    }
+}

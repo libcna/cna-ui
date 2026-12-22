@@ -9,7 +9,7 @@
 | `cnaui::controls` | `modules/controls` | controls, skins, default style sheet | graphics |
 | `cnaui::application` | `modules/application` | `Application`, `Platform`, application life cycle | graphics |
 | `cnaui::cna` | `modules/cna-adapter` | the only code that knows CNA: renderer, input, window, `UiComponent` | application, CNA |
-| `cnaui::fxml` | `modules/fxml` | planned | controls |
+| `cnaui::fxml` | `modules/fxml` | `FXMLLoader`, resource bundles, descriptions of classes (`cnaui::reflect`) | controls |
 | `cnaui::cnaui` | – | all of the above | |
 
 Everything above the adapter is independent of CNA and is tested without it.
@@ -47,7 +47,7 @@ A standalone application skips the drawing altogether when nothing changed.
 | 5 | CSS | done; limits in [differences.md](../api-compatibility/differences.md) |
 | 6 | controls | labels, buttons, text input, scrolling, menus, tooltips, sliders, progress, tabs, split and titled panes, tool bars, lists, combo and choice boxes, spinners, trees, tables, tree tables, dialogs, date and colour pickers, pagination |
 | 7 | animation | time lines, key frames, interpolators, all transitions, timers |
-| 8 | FXML | – |
+| 8 | FXML | done, without scripts; limits in [differences.md](../api-compatibility/differences.md) |
 | 9 | evaluation of media and web | – |
 
 ## Risks

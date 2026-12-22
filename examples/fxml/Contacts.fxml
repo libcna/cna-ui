@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane fx:id="root" prefWidth="560" prefHeight="380" stylesheets="@contacts.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="contacts.ContactsController">
+    <top>
+        <HBox styleClass="header" alignment="CENTER_LEFT" spacing="8">
+            <Label styleClass="title" text="%title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="count"/>
+        </HBox>
+    </top>
+    <center>
+        <TableView fx:id="table">
+            <placeholder><Label text="%empty"/></placeholder>
+            <columns>
+                <TableColumn text="%name" prefWidth="180">
+                    <cellValueFactory><PropertyValueFactory property="name"/></cellValueFactory>
+                </TableColumn>
+                <TableColumn text="%email" prefWidth="230">
+                    <cellValueFactory><PropertyValueFactory property="email"/></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="ageColumn" text="%age">
+                    <cellValueFactory><PropertyValueFactory property="age"/></cellValueFactory>
+                </TableColumn>
+            </columns>
+        </TableView>
+    </center>
+    <bottom>
+        <GridPane hgap="8" vgap="8">
+            <padding><Insets topRightBottomLeft="10"/></padding>
+            <columnConstraints>
+                <ColumnConstraints/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+                <ColumnConstraints/>
+                <ColumnConstraints minWidth="150"/>
+            </columnConstraints>
+            <Label text="%name"/>
+            <TextField fx:id="name" promptText="Ada Lovelace" GridPane.columnIndex="1"/>
+            <Label text="${'Age: ' + age.value}" minWidth="70" GridPane.columnIndex="2"/>
+            <Slider fx:id="age" min="1" max="100" value="36" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.columnIndex="3"/>
+            <Label text="%email" GridPane.rowIndex="1"/>
+            <TextField fx:id="email" promptText="ada@example.org" onAction="#add" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Button text="%add" onAction="#add" defaultButton="true" maxWidth="Infinity" disable="${name.text.empty || email.text.empty}"
+                    GridPane.columnIndex="2" GridPane.columnSpan="2" GridPane.rowIndex="1"/>
+        </GridPane>
+    </bottom>
+</BorderPane>

@@ -35,7 +35,7 @@ endif()
 # Everything an application needs.
 add_library(cnaui INTERFACE)
 add_library(cnaui::cnaui ALIAS cnaui)
-target_link_libraries(cnaui INTERFACE cnaui::controls cnaui::application)
+target_link_libraries(cnaui INTERFACE cnaui::controls cnaui::fxml cnaui::application)
 if(CNAUI_BUILD_CNA)
     target_link_libraries(cnaui INTERFACE cnaui::cna)
 endif()
