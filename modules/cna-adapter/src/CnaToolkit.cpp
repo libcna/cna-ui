@@ -247,7 +247,24 @@ namespace cnaui::cna
                 }
                 // What is to be taken from the place that CNA tells for the mouse to get the place in the host.
                 shift_ = {};
-                if (beyond)
+                float desktopX = 0, desktopY = 0;
+                auto* held = input_.isHeld() ? windowOf(pointer_) : nullptr;
+                if (held != nullptr && pointer != pointer_ && native::hasPlaces(*held) && mouse != nullptr && mouse->TryGetGlobalPosition(desktopX, desktopY))
+                {
+                    // A button is down: the mouse belongs to the window that it went down in, wherever the pointer
+                    // is now, until the button is up again. A drag that ends over another window of the
+                    // application must end in the host that it began in.
+                    const auto corner = held->GetClientBounds();
+                    const auto told = Microsoft::Xna::Framework::Input::Mouse::GetState();
+                    shift_ = {told.getXProperty() - (static_cast<double>(desktopX) - corner.x), told.getYProperty() - (static_cast<double>(desktopY) - corner.y)};
+                    pointer = pointer_;
+                    entered = nullptr;
+                    for (StageWindow* window : windows_)
+                        if (&window->host() == pointer_)
+                            entered = window;
+                    beyond = geometry::Point2D(); // anywhere counts as inside
+                }
+                else if (beyond)
                 {
                     shift_ = geometry::Point2D() - *beyond;
                     // CNA counts from the corner of the window under the pointer, but takes the corner of a popup
@@ -286,6 +303,13 @@ namespace cnaui::cna
                 host_.nativeIconified(window->IsMinimized());
                 if (!native::hasPlaces(*window))
                     return;
+                if (const auto place = std::exchange(wanted_, std::nullopt))
+                {
+                    // Where the application wanted its primary stage before the game had started.
+                    window->Sync();
+                    native::move(*proxy_, *window, place->first, place->second);
+                    window->Sync();
+                }
                 const auto bounds = window->GetClientBounds();
                 host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
             }
@@ -349,9 +373,12 @@ namespace cnaui::cna
             {
                 const int left = static_cast<int>(std::lround(x)), top = static_cast<int>(std::lround(y));
                 auto* window = proxy_->gameWindow();
-                if (window == nullptr)
+                if (window == nullptr || !game_.isStarted())
                 {
-                    proxy_->placeGameWindow(left, top); // the game makes its window there
+                    // The game makes its window there. When it starts, CNA puts the window into the middle of the
+                    // monitor all the same, so the place is kept for follow().
+                    proxy_->placeGameWindow(left, top);
+                    wanted_ = {left, top};
                     return true;
                 }
                 const auto now = window->GetClientBounds();
@@ -359,6 +386,8 @@ namespace cnaui::cna
             }
             [[nodiscard]] std::optional<geometry::Point2D> position() const override
             {
+                if (wanted_)
+                    return geometry::Point2D(wanted_->first, wanted_->second);
                 const auto* window = proxy_->gameWindow();
                 if (window == nullptr || !native::hasPlaces(*window))
                     return std::nullopt;
@@ -468,6 +497,7 @@ namespace cnaui::cna
             scene::Cursor cursor_;
             bool hidden_ = false; ///< the window of the game, while other stages are open
             int uncovered_ = 0;   ///< frames that are still to be drawn again in every window
+            std::optional<std::pair<int, int>> wanted_; ///< the place of the window of the game, asked for before the game started
             std::vector<std::function<void(CNA::Platform::IPlatformWindow&)>> pending_; ///< for the window of the game
             std::function<bool()> runner_;
         };

@@ -38,6 +38,8 @@ namespace cnaui::cna
         void setTargets(detail::UiHost* keyboard, detail::UiHost* pointer, bool beyond = false);
         /// A host is going.
         void forget(const detail::UiHost& host);
+        /// Whether a button of the mouse was down when the mouse was looked at last.
+        [[nodiscard]] bool isHeld() const;
 
         /// @param active whether the window has the input focus.
         /// @param x, y, scale place of the user interface in the back buffer, and pixels per unit.

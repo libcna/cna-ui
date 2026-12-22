@@ -129,6 +129,12 @@ namespace cnaui::cna
             pointer_->mouseLeft();
         pointer_ = pointer;
     }
+    bool InputPump::isHeld() const
+    {
+        const auto down = [](ButtonState state) { return state == ButtonState::Pressed; };
+        return mouse_ && (down(mouse_->getLeftButtonProperty()) || down(mouse_->getMiddleButtonProperty()) || down(mouse_->getRightButtonProperty()) || down(mouse_->getXButton1Property()) ||
+                          down(mouse_->getXButton2Property()));
+    }
     void InputPump::forget(const detail::UiHost& host)
     {
         if (keys_ == &host)

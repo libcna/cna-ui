@@ -30,6 +30,9 @@ namespace
         int windows = -1, afterClosing = -1;
         bool primaryFound = false, primaryFrameless = false, dialogFrameless = false, dialogBelongsToPrimary = false, ownHost = false, hostGone = false;
         int dialogWidth = 0, dialogHeight = 0, primaryWidth = 0;
+        int primaryX = -1, primaryY = -1;
+        bool placesKnown = false;
+        double stageX = -1;
         std::string typed;
         bool blocked = false, focusedField = false;
         int overhangs = -1, windowsWithList = -1, windowsBefore = -1, listBelowStage = -1;
@@ -68,6 +71,8 @@ namespace
             for (int i = 0; i < 10; ++i)
                 list_->getItems().add("item " + std::to_string(i));
             primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(list_), 336, 168));
+            primary.setX(120); // before it is shown: the window is made there
+            primary.setY(90);
             primary.show();
             auto steps = std::make_shared<std::vector<std::function<void()>>>();
             // A list that is longer than the window is shown beyond it, where the platform has windows for that.
@@ -115,6 +120,7 @@ namespace
                 seen.dialogWidth = static_cast<int>(dialog_->getWidth());
                 seen.dialogHeight = static_cast<int>(dialog_->getHeight());
                 seen.primaryWidth = static_cast<int>(primary.getWidth());
+                seen.stageX = primary.getX();
                 seen.focusedField = field_->isFocused();
                 // Keys go to the stage whose native window has the keyboard.
                 dialog_->host()->keyTyped("a");
@@ -136,6 +142,9 @@ namespace
                     {
                         seen.primaryFound = true;
                         seen.primaryFrameless = frameless;
+                        SDL_GetWindowPosition(window, &seen.primaryX, &seen.primaryY);
+                        const char* driver = SDL_GetCurrentVideoDriver();
+                        seen.placesKnown = driver != nullptr && std::string(driver) == "x11";
                     }
                 }
 #endif
@@ -189,6 +198,12 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
         EXPECT_EQ(seen.windows, 2);
         EXPECT_TRUE(seen.primaryFrameless);
         EXPECT_TRUE(seen.dialogBelongsToPrimary);
+        if (seen.placesKnown) // without a window manager, as under xvfb-run, the window is exactly there
+        {
+            EXPECT_EQ(seen.primaryX, 120);
+            EXPECT_EQ(seen.primaryY, 90);
+            EXPECT_EQ(seen.stageX, 120);
+        }
     }
     else
         std::printf("the primary stage has no window that SDL knows; not checked\n");
