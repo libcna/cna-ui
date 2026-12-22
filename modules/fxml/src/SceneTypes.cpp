@@ -92,9 +92,15 @@ namespace cnaui::fxml
                 return geometry::Rectangle2D(a.get<double>("minX"), a.get<double>("minY"), a.get<double>("width"), a.get<double>("height"));
             });
             TypeRegistry::add<util::Duration>("javafx.util.Duration").readable().constructor({"millis"}, [](const Arguments& a) { return util::Duration(a.get<double>("millis")); });
-            TypeRegistry::add<Color>("javafx.scene.paint.Color").readable().constructor({"red", "green", "blue", "opacity"}, [](const Arguments& a) {
+            auto color = TypeRegistry::add<Color>("javafx.scene.paint.Color"); // kept: the named colors follow
+            color.readable().constructor({"red", "green", "blue", "opacity"}, [](const Arguments& a) {
                 return Color(a.get<double>("red"), a.get<double>("green"), a.get<double>("blue"), a.get("opacity", 1.0));
             });
+            // The named colors, for <Color fx:constant="RED"/>.
+            color.constant("TRANSPARENT", Color::TRANSPARENT);
+#define CNAUI_COLOR(name, value) color.constant(#name, Color::name);
+#include "CNAUI/scene/paint/NamedColors.inc"
+#undef CNAUI_COLOR
             TypeRegistry::add<Stop>("javafx.scene.paint.Stop").constructor({"offset", "color"}, [](const Arguments& a) { return Stop(a.get<double>("offset"), a.get("color", Color::BLACK)); });
             TypeRegistry::add<LinearGradient>("javafx.scene.paint.LinearGradient")
                 .constructor(

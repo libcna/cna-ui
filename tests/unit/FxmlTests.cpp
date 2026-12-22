@@ -445,3 +445,229 @@ TEST_F(Fxml, Effects)
     ASSERT_TRUE(blend);
     EXPECT_EQ(blend->getMode(), BlendMode::MULTIPLY);
 }
+
+// One document with many of the things that FXML can say, loaded by JavaFX 21 and here: what
+// ~/deps/cnaui-javafx-probes/fxmllab/FxmlLab.java prints is what is expected.
+namespace
+{
+    struct LabController final : cnaui::fxml::Initializable
+    {
+        std::shared_ptr<VBox> root;
+        std::shared_ptr<Label> title;
+        std::shared_ptr<TextField> field;
+        std::shared_ptr<Button> button;
+        std::shared_ptr<ToggleGroup> group;
+        std::string log;
+        void initialize(const std::string& location, const std::shared_ptr<ResourceBundle>& resources) override
+        {
+            log += std::string("initialize: root ") + (root ? "true" : "false") + " title '" + (title ? title->getText() : std::string("?")) + "' group " + (group ? "true" : "false") + " resources " +
+                   (resources ? "true" : "false") + " location " + (!location.empty() ? "true" : "false") + "; ";
+        }
+        void onEnter() { log += "enter '" + field->getText() + "'; "; }
+        void onGo(cnaui::event::ActionEvent& event) { log += "go from " + dynamic_cast<Button*>(event.getSource())->getText() + "; "; }
+    };
+    const bool labDescribed = [] {
+        TypeRegistry::add<LabController>("LabController")
+            .base<cnaui::fxml::Initializable>()
+            .field("root", &LabController::root)
+            .field("title", &LabController::title)
+            .field("field", &LabController::field)
+            .field("button", &LabController::button)
+            .field("group", &LabController::group)
+            .method("onEnter", &LabController::onEnter)
+            .method("onGo", &LabController::onGo);
+        return true;
+    }();
+    const char* const LAB = R"FXML(<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.paint.Color?>
+<?import javafx.scene.shape.Rectangle?>
+<?import java.lang.String?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="LabController" fx:id="root" spacing="7" styleClass="first, second" style="-fx-background-color: white;" prefWidth="320">
+    <padding>
+        <Insets top="1" right="2" bottom="3" left="4"/>
+    </padding>
+    <fx:define>
+        <ToggleGroup fx:id="group"/>
+        <String fx:id="greeting" fx:value="hello"/>
+        <Insets fx:id="margin" topRightBottomLeft="5"/>
+    </fx:define>
+    <Label fx:id="title" text="%title" VBox.vgrow="ALWAYS" maxHeight="Infinity" textFill="#336699" wrapText="true"/>
+    <Label fx:id="escaped" text="\%not a key and \$not a variable"/>
+    <Label fx:id="fromDefine" text="$greeting"/>
+    <TextField fx:id="field" text="typed" promptText="prompt" prefColumnCount="7" onAction="#onEnter"/>
+    <Label fx:id="bound" text="${field.text}"/>
+    <CheckBox fx:id="check" text="Check" selected="true" mnemonicParsing="false"/>
+    <Button fx:id="button" text="_Go" onAction="#onGo" disable="${!check.selected}" defaultButton="true" VBox.margin="$margin"/>
+    <HBox spacing="3" alignment="CENTER_RIGHT">
+        <children>
+            <RadioButton fx:id="one" text="One" toggleGroup="$group" selected="true"/>
+            <RadioButton fx:id="two" text="Two" toggleGroup="$group"/>
+        </children>
+    </HBox>
+    <ComboBox fx:id="combo" value="b" visibleRowCount="4">
+        <items>
+            <FXCollections fx:factory="observableArrayList">
+                <String fx:value="a"/>
+                <String fx:value="b"/>
+                <String fx:value="c"/>
+            </FXCollections>
+        </items>
+    </ComboBox>
+    <GridPane fx:id="grid" hgap="4" vgap="5">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="40" halignment="RIGHT"/>
+            <ColumnConstraints hgrow="ALWAYS" minWidth="10"/>
+        </columnConstraints>
+        <Label text="cell" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.columnSpan="2" GridPane.halignment="CENTER"/>
+        <Rectangle fx:id="rect" width="30" height="10" arcWidth="4" GridPane.rowIndex="1">
+            <fill>
+                <Color fx:constant="RED"/>
+            </fill>
+            <stroke>
+                <Color red="0" green="0.5" blue="1" opacity="0.5"/>
+            </stroke>
+        </Rectangle>
+    </GridPane>
+    <Slider fx:id="slider" min="1" max="9" value="4" blockIncrement="2" showTickMarks="true" orientation="HORIZONTAL"/>
+    <ListView fx:id="list" prefHeight="60">
+        <placeholder>
+            <Label text="nothing"/>
+        </placeholder>
+    </ListView>
+    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" side="BOTTOM">
+        <tabs>
+            <Tab text="First" closable="false">
+                <content>
+                    <Label text="in the first"/>
+                </content>
+            </Tab>
+            <Tab text="Second" disable="true"/>
+        </tabs>
+    </TabPane>
+    <stylesheets>
+        <String fx:value="lab.css"/>
+    </stylesheets>
+    <userData>
+        <String fx:value="data of the root"/>
+    </userData>
+    <properties key="value" other="thing"/>
+</VBox>
+)FXML";
+}
+
+TEST_F(Fxml, ADocumentLikeJavaFX)
+{
+    const auto folder = std::filesystem::path(::testing::TempDir()) / "cnaui-fxml-lab";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / "lab.fxml") << LAB;
+    std::ofstream(folder / "lab.properties") << "title=Title from the bundle\n";
+    std::ofstream(folder / "lab.css") << "";
+    FXMLLoader lab((folder / "lab.fxml").string(), ResourceBundle::getBundle((folder / "lab.properties").string()));
+    const auto root = lab.load<VBox>();
+    ASSERT_TRUE(root);
+    show(root, 320, 700);
+    frame();
+    auto& ns = lab.getNamespace();
+    const auto node = [&]<typename T>(const char* name) {
+        const auto* found = ns.get(name);
+        const auto* object = found != nullptr ? std::any_cast<cnaui::reflect::Object>(found) : nullptr;
+        const auto typed = object != nullptr ? object->template as<T>() : std::shared_ptr<T>();
+        EXPECT_TRUE(typed) << name;
+        return typed;
+    };
+    const auto n = [](double value) { return std::isinf(value) ? std::string("Infinity") : std::format("{}", value); };
+    const auto classes = [](const Node& each) {
+        std::string text;
+        for (const auto& name : each.getStyleClass())
+            text += (text.empty() ? "" : ", ") + name;
+        return "[" + text + "]";
+    };
+    const auto color = [](const paint::Paint& paint) {
+        const auto* c = paint.asColor();
+        return c == nullptr ? std::string("?") : std::format("#{:02x}{:02x}{:02x}/{:.2f}", std::lround(c->getRed() * 255), std::lround(c->getGreen() * 255), std::lround(c->getBlue() * 255), c->getOpacity());
+    };
+    const cnaui::geometry::Insets p = root->getPadding();
+    EXPECT_EQ("id " + root->getId() + " spacing " + n(root->getSpacing()) + " classes " + classes(*root) + " style '" + root->getStyle() + "' padding " + n(p.getTop()) + "," + n(p.getRight()) + "," + n(p.getBottom()) + "," +
+                  n(p.getLeft()) + " pref " + n(root->getPrefWidth()) + " children " + std::to_string(root->getChildren().size()),
+              "id root spacing 7 classes [root, first, second] style '-fx-background-color: white;' padding 1,2,3,4 pref 320 children 13");
+    EXPECT_EQ(std::any_cast<std::string>(root->getUserData()), "data of the root");
+    EXPECT_EQ(std::any_cast<std::string>(root->getProperties().at("key")), "value");
+    EXPECT_EQ(std::any_cast<std::string>(root->getProperties().at("other")), "thing");
+    EXPECT_EQ(root->getStylesheets().size(), 1);
+    const auto title = node.operator()<Label>("title");
+    EXPECT_EQ("'" + title->getText() + "' id " + title->getId() + " vgrow " + (VBox::getVgrow(title) == Priority::ALWAYS ? "ALWAYS" : "?") + " maxHeight " + n(title->getMaxHeight()) + " fill " + color(title->getTextFill()) +
+                  " wrap " + (title->isWrapText() ? "true" : "false"),
+              "'Title from the bundle' id title vgrow ALWAYS maxHeight Infinity fill #336699/1.00 wrap true");
+    EXPECT_EQ(node.operator()<Label>("escaped")->getText(), "%not a key and \\$not a variable");
+    EXPECT_EQ(node.operator()<Label>("fromDefine")->getText(), "hello");
+    const auto field = node.operator()<TextField>("field");
+    EXPECT_EQ("'" + field->getText() + "' prompt '" + field->getPromptText() + "' columns " + std::to_string(field->getPrefColumnCount()), "'typed' prompt 'prompt' columns 7");
+    const auto bound = node.operator()<Label>("bound");
+    EXPECT_EQ(bound->getText(), "typed");
+    EXPECT_FALSE(bound->textProperty().isBound()); // kept equal, but not bound as in JavaFX: it could be set
+    field->setText("changed");
+    EXPECT_EQ(bound->getText(), "changed");
+    const auto check = node.operator()<CheckBox>("check");
+    const auto button = node.operator()<Button>("button");
+    EXPECT_EQ(button->getText(), "_Go");
+    EXPECT_TRUE(button->isMnemonicParsing());
+    EXPECT_FALSE(button->isDisable());
+    EXPECT_TRUE(button->isDefaultButton());
+    EXPECT_EQ(VBox::getMargin(button), cnaui::geometry::Insets(5));
+    check->setSelected(false);
+    EXPECT_TRUE(button->isDisable());
+    EXPECT_FALSE(check->isMnemonicParsing());
+    check->setSelected(true);
+    const auto group = node.operator()<ToggleGroup>("group");
+    EXPECT_EQ(group->getToggles().size(), 2);
+    const auto one = node.operator()<RadioButton>("one");
+    EXPECT_EQ(group->getSelectedToggle(), static_cast<Toggle*>(one.get()));
+    EXPECT_EQ(one->getId(), "one");
+    const auto* box = dynamic_cast<HBox*>(one->getParent());
+    ASSERT_NE(box, nullptr);
+    EXPECT_EQ(n(box->getSpacing()) + " " + (box->getAlignment() == cnaui::geometry::Pos::CENTER_RIGHT ? "CENTER_RIGHT" : "?") + " '" + box->getId() + "'", "3 CENTER_RIGHT ''");
+    const auto combo = node.operator()<ComboBox<std::string>>("combo");
+    EXPECT_EQ(combo->getItems().asVector(), (std::vector<std::string>{"a", "b", "c"}));
+    EXPECT_EQ(combo->getValue() + " rows " + std::to_string(combo->getVisibleRowCount()), "b rows 4");
+    const auto grid = node.operator()<GridPane>("grid");
+    const auto& columns = grid->getColumnConstraints();
+    ASSERT_EQ(columns.size(), 2);
+    EXPECT_EQ(n(grid->getHgap()) + "," + n(grid->getVgap()) + " first percent " + n(columns.get(0)->getPercentWidth()) + " " + (columns.get(0)->getHalignment() == cnaui::geometry::HPos::RIGHT ? "RIGHT" : "?") + " second " +
+                  (columns.get(1)->getHgrow() == Priority::ALWAYS ? "ALWAYS" : "?") + " min " + n(columns.get(1)->getMinWidth()),
+              "4,5 first percent 40 RIGHT second ALWAYS min 10");
+    const auto cell = grid->getChildren().get(0);
+    EXPECT_EQ(GridPane::getColumnIndex(cell), 1);
+    EXPECT_EQ(GridPane::getRowIndex(cell), 2);
+    EXPECT_EQ(GridPane::getColumnSpan(cell), 2);
+    EXPECT_EQ(GridPane::getHalignment(cell), cnaui::geometry::HPos::CENTER);
+    const auto rect = node.operator()<shape::Rectangle>("rect");
+    EXPECT_EQ(n(rect->getWidth()) + "x" + n(rect->getHeight()) + " arc " + n(rect->getArcWidth()) + " fill " + color(rect->getFill()) + " stroke " + color(rect->getStroke()), "30x10 arc 4 fill #ff0000/1.00 stroke #0080ff/0.50");
+    EXPECT_EQ(GridPane::getRowIndex(rect), 1);
+    EXPECT_EQ(GridPane::getColumnIndex(rect), std::nullopt);
+    const auto slider = node.operator()<Slider>("slider");
+    EXPECT_EQ(n(slider->getMin()) + ".." + n(slider->getMax()) + " value " + n(slider->getValue()) + " block " + n(slider->getBlockIncrement()) + " ticks " + (slider->isShowTickMarks() ? "true" : "false"), "1..9 value 4 block 2 ticks true");
+    const auto list = node.operator()<ListView<std::string>>("list");
+    EXPECT_EQ(list->getPrefHeight(), 60);
+    EXPECT_EQ(std::dynamic_pointer_cast<Label>(list->getPlaceholder())->getText(), "nothing");
+    const auto tabs = node.operator()<TabPane>("tabs");
+    ASSERT_EQ(tabs->getTabs().size(), 2);
+    EXPECT_EQ(tabs->getTabClosingPolicy(), TabPane::TabClosingPolicy::UNAVAILABLE);
+    EXPECT_EQ(tabs->getSide(), cnaui::geometry::Side::BOTTOM);
+    EXPECT_EQ(tabs->getTabs().get(0)->getText(), "First");
+    EXPECT_FALSE(tabs->getTabs().get(0)->isClosable());
+    EXPECT_EQ(std::dynamic_pointer_cast<Label>(tabs->getTabs().get(0)->getContent())->getText(), "in the first");
+    EXPECT_TRUE(tabs->getTabs().get(1)->isDisable());
+    for (const char* name : {"bound", "button", "check", "combo", "controller", "escaped", "field", "fromDefine", "greeting", "grid", "group", "list", "location", "margin", "one", "rect", "resources", "root", "slider", "tabs",
+                             "title", "two"})
+        EXPECT_NE(ns.get(name), nullptr) << name;
+    button->fire();
+    field->fireEvent(cnaui::event::ActionEvent());
+    const auto controller = lab.getController<LabController>();
+    ASSERT_TRUE(controller);
+    EXPECT_EQ(controller->log, "initialize: root true title 'Title from the bundle' group true resources true location true; go from _Go; enter 'changed'; ");
+}

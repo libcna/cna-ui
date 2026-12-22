@@ -133,7 +133,8 @@ page describes what is different although the name is the same.
   templates get their type from the field with the same `fx:id`, whose class needs `#include <CNAUI/fxml/ControlTypes.hpp>`; a
   `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
   without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
-  follows later in the file; JavaFX fails there. Not supported: `fx:script`,
+  follows later in the file; JavaFX fails there. A property that `${...}` sets is kept equal to the expression, but `isBound()` is
+  false and it can still be set. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
 - **Drag and drop** works between all windows of the application. Where two of its native windows overlap, the one that was
   used last counts as the upper one. Of other applications only files are received: they arrive as one

@@ -110,6 +110,11 @@ namespace cnaui::fxml
                 at(root, [&] { makeController(*name); });
             if (loader_.controller_)
                 loader_.namespace_.put("controller", loader_.controller_);
+            // As in JavaFX, a document can name where it comes from and its texts.
+            if (!loader_.location_.empty())
+                loader_.namespace_.put("location", Value(loader_.location_));
+            if (loader_.resources_)
+                loader_.namespace_.put("resources", Value(loader_.resources_));
             const Value value = element(root, nullptr);
             const auto* object = std::any_cast<Object>(&value);
             if (object == nullptr)
@@ -223,7 +228,9 @@ namespace cnaui::fxml
                     if (const auto* type = TypeRegistry::find(import.substr(0, dot + 1) + name))
                         return type;
             }
-            return TypeRegistry::find("java.lang." + name);
+            if (const auto* type = TypeRegistry::find("java.lang." + name))
+                return type;
+            return TypeRegistry::find(name); // a class without a package, as a controller of a small program often is
         }
         const Type& typeOf(const XmlElement& element, const std::string& name, const Parents* parents) const
         {
@@ -515,7 +522,15 @@ namespace cnaui::fxml
                     return give(object, defaultProperty(object), element(child, here));
                 const auto dot = child.name.rfind('.');
                 if (!child.attributes.empty())
-                    throw std::invalid_argument("A property has no attributes");
+                {
+                    // The one property with attributes: the map that every node has, whose entries they are.
+                    const auto node = child.name == "properties" ? object.as<scene::Node>() : nullptr;
+                    if (!node)
+                        throw std::invalid_argument("A property has no attributes");
+                    for (const auto& attribute : child.attributes)
+                        node->getProperties()[attribute.name] = std::string(attribute.value);
+                    return;
+                }
                 if (child.children.empty())
                 {
                     if (!child.text.empty())
