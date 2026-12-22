@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 335 |
+| Implemented | 336 |
 | Intentionally omitted | 217 |
 | Partially implemented | 204 |
-| Unsupported | 44 |
+| Unsupported | 43 |
 
-Of the members of the classes that exist in CNAUI, 6426 of 7245 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6439 of 7258 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -856,11 +856,11 @@ Of the members of the classes that exist in CNAUI, 6426 of 7245 (88 %) exist by 
 | RadialGradient | Implemented |  |
 | Stop | Implemented |  |
 
-## javafx.scene.robot → cnaui::scene::robot (0 of 1)
+## javafx.scene.robot → cnaui::scene::robot (1 of 1)
 
 | Class | Status | Details |
 |---|---|---|
-| Robot | Unsupported | needs control over the whole desktop |
+| Robot | Implemented |  |
 
 ## javafx.scene.shape → cnaui::scene::shape (26 of 37)
 

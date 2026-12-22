@@ -12,6 +12,10 @@
 #include "CNAUI/scene/transform/Affine.hpp"
 #include "CNAUI/event/ActionEvent.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/robot/Robot.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
+#include "UiFixture.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/stage/Stage.hpp"
 
@@ -401,4 +405,66 @@ TEST(Overloads, SmallOnes)
     map.setSamples(1, 1, 0.1F, 0.2F, 0.3F);
     EXPECT_FLOAT_EQ(map.getSample(1, 1, 2), 0.3F);
     EXPECT_FLOAT_EQ(map.getSample(1, 1, 3), 0);
+}
+
+class Robots : public cnaui::test::UiTest
+{
+};
+
+TEST_F(Robots, MouseKeysAndPixels)
+{
+    using cnaui::scene::robot::Robot;
+    auto field = std::make_shared<control::TextField>();
+    field->relocate(10, 10);
+    auto button = std::make_shared<control::Button>("Go");
+    button->relocate(10, 60);
+    auto square = std::make_shared<layout::Pane>();
+    square->setStyle("-fx-background-color: red;");
+    square->relocate(150, 10);
+    square->setPrefSize(40, 40);
+    auto pane = std::make_shared<layout::Pane>(field, button, square);
+    pane->setStyle("-fx-background-color: white;");
+    show(pane, 300, 120);
+    frame();
+    int fired = 0, scrolled = 0;
+    button->setOnAction([&] { ++fired; });
+    pane->setOnScroll([&](input::ScrollEvent& event) { scrolled += static_cast<int>(event.getDeltaY()); });
+
+    Robot robot;
+    const Point2D origin = scene->sceneToScreen({0, 0});
+    robot.mouseMove(origin.getX() + 20, origin.getY() + 70);
+    EXPECT_EQ(robot.getMousePosition(), Point2D(origin.getX() + 20, origin.getY() + 70));
+    EXPECT_TRUE(button->isHover());
+    robot.mouseClick(MouseButton::PRIMARY);
+    EXPECT_EQ(fired, 1);
+    robot.mouseMove(Point2D(origin.getX() + 20, origin.getY() + 20));
+    robot.mousePress(MouseButton::PRIMARY);
+    robot.mouseRelease(MouseButton::PRIMARY);
+    EXPECT_TRUE(field->isFocused());
+    robot.keyType(KeyCode::A);
+    robot.keyPress(KeyCode::SHIFT);
+    robot.keyType(KeyCode::B);
+    robot.keyRelease(KeyCode::SHIFT);
+    robot.keyType(KeyCode::DIGIT1);
+    robot.keyType(KeyCode::SPACE);
+    EXPECT_EQ(field->getText(), "aB1 ");
+    robot.keyPress(KeyCode::CONTROL);
+    robot.keyType(KeyCode::A); // selects all and writes nothing
+    robot.keyRelease(KeyCode::CONTROL);
+    EXPECT_EQ(field->getSelectedText(), "aB1 ");
+    robot.keyType(KeyCode::BACK_SPACE);
+    EXPECT_EQ(field->getText(), "");
+    robot.mouseMove(origin.getX() + 250, origin.getY() + 100);
+    robot.mouseWheel(2); // down
+    EXPECT_EQ(scrolled, -80);
+
+    frame();
+    EXPECT_EQ(robot.getPixelColor(origin.getX() + 170, origin.getY() + 30), paint::Color::RED);
+    EXPECT_EQ(robot.getPixelColor(origin.getX() + 250, origin.getY() + 100), paint::Color::WHITE);
+    EXPECT_EQ(robot.getPixelColor(origin.getX() - 50, origin.getY() - 50), paint::Color::BLACK); // no window there
+    const auto picture = robot.getScreenCapture(nullptr, origin.getX() + 140, origin.getY(), 20, 20);
+    EXPECT_EQ(picture->getWidth(), 20);
+    EXPECT_EQ(picture->getPixelReader()->getColor(5, 15), paint::Color::WHITE);
+    EXPECT_EQ(picture->getPixelReader()->getColor(15, 15), paint::Color::RED);
+    EXPECT_EQ(robot.getScreenCapture(picture, cnaui::geometry::Rectangle2D(origin.getX(), origin.getY(), 20, 20)), picture); // the same image again
 }

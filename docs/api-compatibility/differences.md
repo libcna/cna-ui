@@ -187,6 +187,9 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the
+  windows of CNAUI as if the user had made them, the pointer of the desktop stays where it is, and a picture shows the windows of the
+  application on black. A letter, a digit or the space is typed as well as pressed.
 - **Screens.** `Screen::getVisualBounds()` leaves out the panels and docks of the desktop where SDL tells of them, and a maximized
   primary stage fills that area. A stage in full screen keeps the resolution of the monitor.
 - **Default sizes.** With the same font, buttons, labels, text fields, spinners, lists, trees, tables, titled panes and accordions have
