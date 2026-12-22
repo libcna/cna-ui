@@ -10,6 +10,7 @@
 #include "CNAUI/application/Application.hpp"
 #include "CNAUI/application/Platform.hpp"
 #include "CNAUI/detail/UiHost.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
@@ -31,6 +32,8 @@ namespace
         int dialogWidth = 0, dialogHeight = 0, primaryWidth = 0;
         std::string typed;
         bool blocked = false, focusedField = false;
+        int overhangs = -1, windowsWithList = -1, windowsBefore = -1, listBelowStage = -1;
+        std::string chosen;
     };
     Seen seen;
 
@@ -61,9 +64,41 @@ namespace
         void start(Stage& primary) override
         {
             primary.initStyle(StageStyle::UNDECORATED);
-            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 336, 168));
+            list_ = std::make_shared<scene::control::ComboBox<std::string>>();
+            for (int i = 0; i < 10; ++i)
+                list_->getItems().add("item " + std::to_string(i));
+            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(list_), 336, 168));
             primary.show();
             auto steps = std::make_shared<std::vector<std::function<void()>>>();
+            // A list that is longer than the window is shown beyond it, where the platform has windows for that.
+            steps->push_back([] {});
+            steps->push_back([this] {
+#if defined(CNAUI_TEST_HAS_SDL3)
+                seen.windowsBefore = static_cast<int>(nativeWindows().size());
+#endif
+                list_->show();
+            });
+            steps->push_back([] {});
+            steps->push_back([] {});
+            steps->push_back([this, &primary] {
+                const auto& overhangs = primary.host()->overhangs();
+                seen.overhangs = static_cast<int>(overhangs.size());
+                seen.listBelowStage = !overhangs.empty() && overhangs.front().bounds.getMaxY() > primary.host()->height() ? 1 : 0;
+#if defined(CNAUI_TEST_HAS_SDL3)
+                seen.windowsWithList = static_cast<int>(nativeWindows().size());
+#endif
+                // The pointer is on the last item, which is below the window of the stage if the list reaches there.
+                const geometry::Point2D last(60, overhangs.empty() ? 0 : overhangs.front().bounds.getMaxY() - 8);
+                if (!overhangs.empty())
+                {
+                    primary.host()->mouseMoved(last);
+                    primary.host()->mousePressed(last);
+                    primary.host()->mouseReleased(last);
+                }
+                seen.chosen = list_->getValue();
+                list_->hide();
+            });
+            steps->push_back([] {});
             steps->push_back([this, &primary] {
                 dialog_ = std::make_unique<Stage>(StageStyle::UNDECORATED);
                 dialog_->initOwner(&primary);
@@ -120,6 +155,7 @@ namespace
     private:
         std::unique_ptr<Stage> dialog_;
         std::shared_ptr<scene::control::TextField> field_;
+        std::shared_ptr<scene::control::ComboBox<std::string>> list_;
     };
 }
 
@@ -136,7 +172,14 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
     EXPECT_EQ(seen.dialogHeight, 366);
     EXPECT_EQ(seen.primaryWidth, 336);
     EXPECT_EQ(seen.typed, "a");
+    // Where the platform has no windows for popups, the list stays inside the stage.
+    EXPECT_EQ(seen.overhangs == 1, seen.listBelowStage == 1);
+    if (seen.overhangs == 1)
+        EXPECT_EQ(seen.chosen, "item 9");
+    else
+        std::printf("the platform has no windows for popups; the list stays inside its stage\n");
 #if defined(CNAUI_TEST_HAS_SDL3)
+    EXPECT_EQ(seen.windowsWithList - seen.windowsBefore, seen.overhangs);
     EXPECT_EQ(seen.windows - seen.afterClosing, 1);
     EXPECT_TRUE(seen.dialogFrameless);
     // CNA's renderer for memory, which the tests use by default, has no window that SDL knows. With a real one,
@@ -150,4 +193,84 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
     else
         std::printf("the primary stage has no window that SDL knows; not checked\n");
 #endif
+}
+
+namespace
+{
+    struct Ending
+    {
+        bool otherOpenAfterPrimaryClosed = false, primaryKnown = false, primaryHidden = false, primaryShownAgain = false;
+        int frames = 0;
+    };
+    Ending ending;
+
+    /// Closes its primary stage while another stage is open, shows it again and closes both.
+    class LastStage final : public application::Application
+    {
+    public:
+        void start(Stage& primary) override
+        {
+            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 300, 200));
+            primary.show();
+            auto steps = std::make_shared<std::vector<std::function<void()>>>();
+            steps->push_back([this] {
+                other_ = std::make_unique<Stage>();
+                other_->setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 200, 100));
+                other_->show();
+            });
+            steps->push_back([&primary] { primary.close(); });
+            steps->push_back([] {});
+            steps->push_back([this, &primary] {
+                ending.otherOpenAfterPrimaryClosed = other_->isShowing() && !primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                for (SDL_Window* window : nativeWindows())
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window, &width, &height);
+                    if (width == 300 && height == 200)
+                    {
+                        ending.primaryKnown = true;
+                        ending.primaryHidden = (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) != 0;
+                    }
+                }
+#endif
+                primary.show();
+            });
+            steps->push_back([] {});
+            steps->push_back([this, &primary] {
+                ending.primaryShownAgain = primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                for (SDL_Window* window : nativeWindows())
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window, &width, &height);
+                    if (width == 300 && height == 200)
+                        ending.primaryShownAgain = ending.primaryShownAgain && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) == 0;
+                }
+#endif
+                primary.close();
+                other_->close(); // the last one: the application ends by itself
+            });
+            for (int i = 0; i < 200; ++i) // if it does not end, this does it, and the test fails
+                steps->push_back([] { ++ending.frames; });
+            steps->push_back([] { application::Platform::exit(); });
+            inTurn(steps);
+        }
+
+    private:
+        std::unique_ptr<Stage> other_;
+    };
+}
+
+TEST(NativeStageWindows, ApplicationEndsWithItsLastStage)
+{
+    ending = {};
+    char name[] = "test";
+    char* arguments[] = {name};
+    ASSERT_EQ(application::Application::launch<LastStage>(1, arguments), 0);
+    EXPECT_TRUE(ending.otherOpenAfterPrimaryClosed);
+    EXPECT_TRUE(ending.primaryShownAgain);
+    EXPECT_LT(ending.frames, 20);
+    if (ending.primaryKnown) // with a renderer that has a window, see above
+        EXPECT_TRUE(ending.primaryHidden);
 }

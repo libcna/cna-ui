@@ -280,9 +280,26 @@ namespace cnaui::stage
           style_(style)
     {
         icons_.subscribe([this] {
-            if (host() != nullptr)
-                host()->requestFrame();
+            if (host() == nullptr)
+                return;
+            host()->requestFrame();
+            iconsChanged();
         });
+    }
+
+    void Stage::iconsChanged()
+    {
+        if (host() == nullptr || host()->mainWindow() != this)
+            return;
+        // The largest one: window systems make it smaller as they need it.
+        std::shared_ptr<scene::image::Image> best;
+        for (const auto& icon : icons_)
+            if (icon && icon->texture() && (!best || icon->getWidth() > best->getWidth()))
+                best = icon;
+        if (best)
+            host()->platform().setIcon(best->texture()->width(), best->texture()->height(), best->texture()->pixels());
+        else
+            host()->platform().setIcon(0, 0, {});
     }
 
     void Stage::enterFullScreen()
@@ -411,6 +428,8 @@ namespace cnaui::stage
             platform.setTitle(getTitle());
             platform.setResizable(isResizable());
             limitsChanged();
+            if (!icons_.isEmpty())
+                iconsChanged();
             if (isAlwaysOnTop())
                 platform.setAlwaysOnTop(true);
             if (getOpacity() < 1)
@@ -611,10 +630,14 @@ namespace cnaui::stage
         screenY -= anchorPart(true);
         if (isAutoFix())
         {
-            // Popups stay inside their native window.
+            // Popups stay inside their native window, or on its monitor where the platform shows them beyond it.
             const auto origin = host->screenOrigin();
-            screenX = origin.getX() + std::max(0.0, std::min(screenX - origin.getX(), host->width() - getWidth()));
-            screenY = origin.getY() + std::max(0.0, std::min(screenY - origin.getY(), host->height() - getHeight()));
+            geometry::Bounds area(origin.getX(), origin.getY(), host->width(), host->height());
+            if (host->platform().showsOverhangs())
+                if (const auto monitor = host->platform().monitorBounds())
+                    area = *monitor;
+            screenX = area.getMinX() + std::max(0.0, std::min(screenX - area.getMinX(), area.getWidth() - getWidth()));
+            screenY = area.getMinY() + std::max(0.0, std::min(screenY - area.getMinY(), area.getHeight() - getHeight()));
         }
         setX(std::round(screenX));
         setY(std::round(screenY));

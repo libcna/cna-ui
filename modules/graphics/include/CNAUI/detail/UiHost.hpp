@@ -83,6 +83,14 @@ namespace cnaui::detail
         [[nodiscard]] virtual std::optional<geometry::Bounds> monitorBounds() const { return std::nullopt; }
         /// Puts the native window above the others and gives it the focus.
         virtual void toFront() {}
+        /// The picture of the native window in task bars and the like; no pixels for that of the platform.
+        /// @param pixels as in a texture: premultiplied, row by row.
+        virtual void setIcon(int width, int height, const std::vector<Pixel>& pixels)
+        {
+            (void)width;
+            (void)height;
+            (void)pixels;
+        }
         /// Keeps the native window above those of other applications.
         virtual void setAlwaysOnTop(bool onTop) { (void)onTop; }
         /// Lets what is below the native window shine through; 1 is opaque.
@@ -95,6 +103,9 @@ namespace cnaui::detail
             (void)maxWidth;
             (void)maxHeight;
         }
+        /// Whether the platform shows the windows of UiHost::overhangs() in native windows of their own, so
+        /// that popups may reach beyond the native window of their stage.
+        [[nodiscard]] virtual bool showsOverhangs() const { return false; }
         /// A further native window; nullptr when the platform has only one, as inside a game.
         [[nodiscard]] virtual std::unique_ptr<NativeWindow> openWindow(const NativeWindowRequest& request)
         {
@@ -139,6 +150,16 @@ namespace cnaui::detail
         [[nodiscard]] std::uint64_t frameNumber() const { return frameNumber_; }
         /// Whether frame() will paint again.
         [[nodiscard]] bool isFrameNeeded() const { return dirty_; }
+        /// A window above the main one that reaches beyond the native window, as a menu of a small dialog.
+        struct Overhang
+        {
+            const stage::Window* window;
+            geometry::Bounds bounds; ///< in host coordinates
+            DrawList picture;        ///< of the window alone, the corner of its bounds at the origin
+        };
+        /// These windows as of the last frame(). The platform shows them, if it can: see
+        /// HostPlatform::showsOverhangs().
+        [[nodiscard]] const std::vector<Overhang>& overhangs() const { return overhangs_; }
 
         using Point2D = geometry::Point2D;
         using Modifiers = scene::input::Modifiers;
@@ -230,6 +251,8 @@ namespace cnaui::detail
         bool dirty_ = true;
         std::uint64_t frameNumber_ = 0;
         DrawList list_;
+        std::vector<Overhang> overhangs_;
+        void paintWindow(class Painter& painter, const stage::Window& window, const stage::Stage* modal) const;
         stage::Window* mouseWindow_ = nullptr;   ///< the pointer is above it
         stage::Window* captureWindow_ = nullptr; ///< a button was pressed there
         /// The edges of a stage at p that resize it: -1 left or top, 1 right or bottom.

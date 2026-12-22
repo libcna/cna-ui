@@ -20,6 +20,20 @@ namespace cnaui::cna
             TextInputEXT::StopTextInput();
     }
 
+    std::vector<std::uint8_t> CnaPlatform::iconBytes(const std::vector<detail::Pixel>& pixels)
+    {
+        std::vector<std::uint8_t> bytes;
+        bytes.reserve(pixels.size() * 4);
+        for (const detail::Pixel pixel : pixels)
+        {
+            const std::uint32_t alpha = pixel >> 24;
+            for (const int shift : {0, 8, 16})
+                bytes.push_back(static_cast<std::uint8_t>(alpha == 0 ? 0 : std::min<std::uint32_t>(255, ((pixel >> shift) & 0xFF) * 255 / alpha)));
+            bytes.push_back(static_cast<std::uint8_t>(alpha));
+        }
+        return bytes;
+    }
+
     void CnaPlatform::setCursor(const Cursor& cursor)
     {
         if (cursor == nullptr && !changedCursor_)

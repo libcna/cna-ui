@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "NativeWindows.hpp"
 
+#include <bit>
 #include <cstdint>
 
 #if defined(__unix__) || defined(__APPLE__)
@@ -31,6 +32,13 @@ namespace cnaui::cna::native
             bool (*setOpacity)(void*, float) = nullptr;
             bool (*setMinimum)(void*, int, int) = nullptr;
             bool (*setMaximum)(void*, int, int) = nullptr;
+            void* (*createSurface)(int, int, std::uint32_t, void*, int) = nullptr;
+            bool (*setIcon)(void*, void*) = nullptr;
+            void (*destroySurface)(void*) = nullptr;
+            void* (*createPopup)(void*, int, int, int, int, std::uint64_t) = nullptr;
+            std::uint32_t (*windowId)(void*) = nullptr;
+            bool (*setSize)(void*, int, int) = nullptr;
+            void (*destroyWindow)(void*) = nullptr;
 
             Sdl()
             {
@@ -45,6 +53,13 @@ namespace cnaui::cna::native
                 setOpacity = reinterpret_cast<decltype(setOpacity)>(find("SDL_SetWindowOpacity"));
                 setMinimum = reinterpret_cast<decltype(setMinimum)>(find("SDL_SetWindowMinimumSize"));
                 setMaximum = reinterpret_cast<decltype(setMaximum)>(find("SDL_SetWindowMaximumSize"));
+                createSurface = reinterpret_cast<decltype(createSurface)>(find("SDL_CreateSurfaceFrom"));
+                setIcon = reinterpret_cast<decltype(setIcon)>(find("SDL_SetWindowIcon"));
+                destroySurface = reinterpret_cast<decltype(destroySurface)>(find("SDL_DestroySurface"));
+                createPopup = reinterpret_cast<decltype(createPopup)>(find("SDL_CreatePopupWindow"));
+                windowId = reinterpret_cast<decltype(windowId)>(find("SDL_GetWindowID"));
+                setSize = reinterpret_cast<decltype(setSize)>(find("SDL_SetWindowSize"));
+                destroyWindow = reinterpret_cast<decltype(destroyWindow)>(find("SDL_DestroyWindow"));
 #endif
             }
         };
@@ -79,6 +94,62 @@ namespace cnaui::cna::native
         if (modal && sdl().setModal != nullptr)
             sdl().setModal(target, true);
         return true;
+    }
+    bool hasPopups(const Platform& platform)
+    {
+        return platform.GetName() == "SDL3" && sdl().windowFromId != nullptr && sdl().createPopup != nullptr && sdl().windowId != nullptr && sdl().setPosition != nullptr &&
+               sdl().setSize != nullptr && sdl().destroyWindow != nullptr;
+    }
+    void* createPopup(const Platform& platform, Window& parent, int x, int y, int width, int height)
+    {
+        void* above = hasPopups(platform) ? sdlWindow(platform, parent) : nullptr;
+        if (above == nullptr || width <= 0 || height <= 0)
+            return nullptr;
+        // SDL_WINDOW_POPUP_MENU, which gets the mouse, with SDL_WINDOW_NOT_FOCUSABLE: the keyboard stays with
+        // the parent, where the stage is.
+        constexpr std::uint64_t popupMenu = 0x0000000000080000U, notFocusable = 0x0000000080000000U;
+        return sdl().createPopup(above, x, y, width, height, popupMenu | notFocusable);
+    }
+    bool canPopup(const Platform& platform, Window& parent)
+    {
+        void* above = hasPopups(platform) ? sdlWindow(platform, parent) : nullptr;
+        if (above == nullptr)
+            return false;
+        // The only way to know is to try: a hidden one, which nobody sees.
+        constexpr std::uint64_t popupMenu = 0x0000000000080000U, notFocusable = 0x0000000080000000U, hidden = 0x0000000000000008U;
+        void* trial = sdl().createPopup(above, 0, 0, 1, 1, popupMenu | notFocusable | hidden);
+        if (trial == nullptr)
+            return false;
+        sdl().destroyWindow(trial);
+        return true;
+    }
+    std::uint32_t idOf(void* popup) { return popup != nullptr && sdl().windowId != nullptr ? sdl().windowId(popup) : 0; }
+    void placePopup(void* popup, int x, int y, int width, int height)
+    {
+        if (popup == nullptr)
+            return;
+        sdl().setPosition(popup, x, y);
+        sdl().setSize(popup, width, height);
+    }
+    void destroyPopup(void* popup)
+    {
+        if (popup != nullptr && sdl().destroyWindow != nullptr)
+            sdl().destroyWindow(popup);
+    }
+    bool setIcon(const Platform& platform, Window& window, int width, int height, const std::uint8_t* pixels)
+    {
+        void* target = sdlWindow(platform, window);
+        if (target == nullptr || sdl().createSurface == nullptr || sdl().setIcon == nullptr || sdl().destroySurface == nullptr || width <= 0 || height <= 0 || pixels == nullptr)
+            return false;
+        // SDL_PIXELFORMAT_RGBA32: the four bytes in this order, whichever way the processor counts.
+        constexpr std::uint32_t abgr8888 = 0x16762004U, rgba8888 = 0x16462004U;
+        const std::uint32_t format = std::endian::native == std::endian::little ? abgr8888 : rgba8888;
+        void* surface = sdl().createSurface(width, height, format, const_cast<std::uint8_t*>(pixels), width * 4);
+        if (surface == nullptr)
+            return false;
+        const bool done = sdl().setIcon(target, surface); // SDL keeps a copy
+        sdl().destroySurface(surface);
+        return done;
     }
     bool setAlwaysOnTop(const Platform& platform, Window& window, bool onTop)
     {

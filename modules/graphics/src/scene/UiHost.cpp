@@ -428,25 +428,41 @@ namespace cnaui::detail
         Painter painter(list_, {0, 0, std::round(width_ * scale_), std::round(height_ * scale_)}, scale_);
         const Stage* modal = modalStage();
         for (const Window* window : windows())
-        {
-            if (!window->getScene())
-                continue;
-            if (window == modal)
-                painter.fillRect({0, 0, width_, height_}, Color(0, 0, 0, 0.18));
-            const Painter::Scope scope(painter);
-            painter.multiplyOpacity(window->getOpacity());
-            paintFrame(painter, *window);
-            const Point2D o = origin(*window);
-            painter.concat(scene::transform::Matrix::translation(o.getX(), o.getY()));
-            if (window == main_ || dynamic_cast<const Stage*>(window) != nullptr)
-                painter.clip(geometry::Bounds(0, 0, window->getScene()->getWidth(), window->getScene()->getHeight()));
-            window->getScene()->paint(painter);
-        }
+            if (window->getScene())
+                paintWindow(painter, *window, modal);
+        // What reaches beyond the native window is painted once more, each window for itself.
+        overhangs_.clear();
+        const geometry::Bounds all(0, 0, width_, height_);
+        if (platform_.showsOverhangs())
+            for (const Window* window : layers_)
+            {
+                const auto bounds = outerBounds(*window);
+                if (!window->getScene() || bounds.getWidth() < 1 || bounds.getHeight() < 1 || all.contains(bounds))
+                    continue;
+                auto& overhang = overhangs_.emplace_back(window, bounds);
+                Painter alone(overhang.picture, {0, 0, std::round(bounds.getWidth() * scale_), std::round(bounds.getHeight() * scale_)}, scale_);
+                alone.concat(scene::transform::Matrix::translation(-bounds.getMinX(), -bounds.getMinY()));
+                paintWindow(alone, *window, nullptr);
+            }
         if (isDragging())
             if (const auto& view = gesture_->board()->getDragView(); view && !view->isError())
                 painter.drawImage(view->texture(), {0, 0, view->getWidth(), view->getHeight()},
                                   {mouse_.getX() - gesture_->board()->getDragViewOffsetX(), mouse_.getY() - gesture_->board()->getDragViewOffsetY(), view->getWidth(), view->getHeight()});
         return list_;
+    }
+
+    void UiHost::paintWindow(Painter& painter, const Window& window, const Stage* modal) const
+    {
+        if (&window == modal)
+            painter.fillRect({0, 0, width_, height_}, Color(0, 0, 0, 0.18));
+        const Painter::Scope scope(painter);
+        painter.multiplyOpacity(window.getOpacity());
+        paintFrame(painter, window);
+        const Point2D o = origin(window);
+        painter.concat(scene::transform::Matrix::translation(o.getX(), o.getY()));
+        if (&window == main_ || dynamic_cast<const Stage*>(&window) != nullptr)
+            painter.clip(geometry::Bounds(0, 0, window.getScene()->getWidth(), window.getScene()->getHeight()));
+        window.getScene()->paint(painter);
     }
 
     Window* UiHost::windowAt(Point2D p) const

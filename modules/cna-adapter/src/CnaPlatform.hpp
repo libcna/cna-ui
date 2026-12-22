@@ -18,6 +18,9 @@ namespace cnaui::cna
         void setCursor(const scene::Cursor& cursor) override;
         void setTextInput(const std::optional<geometry::Bounds>& area) override;
 
+        /// The bytes of an icon out of the pixels of a texture: colors not multiplied with their opacity.
+        [[nodiscard]] static std::vector<std::uint8_t> iconBytes(const std::vector<detail::Pixel>& pixels);
+
     protected:
         /// Place of the user interface in the back buffer.
         double x_ = 0, y_ = 0, scale_ = 1;

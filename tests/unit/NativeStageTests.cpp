@@ -8,6 +8,7 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/image/WritableImage.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/stage/Screen.hpp"
@@ -42,7 +43,9 @@ namespace
         [[nodiscard]] std::optional<Point2D> position() const override { return place; }
         [[nodiscard]] std::optional<Bounds> monitorBounds() const override { return Bounds(0, 0, 1920, 1080); }
         void toFront() override { ++raised; }
+        [[nodiscard]] bool showsOverhangs() const override { return overhangs; }
         void setAlwaysOnTop(bool value) override { onTop = value; }
+        void setIcon(int width, int height, const std::vector<detail::Pixel>& pixels) override { icon = std::format("{}x{} {}", width, height, pixels.size()); }
         void setOpacity(double value) override { opacity = value; }
         void setIconified(bool value) override
         {
@@ -57,9 +60,9 @@ namespace
         bool decorated = true;
         Point2D place{640, 300}; ///< where the window system puts a window that was not placed
         int moves = 0, raised = 0, iconifications = 0;
-        bool onTop = false, iconified = false;
+        bool onTop = false, iconified = false, overhangs = false;
         double opacity = 1;
-        std::string limits;
+        std::string limits, icon;
 
     protected:
         Desk& desk_;
@@ -337,6 +340,11 @@ TEST_F(NativeStages, PropertiesOfTheNativeWindow)
     primary.setOpacity(1);
     EXPECT_EQ(window.opacity, 1);
 
+    primary.getIcons().addAll(std::make_shared<scene::image::WritableImage>(16, 16), std::make_shared<scene::image::WritableImage>(48, 48));
+    EXPECT_EQ(window.icon, "48x48 2304"); // the largest one
+    primary.getIcons().clear();
+    EXPECT_EQ(window.icon, "0x0 0");
+
     primary.setIconified(true);
     EXPECT_TRUE(window.iconified);
     EXPECT_EQ(window.iconifications, 1);
@@ -344,4 +352,54 @@ TEST_F(NativeStages, PropertiesOfTheNativeWindow)
     window.ui.nativeIconified(false);
     EXPECT_FALSE(primary.isIconified());
     EXPECT_EQ(window.iconifications, 1);
+}
+
+TEST_F(NativeStages, PopupBeyondItsWindow)
+{
+    primary.setX(100);
+    primary.setY(50);
+    showPrimary(200, 100);
+    auto& ui = desk.primary.ui;
+    auto root = std::static_pointer_cast<scene::layout::Pane>(primary.getScene()->getRoot());
+    auto anchor = std::make_shared<scene::layout::Pane>();
+    root->getChildren().add(anchor);
+    const auto open = [&](stage::Popup& popup, int& presses) {
+        auto content = std::make_shared<scene::layout::Pane>();
+        content->setPrefSize(120, 80);
+        content->setStyle("-fx-background-color: red;");
+        content->setOnMousePressed([&presses](MouseEvent&) { ++presses; });
+        popup.getContent().add(content);
+        popup.show(*anchor, 250, 120); // at 150, 70 of the window, which has 200 x 100
+    };
+
+    // A platform with one window keeps the popup inside.
+    stage::Popup inside;
+    int none = 0;
+    open(inside, none);
+    EXPECT_EQ(inside.getX(), 180);
+    EXPECT_EQ(inside.getY(), 70);
+    frame();
+    EXPECT_TRUE(ui.overhangs().empty());
+    inside.hide();
+
+    desk.primary.overhangs = true;
+    stage::Popup popup;
+    int presses = 0;
+    open(popup, presses);
+    EXPECT_EQ(popup.getX(), 250);
+    EXPECT_EQ(popup.getY(), 120);
+    frame();
+    ASSERT_EQ(ui.overhangs().size(), 1U);
+    const auto& overhang = ui.overhangs().front();
+    EXPECT_EQ(overhang.window, &popup);
+    EXPECT_EQ(overhang.bounds, Bounds(150, 70, 120, 80));
+    EXPECT_FALSE(overhang.picture.batches.empty());
+    // The pointer is over the part outside of the window of the stage.
+    ui.mouseMoved({260, 140});
+    ui.mousePressed({260, 140});
+    ui.mouseReleased({260, 140});
+    EXPECT_EQ(presses, 1);
+    popup.hide();
+    frame();
+    EXPECT_TRUE(ui.overhangs().empty());
 }

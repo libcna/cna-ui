@@ -11,7 +11,12 @@ namespace cnaui::cna
 {
     using namespace CNA::Platform;
 
-    StageWindow::StageWindow(StageWindowOwner& owner, const detail::NativeWindowRequest& request) : owner_(&owner), request_(request), host_(static_cast<CnaPlatform&>(*this))
+    StageWindow::StageWindow(StageWindowOwner& owner, const detail::NativeWindowRequest& request)
+        : owner_(&owner), request_(request), host_(static_cast<CnaPlatform&>(*this)),
+          popups_(host_, owner.platform(), [this] {
+              if (owner_ != nullptr)
+                  owner_->uncovered();
+          })
     {
         owner.added(*this);
     }
@@ -56,6 +61,8 @@ namespace cnaui::cna
             native::setOwner(platform, *window_, *above, request_.modal);
         presenter_ = platform.CreateSurfacePresenter(*window_);
         presenter_->SetScaleMode(PresentScaleMode::Native, PresentFilter::Nearest);
+        if (!icon_.empty())
+            native::setIcon(platform, *window_, iconWidth_, iconHeight_, icon_.data());
         if (onTop_)
             native::setAlwaysOnTop(platform, *window_, true);
         if (opacity_ < 1)
@@ -65,13 +72,14 @@ namespace cnaui::cna
         if (place_)
             native::move(platform, *window_, place_->first, place_->second);
         stale_ = true;
-        step();
+        (void)step();
     }
 
     void StageWindow::close()
     {
         if (!window_)
             return;
+        popups_.clear();
         if (textInput_ && owner_ != nullptr)
             if (auto* text = owner_->platform().GetTextInput())
                 text->Stop(window_->GetId());
@@ -105,20 +113,20 @@ namespace cnaui::cna
         }
     }
 
-    void StageWindow::step()
+    bool StageWindow::step()
     {
         if (!window_)
-            return;
+            return false;
         if (std::exchange(closeAsked_, false))
         {
             host_.closeRequested(); // hides the stage, which closes this window, unless the application refuses
             if (!window_)
-                return;
+                return false;
         }
         const WindowBounds bounds = window_->GetClientBounds();
         const WindowSize pixels = window_->GetPixelSize();
         if (bounds.width <= 0 || bounds.height <= 0 || pixels.width <= 0 || pixels.height <= 0)
-            return; // minimized
+            return false; // minimized
         if (bounds.x != bounds_.x || bounds.y != bounds_.y || bounds.width != bounds_.width || bounds.height != bounds_.height)
         {
             bounds_ = bounds;
@@ -127,17 +135,23 @@ namespace cnaui::cna
         host_.resize(bounds.width, bounds.height, static_cast<double>(pixels.width) / bounds.width);
         if (native::hasPlaces(*window_))
             host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
-        host_.setFocused(window_->HasFocus());
+        host_.setFocused(hasFocus());
         host_.nativeIconified(window_->IsMinimized());
         host_.pulse();
-        if (!window_ || (!stale_ && !host_.isFrameNeeded() && host_.frameNumber() == shown_))
-            return;
-        const auto& list = host_.frame();
-        shown_ = host_.frameNumber();
-        stale_ = false;
-        pixels_.assign(static_cast<std::size_t>(pixels.width) * static_cast<std::size_t>(pixels.height), detail::packPixel(255, 255, 255, 255));
-        detail::drawSoftware(list, pixels_, pixels.width, pixels.height);
-        present();
+        if (!window_)
+            return false;
+        const bool painted = stale_ || host_.isFrameNeeded() || host_.frameNumber() != shown_;
+        if (painted)
+        {
+            const auto& list = host_.frame();
+            shown_ = host_.frameNumber();
+            stale_ = false;
+            pixels_.assign(static_cast<std::size_t>(pixels.width) * static_cast<std::size_t>(pixels.height), detail::packPixel(255, 255, 255, 255));
+            detail::drawSoftware(list, pixels_, pixels.width, pixels.height);
+            present();
+        }
+        popups_.update(window_.get());
+        return painted;
     }
 
     void StageWindow::present()
@@ -231,6 +245,16 @@ namespace cnaui::cna
     {
         if (window_ && owner_ != nullptr)
             native::raise(owner_->platform(), *window_);
+    }
+    void StageWindow::setIcon(int width, int height, const std::vector<detail::Pixel>& pixels)
+    {
+        if (pixels.size() != static_cast<std::size_t>(std::max(0, width)) * static_cast<std::size_t>(std::max(0, height)))
+            return;
+        icon_ = iconBytes(pixels);
+        iconWidth_ = width;
+        iconHeight_ = height;
+        if (window_ && owner_ != nullptr && !icon_.empty())
+            native::setIcon(owner_->platform(), *window_, width, height, icon_.data());
     }
     void StageWindow::setAlwaysOnTop(bool onTop)
     {
