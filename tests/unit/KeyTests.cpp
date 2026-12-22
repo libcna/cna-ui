@@ -448,3 +448,36 @@ TEST_F(MouseStates, Tree)
     EXPECT_EQ(at(3), "3 of 4");
     EXPECT_EQ(arrow(1), "2 of 3"); // the selection stays with b
 }
+
+// Enter and Escape with a default and a cancel button, from the log of KeyLab3.java in JavaFX 21.
+TEST_F(KeyStates, DefaultAndCancelButtons)
+{
+    std::string log;
+    auto field = std::make_shared<TextField>("text"), plain = std::make_shared<TextField>("plain");
+    field->setOnAction([&] { log += "field action;"; });
+    auto area = std::make_shared<TextArea>("area");
+    auto ok = std::make_shared<Button>("OK"), cancel = std::make_shared<Button>("Cancel"), other = std::make_shared<Button>("_Other");
+    ok->setDefaultButton(true);
+    cancel->setCancelButton(true);
+    ok->setOnAction([&] { log += "ok fired;"; });
+    cancel->setOnAction([&] { log += "cancel fired;"; });
+    other->setOnAction([&] { log += "other fired;"; });
+    show(std::make_shared<VBox>(4, field, plain, area, ok, cancel, other), 300, 320);
+    const auto keys = [&](Node& control, std::initializer_list<Key> pressed) {
+        control.requestFocus();
+        frame();
+        log.clear();
+        for (const Key& key : pressed)
+        {
+            log += "|";
+            type(key.code, {.shift = key.shift, .control = key.control, .alt = key.text != nullptr});
+            frame();
+        }
+        return log;
+    };
+    EXPECT_EQ(keys(*field, {k(KeyCode::ENTER), k(KeyCode::ESCAPE)}), "|field action;|cancel fired;"); // a field with a handler keeps Enter
+    EXPECT_EQ(keys(*plain, {k(KeyCode::ENTER), k(KeyCode::ESCAPE)}), "|ok fired;|cancel fired;");
+    EXPECT_EQ(keys(*area, {k(KeyCode::ENTER), k(KeyCode::ESCAPE), ctrl(KeyCode::ENTER)}), "||cancel fired;|");
+    EXPECT_EQ(area->getText(), "\narea"); // Enter was a new line
+    EXPECT_EQ(keys(*other, {k(KeyCode::ENTER), k(KeyCode::ESCAPE), k(KeyCode::SPACE), Key{KeyCode::O, false, false, "alt"}}), "|other fired;|cancel fired;|other fired;|other fired;");
+}

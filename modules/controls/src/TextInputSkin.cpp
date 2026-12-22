@@ -686,6 +686,8 @@ namespace cnaui::scene::control
                 case KeyCode::HOME: move(view_->fromShown(caretLine().start), shift); return true;
                 case KeyCode::END: move(view_->fromShown(caretLine().end), shift); return true;
                 case KeyCode::ENTER:
+                    if (shift || event.isControlDown() || event.isAltDown())
+                        return true; // nothing, as in JavaFX: only Enter alone is a new line
                     if (a.isEditable())
                         a.replaceSelection("\n");
                     return a.isEditable();
