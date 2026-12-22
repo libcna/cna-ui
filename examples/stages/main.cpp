@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Stages as native windows: an undecorated primary stage with a title bar of its own that moves it, and a modal
-// dialog that is larger than its owner, in the middle of the monitor.
+// Stages as native windows: an undecorated primary stage with a title bar of its own that moves it, a modal
+// dialog that is larger than its owner, in the middle of the monitor, and a list that reaches beyond its window.
 #include <format>
 
 #include <CNAUI/application/Application.hpp>
 #include <CNAUI/application/Platform.hpp>
 #include <CNAUI/scene/control/Button.hpp>
+#include <CNAUI/scene/control/ComboBox.hpp>
 #include <CNAUI/scene/control/Label.hpp>
 #include <CNAUI/scene/control/TextField.hpp>
 #include <CNAUI/scene/image/WritableImage.hpp>
@@ -34,7 +35,11 @@ public:
 
         auto create = std::make_shared<Button>("Create an account...");
         create->setOnAction([this, &stage] { dialog(stage); });
-        auto content = std::make_shared<VBox>(8, std::make_shared<Label>("Sign in"), std::make_shared<TextField>(), create, status);
+        // Its list is longer than the window: it is shown beyond the edge, in a native window of its own.
+        auto language = std::make_shared<ComboBox<std::string>>();
+        language->getItems().addAll("Čeština", "Dansk", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Polski", "Português");
+        language->setValue("English");
+        auto content = std::make_shared<VBox>(8, std::make_shared<Label>("Sign in"), std::make_shared<HBox>(8, std::make_shared<TextField>(), language), create, status);
         content->setPadding(geometry::Insets(10));
 
         auto root = std::make_shared<BorderPane>();

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 cnaui_add_module(cna
     SOURCES src/CnaRenderer.cpp src/CnaPlatform.cpp src/CnaToolkit.cpp src/InputPump.cpp src/NativeWindows.cpp src/PlatformProxy.cpp
-            src/StageWindow.cpp src/UiComponent.cpp
+            src/PopupWindows.cpp src/StageWindow.cpp src/UiComponent.cpp
     PUBLIC cnaui::application CNA)
 # CNA cannot move or raise a window, or make one belong to another. Where its platform is SDL3 the
 # adapter asks SDL, which it finds in the running program: see src/NativeWindows.cpp and

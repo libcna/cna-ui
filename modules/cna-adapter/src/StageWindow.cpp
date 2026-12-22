@@ -11,7 +11,12 @@ namespace cnaui::cna
 {
     using namespace CNA::Platform;
 
-    StageWindow::StageWindow(StageWindowOwner& owner, const detail::NativeWindowRequest& request) : owner_(&owner), request_(request), host_(static_cast<CnaPlatform&>(*this))
+    StageWindow::StageWindow(StageWindowOwner& owner, const detail::NativeWindowRequest& request)
+        : owner_(&owner), request_(request), host_(static_cast<CnaPlatform&>(*this)),
+          popups_(host_, owner.platform(), [this] {
+              if (owner_ != nullptr)
+                  owner_->uncovered();
+          })
     {
         owner.added(*this);
     }
@@ -74,6 +79,7 @@ namespace cnaui::cna
     {
         if (!window_)
             return;
+        popups_.clear();
         if (textInput_ && owner_ != nullptr)
             if (auto* text = owner_->platform().GetTextInput())
                 text->Stop(window_->GetId());
@@ -129,17 +135,21 @@ namespace cnaui::cna
         host_.resize(bounds.width, bounds.height, static_cast<double>(pixels.width) / bounds.width);
         if (native::hasPlaces(*window_))
             host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
-        host_.setFocused(window_->HasFocus());
+        host_.setFocused(hasFocus());
         host_.nativeIconified(window_->IsMinimized());
         host_.pulse();
-        if (!window_ || (!stale_ && !host_.isFrameNeeded() && host_.frameNumber() == shown_))
+        if (!window_)
             return;
-        const auto& list = host_.frame();
-        shown_ = host_.frameNumber();
-        stale_ = false;
-        pixels_.assign(static_cast<std::size_t>(pixels.width) * static_cast<std::size_t>(pixels.height), detail::packPixel(255, 255, 255, 255));
-        detail::drawSoftware(list, pixels_, pixels.width, pixels.height);
-        present();
+        if (stale_ || host_.isFrameNeeded() || host_.frameNumber() != shown_)
+        {
+            const auto& list = host_.frame();
+            shown_ = host_.frameNumber();
+            stale_ = false;
+            pixels_.assign(static_cast<std::size_t>(pixels.width) * static_cast<std::size_t>(pixels.height), detail::packPixel(255, 255, 255, 255));
+            detail::drawSoftware(list, pixels_, pixels.width, pixels.height);
+            present();
+        }
+        popups_.update(window_.get());
     }
 
     void StageWindow::present()

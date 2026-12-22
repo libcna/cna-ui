@@ -21,6 +21,16 @@ namespace cnaui::cna::native
     bool raise(const Platform& platform, Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
+    /// Whether windows for menus and the like can be made, which belong to another window and take neither the
+    /// keyboard nor a place in task bars.
+    [[nodiscard]] bool hasPopups(const Platform& platform);
+    /// Makes such a window at a place inside or beside its parent, in the coordinates of the parent. Returns
+    /// what SDL calls it, or nullptr.
+    [[nodiscard]] void* createPopup(const Platform& platform, Window& parent, int x, int y, int width, int height);
+    /// The number that CNA knows a window of SDL by, for IPlatform::AdoptWindow().
+    [[nodiscard]] std::uint32_t idOf(void* popup);
+    void placePopup(void* popup, int x, int y, int width, int height);
+    void destroyPopup(void* popup);
     /// The picture of the window in task bars; @p pixels are RGBA bytes whose colors are not multiplied with
     /// their opacity, row by row.
     bool setIcon(const Platform& platform, Window& window, int width, int height, const std::uint8_t* pixels);

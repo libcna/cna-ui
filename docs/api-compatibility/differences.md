@@ -33,7 +33,7 @@ page describes what is different although the name is the same.
   byte offsets, as everywhere in texts.
 - **Windows.** In a standalone application every stage has a native window, placed in desktop coordinates like in JavaFX; see
   [decision 15](../decisions/0015-native-windows.md). The place of a stage is that of the content of its window, without the frame of
-  the window system. Popups, menus and tooltips are drawn inside the window of their stage and end at its edge. Inside a game all
+  the window system. Popups, menus and tooltips may reach beyond the window of their stage while CNA's platform is SDL3; elsewhere they end at its edge. Inside a game all
   stages share the window of the game: the primary stage fills it, other stages are drawn inside with a title bar of their own, and
   “screen” coordinates and `Screen` describe the content of that window.
 - **File dialogs.** `FileChooser` and `DirectoryChooser` show a dialog of CNAUI, not the one of the system. Files are

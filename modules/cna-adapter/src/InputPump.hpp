@@ -34,7 +34,8 @@ namespace cnaui::cna
         /// Sends the input to hosts of other native windows: to that of the window with the keyboard, nullptr
         /// when none of them has it, and to that of the window under the pointer. Who has the focus is then
         /// the business of the caller.
-        void setTargets(detail::UiHost* keyboard, detail::UiHost* pointer);
+        /// @param beyond whether the pointer is over a popup of that host outside its native window.
+        void setTargets(detail::UiHost* keyboard, detail::UiHost* pointer, bool beyond = false);
         /// A host is going.
         void forget(const detail::UiHost& host);
 
@@ -53,6 +54,7 @@ namespace cnaui::cna
         detail::UiHost* keys_ = &host_;    ///< never nullptr
         detail::UiHost* pointer_ = &host_; ///< never nullptr
         bool routed_ = false;
+        bool beyond_ = false;
         Microsoft::Xna::Framework::GameWindow& window_;
         std::size_t dropToken_ = 0;
         std::vector<std::string> dropped_;

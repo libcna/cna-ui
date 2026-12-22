@@ -33,8 +33,9 @@ event.
 
 | Gap | Consequence | What would help |
 |---|---|---|
-| One window per `Game`; its loop takes the events of all windows | further stages get windows from CNA's platform, behind a proxy that keeps their events from the game, and are drawn by the processor; popups are drawn inside the window of their stage; see [decision 15](../decisions/0015-native-windows.md) | a game that leaves other windows alone, and a graphics device that can draw into them |
+| One window per `Game`; its loop takes the events of all windows | further stages get windows from CNA's platform, behind a proxy that keeps their events from the game, and are drawn by the processor; a popup that reaches beyond its window is shown in a window of its own; see [decision 15](../decisions/0015-native-windows.md) | a game that leaves other windows alone, and a graphics device that can draw into them |
 | A window cannot be moved, raised, kept on top, made translucent, limited in its size, given an icon or made to belong to another | the adapter asks SDL while CNA's platform is SDL3 | `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()`, `SetAlwaysOnTop()`, `SetOpacity()`, `SetIcon()`, `SetSizeLimits()` |
+| No windows for menus: ones that belong to another window and take neither the keyboard nor a place in task bars | the adapter makes them with SDL and lets CNA adopt them | a popup kind in `WindowDescription` |
 | No windows with transparency | a `TRANSPARENT` stage is opaque | a transparent window in `WindowDescription` |
 | The back buffer does not follow the window size | the adapter compares sizes and calls `ApplyChanges()` | – |
 | `ApplyChanges()` with another size puts the window into the middle of the monitor, and the renderer goes on drawing for the old size when the window had not that size yet | a stage gets its size by resizing the window, which the game then follows as after a resize by the user, and the adapter puts the window back to its place | a window that stays where it is, and a renderer that adopts the size when the window system has applied it |

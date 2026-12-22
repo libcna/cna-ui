@@ -26,13 +26,18 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   pointer.
 - **The other windows are drawn by the processor.** Their draw lists go through `drawSoftware()`, which exists for snapshots, and the
   pixels through CNA's surface presenter. A window is drawn again only when its scene has changed.
+- **Popups that reach beyond their window get a window, too.** A popup stays a window of the host of its stage, which lays it out,
+  paints it and gets its input. When it reaches beyond the native window, the host paints it once more for itself
+  (`UiHost::overhangs()`), and the adapter shows that picture in a window that belongs to the native one and takes no keyboard focus
+  (`PopupWindows`). A popup inside its window costs nothing.
 - **Screen coordinates are those of the desktop.** The place of a stage with a native window is the place of the content of that window
   on the desktop. Places of popups and of stages inside a window, `localToScreen()` and the screen coordinates of events count from the
   same corner, so that a title bar of the application can move its window with `stage.setX(event.getScreenX() + offset)`. When a native
   window moves, the windows inside it move with it. `Screen` is the monitor.
 - **What CNA's windows cannot do is asked of SDL.** While CNA's platform is SDL3, `NativeWindows.cpp` calls `SDL_SetWindowPosition`,
   `SDL_RaiseWindow`, `SDL_SetWindowParent`, `SDL_SetWindowModal`, `SDL_SetWindowAlwaysOnTop`, `SDL_SetWindowOpacity`, `SDL_SetWindowIcon`
-  and the two functions for the least and the largest size, for windows that CNA has created. It finds these functions in the
+  and the two functions for the least and the largest size, for windows that CNA has created. The windows of popups are made with
+  `SDL_CreatePopupWindow` and then handed to CNA with `IPlatform::AdoptWindow()`, because CNA cannot create a window of that kind. It finds these functions in the
   running program, where CNA has loaded the library, so that CNAUI and its applications are built and linked without SDL; no events are
   read from it. Without SDL a stage is still placed where it is created, but cannot be moved afterwards.
 - **X11 is preferred on Linux.** Wayland neither tells nor takes places of windows, so that none of the above could work there. Unless
@@ -46,7 +51,8 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
 - A modal stage keeps input from the other native windows of the application; a click on one of them brings the modal stage to the front.
 - The application ends when its last stage with a native window is closed, as in JavaFX. Hiding the primary stage while another stage is
   open hides its native window.
-- Popups are still cut off at the edge of their native window, and so are menus and tooltips of a small dialog.
+- Menus, lists and tooltips may reach beyond the window of their stage, as far as the monitor. Their shadows end at the edge of the
+  popup, and without SDL they are kept inside the window as before.
 - Effects and large animated scenes in a window other than the primary one cost processor time, see [rendering](../architecture/rendering.md).
 - A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
 - On Wayland (when the user asks for it) stages are where the compositor puts them, `getX()` and `getY()` do not follow, and a title bar of

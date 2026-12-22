@@ -630,10 +630,14 @@ namespace cnaui::stage
         screenY -= anchorPart(true);
         if (isAutoFix())
         {
-            // Popups stay inside their native window.
+            // Popups stay inside their native window, or on its monitor where the platform shows them beyond it.
             const auto origin = host->screenOrigin();
-            screenX = origin.getX() + std::max(0.0, std::min(screenX - origin.getX(), host->width() - getWidth()));
-            screenY = origin.getY() + std::max(0.0, std::min(screenY - origin.getY(), host->height() - getHeight()));
+            geometry::Bounds area(origin.getX(), origin.getY(), host->width(), host->height());
+            if (host->platform().showsOverhangs())
+                if (const auto monitor = host->platform().monitorBounds())
+                    area = *monitor;
+            screenX = area.getMinX() + std::max(0.0, std::min(screenX - area.getMinX(), area.getWidth() - getWidth()));
+            screenY = area.getMinY() + std::max(0.0, std::min(screenY - area.getMinY(), area.getHeight() - getHeight()));
         }
         setX(std::round(screenX));
         setY(std::round(screenY));

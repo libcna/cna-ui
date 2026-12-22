@@ -118,9 +118,10 @@ namespace cnaui::cna
         }
     }
 
-    void InputPump::setTargets(detail::UiHost* keyboard, detail::UiHost* pointer)
+    void InputPump::setTargets(detail::UiHost* keyboard, detail::UiHost* pointer, bool beyond)
     {
         routed_ = true;
+        beyond_ = beyond;
         keys_ = keyboard != nullptr ? keyboard : &host_;
         if (pointer == nullptr)
             pointer = &host_;
@@ -219,7 +220,7 @@ namespace cnaui::cna
             pointer_->mouseLeft();
             return;
         }
-        const bool inside = p.getX() >= 0 && p.getY() >= 0 && p.getX() < pointer_->width() && p.getY() < pointer_->height();
+        const bool inside = beyond_ || (p.getX() >= 0 && p.getY() >= 0 && p.getX() < pointer_->width() && p.getY() < pointer_->height());
         if (now.getXProperty() != before.getXProperty() || now.getYProperty() != before.getYProperty())
         {
             if (inside)

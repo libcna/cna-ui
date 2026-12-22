@@ -8,6 +8,7 @@
 
 #include "CnaPlatform.hpp"
 #include "PlatformProxy.hpp"
+#include "PopupWindows.hpp"
 
 namespace cnaui::cna
 {
@@ -50,11 +51,17 @@ namespace cnaui::cna
         /// One frame: follows the native window, brings the scene up to date and shows it if it has changed.
         void step();
         /// The window system may have lost the picture.
-        void repaint() { stale_ = true; }
+        void repaint()
+        {
+            stale_ = true;
+            popups_.repaint();
+        }
         /// The toolkit is going: lets go of everything that belongs to it.
         void detach();
         [[nodiscard]] CNA::Platform::IPlatformWindow* window() const { return window_.get(); }
-        [[nodiscard]] bool hasFocus() const { return window_ && window_->HasFocus(); }
+        [[nodiscard]] bool hasFocus() const { return window_ && (window_->HasFocus() || popups_.hasFocus()); }
+        /// Where the popup with this native window is in the host of the stage, if it is one of its popups.
+        [[nodiscard]] std::optional<geometry::Point2D> popupAt(CNA::Platform::WindowId id) const { return popups_.placeOf(id); }
         /// Shows the pointer that the scene asked for last; called when the pointer comes in.
         void showCursor();
 
@@ -75,6 +82,7 @@ namespace cnaui::cna
         void setOpacity(double opacity) override;
         void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override;
         [[nodiscard]] std::unique_ptr<detail::NativeWindow> openWindow(const detail::NativeWindowRequest& request) override;
+        [[nodiscard]] bool showsOverhangs() const override { return owner_ != nullptr && popups_.available(); }
         void setCursor(const scene::Cursor& cursor) override;
         void setTextInput(const std::optional<geometry::Bounds>& area) override;
         bool runNestedFrame() override;
@@ -85,6 +93,7 @@ namespace cnaui::cna
         StageWindowOwner* owner_;
         detail::NativeWindowRequest request_;
         detail::UiHost host_;
+        PopupWindows popups_;
         std::unique_ptr<CNA::Platform::IPlatformWindow> window_;
         std::unique_ptr<CNA::Platform::IPlatformSurfacePresenter> presenter_;
         int width_ = 1, height_ = 1;

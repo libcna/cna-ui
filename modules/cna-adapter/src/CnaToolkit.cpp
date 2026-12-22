@@ -14,6 +14,7 @@
 #include "InputPump.hpp"
 #include "NativeWindows.hpp"
 #include "PlatformProxy.hpp"
+#include "PopupWindows.hpp"
 #include "StageWindow.hpp"
 #include "Microsoft/Xna/Framework/Game.hpp"
 #include "Microsoft/Xna/Framework/GameWindow.hpp"
@@ -162,6 +163,7 @@ namespace cnaui::cna
                 for (StageWindow* window : std::vector<StageWindow*>(windows_))
                     window->detach();
                 windows_.clear();
+                popups_.clear();
                 try
                 {
                     game_.finish();
@@ -176,16 +178,18 @@ namespace cnaui::cna
                 const bool open = game_.frame();
                 if (proxy_->takeExposure())
                     uncovered_ = std::max(uncovered_, 2);
+                popups_.update(host_.mainWindow() != nullptr ? proxy_->gameWindow() : nullptr);
                 if (uncovered_ > 0)
                 {
                     // Nothing has changed, but the window system has lost a part of the pictures.
                     --uncovered_;
                     host_.requestFrame();
+                    popups_.repaint();
                     for (StageWindow* window : windows_)
                         window->repaint();
                 }
                 route();
-                input_.poll(keyboard_ != nullptr, 0, 0, 1);
+                input_.poll(keyboard_ != nullptr, shift_.getX(), shift_.getY(), 1);
                 for (StageWindow* window : std::vector<StageWindow*>(windows_))
                     if (std::ranges::find(windows_, window) != windows_.end()) // an earlier one may have closed it
                         window->step();
@@ -217,21 +221,43 @@ namespace cnaui::cna
             /// Finds the windows that have the keyboard and the pointer, and tells every host about its focus.
             void route()
             {
-                const bool active = game_.getIsActiveProperty();
+                const bool active = game_.getIsActiveProperty() || popups_.hasFocus();
                 host_.setFocused(active);
                 keyboard_ = active ? &host_ : nullptr;
                 detail::UiHost* pointer = &host_;
                 const auto* mouse = proxy_->GetMouse();
                 const auto under = mouse != nullptr ? mouse->GetSnapshot().window : 0;
                 StageWindow* entered = nullptr;
+                // A popup beyond its native window has a native window of its own: the pointer is then at a place
+                // of the host of the popup that is given from the corner of that window.
+                auto beyond = popups_.placeOf(under);
                 for (StageWindow* window : windows_)
                 {
                     if (window->hasFocus())
                         keyboard_ = &window->host();
-                    if (window->window() != nullptr && window->window()->GetId() == under)
+                    const auto popup = window->popupAt(under);
+                    if (popup || (window->window() != nullptr && window->window()->GetId() == under))
                     {
                         pointer = &window->host();
                         entered = window;
+                        beyond = popup;
+                    }
+                }
+                // What is to be taken from the place that CNA tells for the mouse to get the place in the host.
+                shift_ = {};
+                if (beyond)
+                {
+                    shift_ = geometry::Point2D() - *beyond;
+                    // CNA counts from the corner of the window under the pointer, but takes the corner of a popup
+                    // for one on the desktop while SDL means it inside its parent. Where the place of the pointer
+                    // on the desktop is known, it is the better witness.
+                    auto* parent = entered != nullptr ? entered->window() : proxy_->gameWindow();
+                    float x = 0, y = 0;
+                    if (parent != nullptr && native::hasPlaces(*parent) && mouse->TryGetGlobalPosition(x, y))
+                    {
+                        const auto corner = parent->GetClientBounds();
+                        const auto told = Microsoft::Xna::Framework::Input::Mouse::GetState();
+                        shift_ = {told.getXProperty() - (static_cast<double>(x) - corner.x), told.getYProperty() - (static_cast<double>(y) - corner.y)};
                     }
                 }
                 if (pointer != pointer_)
@@ -243,7 +269,7 @@ namespace cnaui::cna
                         CnaPlatform::setCursor(cursor_);
                 }
                 pointer_ = pointer;
-                input_.setTargets(keyboard_, pointer_);
+                input_.setTargets(keyboard_, pointer_, beyond.has_value());
             }
             /// Takes over the place and the state of the window of the game.
             void follow()
@@ -384,6 +410,7 @@ namespace cnaui::cna
                     CnaPlatform::setCursor(cursor);
             }
             [[nodiscard]] std::unique_ptr<detail::NativeWindow> openWindow(const detail::NativeWindowRequest& request) override { return open(request); }
+            [[nodiscard]] bool showsOverhangs() const override { return popups_.available(); }
             bool runNestedFrame() override { return runFrame(); }
 
             // ---- further windows -----------------------------------------------------------------------
@@ -430,6 +457,8 @@ namespace cnaui::cna
             detail::UiHost host_;
             WindowGame game_;
             InputPump input_;
+            PopupWindows popups_{host_, *proxy_, [this] { uncovered(); }};
+            geometry::Point2D shift_; ///< from the place of the mouse as CNA tells it to the place in the host under the pointer
             std::vector<StageWindow*> windows_;
             detail::UiHost* keyboard_ = nullptr; ///< the host of the window with the keyboard
             detail::UiHost* pointer_ = &host_;   ///< the host of the window under the pointer
