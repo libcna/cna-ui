@@ -29,6 +29,12 @@ namespace cnaui::scene::control
     using input::MouseButton;
     using input::MouseEvent;
 
+    struct Selected
+    {
+        int start = 0, length = 0;
+        friend bool operator==(const Selected&, const Selected&) = default;
+    };
+
     /// Shows the text of a control with selection, caret and the text being composed.
     ///
     /// What is shown differs from the control's text for passwords and during a composition;
@@ -51,6 +57,7 @@ namespace cnaui::scene::control
         }
         std::string composed;
         int composedCaret = 0;
+        Selected composedSelection; ///< the part that the input method is working on
         bool caretVisible = false;
 
         [[nodiscard]] bool wraps() const
@@ -185,6 +192,9 @@ namespace cnaui::scene::control
                 const int start = toShown(control_.getCaretPosition());
                 for (const auto& box : text.range(start, start + static_cast<int>(composed.size())))
                     painter.fillRect(Bounds(x + box.getMinX(), y + box.getMaxY() - 1, box.getWidth(), 1), control_.textFill_.get());
+                if (composedSelection.length > 0) // a thicker line, as input methods do it
+                    for (const auto& box : text.range(start + composedSelection.start, start + composedSelection.start + composedSelection.length))
+                        painter.fillRect(Bounds(x + box.getMinX(), y + box.getMaxY() - 2, box.getWidth(), 2), control_.textFill_.get());
             }
             if (caretVisible)
                 painter.fillRect(caretBox(), control_.textFill_.get());
@@ -287,7 +297,15 @@ namespace cnaui::scene::control
                     return;
                 if (!event.getComposed().empty() && c.getSelection().getLength() > 0)
                     c.replaceSelection({});
-                compose(event.getComposed(), event.getCaretPosition());
+                std::string composed;
+                Selected selected;
+                for (const auto& run : event.getComposed())
+                {
+                    if (run.getHighlight() == input::InputMethodHighlight::SELECTED_RAW || run.getHighlight() == input::InputMethodHighlight::SELECTED_CONVERTED)
+                        selected = {static_cast<int>(composed.size()), static_cast<int>(run.getText().size())};
+                    composed += run.getText();
+                }
+                compose(composed, event.getCaretPosition(), selected);
                 event.consume();
             }));
         }
@@ -380,11 +398,12 @@ namespace cnaui::scene::control
             const auto end = text.find('\n', static_cast<std::size_t>(at));
             input().selectRange(start == std::string::npos ? 0 : static_cast<int>(start) + 1, end == std::string::npos ? input().getLength() : static_cast<int>(end));
         }
-        void compose(const std::string& text, int caret)
+        void compose(const std::string& text, int caret, Selected selected = {})
         {
-            if (view_->composed == text && view_->composedCaret == caret)
+            if (view_->composed == text && view_->composedCaret == caret && view_->composedSelection == selected)
                 return;
             view_->composed = text;
+            view_->composedSelection = selected;
             view_->composedCaret = std::clamp(caret, 0, static_cast<int>(text.size()));
             changed();
         }

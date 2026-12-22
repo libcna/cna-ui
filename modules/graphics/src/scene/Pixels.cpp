@@ -68,6 +68,39 @@ namespace cnaui::scene::image
         return isPremultiplied() ? toStraight(p) : p;
     }
 
+    const WritablePixelFormat& PixelFormat::getIntArgbInstance()
+    {
+        static const WritablePixelFormat format(Type::INT_ARGB);
+        return format;
+    }
+    const WritablePixelFormat& PixelFormat::getIntArgbPreInstance()
+    {
+        static const WritablePixelFormat format(Type::INT_ARGB_PRE);
+        return format;
+    }
+    const WritablePixelFormat& PixelFormat::getByteBgraInstance()
+    {
+        static const WritablePixelFormat format(Type::BYTE_BGRA);
+        return format;
+    }
+    const WritablePixelFormat& PixelFormat::getByteBgraPreInstance()
+    {
+        static const WritablePixelFormat format(Type::BYTE_BGRA_PRE);
+        return format;
+    }
+    void WritablePixelFormat::setArgb(std::span<std::uint32_t> buffer, int x, int y, int stride, std::uint32_t argb) const
+    {
+        (void)checkBuffer(*this, false, buffer.size(), 1, 1, y * stride + x, stride);
+        buffer[static_cast<std::size_t>(y * stride + x)] = isPremultiplied() ? toPremultiplied(argb) : argb;
+    }
+    void WritablePixelFormat::setArgb(std::span<unsigned char> buffer, int x, int y, int stride, std::uint32_t argb) const
+    {
+        (void)checkBuffer(*this, true, buffer.size(), 1, 1, y * stride + x * 4, stride);
+        const std::uint32_t p = isPremultiplied() ? toPremultiplied(argb) : argb;
+        for (int i = 0; i < 4; ++i)
+            buffer[static_cast<std::size_t>(y * stride + x * 4 + i)] = static_cast<unsigned char>(p >> (8 * i));
+    }
+
     std::uint32_t PixelReader::getArgb(int x, int y) const
     {
         checkArea(*source_, x, y, 1, 1);
@@ -191,6 +224,30 @@ namespace cnaui::scene::image
         target_ = std::make_shared<detail::TextureSource>(width, height);
         setTexture(target_);
     }
+    std::shared_ptr<PixelWriter> WritableImage::getPixelWriter() const
+    {
+        if (buffer_)
+            throw std::logic_error("PixelWriter is not supported with PixelBuffer");
+        return std::make_shared<PixelWriter>(target_);
+    }
+    template <typename T>
+    void WritableImage::show(const std::shared_ptr<PixelBuffer<T>>& buffer)
+    {
+        const auto copy = [target = target_, pixels = buffer.get()](const geometry::Rectangle2D& area) {
+            const int x0 = std::max(0, static_cast<int>(std::floor(area.getMinX()))), x1 = std::min(pixels->getWidth(), static_cast<int>(std::ceil(area.getMaxX())));
+            const int y0 = std::max(0, static_cast<int>(std::floor(area.getMinY()))), y1 = std::min(pixels->getHeight(), static_cast<int>(std::ceil(area.getMaxY())));
+            if (x0 >= x1 || y0 >= y1)
+                return;
+            const int step = std::is_same_v<T, unsigned char> ? 4 : 1;
+            PixelWriter(target).setPixels(x0, y0, x1 - x0, y1 - y0, pixels->getPixelFormat(), std::span<const T>(pixels->getBuffer()), (y0 * pixels->getWidth() + x0) * step, pixels->getWidth() * step);
+        };
+        copy({0, 0, static_cast<double>(buffer->getWidth()), static_cast<double>(buffer->getHeight())});
+        bufferChanges_ = buffer->onChanged(copy);
+        buffer_ = buffer;
+    }
+    WritableImage::WritableImage(const std::shared_ptr<PixelBuffer<std::uint32_t>>& buffer) : WritableImage(buffer->getWidth(), buffer->getHeight()) { show(buffer); }
+    WritableImage::WritableImage(const std::shared_ptr<PixelBuffer<unsigned char>>& buffer) : WritableImage(buffer->getWidth(), buffer->getHeight()) { show(buffer); }
+
     WritableImage::WritableImage(const PixelReader& reader, int x, int y, int width, int height) : WritableImage(width, height)
     {
         getPixelWriter()->setPixels(0, 0, width, height, reader, x, y);

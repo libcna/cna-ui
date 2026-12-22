@@ -258,7 +258,18 @@ TEST_F(TextInput, CompositionIsShownButNotStored)
     auto f = std::make_shared<TextField>("ab");
     show(std::make_shared<VBox>(f));
     f->positionCaret(1);
+    using input::InputMethodEvent, input::InputMethodHighlight;
+    std::vector<std::pair<std::string, InputMethodHighlight>> runs;
+    f->addEventFilter(InputMethodEvent::INPUT_METHOD_TEXT_CHANGED, [&](InputMethodEvent& event) {
+        runs.clear();
+        for (const auto& run : event.getComposed())
+            runs.emplace_back(run.getText(), run.getHighlight());
+    });
+    scene->textComposed("xyz", 1, 1);
+    EXPECT_EQ(runs, (std::vector<std::pair<std::string, InputMethodHighlight>>{
+                        {"x", InputMethodHighlight::UNSELECTED_RAW}, {"y", InputMethodHighlight::SELECTED_RAW}, {"z", InputMethodHighlight::UNSELECTED_RAW}}));
     scene->textComposed("xyz", 3);
+    EXPECT_EQ(runs.size(), 1U);
     frame();
     EXPECT_EQ(f->getText(), "ab");
     const double during = f->textInputArea()->getMinX();

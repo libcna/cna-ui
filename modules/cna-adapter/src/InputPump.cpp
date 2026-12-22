@@ -87,7 +87,7 @@ namespace cnaui::cna
                 dropped_.push_back(file);
         });
         textToken_ = TextInputEXT::TextInput.Add([this](SharpRuntime::charcs c) { typed_ += static_cast<char16_t>(c); });
-        editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int) { composed_ = std::pair(text, start); });
+        editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int length) { composed_ = Composition{text, start, length}; });
         keyToken_ = Keyboard::KeyDownEXT.Add([this](Keys key) { pressedSince_.push_back(key); });
         clickToken_ = Mouse::ClickedEXT.Add([this](int button) { clickedSince_.insert(button); });
         scene::input::Clipboard::getSystemClipboard().setBackend({[] { return CNA::Input::Clipboard::GetTextEXT(); },
@@ -273,7 +273,17 @@ namespace cnaui::cna
         if (composed_)
         {
             const auto composed = *std::exchange(composed_, std::nullopt);
-            host_.textComposed(composed.first, composed.second);
+            const auto bytes = [&](int characters) {
+                std::size_t at = 0;
+                while (characters-- > 0 && at < composed.text.size())
+                    do
+                        ++at;
+                    while (at < composed.text.size() && (static_cast<unsigned char>(composed.text[at]) & 0xC0) == 0x80);
+                return static_cast<int>(at);
+            };
+            // No start means the end.
+            const int start = composed.start < 0 ? static_cast<int>(composed.text.size()) : bytes(composed.start);
+            host_.textComposed(composed.text, start, composed.start < 0 || composed.length <= 0 ? 0 : bytes(composed.start + composed.length) - start);
         }
         for (const auto& character : takeCharacters(typed_))
             if (active_ && (!typing.control || typing.alt) && !typing.meta)

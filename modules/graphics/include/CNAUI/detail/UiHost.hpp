@@ -97,7 +97,8 @@ namespace cnaui::detail
         bool keyPressed(scene::input::KeyCode code, const Modifiers& modifiers = {});
         bool keyReleased(scene::input::KeyCode code, const Modifiers& modifiers = {});
         bool keyTyped(const std::string& text, const Modifiers& modifiers = {});
-        bool textComposed(const std::string& text, int caret);
+        /// @param caret, selected byte offset and length of the part of the composed text that is being converted.
+        bool textComposed(const std::string& text, int caret, int selected = 0);
         /// @}
         /// Whether the pointer is over a node or a popup, or a button pressed there is still held.
         [[nodiscard]] bool wantsMouse(Point2D p) const;

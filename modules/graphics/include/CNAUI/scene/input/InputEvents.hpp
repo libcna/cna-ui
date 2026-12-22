@@ -2,10 +2,12 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include <utility>
 
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/geometry/Point2D.hpp"
+#include "CNAUI/scene/input/InputMethodTextRun.hpp"
 #include "CNAUI/scene/input/KeyCode.hpp"
 #include "CNAUI/scene/input/PickResult.hpp"
 
@@ -248,17 +250,19 @@ namespace cnaui::scene::input
     public:
         static const EventType<InputMethodEvent> ANY;
         static const EventType<InputMethodEvent> INPUT_METHOD_TEXT_CHANGED;
-        InputMethodEvent(std::string composed, std::string committed, int caretPosition)
-            : InputEvent(INPUT_METHOD_TEXT_CHANGED, {}), composed_(std::move(composed)), committed_(std::move(committed)), caret_(caretPosition)
+        InputMethodEvent(const EventType<InputMethodEvent>& type, std::vector<InputMethodTextRun> composed, std::string committed, int caretPosition)
+            : InputEvent(type, {}), composed_(std::move(composed)), committed_(std::move(committed)), caret_(caretPosition)
         {
         }
-        [[nodiscard]] const std::string& getComposed() const { return composed_; }
+        /// Empty when the composition ended.
+        [[nodiscard]] const std::vector<InputMethodTextRun>& getComposed() const { return composed_; }
         [[nodiscard]] const std::string& getCommitted() const { return committed_; }
-        /// Byte offset in getComposed().
+        /// Byte offset in the texts of getComposed() in a row.
         [[nodiscard]] int getCaretPosition() const { return caret_; }
 
     private:
-        std::string composed_, committed_;
+        std::vector<InputMethodTextRun> composed_;
+        std::string committed_;
         int caret_;
     };
 

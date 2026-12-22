@@ -24,6 +24,10 @@ page describes what is different although the name is the same.
 - **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
   An `EventDispatcher` returns the event or `nullptr`; `setEventDispatcher()` also takes a function.
 - **`addEventHandler`** returns a `Subscription`, which takes the place of the handler object when it is removed.
+- **Pixel buffers.** A `PixelBuffer<std::uint32_t>` or `PixelBuffer<unsigned char>` refers to a span; its memory must live as long as the
+  images that show it. The pixels are copied when the buffer is updated.
+- **Input methods.** The parts of a composed text are `UNSELECTED_RAW` or `SELECTED_RAW`, because CNA does not tell more. Positions are
+  byte offsets, as everywhere in texts.
 - **Windows.** All stages of an application share one native window. The primary stage fills it. Other stages are drawn inside with a
   title bar of their own. “Screen” coordinates are relative to the content of the native window, and `Screen` describes that area.
   Only before the primary stage is shown, `Screen::getPrimary()` is the monitor.

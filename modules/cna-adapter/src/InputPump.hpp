@@ -48,7 +48,12 @@ namespace cnaui::cna
         std::vector<std::string> dropped_;
         std::size_t textToken_ = 0, editToken_ = 0, keyToken_ = 0, clickToken_ = 0;
         std::u16string typed_;
-        std::optional<std::pair<std::string, int>> composed_;
+        struct Composition
+        {
+            std::string text;
+            int start, length; ///< in characters
+        };
+        std::optional<Composition> composed_;
         std::vector<Keys> pressedSince_;
         std::set<int> clickedSince_;
         std::set<Keys> down_;

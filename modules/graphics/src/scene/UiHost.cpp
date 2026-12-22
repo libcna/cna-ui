@@ -707,11 +707,11 @@ namespace cnaui::detail
         return scene && scene->keyTyped(text, modifiers);
     }
 
-    bool UiHost::textComposed(const std::string& text, int caret)
+    bool UiHost::textComposed(const std::string& text, int caret, int selected)
     {
         Window* window = activeWindow();
         const auto scene = window != nullptr ? window->getScene() : nullptr;
-        return scene && scene->textComposed(text, caret);
+        return scene && scene->textComposed(text, caret, selected);
     }
 
     bool UiHost::closeRequested()

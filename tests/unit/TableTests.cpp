@@ -3,7 +3,9 @@
 #include "UiFixture.hpp"
 
 #include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/cell/MapValueFactory.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
+#include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 
@@ -315,4 +317,31 @@ TEST_F(Tables, SortNodesAndDefaults)
     frame();
     EXPECT_GT(seen, 0);
     upper->setCellValueFactory(nullptr);
+}
+
+TEST_F(Tables, RowsCanBeMaps)
+{
+    using cnaui::scene::control::cell::MapValueFactory;
+    using Row = std::shared_ptr<std::map<std::string, std::any>>;
+    auto changing = std::make_shared<Property<std::string>>(nullptr, "city", "Brno");
+    TableView<Row> view(FXCollections::observableArrayList<Row>(std::make_shared<Row::element_type>(Row::element_type{{"name", std::string("Ann")}, {"age", 30}, {"city", changing}})));
+    auto names = std::make_shared<TableColumn<Row, std::string>>("Name"), cities = std::make_shared<TableColumn<Row, std::string>>("City");
+    auto ages = std::make_shared<TableColumn<Row, int>>("Age");
+    names->setCellValueFactory(MapValueFactory<Row, std::string>("name"));
+    cities->setCellValueFactory(MapValueFactory<Row, std::string>("city"));
+    ages->setCellValueFactory(MapValueFactory<Row, int>("age"));
+    view.getColumns().addAll(names, ages, cities);
+    EXPECT_EQ(names->getCellData(0), "Ann");
+    EXPECT_EQ(ages->getCellData(0), 30);
+    EXPECT_EQ(cities->getCellData(0), "Brno");
+    changing->set("Praha");
+    EXPECT_EQ(cities->getCellData(0), "Praha");
+
+    using Map = std::shared_ptr<cnaui::collections::ObservableMap<std::string, std::string>>;
+    TableView<Map> other(FXCollections::observableArrayList<Map>(std::make_shared<Map::element_type>()));
+    other.getItems().get(0)->put("name", "Bob");
+    auto column = std::make_shared<TableColumn<Map, std::string>>("Name");
+    column->setCellValueFactory(MapValueFactory<Map, std::string>("name"));
+    other.getColumns().add(column);
+    EXPECT_EQ(column->getCellData(0), "Bob");
 }

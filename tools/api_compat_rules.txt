@@ -1,5 +1,12 @@
 # status | pattern for package.Class or package.Class#member | reason
 # Class status
+Intentionally omitted | css\.(CompoundSelector|Match|Style|StyleClass|FontFace|ParsedValue|FontCssMetaData|StyleConverter\.StringStore) | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value
+Intentionally omitted | css\.CssParser\.ParseError\..* | css::ParseError has the line and the message of every error
+Intentionally omitted | css\.(Size|SizeUnits) | converters get pixels: css::StyleConverter<double>, css::toSize()
+Intentionally omitted | fxml\.(FXML|JavaFXBuilderFactory|LoadListener|FXMLLoader\.UnknownTypeElement\.UnknownValueMap) | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers
+Implemented | scene\.control\.(TableColumn|TreeTableColumn)\.SortType | inherited by the column classes
+Intentionally omitted | scene\.control\.skin\.(ComboBoxBaseSkin|MenuButtonSkinBase|TableCellSkinBase|TableRowSkinBase|TableViewSkinBase|VirtualContainerBase|TextInputControlSkin(\..*)?) | the public skins derive from SkinBase directly
+Intentionally omitted | scene\.control\.skin\.(TableColumnHeader|NestedTableColumnHeader|TableHeaderRow) | the headers of a table are internal; style classes such as column-header reach them
 Intentionally omitted | css\.CssMetaData | styleable properties register themselves with their node; see css::StyleableProperty
 Intentionally omitted | css\.(Simple)?Styleable.*Property(Factory)? | one template, css::StyleableProperty, for all types
 Intentionally omitted | util\.converter\.(BigDecimal|BigInteger|Date|DateTime|Time|Format)StringConverter | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime

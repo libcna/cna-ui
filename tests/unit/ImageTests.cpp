@@ -164,3 +164,39 @@ TEST_F(Images, LoadingWithASize)
     EXPECT_EQ(missing.getPixelReader(), nullptr);
     std::remove(path.c_str());
 }
+
+TEST_F(Images, FormatsWriteStraightColors)
+{
+    std::vector<std::uint32_t> ints(4);
+    PixelFormat::getIntArgbPreInstance().setArgb(ints, 1, 1, 2, 0x80ff0000U);
+    EXPECT_EQ(ints[3], 0x80800000U);
+    PixelFormat::getIntArgbInstance().setArgb(ints, 0, 0, 2, 0x80ff0000U);
+    EXPECT_EQ(ints[0], 0x80ff0000U);
+    std::vector<unsigned char> bytes(8);
+    PixelFormat::getByteBgraInstance().setArgb(bytes, 1, 0, 8, 0x80ff4020U);
+    EXPECT_EQ(std::vector<unsigned char>(bytes.begin() + 4, bytes.end()), (std::vector<unsigned char>{0x20, 0x40, 0xff, 0x80}));
+    EXPECT_THROW(PixelFormat::getByteBgraInstance().setArgb(ints, 0, 0, 2, 0), std::invalid_argument);
+    EXPECT_THROW(PixelFormat::getIntArgbInstance().setArgb(ints, 2, 1, 2, 0), std::out_of_range);
+}
+
+TEST_F(Images, ShowThePixelsOfABuffer)
+{
+    std::vector<std::uint32_t> memory(4 * 2, 0xff0000ffU);
+    auto buffer = std::make_shared<PixelBuffer<std::uint32_t>>(4, 2, memory, PixelFormat::getIntArgbPreInstance());
+    WritableImage image(buffer);
+    EXPECT_EQ(image.getWidth(), 4);
+    EXPECT_EQ(image.getPixelReader()->getArgb(3, 1), 0xff0000ffU);
+    EXPECT_THROW((void)image.getPixelWriter(), std::logic_error);
+    // Only the area that the callback names is taken over.
+    buffer->updateBuffer([](auto& b) {
+        std::ranges::fill(b.getBuffer(), 0xff00ff00U);
+        return cnaui::geometry::Rectangle2D(1, 0, 2, 1);
+    });
+    EXPECT_EQ(image.getPixelReader()->getArgb(1, 0), 0xff00ff00U);
+    EXPECT_EQ(image.getPixelReader()->getArgb(3, 0), 0xff0000ffU);
+    EXPECT_EQ(image.getPixelReader()->getArgb(1, 1), 0xff0000ffU);
+    buffer->updateBuffer([](auto&) { return std::nullopt; });
+    EXPECT_EQ(image.getPixelReader()->getArgb(3, 1), 0xff00ff00U);
+    EXPECT_THROW(PixelBuffer<std::uint32_t>(4, 3, memory, PixelFormat::getIntArgbPreInstance()), std::invalid_argument);
+    EXPECT_THROW(PixelBuffer<std::uint32_t>(4, 2, memory, PixelFormat::getIntArgbInstance()), std::invalid_argument);
+}

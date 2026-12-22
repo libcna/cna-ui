@@ -6,13 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 322 |
-| Partially implemented | 204 |
-| Intentionally omitted | 187 |
-| Planned | 37 |
+| Implemented | 328 |
+| Intentionally omitted | 217 |
+| Partially implemented | 205 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6251 of 7099 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -283,19 +282,19 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| CompoundSelector | Planned |  |
+| CompoundSelector | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | CssMetaData | Intentionally omitted | styleable properties register themselves with their node; see css::StyleableProperty |
 | CssParser | Partially implemented | missing: `errorsProperty` |
 | CssParser.ParseError | Partially implemented | missing: `getMessage` |
-| CssParser.ParseError.InlineStyleParsingError | Planned |  |
-| CssParser.ParseError.PropertySetError | Planned |  |
-| CssParser.ParseError.StringParsingError | Planned |  |
-| CssParser.ParseError.StylesheetParsingError | Planned |  |
+| CssParser.ParseError.InlineStyleParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
+| CssParser.ParseError.PropertySetError | Intentionally omitted | css::ParseError has the line and the message of every error |
+| CssParser.ParseError.StringParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
+| CssParser.ParseError.StylesheetParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
 | Declaration | Partially implemented | missing: `getParsedValue`, `getRule`, `isImportant` |
-| FontCssMetaData | Planned |  |
-| FontFace | Planned |  |
-| Match | Planned |  |
-| ParsedValue | Planned |  |
+| FontCssMetaData | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
+| FontFace | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
+| Match | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
+| ParsedValue | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | PseudoClass | Implemented |  |
 | Rule | Partially implemented | missing: `getDeclarations`, `getOrigin`, `getSelectors`, `getStylesheet` |
 | Selector | Partially implemented | missing: `applies`, `createMatch`, `createSelector`, `getOrdinal`, `getRule`, `setOrdinal`, `stateMatches`; `writeBinary`: style sheets are always read as text |
@@ -307,12 +306,12 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | SimpleStyleableLongProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | SimpleStyleableObjectProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | SimpleStyleableStringProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| Size | Planned |  |
-| SizeUnits | Planned |  |
-| Style | Planned |  |
-| StyleClass | Planned |  |
+| Size | Intentionally omitted | converters get pixels: css::StyleConverter<double>, css::toSize() |
+| SizeUnits | Intentionally omitted | converters get pixels: css::StyleConverter<double>, css::toSize() |
+| Style | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
+| StyleClass | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleConverter | Partially implemented | missing: `cacheValue`, `clearCache`, `getBooleanConverter`, `getCachedValue`, `getColorConverter`, `getDurationConverter`, `getEffectConverter`, `getEnumConverter`, `getFontConverter`, `getInsetsConverter`, `getPaintConverter`, `getSizeConverter`, `getStringConverter`, `getUrlConverter`; `readBinary`, `writeBinary`: style sheets are always read as text |
-| StyleConverter.StringStore | Planned |  |
+| StyleConverter.StringStore | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleOrigin | Implemented |  |
 | Styleable | Partially implemented | `getCssMetaData`, `getId`, `getPseudoClassStates`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: only nodes are styleable, and Node has these members |
 | StyleableBooleanProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
@@ -379,13 +378,13 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| FXML | Planned |  |
+| FXML | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 | FXMLLoader | Partially implemented | missing: `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`, `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener` |
-| FXMLLoader.UnknownTypeElement.UnknownValueMap | Planned |  |
+| FXMLLoader.UnknownTypeElement.UnknownValueMap | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 | Initializable | Implemented |  |
-| JavaFXBuilderFactory | Planned |  |
+| JavaFXBuilderFactory | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 | LoadException | Implemented |  |
-| LoadListener | Planned |  |
+| LoadListener | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 
 ## javafx.geometry → cnaui::geometry (15 of 15)
 
@@ -489,7 +488,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | XYChart.Data | Implemented |  |
 | XYChart.Series | Implemented |  |
 
-## javafx.scene.control → cnaui::scene::control (113 of 124)
+## javafx.scene.control → cnaui::scene::control (115 of 124)
 
 | Class | Status | Details |
 |---|---|---|
@@ -575,7 +574,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | TableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TableColumn.CellDataFeatures | Implemented |  |
 | TableColumn.CellEditEvent | Implemented |  |
-| TableColumn.SortType | Planned |  |
+| TableColumn.SortType | Implemented | inherited by the column classes |
 | TableColumnBase | Partially implemented | `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `setComparator`: the typed members are in TableColumn and TreeTableColumn; `getPseudoClassStates`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TableFocusModel | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | TablePosition | Implemented |  |
@@ -607,7 +606,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | TreeTableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TreeTableColumn.CellDataFeatures | Implemented |  |
 | TreeTableColumn.CellEditEvent | Implemented |  |
-| TreeTableColumn.SortType | Planned |  |
+| TreeTableColumn.SortType | Implemented | inherited by the column classes |
 | TreeTablePosition | Implemented |  |
 | TreeTableRow | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeTableView | Partially implemented | `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`: the events of editing are sent to the column: TreeTableColumn::CellEditEvent; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -618,7 +617,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | TreeView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
-## javafx.scene.control.cell → cnaui::scene::control::cell (20 of 21)
+## javafx.scene.control.cell → cnaui::scene::control::cell (21 of 21)
 
 | Class | Status | Details |
 |---|---|---|
@@ -634,7 +633,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | ComboBoxTableCell | Implemented |  |
 | ComboBoxTreeCell | Implemented |  |
 | ComboBoxTreeTableCell | Implemented |  |
-| MapValueFactory | Planned |  |
+| MapValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | ProgressBarTableCell | Implemented |  |
 | ProgressBarTreeTableCell | Implemented |  |
 | PropertyValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
@@ -655,7 +654,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | CheckBoxSkin | Partially implemented | missing: `updateChildren` |
 | ChoiceBoxSkin | Implemented |  |
 | ColorPickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| ComboBoxBaseSkin | Planned |  |
+| ComboBoxBaseSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `show` |
 | ContextMenuSkin | Implemented |  |
@@ -668,8 +667,8 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | ListViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | MenuBarSkin | Partially implemented | missing: `containerAlignmentProperty`, `getContainerAlignment`, `getSpacing`, `setContainerAlignment`, `setDefaultSystemMenuBar`, `setSpacing`, `spacingProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | MenuButtonSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| MenuButtonSkinBase | Planned |  |
-| NestedTableColumnHeader | Planned |  |
+| MenuButtonSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
+| NestedTableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | PaginationSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ProgressBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressIndicatorSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
@@ -683,18 +682,18 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | SplitPaneSkin | Implemented |  |
 | TabPaneSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableCellSkin | Partially implemented | missing: `tableColumnProperty` |
-| TableCellSkinBase | Planned |  |
-| TableColumnHeader | Planned |  |
-| TableHeaderRow | Planned |  |
+| TableCellSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
+| TableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
+| TableHeaderRow | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | TableRowSkin | Partially implemented | missing: `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableRowSkinBase | Planned |  |
+| TableRowSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableViewSkin | Partially implemented | missing: `getItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableViewSkinBase | Planned |  |
+| TableViewSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextAreaSkin | Partially implemented | missing: `addHighlight`, `getCaretBounds`, `getCharacterBounds`, `getIndex`, `getInsertionPoint`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `positionCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextFieldSkin | Partially implemented | missing: `addHighlight`, `deleteChar`, `getCharacterBounds`, `getIndex`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `positionCaret`, `removeHighlight`, `replaceText`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TextInputControlSkin | Planned |  |
-| TextInputControlSkin.Direction | Planned |  |
-| TextInputControlSkin.TextUnit | Planned |  |
+| TextInputControlSkin | Intentionally omitted | the public skins derive from SkinBase directly |
+| TextInputControlSkin.Direction | Intentionally omitted | the public skins derive from SkinBase directly |
+| TextInputControlSkin.TextUnit | Intentionally omitted | the public skins derive from SkinBase directly |
 | TitledPaneSkin | Partially implemented | missing: `updateChildren` |
 | ToggleButtonSkin | Implemented |  |
 | ToolBarSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
@@ -704,7 +703,7 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | TreeTableRowSkin | Partially implemented | missing: `createCell`, `getIndent`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `indentProperty`, `setIndent`, `updateCell`, `updateChildren`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeTableViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| VirtualContainerBase | Planned |  |
+| VirtualContainerBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setPannable`, `setPosition` |
 
 ## javafx.scene.effect → cnaui::scene::effect (25 of 25)
@@ -737,21 +736,21 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | SepiaTone | Implemented |  |
 | Shadow | Implemented |  |
 
-## javafx.scene.image → cnaui::scene::image (7 of 9)
+## javafx.scene.image → cnaui::scene::image (9 of 9)
 
 | Class | Status | Details |
 |---|---|---|
 | Image | Implemented |  |
 | ImageView | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| PixelBuffer | Planned |  |
+| PixelBuffer | Implemented |  |
 | PixelFormat | Implemented |  |
 | PixelFormat.Type | Implemented |  |
 | PixelReader | Implemented |  |
 | PixelWriter | Implemented |  |
 | WritableImage | Implemented |  |
-| WritablePixelFormat | Planned |  |
+| WritablePixelFormat | Implemented |  |
 
-## javafx.scene.input → cnaui::scene::input (32 of 34)
+## javafx.scene.input → cnaui::scene::input (34 of 34)
 
 | Class | Status | Details |
 |---|---|---|
@@ -764,9 +763,9 @@ Of the members of the classes that exist in CNAUI, 6238 of 7085 (88 %) exist by 
 | GestureEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
 | InputEvent | Implemented |  |
 | InputMethodEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
-| InputMethodHighlight | Planned |  |
+| InputMethodHighlight | Implemented |  |
 | InputMethodRequests | Implemented |  |
-| InputMethodTextRun | Planned |  |
+| InputMethodTextRun | Implemented |  |
 | KeyCharacterCombination | Implemented |  |
 | KeyCode | Implemented |  |
 | KeyCodeCombination | Implemented |  |

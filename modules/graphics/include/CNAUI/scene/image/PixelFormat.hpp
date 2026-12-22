@@ -8,16 +8,18 @@
 
 namespace cnaui::scene::image
 {
+    class WritablePixelFormat;
+
     /// How the pixels in an array are arranged. "PRE" formats hold colors multiplied with alpha.
     class PixelFormat
     {
     public:
         enum class Type { INT_ARGB_PRE, INT_ARGB, BYTE_BGRA_PRE, BYTE_BGRA, BYTE_RGB, BYTE_INDEXED };
 
-        [[nodiscard]] static const PixelFormat& getIntArgbInstance() { return instance<Type::INT_ARGB>(); }
-        [[nodiscard]] static const PixelFormat& getIntArgbPreInstance() { return instance<Type::INT_ARGB_PRE>(); }
-        [[nodiscard]] static const PixelFormat& getByteBgraInstance() { return instance<Type::BYTE_BGRA>(); }
-        [[nodiscard]] static const PixelFormat& getByteBgraPreInstance() { return instance<Type::BYTE_BGRA_PRE>(); }
+        [[nodiscard]] static const WritablePixelFormat& getIntArgbInstance();
+        [[nodiscard]] static const WritablePixelFormat& getIntArgbPreInstance();
+        [[nodiscard]] static const WritablePixelFormat& getByteBgraInstance();
+        [[nodiscard]] static const WritablePixelFormat& getByteBgraPreInstance();
         [[nodiscard]] static const PixelFormat& getByteRgbInstance() { return instance<Type::BYTE_RGB>(); }
 
         /// Bytes that are places in a list of ARGB colors. Places behind its end are transparent.
@@ -35,8 +37,10 @@ namespace cnaui::scene::image
         /// @internal The color of a byte, as it is in the list.
         [[nodiscard]] std::uint32_t colorAt(unsigned char index) const { return index < colors_->size() ? (*colors_)[index] : 0; }
 
-    private:
+    protected:
         explicit PixelFormat(Type type) : type_(type) {}
+
+    private:
         PixelFormat(std::span<const std::uint32_t> colors, bool premultiplied)
             : type_(Type::BYTE_INDEXED), premultiplied_(premultiplied), colors_(std::make_shared<const std::vector<std::uint32_t>>(colors.begin(), colors.end()))
         {
@@ -50,5 +54,18 @@ namespace cnaui::scene::image
         Type type_;
         bool premultiplied_ = false;
         std::shared_ptr<const std::vector<std::uint32_t>> colors_;
+    };
+
+    /// A format in which pixels can also be written.
+    class WritablePixelFormat : public PixelFormat
+    {
+    public:
+        /// Stores a straight ARGB color as a pixel of an array in this format.
+        void setArgb(std::span<std::uint32_t> buffer, int x, int y, int scanlineStride, std::uint32_t argb) const;
+        void setArgb(std::span<unsigned char> buffer, int x, int y, int scanlineStride, std::uint32_t argb) const;
+
+    private:
+        friend class PixelFormat;
+        explicit WritablePixelFormat(Type type) : PixelFormat(type) {}
     };
 }

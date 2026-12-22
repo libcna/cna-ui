@@ -593,9 +593,25 @@ namespace cnaui::scene
         return send(getFocusOwner(), event);
     }
 
-    bool Scene::textComposed(const std::string& text, int caret)
+    bool Scene::textComposed(const std::string& text, int caret, int selected)
     {
-        input::InputMethodEvent event(text, {}, caret);
+        using input::InputMethodHighlight;
+        const auto from = static_cast<std::size_t>(std::clamp(caret, 0, static_cast<int>(text.size())));
+        const auto length = std::min(static_cast<std::size_t>(std::max(0, selected)), text.size() - from);
+        std::vector<input::InputMethodTextRun> runs;
+        const auto add = [&](std::size_t at, std::size_t count, InputMethodHighlight highlight) {
+            if (count > 0)
+                runs.emplace_back(text.substr(at, count), highlight);
+        };
+        if (length == 0)
+            add(0, text.size(), InputMethodHighlight::UNSELECTED_RAW);
+        else
+        {
+            add(0, from, InputMethodHighlight::UNSELECTED_RAW);
+            add(from, length, InputMethodHighlight::SELECTED_RAW);
+            add(from + length, text.size() - from - length, InputMethodHighlight::UNSELECTED_RAW);
+        }
+        input::InputMethodEvent event(input::InputMethodEvent::INPUT_METHOD_TEXT_CHANGED, std::move(runs), {}, caret);
         return send(getFocusOwner(), event);
     }
 

@@ -186,7 +186,7 @@ namespace cnaui::scene
         bool keyPressed(input::KeyCode code, const Modifiers& modifiers);
         bool keyReleased(input::KeyCode code, const Modifiers& modifiers);
         bool keyTyped(const std::string& text, const Modifiers& modifiers);
-        bool textComposed(const std::string& text, int caret);
+        bool textComposed(const std::string& text, int caret, int selected = 0);
         /// Whether a point is on a node, that is not on the empty background.
         [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
         /// @internal The innermost node at a point that is not disabled.
