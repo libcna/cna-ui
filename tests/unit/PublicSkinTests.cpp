@@ -492,3 +492,122 @@ TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
     for (const auto& [name, k] : c)
         std::printf("%-34s pref %7.2f x %7.2f  min %7.2f x %7.2f\n", name.c_str(), k->prefWidth(-1), k->prefHeight(-1), k->minWidth(-1), k->minHeight(-1));
 }
+
+#include <set>
+
+#include "CNAUI/scene/control/TreeTableView.hpp"
+
+// Not a test: prints the style classes of the parts of every control in the format of
+// ~/deps/cnaui-javafx-probes/StructureLab.java, to compare the two. Run it with --gtest_also_run_disabled_tests
+// --gtest_filter=*PrintStructure.
+TEST_F(PublicSkins, DISABLED_PrintStructure)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    std::vector<std::pair<std::string, std::shared_ptr<Control>>> c;
+    const auto put = [&](const char* name, std::shared_ptr<Control> control) { c.emplace_back(name, std::move(control)); };
+    const auto strings = [] { return FXCollections::observableArrayList<std::string>("a", "b"); };
+    put("Button", std::make_shared<cnaui::scene::control::Button>("b"));
+    put("CheckBox", std::make_shared<CheckBox>("c"));
+    put("RadioButton", std::make_shared<RadioButton>("r"));
+    put("ToggleButton", std::make_shared<ToggleButton>("t"));
+    put("Hyperlink", std::make_shared<Hyperlink>("h"));
+    put("Label", std::make_shared<Label>("l"));
+    put("TextField", std::make_shared<TextField>("t"));
+    put("PasswordField", std::make_shared<PasswordField>());
+    put("TextArea", std::make_shared<TextArea>("a"));
+    auto combo = std::make_shared<ComboBox<std::string>>(strings());
+    combo->setValue("a");
+    put("ComboBox", combo);
+    auto editable = std::make_shared<ComboBox<std::string>>(strings());
+    editable->setEditable(true);
+    put("ComboBox editable", editable);
+    auto choice = std::make_shared<ChoiceBox<std::string>>(strings());
+    choice->setValue("a");
+    put("ChoiceBox", choice);
+    put("Spinner", std::make_shared<Spinner<int>>(0, 5, 1));
+    put("DatePicker", std::make_shared<DatePicker>());
+    put("ColorPicker", std::make_shared<ColorPicker>());
+    put("Slider", std::make_shared<Slider>());
+    auto ticks = std::make_shared<Slider>();
+    ticks->setShowTickMarks(true);
+    ticks->setShowTickLabels(true);
+    put("Slider with ticks", ticks);
+    put("ProgressBar", std::make_shared<ProgressBar>(0.5));
+    put("ProgressIndicator", std::make_shared<ProgressIndicator>(0.5));
+    put("ProgressIndicator indeterminate", std::make_shared<ProgressIndicator>());
+    put("ScrollBar", std::make_shared<ScrollBar>());
+    auto scroll = std::make_shared<ScrollPane>(std::make_shared<Label>("content"));
+    scroll->setPrefSize(50, 30);
+    put("ScrollPane", scroll);
+    auto list = std::make_shared<ListView<std::string>>(strings());
+    list->setPrefHeight(80);
+    put("ListView", list);
+    auto table = std::make_shared<TableView<std::string>>(strings());
+    auto column = std::make_shared<TableColumn<std::string, std::string>>("x");
+    column->setCellValueFactory([](auto& data) { return data.getValue(); });
+    table->getColumns().add(column);
+    table->setPrefHeight(100);
+    put("TableView", table);
+    using Item = TreeItem<std::string>;
+    auto root = std::make_shared<Item>("root");
+    root->setExpanded(true);
+    root->getChildren().add(std::make_shared<Item>("a"));
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    tree->setPrefHeight(80);
+    put("TreeView", tree);
+    auto root2 = std::make_shared<Item>("root");
+    root2->setExpanded(true);
+    root2->getChildren().add(std::make_shared<Item>("a"));
+    auto treeTable = std::make_shared<TreeTableView<std::string>>(root2);
+    auto c2 = std::make_shared<TreeTableColumn<std::string, std::string>>("x");
+    c2->setCellValueFactory([](auto& data) { return data.getValue()->getValue(); });
+    treeTable->getColumns().add(c2);
+    treeTable->setPrefHeight(100);
+    put("TreeTableView", treeTable);
+    put("TabPane", std::make_shared<TabPane>(std::make_shared<Tab>("one", std::make_shared<Label>("1")), std::make_shared<Tab>("two", std::make_shared<Label>("2"))));
+    put("TitledPane", std::make_shared<TitledPane>("t", std::make_shared<Label>("in")));
+    put("Accordion", std::make_shared<Accordion>(std::make_shared<TitledPane>("t", std::make_shared<Label>("in"))));
+    put("SplitPane", std::make_shared<SplitPane>(std::make_shared<Label>("a"), std::make_shared<Label>("b")));
+    put("ToolBar", std::make_shared<ToolBar>(std::make_shared<cnaui::scene::control::Button>("b"), std::make_shared<Separator>()));
+    put("MenuBar", std::make_shared<MenuBar>(std::make_shared<Menu>("File", nullptr, std::make_shared<MenuItem>("New"))));
+    put("MenuButton", std::make_shared<MenuButton>("m", nullptr, std::make_shared<MenuItem>("i")));
+    put("SplitMenuButton", std::make_shared<SplitMenuButton>(std::make_shared<MenuItem>("i")));
+    put("Separator", std::make_shared<Separator>());
+    put("Pagination", std::make_shared<Pagination>(3));
+    auto bar = std::make_shared<ButtonBar>();
+    bar->getButtons().add(std::make_shared<cnaui::scene::control::Button>("ok"));
+    put("ButtonBar", bar);
+    auto box = std::make_shared<cnaui::scene::layout::VBox>();
+    for (const auto& [name, control] : c)
+        box->getChildren().add(control);
+    show(box, 400, 2400);
+    frame();
+    frame();
+    const std::function<void(const Node&, std::string, std::set<std::string>&, int)> collect = [&](const Node& node, std::string path, std::set<std::string>& out, int depth) {
+        if (depth > 0)
+        {
+            std::string own;
+            for (const auto& name : node.getStyleClass())
+                own += (own.empty() ? "" : ".") + name;
+            if (own.empty())
+                own = "(" + std::string(node.getTypeSelector()) + ")";
+            path = path.empty() ? own : path + " > " + own;
+            out.insert(path);
+        }
+        if (const auto* parent = dynamic_cast<const Parent*>(&node))
+            for (const auto& child : parent->getChildrenUnmodifiable())
+                collect(*child, path, out, depth + 1);
+    };
+    for (const auto& [name, control] : c)
+    {
+        std::set<std::string> paths;
+        collect(*control, "", paths, 0);
+        std::string classes;
+        for (const auto& each : control->getStyleClass())
+            classes += (classes.empty() ? "" : ".") + each;
+        std::printf("## %s [%s]\n", name.c_str(), classes.c_str());
+        for (const auto& path : paths)
+            std::printf("  %s\n", path.c_str());
+    }
+}

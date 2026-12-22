@@ -38,7 +38,7 @@ namespace cnaui::scene::control
         public:
             explicit ScrollBarSkin(ScrollBar& bar)
                 : SkinBase(bar), track_(std::make_shared<layout::StackPane>()), thumb_(std::make_shared<layout::StackPane>()), less_(std::make_shared<layout::StackPane>()),
-                  more_(std::make_shared<layout::StackPane>())
+                  more_(std::make_shared<layout::StackPane>()), back_(std::make_shared<layout::StackPane>())
             {
                 track_->getStyleClass().setAll("track");
                 thumb_->getStyleClass().setAll("thumb");
@@ -58,7 +58,9 @@ namespace cnaui::scene::control
                 };
                 arrow(less_, "decrement", false);
                 arrow(more_, "increment", true);
-                getChildren().setAll(track_, thumb_, less_, more_);
+                back_->getStyleClass().setAll("track-background"); // behind all of the bar, for style sheets that paint it
+                back_->setMouseTransparent(true);
+                getChildren().setAll(back_, track_, thumb_, less_, more_);
                 for (auto* property : {&bar.minProperty(), &bar.maxProperty(), &bar.valueProperty(), &bar.visibleAmountProperty()})
                     registerChangeListener(*property, [&bar] { bar.requestLayout(); });
                 registerChangeListener(bar.orientationProperty(), [&bar] { bar.requestLayout(); });
@@ -110,6 +112,7 @@ namespace cnaui::scene::control
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return vertical() ? layout::Region::MAX_VALUE : control().prefHeight(-1); }
             void layoutChildren(double x, double y, double w, double h) override
             {
+                back_->resizeRelocate(x, y, w, h);
                 // The arrows are as long as the bar is thick, unless the bar is too short for them and a thumb.
                 const double whole = vertical() ? h : w, breadth = vertical() ? w : h, end = whole >= 2 * breadth + MIN_THUMB ? breadth : 0;
                 less_->setVisible(end > 0);
@@ -157,7 +160,7 @@ namespace cnaui::scene::control
                 forward ? getSkinnable().increment() : getSkinnable().decrement();
                 repeat_ = detail::UiThread::instance().schedule(delay, [this, forward] { nudge(forward, std::chrono::milliseconds(60)); });
             }
-            std::shared_ptr<layout::StackPane> track_, thumb_, less_, more_;
+            std::shared_ptr<layout::StackPane> track_, thumb_, less_, more_, back_;
             double grab_ = 0, grabValue_ = 0, target_ = 0;
             util::ScopedSubscription repeat_;
         };

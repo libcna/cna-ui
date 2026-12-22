@@ -161,6 +161,8 @@ namespace cnaui::scene::control
             {
                 showOrientation(bar, getSkinnable().getOrientation());
                 bar.setCursor(vertical() ? Cursor::V_RESIZE : Cursor::H_RESIZE);
+                if (const auto* divider = dynamic_cast<const Parent*>(&bar); divider != nullptr && !divider->getChildrenUnmodifiable().isEmpty())
+                    divider->getChildrenUnmodifiable().get(0)->getStyleClass().setAll(vertical() ? "vertical-grabber" : "horizontal-grabber");
             }
 
             void rebuild()
@@ -203,7 +205,7 @@ namespace cnaui::scene::control
             std::shared_ptr<layout::StackPane> bar(int index)
             {
                 auto result = part("split-pane-divider");
-                auto grabber = part("grabber");
+                auto grabber = part("horizontal-grabber"); // orient() gives it the name for its direction
                 grabber->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
                 result->getChildren().add(grabber);
                 orient(*result);
@@ -342,7 +344,7 @@ namespace cnaui::scene::control
         {
         public:
             explicit TitledSkin(TitledPane& pane)
-                : SkinBase(pane), title_(part("title")), label_(std::make_shared<Label>()), arrow_(part("arrow-button")), content_(std::make_shared<ClippedPane>()), expansion_(pane.isExpanded() ? 1 : 0)
+                : SkinBase(pane), title_(std::make_shared<layout::HBox>()), label_(std::make_shared<Label>()), arrow_(part("arrow-button")), content_(std::make_shared<ClippedPane>()), expansion_(pane.isExpanded() ? 1 : 0)
             {
                 auto arrow = part("arrow");
                 arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
@@ -355,11 +357,12 @@ namespace cnaui::scene::control
                 label_->contentDisplayProperty().bind(pane.contentDisplayProperty());
                 label_->graphicTextGapProperty().bind(pane.graphicTextGapProperty());
                 label_->setMaxWidth(MAX_VALUE);
-                row_ = std::make_shared<layout::HBox>(arrow_, label_);
-                row_->getStyleClass().setAll("title-row");
-                row_->setAlignment(geometry::Pos::CENTER_LEFT);
+                // The arrow and the text are the children of the title themselves, as in JavaFX, so that
+                // `.titled-pane > .title > .arrow-button` of a style sheet finds the arrow.
+                title_->getStyleClass().setAll("title");
+                title_->setAlignment(geometry::Pos::CENTER_LEFT);
                 layout::HBox::setHgrow(*label_, layout::Priority::ALWAYS);
-                title_->getChildren().add(row_);
+                title_->getChildren().setAll(arrow_, label_);
                 content_->getStyleClass().setAll("content");
                 getChildren().setAll(content_, title_);
                 registerChangeListener(pane.contentProperty(), [this] { contentChanged(); });
@@ -457,8 +460,7 @@ namespace cnaui::scene::control
                         timer_ = {};
                 });
             }
-            std::shared_ptr<layout::StackPane> title_;
-            std::shared_ptr<layout::HBox> row_;
+            std::shared_ptr<layout::HBox> title_;
             std::shared_ptr<Label> label_;
             std::shared_ptr<layout::StackPane> arrow_;
             std::shared_ptr<ClippedPane> content_;
@@ -594,6 +596,14 @@ namespace cnaui::scene::control
                         if (each.get() == raw)
                             return paneChanged(TitledPanePtr(each));
                 }));
+            for (int i = 0; i < panes_.size(); ++i) // the style class that JavaFX gives the first pane
+            {
+                auto& classes = panes_.get(i)->getStyleClass();
+                if (i == 0 && !classes.contains("first-titled-pane"))
+                    classes.add("first-titled-pane");
+                else if (i != 0)
+                    classes.remove("first-titled-pane");
+            }
             if (getExpandedPane() && !panes_.contains(getExpandedPane()))
                 setExpandedPane(nullptr);
             if (getSkin())

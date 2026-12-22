@@ -199,17 +199,17 @@ namespace cnaui::scene::control
 .split-pane-divider { -fx-background-color: -fx-box-border, derive(-fx-background, -4%); -fx-padding: 0 2 0 2; }
 .split-pane-divider:horizontal { -fx-background-insets: 0, 0 1 0 1; }
 .split-pane-divider:vertical { -fx-background-insets: 0, 1 0 1 0; -fx-padding: 2 0 2 0; }
-.split-pane-divider > .grabber { -fx-background-color: derive(-fx-box-border, -15%); -fx-background-radius: 1; -fx-padding: 10 1 10 1; }
-.split-pane-divider:vertical > .grabber { -fx-padding: 1 10 1 10; }
-.split-pane-divider:hover > .grabber { -fx-background-color: -fx-accent; }
+.split-pane-divider > .horizontal-grabber, .split-pane-divider > .vertical-grabber { -fx-background-color: derive(-fx-box-border, -15%); -fx-background-radius: 1; -fx-padding: 10 1 10 1; }
+.split-pane-divider > .vertical-grabber { -fx-padding: 1 10 1 10; }
+.split-pane-divider:hover > .horizontal-grabber, .split-pane-divider:hover > .vertical-grabber { -fx-background-color: -fx-accent; }
 
 .titled-pane { -fx-text-fill: -fx-text-base-color; }
 .titled-pane > .title { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 1; -fx-background-radius: 3 3 0 0, 2 2 0 0; -fx-padding: 0.333em 0.75em 0.333em 0.75em; }
 .titled-pane:collapsed > .title { -fx-background-radius: 3, 2; }
 .titled-pane > .title:hover { -fx-color: -fx-hover-base; }
 .titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
-.titled-pane > .title > .title-row > .arrow-button { -fx-padding: 0 0.5em 0 0; }
-.titled-pane > .title > .title-row > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+.titled-pane > .title > .arrow-button { -fx-padding: 0 0.5em 0 0; }
+.titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
 .titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
 /* A layout pane that is the content gets room around its children, as seen in JavaFX; other contents do not. */
 .titled-pane > .content > AnchorPane, .titled-pane > .content > BorderPane, .titled-pane > .content > FlowPane,
