@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <utility>
+
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/detail/RowBehavior.hpp"
@@ -82,7 +84,10 @@ namespace cnaui::scene::control
         [[nodiscard]] static const event::EventType<EditEvent>& editCancelEvent() { return EDIT_CANCEL; }
 
         explicit TreeView(ItemPtr root = nullptr)
-            : root_(this, "root", nullptr, [this] { rootChanged(); }), showRoot_(this, "showRoot", true, [this] { rowsChanged(); }),
+            : root_(this, "root", nullptr, [this] { rootChanged(); }), showRoot_(this, "showRoot", true, [this] {
+                  expandHiddenRoot();
+                  rowsChanged();
+              }),
               selectionModel_(this, "selectionModel", std::make_shared<Selection>(*this)), focusModel_(this, "focusModel", std::make_shared<Focus>(*this)), cellFactory_(this, "cellFactory", nullptr),
               fixedCellSize_(this, this, "fixedCellSize", "-fx-fixed-cell-size", layout::Region::USE_COMPUTED_SIZE), editable_(this, "editable", false), editingItem_(this, "editingItem", nullptr),
               expandedItemCount_(this, "expandedItemCount", 0)
@@ -93,6 +98,7 @@ namespace cnaui::scene::control
                 if (event.getTreeItem())
                     event.getTreeItem()->setValue(event.getNewValue());
             });
+            watchFirstSkin();
             setRoot(std::move(root));
         }
         CNAUI_PROPERTY(ItemPtr, Root, root)
@@ -171,9 +177,27 @@ namespace cnaui::scene::control
             const TreeView& view_;
         };
         [[nodiscard]] skin::TreeViewSkin<T>* treeSkin() const { return dynamic_cast<skin::TreeViewSkin<T>*>(this->getSkin().get()); }
+        /// A root that is not shown is expanded, as in JavaFX. There a view whose root was expanded in this way has no
+        /// focused row when it is first shown, so that the first arrow key takes the first row.
+        void expandHiddenRoot()
+        {
+            if (const auto& root = getRoot(); root && !isShowRoot() && !root->isExpanded())
+            {
+                unfocusWhenShown_ = !this->getSkin();
+                root->setExpanded(true);
+            }
+        }
+        void watchFirstSkin()
+        {
+            shown_ = this->skinProperty().subscribe([this] {
+                if (this->getSkin() && std::exchange(unfocusWhenShown_, false) && this->getFocusModel())
+                    this->getFocusModel()->focus(-1);
+            });
+        }
         void rootChanged()
         {
             changes_ = {};
+            expandHiddenRoot();
             if (const auto& root = getRoot())
                 changes_ = root->addEventHandler(TreeItem<T>::treeNotificationEvent(), [this](typename TreeItem<T>::TreeModificationEvent& event) {
                     if (event.getEventType().isA(TreeItem<T>::expandedItemCountChangeEvent()))
@@ -196,6 +220,8 @@ namespace cnaui::scene::control
         void showRows();
 
         detail::TreeRows<T> rows_;
+        bool unfocusWhenShown_ = false;
+        util::ScopedSubscription shown_;
         css::OwnedProperty<ItemPtr> root_;
         css::OwnedProperty<bool> showRoot_;
         css::OwnedProperty<std::shared_ptr<MultipleSelectionModel<ItemPtr>>> selectionModel_;

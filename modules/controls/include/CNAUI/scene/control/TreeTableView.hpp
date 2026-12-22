@@ -129,11 +129,15 @@ namespace cnaui::scene::control
         using TreeTableViewFocusModel = detail::TableFocusCore<detail::TreeTableTypes<S>>;
 
         explicit TreeTableView(ItemPtr root = nullptr)
-            : root_(this, "root", nullptr, [this] { rootChanged(); }), showRoot_(this, "showRoot", true, [this] { treeChanged(); }), treeColumn_(this, "treeColumn", nullptr, [this] { this->refresh(); }),
+            : root_(this, "root", nullptr, [this] { rootChanged(); }), showRoot_(this, "showRoot", true, [this] {
+                  expandHiddenRoot();
+                  treeChanged();
+              }), treeColumn_(this, "treeColumn", nullptr, [this] { this->refresh(); }),
               sortMode_(this, "sortMode", TreeSortMode::ALL_DESCENDANTS, [this] { this->sortChanged(); }), expandedItemCount_(this, "expandedItemCount", 0)
         {
             this->getStyleClass().setAll("tree-table-view");
             this->initialize();
+            watchFirstSkin();
             setRoot(std::move(root));
         }
         CNAUI_PROPERTY(ItemPtr, Root, root)
@@ -244,9 +248,27 @@ namespace cnaui::scene::control
                 for (const auto& child : item.getChildren())
                     sortBelow(*child, comparator);
         }
+        /// A root that is not shown is expanded, as in JavaFX. There a view whose root was expanded in this way has no
+        /// focused row when it is first shown, so that the first arrow key takes the first row.
+        void expandHiddenRoot()
+        {
+            if (const auto& root = getRoot(); root && !isShowRoot() && !root->isExpanded())
+            {
+                unfocusWhenShown_ = !this->getSkin();
+                root->setExpanded(true);
+            }
+        }
+        void watchFirstSkin()
+        {
+            shown_ = this->skinProperty().subscribe([this] {
+                if (this->getSkin() && std::exchange(unfocusWhenShown_, false) && this->getFocusModel())
+                    this->getFocusModel()->focus(-1);
+            });
+        }
         void rootChanged()
         {
             changes_ = {};
+            expandHiddenRoot();
             if (const auto& root = getRoot())
                 changes_ = root->addEventHandler(TreeItem<S>::treeNotificationEvent(), [this](typename TreeItem<S>::TreeModificationEvent& event) {
                     if (event.getEventType().isA(TreeItem<S>::expandedItemCountChangeEvent()))
@@ -265,6 +287,8 @@ namespace cnaui::scene::control
             this->rowsMoved(shift);
         }
         detail::TreeRows<S> rows_;
+        bool unfocusWhenShown_ = false;
+        util::ScopedSubscription shown_;
         css::OwnedProperty<ItemPtr> root_;
         css::OwnedProperty<bool> showRoot_;
         css::OwnedProperty<ColumnPtr> treeColumn_;

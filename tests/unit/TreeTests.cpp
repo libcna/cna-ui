@@ -185,3 +185,57 @@ TEST(TreeItems, ParentProperty)
     EXPECT_EQ(leaf->getParent(), nullptr);
     EXPECT_GE(changes, 3);
 }
+
+// As measured in JavaFX 21: a root that is not shown is expanded, and a view whose root was expanded in this way has no
+// focused row when it is first shown, so that the first Down takes the first row and not the second.
+TEST_F(Trees, HiddenRootThatWasCollapsed)
+{
+    using Table = TreeTableView<std::string>;
+    const auto tree = [] {
+        auto top = std::make_shared<Item>("root"), first = std::make_shared<Item>("a");
+        first->getChildren().add(std::make_shared<Item>("a1"));
+        first->setExpanded(true);
+        top->getChildren().addAll(first, std::make_shared<Item>("b"));
+        return top;
+    };
+    auto collapsed = std::make_shared<TreeView<std::string>>(tree());
+    EXPECT_EQ(collapsed->getFocusModel()->getFocusedIndex(), 0);
+    collapsed->setShowRoot(false);
+    EXPECT_TRUE(collapsed->getRoot()->isExpanded());
+    EXPECT_EQ(collapsed->getExpandedItemCount(), 3);
+    EXPECT_EQ(collapsed->getFocusModel()->getFocusedIndex(), 0); // not shown yet
+    auto expandedRoot = tree();
+    expandedRoot->setExpanded(true);
+    auto expanded = std::make_shared<TreeView<std::string>>(expandedRoot);
+    expanded->setShowRoot(false);
+    auto table = std::make_shared<Table>(tree());
+    table->getColumns().add(std::make_shared<TreeTableColumn<std::string, std::string>>("x"));
+    table->setShowRoot(false);
+    auto shownRoot = std::make_shared<TreeView<std::string>>(tree());
+    show(std::make_shared<VBox>(collapsed, expanded, table, shownRoot));
+    frame();
+    EXPECT_EQ(collapsed->getFocusModel()->getFocusedIndex(), -1);
+    EXPECT_EQ(expanded->getFocusModel()->getFocusedIndex(), 0);
+    EXPECT_EQ(table->getFocusModel()->getFocusedIndex(), -1);
+    EXPECT_EQ(shownRoot->getFocusModel()->getFocusedIndex(), 0);
+
+    collapsed->requestFocus();
+    type(KeyCode::DOWN);
+    EXPECT_EQ(collapsed->getSelectionModel()->getSelectedIndex(), 0);
+    type(KeyCode::DOWN);
+    EXPECT_EQ(collapsed->getSelectionModel()->getSelectedIndex(), 1);
+    expanded->requestFocus();
+    type(KeyCode::DOWN);
+    EXPECT_EQ(expanded->getSelectionModel()->getSelectedIndex(), 1);
+    table->requestFocus();
+    type(KeyCode::DOWN);
+    EXPECT_EQ(table->getSelectionModel()->getSelectedIndex(), 0);
+
+    // A root that comes later is expanded too, and the first row has the focus.
+    auto later = tree();
+    expanded->setRoot(later);
+    EXPECT_TRUE(later->isExpanded());
+    EXPECT_EQ(expanded->getFocusModel()->getFocusedIndex(), 0);
+    frame();
+    EXPECT_EQ(expanded->getFocusModel()->getFocusedIndex(), 0);
+}

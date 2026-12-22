@@ -245,6 +245,11 @@ namespace cnaui::scene::control
 .list-view:focused > .virtual-flow > .clipped-container > .sheet > .list-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
 .list-view:horizontal > .virtual-flow > .clipped-container > .sheet > .list-cell { -fx-alignment: center; }
 .list-view:disabled, .table-view:disabled, .tree-view:disabled { -fx-opacity: 0.45; }
+/* A view that is a side of a split pane has no frame of its own, with the focus or without, as seen in JavaFX. */
+.split-pane > .split-pane-content > .list-view, .split-pane > .split-pane-content > .table-view,
+.split-pane > .split-pane-content > .tree-view, .split-pane > .split-pane-content > .tree-table-view {
+    -fx-background-color: -fx-control-inner-background; -fx-background-insets: 0; -fx-padding: 0;
+}
 .cell:editing { -fx-padding: 0; }
 .cell:editing > .text-field { -fx-padding: 0.2em 0.5em 0.2em 0.5em; }
 

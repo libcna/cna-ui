@@ -5,7 +5,9 @@
 #include "CNAUI/scene/control/ChoiceBox.hpp"
 #include "CNAUI/scene/control/ComboBox.hpp"
 #include "CNAUI/collections/transformation/FilteredList.hpp"
+#include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
 #include "CNAUI/scene/control/cell/ChoiceBoxListCell.hpp"
 #include "CNAUI/scene/control/cell/ComboBoxListCell.hpp"
@@ -445,4 +447,33 @@ TEST_F(Lists, SelectionWithAFilter) // JavaFX 21
     source->remove("c"); // a change of the source is reported as it is
     EXPECT_EQ(model->getSelectedIndex(), 1);
     EXPECT_EQ(model->getSelectedItem(), "b");
+}
+
+TEST_F(Lists, PlaceholderInPlaceOfTheRowsAndNoFrameInASplitPane)
+{
+    auto alone = make(0), side = make(2);
+    alone->setPlaceholder(std::make_shared<Label>("Nothing"));
+    auto split = std::make_shared<SplitPane>(side, std::make_shared<Label>("other"));
+    show(std::make_shared<VBox>(alone, split));
+    frame();
+    const auto flow = alone->lookup(".virtual-flow");
+    const auto placeholder = alone->lookup(".placeholder");
+    ASSERT_TRUE(flow && placeholder);
+    EXPECT_FALSE(flow->isVisible()); // no striped cells behind the text
+    EXPECT_TRUE(placeholder->isVisible());
+    alone->getItems().add("one");
+    frame();
+    EXPECT_TRUE(flow->isVisible());
+    EXPECT_FALSE(placeholder->isVisible());
+    alone->getItems().clear();
+    alone->setPlaceholder(nullptr); // without a placeholder the empty cells are seen
+    frame();
+    EXPECT_TRUE(flow->isVisible());
+
+    EXPECT_EQ(alone->getInsets(), cnaui::geometry::Insets(1));
+    EXPECT_EQ(side->getInsets(), cnaui::geometry::Insets(0));
+    side->requestFocus();
+    frame();
+    EXPECT_EQ(side->getInsets(), cnaui::geometry::Insets(0));
+    EXPECT_EQ(side->getBackground().getFills().size(), 1U);
 }

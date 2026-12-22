@@ -66,7 +66,11 @@ page describes what is different although the name is the same.
   `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
   with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is
   selected. JavaFX subtracts the number of removed rows from the index instead, which is another row when several are removed at once.
-- **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
+- **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists. The row that has
+  the focus is the first one, as in a list. One case of JavaFX is taken over because many applications have it: a root that is not
+  shown is expanded by the view, and a view that expanded its root before it was first shown has no focused row then, so the first
+  arrow key takes the first row. Where the focused row of JavaFX goes when items are added or the root is replaced later is not
+  imitated.
 - **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
   `const std::optional<ButtonType>&`.  A `Dialog` is an object with an owner, usually a local variable; destroying it
   closes it. A dialog made with `std::make_shared` keeps itself alive from `show()` until it is closed. As in JavaFX, a dialog with an

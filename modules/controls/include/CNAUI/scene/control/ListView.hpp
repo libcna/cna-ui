@@ -259,7 +259,13 @@ namespace cnaui::scene::control
             {
                 flow_->setCellCount(getSkinnable().getItems().size());
                 flow_->reconfigureCells();
+                showPlaceholder();
+            }
+            /// The placeholder takes the place of the rows: no empty cells are behind it.
+            void showPlaceholder()
+            {
                 empty_->setVisible(getSkinnable().getItems().isEmpty() && getSkinnable().getPlaceholder() != nullptr);
+                flow_->setVisible(!empty_->isVisible());
             }
             /// Shows selection and focus without another layout.
             void updateCells()
@@ -302,7 +308,7 @@ namespace cnaui::scene::control
                 empty_->getChildren().clear();
                 if (getSkinnable().getPlaceholder())
                     empty_->getChildren().add(getSkinnable().getPlaceholder());
-                empty_->setVisible(getSkinnable().getItems().isEmpty() && getSkinnable().getPlaceholder() != nullptr);
+                showPlaceholder();
             }
             void watchModels()
             {
