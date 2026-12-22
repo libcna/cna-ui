@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "../render/PathArea.hpp"
 #include "../render/PathRasterizer.hpp"
@@ -82,32 +83,41 @@ namespace cnaui::scene::shape
         return !hasStroke() || getStrokeType() == StrokeType::INSIDE ? 0 : getStrokeType() == StrokeType::OUTSIDE ? getStrokeWidth() : getStrokeWidth() / 2;
     }
 
+    // The numbers of these rules are those that JavaFX 21 gives; see tests/unit/ShapeTests.cpp.
     Node::Bounds Shape::computeLayoutBounds() const
     {
-        Bounds box = path().bounds();
+        const Bounds box = path().bounds();
         const double reach = strokeReach();
-        if (box.isEmpty() || reach <= 0)
+        if (reach <= 0)
             return box;
-        box = box.expanded(reach);
-        if (getStrokeLineJoin() != StrokeLineJoin::MITER || path().isRect())
-            return box;
-        // Sharp corners reach further than half the stroke width.
-        for (const auto& line : path().flatten(transform::Matrix()))
+        if (const auto* line = dynamic_cast<const Line*>(this))
         {
-            const std::size_t n = line.points.size();
-            for (std::size_t i = 0; i < n; ++i)
-            {
-                if (n < 3 || (!line.closed && (i == 0 || i + 1 == n)))
-                    continue;
-                const Point2D p = line.points[i], a = (p - line.points[(i + n - 1) % n]).normalize(), b = (line.points[(i + 1) % n] - p).normalize();
-                const double sine = std::sqrt(std::max(0.0, (1 - (a.getX() * -b.getX() + a.getY() * -b.getY())) / 2)); // of half the inner angle
-                if (sine < 1e-6 || sine > 0.98 || 1 / sine > getStrokeMiterLimit())
-                    continue;
-                const Point2D out = (a - b).normalize(), tip = p + out * (reach / sine);
-                box = box.united(Bounds(tip.getX(), tip.getY(), 0, 0));
-            }
+            // Along itself a line reaches as far as its caps, across itself half its width. A line that is not
+            // upright or level gets the same room on all sides, and a square cap the room of its corner.
+            const double x1 = std::min(line->getStartX(), line->getEndX()), x2 = std::max(line->getStartX(), line->getEndX());
+            const double y1 = std::min(line->getStartY(), line->getEndY()), y2 = std::max(line->getStartY(), line->getEndY());
+            const double half = getStrokeWidth() / 2, ends = getStrokeLineCap() == StrokeLineCap::BUTT ? 0 : half;
+            if (y1 == y2)
+                return {x1 - ends, y1 - half, x2 - x1 + 2 * ends, 2 * half};
+            if (x1 == x2)
+                return {x1 - half, y1 - ends, 2 * half, y2 - y1 + 2 * ends};
+            const double room = getStrokeLineCap() == StrokeLineCap::SQUARE ? half * std::numbers::sqrt2 : half;
+            return {x1 - room, y1 - room, x2 - x1 + 2 * room, y2 - y1 + 2 * room};
         }
-        return box;
+        if (box.isEmpty())
+            return box;
+        if (path().isRect() || dynamic_cast<const Rectangle*>(this) != nullptr || dynamic_cast<const Circle*>(this) != nullptr || dynamic_cast<const Ellipse*>(this) != nullptr)
+            return box.expanded(reach);
+        // Another outline: as far as its stroke really reaches with its caps and corners, and half a unit more.
+        auto style = strokeStyle();
+        style.dashes.clear();
+        if (style.type == StrokeType::OUTSIDE)
+            style.width *= 2;
+        Bounds result = box;
+        for (const auto& outline : detail::strokeOutline(path().flatten(transform::Matrix(), 0.0005), style))
+            for (const auto& p : outline.points)
+                result = result.united(Bounds(p.getX(), p.getY(), 0, 0));
+        return result.expanded(0.5);
     }
 
     struct Shape::Combination

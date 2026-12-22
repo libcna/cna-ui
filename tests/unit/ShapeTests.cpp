@@ -40,7 +40,7 @@ TEST(Shapes, SharpCornersReachFurther)
     p.setStrokeWidth(10);
     EXPECT_GT(p.getLayoutBounds().getMaxX(), 120);
     p.setStrokeLineJoin(StrokeLineJoin::ROUND);
-    EXPECT_NEAR(p.getLayoutBounds().getMaxX(), 105, 1e-6);
+    EXPECT_NEAR(p.getLayoutBounds().getMaxX(), 105.5, 1e-2); // half the width and, as in JavaFX, half a unit more
 }
 
 TEST(Shapes, Picking)
@@ -273,4 +273,161 @@ TEST(Paints, KnowWhetherTheyAreOpaque)
     EXPECT_FALSE(Paint().isOpaque());
     EXPECT_TRUE(LinearGradient(0, 0, 1, 1, true, CycleMethod::NO_CYCLE, {Stop(0, Color::RED), Stop(1, Color::BLUE)}).isOpaque());
     EXPECT_FALSE(LinearGradient(0, 0, 1, 1, true, CycleMethod::NO_CYCLE, {Stop(0, Color::RED), Stop(1, Color::color(1, 0, 0, 0.5))}).isOpaque());
+}
+
+#include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
+#include "CNAUI/scene/shape/CubicCurve.hpp"
+#include "CNAUI/scene/shape/Ellipse.hpp"
+#include "CNAUI/scene/shape/Polyline.hpp"
+#include "CNAUI/scene/shape/QuadCurve.hpp"
+#include "CNAUI/scene/transform/Transform.hpp"
+
+// The bounds of shapes with strokes and transforms, as JavaFX 21 gives them (~/deps/cnaui-javafx-probes/ShapeLab.java).
+namespace
+{
+    std::string number2(double value)
+    {
+        const double rounded = std::round(value * 100) / 100.0;
+        std::string text = std::format("{}", rounded == 0 ? 0.0 : rounded);
+        return text;
+    }
+    std::string boundsText(const Bounds& b) { return number2(b.getMinX()) + "," + number2(b.getMinY()) + " " + number2(b.getWidth()) + "x" + number2(b.getHeight()); }
+    std::string both(Node& node) { return "layout " + boundsText(node.getLayoutBounds()) + " | parent " + boundsText(node.getBoundsInParent()); }
+    /// For curves with a stroke, whose outline is made of short lines: a tenth of a unit may be missing or too much.
+    testing::AssertionResult near(Node& node, double x, double y, double w, double h)
+    {
+        const Bounds b = node.getLayoutBounds();
+        const bool same = std::abs(b.getMinX() - x) <= 0.1 && std::abs(b.getMinY() - y) <= 0.1 && std::abs(b.getWidth() - w) <= 0.1 && std::abs(b.getHeight() - h) <= 0.1;
+        return same ? testing::AssertionSuccess() : testing::AssertionFailure() << boundsText(b);
+    }
+    template <typename T>
+    T& stroked(T& shape, double width, StrokeType type)
+    {
+        shape.setStroke(Color::BLACK);
+        shape.setStrokeWidth(width);
+        shape.setStrokeType(type);
+        return shape;
+    }
+}
+
+TEST(ShapesLikeJavaFX, Strokes)
+{
+    Rectangle plain(10, 20, 100, 50), centered(10, 20, 100, 50), inside(10, 20, 100, 50), outside(10, 20, 100, 50);
+    EXPECT_EQ(both(plain), "layout 10,20 100x50 | parent 10,20 100x50");
+    EXPECT_EQ(both(stroked(centered, 4, StrokeType::CENTERED)), "layout 8,18 104x54 | parent 8,18 104x54");
+    EXPECT_EQ(both(stroked(inside, 4, StrokeType::INSIDE)), "layout 10,20 100x50 | parent 10,20 100x50");
+    EXPECT_EQ(both(stroked(outside, 4, StrokeType::OUTSIDE)), "layout 6,16 108x58 | parent 6,16 108x58");
+    Circle circle(50, 60, 20);
+    EXPECT_EQ(both(stroked(circle, 3, StrokeType::CENTERED)), "layout 28.5,38.5 43x43 | parent 28.5,38.5 43x43");
+    Ellipse ellipse(50, 60, 30, 10);
+    EXPECT_EQ(both(stroked(ellipse, 2, StrokeType::OUTSIDE)), "layout 18,48 64x24 | parent 18,48 64x24");
+    const auto line = [](double x2, double y2, StrokeLineCap cap) {
+        Line shape(10, 10, x2, y2);
+        shape.setStrokeWidth(6);
+        shape.setStrokeLineCap(cap);
+        return both(shape);
+    };
+    EXPECT_EQ(line(60, 40, StrokeLineCap::SQUARE), "layout 5.76,5.76 58.49x38.49 | parent 5.76,5.76 58.49x38.49");
+    EXPECT_EQ(line(60, 10, StrokeLineCap::SQUARE), "layout 7,7 56x6 | parent 7,7 56x6");
+    EXPECT_EQ(line(10, 40, StrokeLineCap::SQUARE), "layout 7,7 6x36 | parent 7,7 6x36");
+    EXPECT_EQ(line(60, 40, StrokeLineCap::BUTT), "layout 7,7 56x36 | parent 7,7 56x36");
+    EXPECT_EQ(line(60, 10, StrokeLineCap::BUTT), "layout 10,7 50x6 | parent 10,7 50x6");
+    EXPECT_EQ(line(10, 40, StrokeLineCap::BUTT), "layout 7,10 6x30 | parent 7,10 6x30");
+    EXPECT_EQ(line(60, 40, StrokeLineCap::ROUND), "layout 7,7 56x36 | parent 7,7 56x36");
+    EXPECT_EQ(line(60, 10, StrokeLineCap::ROUND), "layout 7,7 56x6 | parent 7,7 56x6");
+    EXPECT_EQ(Line().getStrokeLineCap(), StrokeLineCap::SQUARE);
+    Polygon miter(0, 0, 100, 0, 50, 20), bevel(0, 0, 100, 0, 50, 20), limited(0, 0, 100, 0, 50, 5);
+    bevel.setStrokeLineJoin(StrokeLineJoin::BEVEL);
+    limited.setStrokeMiterLimit(2);
+    EXPECT_EQ(both(stroked(miter, 4, StrokeType::CENTERED)), "layout -10.89,-2.5 121.77x25.15 | parent -10.89,-2.5 121.77x25.15");
+    EXPECT_EQ(both(stroked(bevel, 4, StrokeType::CENTERED)), "layout -1.24,-2.5 102.49x24.86 | parent -1.24,-2.5 102.49x24.86");
+    EXPECT_EQ(both(stroked(limited, 4, StrokeType::CENTERED)), "layout -0.7,-2.5 101.4x10.01 | parent -0.7,-2.5 101.4x10.01");
+    Polygon unstroked(0, 0, 100, 0, 50, 20), roundJoin(0, 0, 100, 0, 50, 20), inner(0, 0, 100, 0, 50, 20), outer(0, 0, 100, 0, 50, 20);
+    roundJoin.setStrokeLineJoin(StrokeLineJoin::ROUND);
+    EXPECT_EQ(both(unstroked), "layout 0,0 100x20 | parent 0,0 100x20");
+    EXPECT_TRUE(near(stroked(roundJoin, 4, StrokeType::CENTERED), -2.5, -2.5, 105, 25));
+    EXPECT_EQ(both(stroked(inner, 4, StrokeType::INSIDE)), "layout 0,0 100x20 | parent 0,0 100x20");
+    EXPECT_EQ(both(stroked(outer, 4, StrokeType::OUTSIDE)), "layout -21.27,-4.5 142.54x29.31 | parent -21.27,-4.5 142.54x29.31");
+    const auto polyline = [](StrokeLineCap cap) {
+        Polyline shape(0, 0, 40, 30, 80, 0);
+        shape.setStrokeWidth(2);
+        shape.setStrokeLineCap(cap);
+        return both(shape);
+    };
+    EXPECT_EQ(polyline(StrokeLineCap::SQUARE), "layout -1.9,-1.9 83.8x33.65 | parent -1.9,-1.9 83.8x33.65");
+    EXPECT_EQ(polyline(StrokeLineCap::BUTT), "layout -1.1,-1.3 82.2x33.05 | parent -1.1,-1.3 82.2x33.05");
+    EXPECT_EQ(polyline(StrokeLineCap::ROUND), "layout -1.5,-1.5 83x33.25 | parent -1.5,-1.5 83x33.25");
+    Path open(std::make_shared<MoveTo>(10, 10), std::make_shared<LineTo>(60, 10), std::make_shared<LineTo>(60, 50));
+    Path closed(std::make_shared<MoveTo>(10, 10), std::make_shared<LineTo>(60, 10), std::make_shared<LineTo>(60, 50), std::make_shared<ClosePath>());
+    Path filled(std::make_shared<MoveTo>(10, 10), std::make_shared<LineTo>(60, 10), std::make_shared<LineTo>(60, 50), std::make_shared<ClosePath>());
+    filled.setStroke(nullptr);
+    filled.setFill(Color::RED);
+    EXPECT_EQ(both(stroked(open, 4, StrokeType::CENTERED)), "layout 7.5,7.5 55x45 | parent 7.5,7.5 55x45");
+    EXPECT_EQ(both(stroked(closed, 4, StrokeType::CENTERED)), "layout 3.8,7.5 58.7x47.16 | parent 3.8,7.5 58.7x47.16");
+    EXPECT_EQ(both(filled), "layout 10,10 50x40 | parent 10,10 50x40");
+    Arc arc(50, 50, 40, 20, 0, 90), chord(50, 50, 40, 20, 0, 90);
+    chord.setType(ArcType::CHORD);
+    EXPECT_TRUE(near(stroked(arc, 4, StrokeType::CENTERED), 47.5, 27.5, 45, 25));
+    EXPECT_TRUE(near(stroked(chord, 4, StrokeType::CENTERED), 41.03, 27.5, 51.47, 26.24));
+    QuadCurve quad(0, 0, 50, 100, 100, 0);
+    EXPECT_TRUE(near(stroked(quad, 4, StrokeType::CENTERED), -3.18, -3.18, 106.37, 55.68));
+    Rectangle roundRect(10, 20, 100, 50);
+    roundRect.setArcWidth(20);
+    roundRect.setArcHeight(20);
+    EXPECT_EQ(both(stroked(roundRect, 4, StrokeType::CENTERED)), "layout 8,18 104x54 | parent 8,18 104x54");
+}
+
+TEST(ShapesLikeJavaFX, Curves)
+{
+    Arc open(50, 50, 40, 20, 0, 90), pie(50, 50, 40, 20, 45, 180);
+    pie.setType(ArcType::ROUND);
+    EXPECT_EQ(both(open), "layout 50,30 40x20 | parent 50,30 40x20");
+    EXPECT_EQ(both(pie), "layout 10,30 68.28x34.14 | parent 10,30 68.28x34.14");
+    QuadCurve quad(0, 0, 50, 100, 100, 0);
+    EXPECT_EQ(both(quad), "layout 0,0 100x50 | parent 0,0 100x50");
+    CubicCurve cubic(0, 0, 30, 90, 70, -40, 100, 0);
+    EXPECT_EQ(both(cubic), "layout 0,-7.87 100x40.34 | parent 0,-7.87 100x40.34");
+    Path path(std::make_shared<MoveTo>(10, 10), std::make_shared<LineTo>(60, 10), std::make_shared<QuadCurveTo>(80, 40, 60, 70), std::make_shared<ArcTo>(20, 20, 0, 10, 70, false, true),
+              std::make_shared<ClosePath>());
+    EXPECT_EQ(both(path), "layout 9,9 62x87 | parent 9,9 62x87");
+    SVGPath svg;
+    svg.setContent("M10 10 H 90 V 60 Q 50 100 10 60 Z");
+    EXPECT_EQ(both(svg), "layout 10,10 80x70 | parent 10,10 80x70");
+}
+
+TEST(ShapesLikeJavaFX, Transforms)
+{
+    using namespace cnaui::scene::transform;
+    Rectangle rotated(0, 0, 100, 50), scaled(10, 10, 100, 50), moved(10, 10, 100, 50), listed(0, 0, 100, 50), sheared(0, 0, 100, 50), pivot(0, 0, 100, 50), rounded(0, 0, 100, 50);
+    rotated.setRotate(30);
+    EXPECT_EQ(both(rotated), "layout 0,0 100x50 | parent -5.8,-21.65 111.6x93.3");
+    scaled.setScaleX(2);
+    scaled.setScaleY(0.5);
+    EXPECT_EQ(both(scaled), "layout 10,10 100x50 | parent -40,22.5 200x25");
+    moved.setTranslateX(7);
+    moved.setLayoutX(20);
+    moved.setLayoutY(5);
+    EXPECT_EQ(both(moved), "layout 10,10 100x50 | parent 37,15 100x50");
+    listed.getTransforms().addAll(std::make_shared<Rotate>(90, 0, 0), std::make_shared<Translate>(10, 20), std::make_shared<Scale>(2, 2));
+    EXPECT_EQ(both(listed), "layout 0,0 100x50 | parent -120,10 100x200");
+    sheared.getTransforms().add(std::make_shared<Shear>(0.5, 0));
+    EXPECT_EQ(both(sheared), "layout 0,0 100x50 | parent 0,0 125x50");
+    pivot.getTransforms().add(std::make_shared<Rotate>(45, 100, 50));
+    EXPECT_EQ(both(pivot), "layout 0,0 100x50 | parent 29.29,-56.07 106.07x106.07");
+    // Not the same: JavaFX turns the outline itself and gets 1.11,-23.89 97.78x97.78 for this rounded rectangle; here
+    // the box around the shape is turned, which is larger for whatever is round.
+    rounded.setArcWidth(20);
+    rounded.setArcHeight(20);
+    rounded.setRotate(45);
+    EXPECT_EQ(both(rounded), "layout 0,0 100x50 | parent -3.03,-28.03 106.07x106.07");
+
+    auto circle = std::make_shared<Circle>(100, 50, 10);
+    stroked(*circle, 2, StrokeType::OUTSIDE);
+    auto group = std::make_shared<Group>(std::make_shared<Rectangle>(10, 10, 20, 20), circle);
+    group->setRotate(90);
+    EXPECT_EQ(both(*group), "layout 10,10 102x52 | parent 35,-15 52x102");
+    Rectangle clipped(0, 0, 100, 50);
+    clipped.setClip(std::make_shared<Circle>(0, 0, 30));
+    EXPECT_EQ(both(clipped), "layout 0,0 100x50 | parent 0,0 30x30");
 }

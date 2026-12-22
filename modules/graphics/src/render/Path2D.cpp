@@ -235,7 +235,7 @@ namespace cnaui::detail
     Bounds Path2D::bounds() const
     {
         Bounds box;
-        for (const auto& line : flatten({}, 0.01))
+        for (const auto& line : flatten({}, 0.0005)) // finer than the hundredths that sizes are compared in
         {
             if (line.points.size() < 2 && !line.closed)
                 continue;

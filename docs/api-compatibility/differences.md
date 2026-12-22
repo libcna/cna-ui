@@ -66,6 +66,10 @@ page describes what is different although the name is the same.
   `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
   with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is
   selected. JavaFX subtracts the number of removed rows from the index instead, which is another row when several are removed at once.
+- **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
+  unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
+  The bounds in the parent of a shape that is rotated or sheared are those of its turned box; JavaFX turns the outline itself, which
+  gives a smaller box for whatever is round.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists. The row that has
   the focus is the first one, as in a list. One case of JavaFX is taken over because many applications have it: a root that is not
   shown is expanded by the view, and a view that expanded its root before it was first shown has no focused row then, so the first
