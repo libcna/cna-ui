@@ -407,7 +407,8 @@ namespace cnaui::scene::control
                 using input::KeyCode;
                 auto& v = getSkinnable();
                 const auto& m = event.modifiers();
-                const auto item = v.getFocusModel() ? v.getFocusModel()->getFocusedItem() : nullptr;
+                // The keys that open and close work on the selected row, as in JavaFX: without one they do nothing.
+                const auto item = v.getSelectionModel() ? v.getSelectionModel()->getSelectedItem() : nullptr;
                 if (!item || m.control || m.alt || m.meta || m.shift)
                     return false;
                 const auto go = [&](int row) {

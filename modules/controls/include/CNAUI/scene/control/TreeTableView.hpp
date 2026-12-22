@@ -196,7 +196,8 @@ namespace cnaui::scene::control
         {
             using input::KeyCode;
             const auto& m = event.modifiers();
-            const auto item = this->getFocusModel() ? this->getFocusModel()->getFocusedItem() : nullptr;
+            // The keys that open and close work on the selected row, as in JavaFX: without one they do nothing.
+            const auto item = this->getSelectionModel() ? this->getSelectionModel()->getSelectedItem() : nullptr;
             if (!item || m.control || m.alt || m.meta || m.shift)
                 return false;
             switch (cnaui::detail::logicalKey(*this, event.getCode()))

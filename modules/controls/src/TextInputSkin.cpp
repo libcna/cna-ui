@@ -472,9 +472,13 @@ namespace cnaui::scene::control
                         shift ? c.redo() : c.undo();
                     return true;
                 case KeyCode::Y:
+#if defined(_WIN32)
                     if (editable)
                         c.redo();
                     return true;
+#else
+                    return false; // as in JavaFX: redo is Ctrl+Y on Windows only, elsewhere Shift with the key of undo
+#endif
                 case KeyCode::LEFT: shift ? c.selectPreviousWord() : c.previousWord(); return true;
                 case KeyCode::RIGHT: shift ? c.selectEndOfNextWord() : c.endOfNextWord(); return true;
                 case KeyCode::HOME: move(0, shift); return true;

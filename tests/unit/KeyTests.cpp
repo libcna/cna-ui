@@ -171,3 +171,158 @@ TEST_F(Keys, ButtonsAndPanes)
     EXPECT_EQ(keys(*titled, {k(KeyCode::SPACE), k(KeyCode::ENTER), k(KeyCode::SPACE), k(KeyCode::LEFT), k(KeyCode::RIGHT)}), "|titled expanded false;||titled expanded true;||");
     EXPECT_EQ(keys(*button, {k(KeyCode::SPACE), k(KeyCode::ENTER)}), "|button fired;|button fired;");
 }
+
+#include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/MenuButton.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TextArea.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
+#include "CNAUI/scene/control/TreeView.hpp"
+
+// The state after each key, from the log of ~/deps/cnaui-javafx-probes/KeyLab2.java in JavaFX 21 on Linux.
+class KeyStates : public cnaui::test::UiTest
+{
+protected:
+    struct Key
+    {
+        KeyCode code;
+        bool shift = false, control = false;
+        const char* text = nullptr; ///< what the key writes
+    };
+    static Key k(KeyCode code) { return {code}; }
+    static Key shift(KeyCode code) { return {code, true}; }
+    static Key ctrl(KeyCode code) { return {code, false, true}; }
+    static Key ctrlShift(KeyCode code) { return {code, true, true}; }
+    /// The states after each of the keys, one a line.
+    std::string after(Node& control, std::initializer_list<Key> keys, const std::function<std::string()>& state)
+    {
+        control.requestFocus();
+        frame();
+        std::string result;
+        for (const Key& key : keys)
+        {
+            if (key.text != nullptr)
+                type(std::string(key.text));
+            else
+                type(key.code, {.shift = key.shift, .control = key.control});
+            frame();
+            result += state() + "\n";
+        }
+        return result;
+    }
+    static std::string text(const TextInputControl& input)
+    {
+        std::string shown = input.getText();
+        std::ranges::replace(shown, '\n', '/');
+        std::ranges::replace(shown, '\t', '>');
+        return std::format("'{}' {} {}-{}", shown, input.getCaretPosition(), input.getSelection().getStart(), input.getSelection().getEnd());
+    }
+};
+
+TEST_F(KeyStates, TextField)
+{
+    auto field = std::make_shared<TextField>("hello world foo");
+    show(std::make_shared<VBox>(field), 300, 100);
+    field->requestFocus();
+    field->positionCaret(0);
+    EXPECT_EQ(after(*field,
+                    {k(KeyCode::END), k(KeyCode::HOME), ctrl(KeyCode::RIGHT), ctrlShift(KeyCode::RIGHT), k(KeyCode::DELETE), ctrl(KeyCode::RIGHT), ctrl(KeyCode::BACK_SPACE), shift(KeyCode::HOME),
+                     k(KeyCode::BACK_SPACE), ctrl(KeyCode::A), Key{KeyCode::X, false, false, "x"}, ctrl(KeyCode::Z), ctrl(KeyCode::Z), ctrl(KeyCode::Y)},
+                    [&] { return text(*field); }),
+              "'hello world foo' 15 15-15\n"
+              "'hello world foo' 0 0-0\n"
+              "'hello world foo' 5 5-5\n"
+              "'hello world foo' 11 5-11\n"
+              "'hello foo' 5 5-5\n"
+              "'hello foo' 9 9-9\n"
+              "'hello ' 6 6-6\n"
+              "'hello ' 0 0-6\n"
+              "'' 0 0-0\n"
+              "'' 0 0-0\n"
+              "'x' 1 1-1\n"
+              "'' 0 0-0\n"
+              "'hello ' 6 0-6\n"
+              "'hello ' 6 0-6\n"); // Ctrl+Y is not redo on Linux
+}
+
+TEST_F(KeyStates, TextArea)
+{
+    auto area = std::make_shared<TextArea>("one two\nthree four\nfive");
+    show(std::make_shared<VBox>(area), 300, 200);
+    area->requestFocus();
+    area->positionCaret(0);
+    EXPECT_EQ(after(*area,
+                    {k(KeyCode::END), ctrl(KeyCode::END), ctrl(KeyCode::HOME), k(KeyCode::DOWN), shift(KeyCode::DOWN), ctrl(KeyCode::RIGHT), k(KeyCode::ENTER), k(KeyCode::TAB), ctrl(KeyCode::A),
+                     k(KeyCode::BACK_SPACE)},
+                    [&] { return text(*area); }),
+              "'one two/three four/five' 7 7-7\n"
+              "'one two/three four/five' 23 23-23\n"
+              "'one two/three four/five' 0 0-0\n"
+              "'one two/three four/five' 8 8-8\n"
+              "'one two/three four/five' 19 8-19\n"
+              "'one two/three four/five' 23 23-23\n"
+              "'one two/three four/five/' 24 24-24\n"
+              "'one two/three four/five/>' 25 25-25\n"
+              "'one two/three four/five/>' 25 0-25\n"
+              "'' 0 0-0\n");
+}
+
+TEST_F(KeyStates, ListWithManySelected)
+{
+    auto list = std::make_shared<ListView<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d", "e"));
+    list->getSelectionModel()->setSelectionMode(SelectionMode::MULTIPLE);
+    show(std::make_shared<VBox>(list), 300, 200);
+    const auto state = [&] {
+        std::string selected;
+        for (const int index : list->getSelectionModel()->getSelectedIndices())
+            selected += std::to_string(index);
+        return selected + " at " + std::to_string(list->getFocusModel()->getFocusedIndex());
+    };
+    EXPECT_EQ(after(*list,
+                    {k(KeyCode::DOWN), k(KeyCode::DOWN), shift(KeyCode::DOWN), ctrl(KeyCode::DOWN), ctrl(KeyCode::DOWN), k(KeyCode::SPACE), ctrl(KeyCode::A), k(KeyCode::HOME), shift(KeyCode::END),
+                     ctrl(KeyCode::SPACE), k(KeyCode::UP)},
+                    state),
+              "1 at 1\n2 at 2\n23 at 3\n23 at 4\n23 at 4\n234 at 4\n01234 at 4\n0 at 0\n01234 at 4\n0123 at 4\n3 at 3\n");
+}
+
+TEST_F(KeyStates, TreeWithNothingSelected)
+{
+    using Item = TreeItem<std::string>;
+    auto root = std::make_shared<Item>("root"), a = std::make_shared<Item>("a");
+    a->getChildren().add(std::make_shared<Item>("a1"));
+    root->getChildren().addAll(a, std::make_shared<Item>("b"));
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    show(std::make_shared<VBox>(tree), 300, 200);
+    const auto state = [&] { return std::to_string(tree->getSelectionModel()->getSelectedIndex()) + " of " + std::to_string(tree->getExpandedItemCount()); };
+    // Without a selected row the keys that open and close do nothing. (End, which does nothing in JavaFX while the
+    // only row is not selected, selects that row here and is left out.)
+    EXPECT_EQ(after(*tree, {k(KeyCode::RIGHT), k(KeyCode::RIGHT), k(KeyCode::DOWN), k(KeyCode::LEFT), k(KeyCode::HOME), k(KeyCode::RIGHT), k(KeyCode::RIGHT)}, state),
+              "-1 of 1\n-1 of 1\n-1 of 1\n-1 of 1\n0 of 1\n0 of 3\n1 of 3\n");
+}
+
+TEST_F(KeyStates, Tabs)
+{
+    auto tabs = std::make_shared<TabPane>(std::make_shared<Tab>("one", std::make_shared<Label>("1")), std::make_shared<Tab>("two", std::make_shared<Label>("2")),
+                                          std::make_shared<Tab>("three", std::make_shared<Label>("3")));
+    show(std::make_shared<VBox>(tabs), 300, 200);
+    const auto state = [&] { return std::to_string(tabs->getSelectionModel()->getSelectedIndex()); };
+    EXPECT_EQ(after(*tabs,
+                    {k(KeyCode::RIGHT), k(KeyCode::RIGHT), k(KeyCode::RIGHT), k(KeyCode::LEFT), ctrl(KeyCode::TAB), ctrlShift(KeyCode::TAB), ctrl(KeyCode::PAGE_DOWN), ctrl(KeyCode::PAGE_UP), k(KeyCode::END),
+                     k(KeyCode::HOME), k(KeyCode::DOWN)},
+                    state),
+              "1\n2\n0\n2\n0\n2\n0\n2\n2\n0\n1\n");
+}
+
+TEST_F(KeyStates, MenuButton)
+{
+    auto menu = std::make_shared<MenuButton>("menu");
+    auto first = std::make_shared<MenuItem>("first"), second = std::make_shared<MenuItem>("second");
+    menu->getItems().addAll(first, second);
+    std::string fired;
+    first->setOnAction([&] { fired += "first "; });
+    second->setOnAction([&] { fired += "second "; });
+    show(std::make_shared<VBox>(menu), 300, 200);
+    const auto state = [&] { return std::string(menu->isShowing() ? "open " : "closed ") + std::exchange(fired, std::string()); };
+    EXPECT_EQ(after(*menu, {k(KeyCode::SPACE), k(KeyCode::DOWN), k(KeyCode::ENTER), k(KeyCode::ENTER), k(KeyCode::DOWN), k(KeyCode::ESCAPE), k(KeyCode::DOWN), k(KeyCode::UP)}, state),
+              "open \nopen \nclosed first \nopen \nopen \nclosed \nopen \nopen \n");
+}
