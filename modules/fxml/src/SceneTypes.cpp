@@ -20,7 +20,7 @@
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
-#include "CNAUI/scene/effect/DropShadow.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/image/Image.hpp"
 #include "CNAUI/scene/image/ImageView.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
@@ -133,11 +133,28 @@ namespace cnaui::fxml
                 return std::make_shared<scene::image::Image>(a.get<std::string>("url"), a.get<double>("requestedWidth"), a.get<double>("requestedHeight"), a.get<bool>("preserveRatio"),
                                                              a.get("smooth", true), a.get<bool>("backgroundLoading"));
             });
-            TypeRegistry::add<scene::effect::DropShadow>("javafx.scene.effect.DropShadow").constructor({"radius", "offsetX", "offsetY", "spread", "color"}, [](const Arguments& a) {
-                scene::effect::DropShadow shadow(a.get("radius", 10.0), a.get<double>("offsetX"), a.get<double>("offsetY"), a.get("color", Color::BLACK));
-                shadow.setSpread(a.get<double>("spread"));
-                return shadow;
-            });
+            TypeRegistry::add<scene::effect::Effect>("javafx.scene.effect.Effect");
+            TypeRegistry::add<scene::effect::ShadowBase>("javafx.scene.effect.ShadowBase").base<scene::effect::Effect>() P(radius) P(width) P(height) P(blurType) P(color);
+            TypeRegistry::add<scene::effect::Shadow>("javafx.scene.effect.Shadow").base<scene::effect::ShadowBase>() P(input);
+            TypeRegistry::add<scene::effect::DropShadow>("javafx.scene.effect.DropShadow").base<scene::effect::ShadowBase>() P(input) P(offsetX) P(offsetY) P(spread);
+            TypeRegistry::add<scene::effect::InnerShadow>("javafx.scene.effect.InnerShadow").base<scene::effect::ShadowBase>() P(input) P(offsetX) P(offsetY) P(choke);
+            TypeRegistry::add<scene::effect::GaussianBlur>("javafx.scene.effect.GaussianBlur").base<scene::effect::Effect>() P(input) P(radius);
+            TypeRegistry::add<scene::effect::BoxBlur>("javafx.scene.effect.BoxBlur").base<scene::effect::Effect>() P(input) P(width) P(height) P(iterations);
+            TypeRegistry::add<scene::effect::MotionBlur>("javafx.scene.effect.MotionBlur").base<scene::effect::Effect>() P(input) P(angle) P(radius);
+            TypeRegistry::add<scene::effect::Bloom>("javafx.scene.effect.Bloom").base<scene::effect::Effect>() P(input) P(threshold);
+            TypeRegistry::add<scene::effect::Glow>("javafx.scene.effect.Glow").base<scene::effect::Effect>() P(input) P(level);
+            TypeRegistry::add<scene::effect::ColorAdjust>("javafx.scene.effect.ColorAdjust").base<scene::effect::Effect>() P(input) P(hue) P(saturation) P(brightness) P(contrast);
+            TypeRegistry::add<scene::effect::SepiaTone>("javafx.scene.effect.SepiaTone").base<scene::effect::Effect>() P(input) P(level);
+            TypeRegistry::add<scene::effect::Reflection>("javafx.scene.effect.Reflection").base<scene::effect::Effect>() P(input) P(topOffset) P(fraction) P(topOpacity) P(bottomOpacity);
+            TypeRegistry::add<scene::effect::Blend>("javafx.scene.effect.Blend").base<scene::effect::Effect>() P(bottomInput) P(topInput) P(mode) P(opacity);
+            TypeRegistry::add<scene::effect::ColorInput>("javafx.scene.effect.ColorInput").base<scene::effect::Effect>() P(x) P(y) P(width) P(height) P(paint);
+            TypeRegistry::add<scene::effect::ImageInput>("javafx.scene.effect.ImageInput").base<scene::effect::Effect>() P(source) P(x) P(y);
+            TypeRegistry::add<scene::effect::PerspectiveTransform>("javafx.scene.effect.PerspectiveTransform").base<scene::effect::Effect>() P(input) P(ulx) P(uly) P(urx) P(ury) P(lrx) P(lry) P(llx) P(lly);
+            TypeRegistry::add<scene::effect::Lighting>("javafx.scene.effect.Lighting").base<scene::effect::Effect>() P(light) P(bumpInput) P(contentInput) P(diffuseConstant) P(specularConstant) P(specularExponent) P(surfaceScale);
+            TypeRegistry::add<scene::effect::Light>("javafx.scene.effect.Light") P(color);
+            TypeRegistry::add<scene::effect::Light::Distant>("javafx.scene.effect.Light.Distant").base<scene::effect::Light>() P(azimuth) P(elevation);
+            TypeRegistry::add<scene::effect::Light::Point>("javafx.scene.effect.Light.Point").base<scene::effect::Light>() P(x) P(y) P(z);
+            TypeRegistry::add<scene::effect::Light::Spot>("javafx.scene.effect.Light.Spot").base<scene::effect::Light::Point>() P(pointsAtX) P(pointsAtY) P(pointsAtZ) P(specularExponent);
             const auto combination = [](const Arguments& a) {
                 std::string text;
                 for (const auto& [name, key] : {std::pair("shift", "Shift+"), std::pair("control", "Ctrl+"), std::pair("alt", "Alt+"), std::pair("meta", "Meta+"), std::pair("shortcut", "Shortcut+")})

@@ -95,6 +95,8 @@ page describes what is different although the name is the same.
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
-- **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
+- **Effects** are shared pointers: `node->setEffect(std::make_shared<DropShadow>())`. Their pixels differ from JavaFX by a few steps of 255.
+  A `Light.Point` is relative to the content, as measured. After changing the samples of a `FloatMap`, set it again. There is no
+  `Node.blendMode`. See [rendering](../architecture/rendering.md) for the cost.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system.

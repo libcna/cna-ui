@@ -108,6 +108,35 @@ namespace cnaui::scene::shape
         return box;
     }
 
+    bool Shape::clipsSimply() const
+    {
+        const auto* color = getFill().asColor();
+        if (color == nullptr || color->getOpacity() < 1 || hasStroke())
+            return false;
+        const auto lines = path().flatten(transform::Matrix());
+        if (lines.size() != 1)
+            return false;
+        // Convex: all turns go the same way, and once around.
+        const auto& points = lines.front().points;
+        double turned = 0, sign = 0;
+        std::vector<Point2D> edges;
+        for (std::size_t i = 0; i < points.size(); ++i)
+            if (const Point2D edge = points[(i + 1) % points.size()] - points[i]; std::hypot(edge.getX(), edge.getY()) > 1e-6)
+                edges.push_back(edge);
+        for (std::size_t i = 0; i < edges.size(); ++i)
+        {
+            const Point2D a = edges[i], b = edges[(i + 1) % edges.size()];
+            const double angle = std::atan2(a.getX() * b.getY() - a.getY() * b.getX(), a.getX() * b.getX() + a.getY() * b.getY());
+            if (std::abs(angle) < 1e-6)
+                continue;
+            if (sign * angle < 0)
+                return false;
+            sign = angle;
+            turned += angle;
+        }
+        return edges.size() >= 3 && std::abs(turned) < 6.5;
+    }
+
     bool Shape::contains(double x, double y) const
     {
         if (!getBoundsInLocal().contains(x, y))

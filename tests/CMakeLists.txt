@@ -24,6 +24,7 @@ add_executable(cnaui_unit_tests
     unit/ConcurrentTests.cpp
     unit/DialogTests.cpp
     unit/DragTests.cpp
+    unit/EffectTests.cpp
     unit/EventTests.cpp
     unit/FxmlTests.cpp
     unit/PickerTests.cpp

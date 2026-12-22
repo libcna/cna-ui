@@ -35,12 +35,16 @@ namespace cnaui::detail
         [[nodiscard]] const std::vector<Pixel>& pixels() const { return pixels_; }
         [[nodiscard]] std::uint64_t revision() const { return revision_; }
 
+        /// Whether pixels are only added to unused places, so that a drawn part never changes.
+        [[nodiscard]] bool appendOnly() const { return appendOnly_; }
+        void setAppendOnly() { appendOnly_ = true; }
+
         /// Copies a tightly packed block of pixels to (x, y).
         void write(int x, int y, int blockWidth, int blockHeight, const Pixel* source);
 
     private:
         int width_, height_;
-        bool smooth_;
+        bool smooth_, appendOnly_ = false;
         TextureWrap wrap_;
         std::vector<Pixel> pixels_;
         std::uint64_t revision_ = 1;

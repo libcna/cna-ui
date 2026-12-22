@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace cnaui::detail
 {
@@ -69,25 +70,57 @@ namespace cnaui::detail
             const int x0 = first(std::min({v0.x, v1->x, v2->x}), width), x1 = last(std::max({v0.x, v1->x, v2->x}), width);
             const int y0 = first(std::min({v0.y, v1->y, v2->y}), height), y1 = last(std::max({v0.y, v1->y, v2->y}), height);
             const Channels c0 = unpack(v0.color), c1 = unpack(v1->color), c2 = unpack(v2->color);
+            const bool flat = v0.u == v1->u && v0.u == v2->u && v0.v == v1->v && v0.v == v2->v && v0.color == v1->color && v0.color == v2->color;
+            Channels constant{};
+            if (flat)
+            {
+                const Channels texel = sample(texture, v0.u, v0.v);
+                for (std::size_t i = 0; i < 4; ++i)
+                    constant[i] = texel[i] * c0[i] / 255;
+            }
+            const auto wholeByte = [](float v) { return static_cast<std::uint32_t>(v + 0.5f); };
+            const Pixel solid = flat && constant[3] >= 254.99f ? packPixel(wholeByte(constant[0]), wholeByte(constant[1]), wholeByte(constant[2]), 255) : 0;
             for (int y = y0; y < y1; ++y)
-                for (int x = x0; x < x1; ++x)
+            {
+                // Where the row crosses the triangle, with a pixel to spare; the tests below are exact.
+                double from = x1, to = x0;
+                for (const auto& [a, b] : {std::pair(&v0, v1), std::pair(v1, v2), std::pair(v2, &v0)})
+                {
+                    const double low = std::min(a->y, b->y), high = std::max(a->y, b->y), at = std::clamp(y + 0.5, low, high);
+                    if (std::abs(at - y - 0.5) > 0.51)
+                        continue;
+                    const double cross = high == low ? a->x : a->x + (static_cast<double>(b->x) - a->x) * (at - a->y) / (static_cast<double>(b->y) - a->y);
+                    from = std::min({from, cross, high == low ? static_cast<double>(b->x) : cross});
+                    to = std::max({to, cross, high == low ? static_cast<double>(b->x) : cross});
+                }
+                const int left = std::max(x0, static_cast<int>(std::floor(from)) - 2), right = std::min(x1, static_cast<int>(std::ceil(to)) + 2);
+                for (int x = left; x < right; ++x)
                 {
                     const double px = x + 0.5, py = y + 0.5;
                     const double e0 = side(*v1, *v2, px, py), e1 = side(*v2, v0, px, py), e2 = side(v0, *v1, px, py);
                     if (e0 < 0 || e1 < 0 || e2 < 0 || (e0 == 0 && !own0) || (e1 == 0 && !own1) || (e2 == 0 && !own2))
                         continue;
+                    Pixel& target = pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)];
+                    if (solid != 0)
+                    {
+                        target = solid;
+                        continue;
+                    }
                     const auto w0 = static_cast<float>(e0 / area), w1 = static_cast<float>(e1 / area), w2 = 1 - w0 - w1;
-                    const Channels texel = sample(texture, w0 * v0.u + w1 * v1->u + w2 * v2->u, w0 * v0.v + w1 * v1->v + w2 * v2->v);
-                    Channels color;
-                    for (std::size_t i = 0; i < 4; ++i)
-                        color[i] = texel[i] * (w0 * c0[i] + w1 * c1[i] + w2 * c2[i]) / 255;
+                    Channels color = constant;
+                    if (!flat)
+                    {
+                        const Channels texel = sample(texture, w0 * v0.u + w1 * v1->u + w2 * v2->u, w0 * v0.v + w1 * v1->v + w2 * v2->v);
+                        for (std::size_t i = 0; i < 4; ++i)
+                            color[i] = texel[i] * (w0 * c0[i] + w1 * c1[i] + w2 * c2[i]) / 255;
+                    }
                     if (color[3] <= 0 && color[0] <= 0 && color[1] <= 0 && color[2] <= 0)
                         continue;
-                    Pixel& target = pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)];
                     const Channels below = unpack(target);
                     const auto blend = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(color[i] + below[i] * (1 - color[3] / 255) + 0.5f, 0.0f, 255.0f)); };
                     target = packPixel(blend(0), blend(1), blend(2), blend(3));
                 }
+            }
         }
     }
 

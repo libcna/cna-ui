@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/scene/Node.hpp"
 #include "CNAUI/event/ActionEvent.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <tuple>
 
 #include "../css/StyleEngine.hpp"
 #include "CNAUI/scene/Parent.hpp"
@@ -19,26 +22,38 @@ namespace cnaui::scene
 
     namespace
     {
-        std::optional<std::pair<effect::Effect, css::StyleOrigin>> readEffect(const css::StyleLookup& styles, const effect::Effect&)
+        using EffectPtr = std::shared_ptr<effect::Effect>;
+
+        /// dropshadow( <blur-type> , <color> , <radius> , <spread> , <offset-x> , <offset-y> ) and the same with innershadow
+        std::optional<std::pair<EffectPtr, css::StyleOrigin>> readEffect(const css::StyleLookup& styles, const EffectPtr&)
         {
             static const css::NameId name = css::nameId("-fx-effect");
             const auto found = styles.find(name, false);
             if (!found)
                 return std::nullopt;
             const auto& v = found->value;
-            // dropshadow( <blur-type> , <color> , <radius> , <spread> , <offset-x> , <offset-y> )
-            if (v.kind == css::CssValue::Kind::Function && v.text == "dropshadow" && v.items.size() == 6)
+            const bool inner = v.text == "innershadow";
+            const auto color = v.kind == css::CssValue::Kind::Function && (inner || v.text == "dropshadow") && v.items.size() == 6 ? css::toColor(v.items[1]) : std::nullopt;
+            if (!color)
+                return std::pair(EffectPtr(), found->origin);
+            const auto size = [&](std::size_t i) { return css::toSize(v.items[i], styles.units()).value_or(0); };
+            const auto type = v.items[0].isIdentifier("gaussian")       ? effect::BlurType::GAUSSIAN
+                              : v.items[0].isIdentifier("one-pass-box") ? effect::BlurType::ONE_PASS_BOX
+                              : v.items[0].isIdentifier("two-pass-box") ? effect::BlurType::TWO_PASS_BOX
+                                                                        : effect::BlurType::THREE_PASS_BOX;
+            // The same declaration gives the same effect, so that applying styles again changes nothing.
+            using Key = std::tuple<bool, effect::BlurType, double, double, double, double, double, double, double, double>;
+            static std::map<Key, std::weak_ptr<effect::Effect>> known;
+            const Key key(inner, type, color->getRed(), color->getGreen(), color->getBlue(), color->getOpacity(), size(2), size(3), size(4), size(5));
+            EffectPtr effect = known[key].lock();
+            if (!effect)
             {
-                const auto color = css::toColor(v.items[1]);
-                const auto size = [&](std::size_t i) { return css::toSize(v.items[i], styles.units()).value_or(0); };
-                if (color)
-                {
-                    effect::DropShadow shadow(size(2), size(4), size(5), *color);
-                    shadow.setSpread(size(3));
-                    return std::pair(effect::Effect(shadow), found->origin);
-                }
+                std::erase_if(known, [](const auto& item) { return item.second.expired(); });
+                effect = inner ? EffectPtr(std::make_shared<effect::InnerShadow>(type, *color, size(2), size(3), size(4), size(5)))
+                               : EffectPtr(std::make_shared<effect::DropShadow>(type, *color, size(2), size(3), size(4), size(5)));
+                known[key] = effect;
             }
-            return std::pair(effect::Effect(), found->origin);
+            return std::pair(effect, found->origin);
         }
     }
 
@@ -68,7 +83,11 @@ namespace cnaui::scene
                            parent->requestLayout();
                    }),
           opacity_(this, this, "opacity", "-fx-opacity", 1.0, [this] { requestRepaint(); }), cursor_(this, this, "cursor", "-fx-cursor", Cursor::DEFAULT, {}, true),
-          effect_(this, this, "effect", "-fx-effect", effect::Effect(), css::StyleableProperty<effect::Effect>::Reader(readEffect), [this] { geometryChanged(false); }),
+          effect_(this, this, "effect", "-fx-effect", nullptr, css::StyleableProperty<EffectPtr>::Reader(readEffect),
+                  [this] {
+                      effectWatch_ = getEffect() ? util::ScopedSubscription(getEffect()->stampProperty().addListener([this](const beans::Observable&) { geometryChanged(false); })) : util::ScopedSubscription();
+                      geometryChanged(false);
+                  }),
           clip_(*this), viewOrder_(this, this, "viewOrder", "-fx-view-order", 0.0, [this] { requestRepaint(); }),
           layoutX_(this, "layoutX", 0.0, [this] { transformChanged(); }), layoutY_(this, "layoutY", 0.0, [this] { transformChanged(); }),
           translateX_(this, this, "translateX", "-fx-translate-x", 0.0, [this] { transformChanged(); }),
@@ -260,11 +279,8 @@ namespace cnaui::scene
     Node::Bounds Node::computeBoundsInLocal() const
     {
         Bounds bounds = computeContentBounds();
-        if (const auto& shadow = getEffect(); shadow && !bounds.isEmpty())
-        {
-            const Bounds grown = bounds.expanded(shadow->getRadius());
-            bounds = bounds.united({grown.getMinX() + shadow->getOffsetX(), grown.getMinY() + shadow->getOffsetY(), grown.getWidth(), grown.getHeight()});
-        }
+        if (const auto& effect = getEffect(); effect && !bounds.isEmpty())
+            bounds = effect->boundsFor(bounds);
         if (const auto& clip = getClip())
             bounds = bounds.intersected(clip->getBoundsInParent());
         return bounds;
@@ -482,27 +498,41 @@ namespace cnaui::scene
         if (bounds.isEmpty() || painter.isHidden(bounds))
             return;
         painter.multiplyOpacity(getOpacity());
+        detail::Painter::Layer layer;
         if (const auto& clip = getClip())
         {
-            detail::Path2D outline;
-            const detail::Path2D shape = clip->clipOutline();
             const Matrix& m = clip->getLocalToParentTransform();
-            const bool plain = m.isAxisAligned() && shape.isRect();
-            if (plain)
+            if (!clip->clipsSimply() || clip->getOpacity() < 1 || !clip->isVisible() || clip->getClip() || clip->getEffect())
+                layer.mask = [&clip](detail::Painter& p) { clip->render(p); };
+            else if (const detail::Path2D shape = clip->clipOutline(); m.isAxisAligned() && shape.isRect())
                 painter.clip(m.transform(shape.bounds()));
             else
             {
+                detail::Path2D outline;
                 outline.append(shape, m);
                 painter.clip(outline);
             }
         }
-        if (const auto& shadow = getEffect())
+        // The shadow of a plain box needs no layer.
+        const auto* box = dynamic_cast<const effect::DropShadow*>(getEffect().get());
+        const auto corner = box != nullptr && !box->getInput() && box->getSpread() == 0 && box->getWidth() == box->getHeight() ? shadowCorner() : std::nullopt;
+        const auto content = [&](detail::Painter& p) {
+            if (corner)
+            {
+                const Bounds area = computeContentBounds();
+                p.drawBoxShadow({area.getMinX() + box->getOffsetX(), area.getMinY() + box->getOffsetY(), area.getWidth(), area.getHeight()}, *corner, box->getRadius(), box->getColor());
+            }
+            paint(p);
+        };
+        if (getEffect() && !corner)
         {
-            const Bounds content = computeContentBounds();
-            painter.drawBoxShadow({content.getMinX() + shadow->getOffsetX(), content.getMinY() + shadow->getOffsetY(), content.getWidth(), content.getHeight()},
-                                  shadowCorner(), shadow->getRadius(), shadow->getColor());
+            layer.effect = getEffect().get();
+            layer.effectStamp = getEffect()->stampProperty().getValue();
         }
-        paint(painter);
+        if (layer.effect == nullptr && !layer.mask && (painter.opacity() >= 1 || (!corner && !paintsOverlapping())))
+            return content(painter);
+        layer.content = layer.effect != nullptr ? computeContentBounds() : bounds;
+        painter.drawLayer(layer, content);
     }
 
     Node* Node::pick(Point2D inParent)

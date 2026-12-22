@@ -65,6 +65,7 @@ namespace cnaui::scene::layout
         [[nodiscard]] bool contains(double x, double y) const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Region"; }
         [[nodiscard]] detail::Path2D clipOutline() const override;
+        [[nodiscard]] bool clipsSimply() const override { return !getShape(); }
         [[nodiscard]] bool blocksMouse() const override { return Parent::blocksMouse() || !getBackground().isEmpty() || !getBorder().isEmpty(); }
 
         [[nodiscard]] double snapSize(double value) const;
@@ -99,7 +100,8 @@ namespace cnaui::scene::layout
         [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
         [[nodiscard]] Bounds computeContentBounds() const override;
         void childLayoutBoundsChanged() override { requestLayout(); }
-        [[nodiscard]] double shadowCorner() const override;
+        [[nodiscard]] std::optional<double> shadowCorner() const override;
+        [[nodiscard]] bool paintsOverlapping() const override;
         void paint(detail::Painter& painter) const override;
         void paintBackground(detail::Painter& painter) const;
 

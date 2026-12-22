@@ -116,7 +116,7 @@ namespace cnaui::scene
         CNAUI_BOOL_PROPERTY(Managed, managed)
         CNAUI_PROPERTY(double, Opacity, opacity)
         CNAUI_PROPERTY(Cursor, Cursor, cursor)
-        CNAUI_PROPERTY(effect::Effect, Effect, effect)
+        CNAUI_PROPERTY(std::shared_ptr<effect::Effect>, Effect, effect)
         /// Only the part inside the outline of this node is shown. Outlines that are not convex
         /// clip to their convex hull.
         CNAUI_PROPERTY(NodePtr, Clip, clip)
@@ -252,6 +252,8 @@ namespace cnaui::scene
 
         /// The outline used when this node clips another one; the bounds by default.
         [[nodiscard]] virtual detail::Path2D clipOutline() const;
+        /// Whether as a clip the node is opaque within a convex outline, and nothing outside.
+        [[nodiscard]] virtual bool clipsSimply() const { return false; }
         /// @internal Paints this node and everything below it.
         void render(detail::Painter& painter) const;
         /// @internal The innermost node at a point in the coordinates of the parent.
@@ -275,7 +277,9 @@ namespace cnaui::scene
         [[nodiscard]] virtual Bounds computeContentBounds() const { return getLayoutBounds(); }
 
         /// Corner radius of a shadow of this node.
-        [[nodiscard]] virtual double shadowCorner() const { return 0; }
+        [[nodiscard]] virtual std::optional<double> shadowCorner() const { return std::nullopt; }
+        /// Whether parts of the node may cover each other, so that opacity needs all of it at once.
+        [[nodiscard]] virtual bool paintsOverlapping() const { return true; }
 
         /// The picture changed, but no size did.
         void requestRepaint() const;
@@ -360,7 +364,8 @@ namespace cnaui::scene
         css::StyleableProperty<bool> managed_;
         css::StyleableProperty<double> opacity_;
         css::StyleableProperty<Cursor> cursor_;
-        css::StyleableProperty<effect::Effect> effect_;
+        css::StyleableProperty<std::shared_ptr<effect::Effect>> effect_;
+        util::ScopedSubscription effectWatch_;
         class ClipProperty final : public beans::property::Property<NodePtr>
         {
         public:

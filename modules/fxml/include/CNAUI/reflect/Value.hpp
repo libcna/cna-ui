@@ -13,7 +13,6 @@
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/event/EventHandler.hpp"
 #include "CNAUI/reflect/EnumNames.hpp"
-#include "CNAUI/scene/effect/DropShadow.hpp"
 #include "CNAUI/scene/image/Image.hpp"
 #include "CNAUI/scene/paint/Paint.hpp"
 #include "CNAUI/scene/text/Font.hpp"
@@ -126,7 +125,7 @@ namespace cnaui::reflect
             return *same;
         if constexpr (std::is_same_v<T, std::any>)
             return value;
-        else if constexpr (detail::IsOptional<T>::value && !std::is_same_v<T, scene::effect::Effect>)
+        else if constexpr (detail::IsOptional<T>::value)
             return value.has_value() ? T(convert<typename T::value_type>(value)) : T();
         else
         {
@@ -167,11 +166,6 @@ namespace cnaui::reflect
                         return *linear;
                     if (const auto* radial = std::any_cast<scene::paint::RadialGradient>(&value))
                         return *radial;
-                }
-                else if constexpr (std::is_same_v<T, scene::effect::Effect>)
-                {
-                    if (const auto* shadow = std::any_cast<scene::effect::DropShadow>(&value))
-                        return *shadow;
                 }
                 conversionFailed(value, typeid(T));
             }

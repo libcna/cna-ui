@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
@@ -75,4 +77,22 @@ TEST_F(SceneRender, CanvasClearsPartly)
     EXPECT_LT(picture.green(25, 25), 5);
     EXPECT_GT(picture.blue(45, 35), 250);
     EXPECT_LT(picture.blue(33, 45), 5);
+}
+
+TEST_F(SceneRender, LayersArriveOnTheDevice)
+{
+    auto below = std::make_shared<shape::Rectangle>(10, 10, 30, 30), above = std::make_shared<shape::Rectangle>(20, 20, 30, 30);
+    auto group = std::make_shared<Group>(below, above);
+    group->setOpacity(0.5);
+    auto lit = std::make_shared<shape::Rectangle>(70, 20, 20, 20);
+    lit->setFill(Color::RED);
+    lit->setEffect(std::make_shared<effect::DropShadow>(effect::BlurType::GAUSSIAN, Color::BLUE, 0, 0, 0, 25));
+    const auto picture = show(std::make_shared<layout::Pane>(group, lit), 100, 70);
+    EXPECT_NEAR(picture.red(12, 12), 128, 2);
+    EXPECT_NEAR(picture.red(30, 30), 128, 2); // black twice is not darker
+    EXPECT_GT(picture.red(5, 5), 250);
+    EXPECT_GT(picture.red(80, 30), 250);
+    EXPECT_LT(picture.blue(80, 30), 5);
+    EXPECT_GT(picture.blue(80, 50), 250);
+    EXPECT_LT(picture.red(80, 50), 5);
 }

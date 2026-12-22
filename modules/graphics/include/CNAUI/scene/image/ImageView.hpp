@@ -30,6 +30,7 @@ namespace cnaui::scene::image
     protected:
         [[nodiscard]] Bounds computeLayoutBounds() const override;
         void paint(detail::Painter& painter) const override;
+        [[nodiscard]] bool paintsOverlapping() const override { return false; }
 
     private:
         [[nodiscard]] Bounds source() const;

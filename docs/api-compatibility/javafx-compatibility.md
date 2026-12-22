@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 208 |
 | Partially implemented | 203 |
-| Implemented | 181 |
+| Implemented | 201 |
+| Planned | 188 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4976 of 6094 (81 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5250 of 6351 (82 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -707,35 +707,35 @@ Of the members of the classes that exist in CNAUI, 4976 of 6094 (81 %) exist by 
 | VirtualContainerBase | Planned |  |
 | VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setHeight`, `setPannable`, `setPosition`, `setWidth` |
 
-## javafx.scene.effect → cnaui::scene::effect (2 of 25)
+## javafx.scene.effect → cnaui::scene::effect (22 of 25)
 
 | Class | Status | Details |
 |---|---|---|
-| Blend | Planned |  |
-| BlendMode | Planned |  |
-| Bloom | Planned |  |
-| BlurType | Planned |  |
-| BoxBlur | Planned |  |
-| ColorAdjust | Planned |  |
-| ColorInput | Planned |  |
-| DisplacementMap | Planned |  |
-| DropShadow | Partially implemented | missing: `blurTypeProperty`, `colorProperty`, `getBlurType`, `getHeight`, `getInput`, `getWidth`, `heightProperty`, `inputProperty`, `offsetXProperty`, `offsetYProperty`, `radiusProperty`, `setBlurType`, `setColor`, `setHeight`, `setInput`, `setOffsetX`, `setOffsetY`, `setRadius`, `setWidth`, `spreadProperty`, `widthProperty` |
+| Blend | Implemented |  |
+| BlendMode | Implemented |  |
+| Bloom | Implemented |  |
+| BlurType | Implemented |  |
+| BoxBlur | Implemented |  |
+| ColorAdjust | Implemented |  |
+| ColorInput | Implemented |  |
+| DisplacementMap | Implemented |  |
+| DropShadow | Implemented |  |
 | Effect | Implemented |  |
-| FloatMap | Planned |  |
-| GaussianBlur | Planned |  |
-| Glow | Planned |  |
-| ImageInput | Planned |  |
-| InnerShadow | Planned |  |
-| Light | Planned |  |
+| FloatMap | Partially implemented | missing: `heightProperty`, `setHeight`, `setWidth`, `widthProperty` |
+| GaussianBlur | Implemented |  |
+| Glow | Implemented |  |
+| ImageInput | Implemented |  |
+| InnerShadow | Implemented |  |
+| Light | Implemented |  |
 | Light.Distant | Planned |  |
 | Light.Point | Planned |  |
 | Light.Spot | Planned |  |
-| Lighting | Planned |  |
-| MotionBlur | Planned |  |
-| PerspectiveTransform | Planned |  |
-| Reflection | Planned |  |
-| SepiaTone | Planned |  |
-| Shadow | Planned |  |
+| Lighting | Implemented |  |
+| MotionBlur | Implemented |  |
+| PerspectiveTransform | Implemented |  |
+| Reflection | Implemented |  |
+| SepiaTone | Implemented |  |
+| Shadow | Implemented |  |
 
 ## javafx.scene.image → cnaui::scene::image (7 of 9)
 

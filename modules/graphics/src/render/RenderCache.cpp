@@ -34,7 +34,7 @@ namespace cnaui::detail
         // Large images have their own texture and are dropped when they fall out of use.
         std::erase_if(regions_, [this](const auto& item) {
             const auto& [region, lastFrame] = item.second;
-            return lastFrame + keptFrames < frame_ && region.texture && (region.width > largestShared || region.height > largestShared);
+            return lastFrame + keptFrames < frame_ && region.texture && !region.shared;
         });
     }
 
@@ -73,10 +73,14 @@ namespace cnaui::detail
             return page.y + height + gap <= pageSize;
         };
         if (pages_.empty() || !fits(pages_.back()))
+        {
             pages_.push_back({std::make_shared<TextureSource>(pageSize, pageSize)});
+            pages_.back().texture->setAppendOnly();
+        }
         Page& page = pages_.back();
         page.texture->write(page.x, page.y, width, height, pixels.data());
         region.texture = page.texture;
+        region.shared = true;
         region.u0 = static_cast<float>(page.x) / pageSize;
         region.v0 = static_cast<float>(page.y) / pageSize;
         region.u1 = static_cast<float>(page.x + width) / pageSize;

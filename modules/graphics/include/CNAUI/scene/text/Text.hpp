@@ -85,6 +85,8 @@ namespace cnaui::scene::text
         [[nodiscard]] detail::Path2D outline() const override;
         [[nodiscard]] Bounds computeLayoutBounds() const override;
         void paint(detail::Painter& painter) const override;
+        /// The letters are the clip, not their outline.
+        [[nodiscard]] bool clipsSimply() const override { return false; }
 
     private:
         friend class TextFlow;

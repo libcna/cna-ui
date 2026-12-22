@@ -64,6 +64,7 @@ namespace cnaui::scene
 
         void paint(detail::Painter& painter) const override { paintChildren(painter); }
         void paintChildren(detail::Painter& painter) const;
+        [[nodiscard]] bool paintsOverlapping() const override;
         void setSceneInternal(Scene* scene) override;
         void updateDisabled() override;
 

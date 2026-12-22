@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <unordered_map>
@@ -14,6 +15,11 @@
 #include "CNAUI/geometry/Insets.hpp"
 #include "CNAUI/scene/paint/Paint.hpp"
 #include "CNAUI/scene/shape/ShapeEnums.hpp"
+
+namespace cnaui::scene::effect
+{
+    class Effect;
+}
 
 namespace cnaui::detail
 {
@@ -47,6 +53,7 @@ namespace cnaui::detail
         TexturePtr texture;
         float u0 = 0, v0 = 0, u1 = 0, v1 = 0;
         int width = 0, height = 0;
+        bool shared = false; ///< whether the texture is an atlas page
         int offsetX = 0, offsetY = 0; ///< of the bitmap relative to its anchor, for glyphs and masks
     };
 
@@ -132,6 +139,18 @@ namespace cnaui::detail
         [[nodiscard]] bool isHidden(const Bounds& local) const;
         /// Average scale from local units to device pixels.
         [[nodiscard]] double deviceScale() const;
+
+        /// What drawLayer() does with the picture.
+        struct Layer
+        {
+            Bounds content;                                 ///< of what is painted
+            const scene::effect::Effect* effect = nullptr;
+            std::uint64_t effectStamp = 0;
+            std::function<void(Painter&)> mask;             ///< paints where the layer is visible, if not everywhere
+        };
+        /// Paints into an image and draws that as a whole: with the opacity, clip and effect of all of
+        /// it. The image is made by the processor and kept as long as the same is painted again.
+        void drawLayer(const Layer& layer, const std::function<void(Painter&)>& paint);
 
         void fillRect(const Bounds& rect, const scene::paint::Paint& paint) { fillRect(rect, paint, rect); }
         /// @param paintBounds the area that proportional gradients refer to.

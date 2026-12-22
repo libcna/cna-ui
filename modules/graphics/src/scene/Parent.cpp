@@ -244,4 +244,23 @@ namespace cnaui::scene
                 return found;
         return Node::pick(inParent);
     }
+
+    bool Parent::paintsOverlapping() const
+    {
+        std::vector<Bounds> places;
+        for (const auto& child : children_)
+        {
+            if (!child->isVisible() || child->getOpacity() <= 0)
+                continue;
+            const Bounds& place = child->getBoundsInParent();
+            if (place.isEmpty())
+                continue;
+            // A child with an opacity or effect of its own is one picture already.
+            if ((child->getOpacity() >= 1 && !child->getEffect() && child->paintsOverlapping()) || places.size() > 60 ||
+                std::ranges::any_of(places, [&](const Bounds& other) { const Bounds both = other.intersected(place); return both.getWidth() > 0.01 && both.getHeight() > 0.01; }))
+                return true;
+            places.push_back(place);
+        }
+        return false;
+    }
 }

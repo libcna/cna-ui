@@ -516,10 +516,29 @@ namespace cnaui::scene::layout
         return path;
     }
 
-    double Region::shadowCorner() const
+    std::optional<double> Region::shadowCorner() const
     {
-        const auto& fills = getBackground().getFills();
-        return fills.empty() ? 0 : fills.front().radii.getTopLeft();
+        // Of the outermost visible fill, if it has the size of the region and hides all that is below.
+        if (getShape() || !getBorder().getStrokes().empty())
+            return std::nullopt;
+        for (const auto& fill : getBackground().getFills())
+            if (fill.fill.isVisible())
+            {
+                const auto* color = fill.fill.asColor();
+                const double corner = fill.radii.getTopLeft();
+                if (color == nullptr || color->getOpacity() < 1 || fill.insets != Insets() || fill.radii != CornerRadii(corner))
+                    return std::nullopt;
+                return corner;
+            }
+        return std::nullopt;
+    }
+
+    bool Region::paintsOverlapping() const
+    {
+        const auto own = std::ranges::count_if(getBackground().getFills(), [](const auto& fill) { return fill.fill.isVisible(); }) + std::ssize(getBackground().getImages()) +
+                         std::ssize(getBorder().getStrokes());
+        const bool children = std::ranges::any_of(childNodes(), [](const NodePtr& child) { return child->isVisible(); });
+        return own > 1 || (own == 1 && children) || Parent::paintsOverlapping();
     }
 
     namespace

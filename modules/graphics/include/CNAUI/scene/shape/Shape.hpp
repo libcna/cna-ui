@@ -26,6 +26,7 @@ namespace cnaui::scene::shape
         using Node::contains;
         [[nodiscard]] bool contains(double x, double y) const override;
         [[nodiscard]] detail::Path2D clipOutline() const override { return path(); }
+        [[nodiscard]] bool clipsSimply() const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Shape"; }
 
     protected:
@@ -41,6 +42,7 @@ namespace cnaui::scene::shape
         [[nodiscard]] double strokeReach() const;
         [[nodiscard]] Bounds computeLayoutBounds() const override;
         void paint(detail::Painter& painter) const override;
+        [[nodiscard]] bool paintsOverlapping() const override { return hasStroke() && getFill().isVisible(); }
 
     private:
         css::StyleableProperty<paint::Paint> fill_, stroke_;

@@ -6,6 +6,9 @@
 #include <cmath>
 #include <numbers>
 
+#include "CNAUI/detail/render/Raster.hpp"
+#include "CNAUI/detail/render/SoftwareRenderer.hpp"
+#include "CNAUI/scene/effect/Effect.hpp"
 #include "CNAUI/scene/image/Image.hpp"
 #include "PathRasterizer.hpp"
 
@@ -838,6 +841,90 @@ namespace cnaui::detail
         emit(region.texture, quad, 4);
     }
 
+    void Painter::drawLayer(const Layer& layer, const std::function<void(Painter&)>& paint)
+    {
+        const auto& m = state_.transform;
+        if (layer.content.isEmpty() || state_.clipBounds.isEmpty() || state_.opacity <= 0 || m.determinant() == 0)
+            return;
+        // Without an effect the layer has the pixels of the target. An effect works in the directions of
+        // the node; if those are not the same, the finished layer is turned.
+        const double scale = deviceScale();
+        const bool direct = layer.effect == nullptr || (m.getMxy() == 0 && m.getMyx() == 0 && m.getMxx() > 0 && std::abs(m.getMxx() - m.getMyy()) < 1e-9);
+        const Matrix toLayer = direct ? m : Matrix::scaling(scale, scale), toTarget = direct ? Matrix() : m * Matrix::scaling(1 / scale, 1 / scale);
+
+        Bounds area = toLayer.transform(layer.content).expanded(1);
+        const double reach = layer.effect != nullptr ? layer.effect->reach() * scale : 0;
+        if (std::isfinite(reach))
+            area = area.intersected((direct ? state_.clipBounds : toTarget.createInverse().transform(state_.clipBounds)).expanded(reach + 2));
+        constexpr double limit = 4096;
+        const int left = static_cast<int>(std::floor(area.getMinX())), top = static_cast<int>(std::floor(area.getMinY()));
+        const int width = static_cast<int>(std::ceil(std::min(area.getMaxX(), left + limit))) - left, height = static_cast<int>(std::ceil(std::min(area.getMaxY(), top + limit))) - top;
+        if (area.isEmpty() || width <= 0 || height <= 0)
+            return;
+
+        // Relative to the layer, so that a layer that only moves stays the same.
+        Hash hash;
+        hash.add(5).add(width).add(height).add(layer.effectStamp);
+        const auto record = [&](DrawList& list, const std::function<void(Painter&)>& content) {
+            {
+                Painter painter(list, Bounds(0, 0, width, height), outputScale_);
+                painter.state_.transform = Matrix::translation(-left, -top) * toLayer;
+                content(painter);
+            }
+            const auto rounded = [](float v) { return static_cast<int>(std::lround(v * 256)); };
+            hash.add(static_cast<int>(list.batches.size()));
+            for (const auto& batch : list.batches)
+                hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(batch.texture.get()))).add(batch.texture->appendOnly() ? std::uint64_t(0) : batch.texture->revision()).add(static_cast<int>(batch.indexCount));
+            for (const auto& v : list.vertices)
+                hash.add(rounded(v.x)).add(rounded(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
+        };
+        DrawList content, mask;
+        record(content, paint);
+        if (layer.mask)
+            record(mask, layer.mask);
+        if (layer.effect != nullptr) // which may depend on the place within a pixel
+            hash.add(scale).add(static_cast<int>(std::lround((toLayer.getTx() - left) * 256))).add(static_cast<int>(std::lround((toLayer.getTy() - top) * 256)))
+                .add(layer.content.getMinX()).add(layer.content.getMinY()).add(layer.content.getWidth()).add(layer.content.getHeight());
+
+        const TextureRegion region = RenderCache::instance().cached(hash.value(), [&] {
+            Raster image(0, 0, width, height);
+            drawSoftware(content, image.pixels, width, height);
+            if (layer.effect != nullptr)
+                image = layer.effect->apply({Matrix::translation(-left, -top) * toLayer, scale, layer.content}, image);
+            if (layer.mask)
+            {
+                Raster visible(0, 0, width, height);
+                drawSoftware(mask, visible.pixels, width, height);
+                image = image.cropped(0, 0, width, height);
+                for (std::size_t i = 0; i < image.pixels.size(); ++i)
+                {
+                    const std::uint32_t a = visible.pixels[i] >> 24, p = image.pixels[i];
+                    const auto part = [&](int shift) { return (((p >> shift) & 255) * a + 127) / 255; };
+                    image.pixels[i] = packPixel(part(0), part(8), part(16), part(24));
+                }
+            }
+            TextureRegion result;
+            result.offsetX = image.x;
+            result.offsetY = image.y;
+            result.width = image.width;
+            result.height = image.height;
+            result.u1 = result.v1 = 1;
+            if (!image.empty())
+                result.texture = std::make_shared<TextureSource>(image.width, image.height, std::move(image.pixels));
+            return result;
+        });
+        if (!region.texture)
+            return;
+        const Pixel color = premultiply(Color::WHITE, state_.opacity);
+        const double x0 = left + region.offsetX, y0 = top + region.offsetY, x1 = x0 + region.width, y1 = y0 + region.height;
+        const auto corner = [&](double x, double y, float u, float v) {
+            const Point2D p = toTarget.transform({x, y});
+            return Vertex{static_cast<float>(p.getX()), static_cast<float>(p.getY()), u, v, color};
+        };
+        const Vertex quad[] = {corner(x0, y0, 0, 0), corner(x1, y0, 1, 0), corner(x1, y1, 1, 1), corner(x0, y1, 0, 1)};
+        emit(region.texture, quad, 4);
+    }
+
     void Painter::drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target)
     {
         if (!texture || target.isEmpty() || isHidden(target))
@@ -911,7 +998,7 @@ namespace cnaui::detail
             path.addRoundRect(Bounds(blur, blur, boxW, boxH), corner, corner);
             const auto mask = rasterizeFill(path.flatten({}), FillRule::NON_ZERO, 0, 0, width, height);
             std::vector<double> kernel, now(mask.begin(), mask.end()), next(now.size());
-            const double sigma = std::max(blur / 2.0, 0.01);
+            const double sigma = std::max(blur / 3.0, 0.01);
             double sum = 0;
             for (int i = -blur; i <= blur; ++i)
                 sum += kernel.emplace_back(std::exp(-i * i / (2 * sigma * sigma)));

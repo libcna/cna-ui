@@ -1,36 +1,63 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include <optional>
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <vector>
 
-#include "CNAUI/scene/paint/Color.hpp"
+#include "CNAUI/css/StyleableProperty.hpp"
+#include "CNAUI/detail/PropertyMacros.hpp"
+#include "CNAUI/geometry/Bounds.hpp"
+
+namespace cnaui::detail
+{
+    struct Raster;
+    struct EffectContext;
+}
 
 namespace cnaui::scene::effect
 {
-    /// A soft shadow of a node. Rounded rectangles, that is regions, get an exact shadow; for other
-    /// nodes it follows the bounding box. See docs/api-compatibility for the other effects.
-    class DropShadow
+    /// Changes the picture of a node. One effect may belong to several nodes, and be the input of others.
+    class Effect
     {
     public:
-        DropShadow() : DropShadow(10, paint::Color::BLACK) {}
-        DropShadow(double radius, const paint::Color& color) : DropShadow(radius, 0, 0, color) {}
-        DropShadow(double radius, double offsetX, double offsetY, const paint::Color& color)
-            : radius_(radius), offsetX_(offsetX), offsetY_(offsetY), color_(color)
+        virtual ~Effect() = default;
+        Effect(const Effect&) = delete;
+        Effect& operator=(const Effect&) = delete;
+
+        /// @internal For nodes and the renderer. @{
+        /// What the effect covers for a node with these bounds.
+        [[nodiscard]] virtual geometry::Bounds boundsFor(const geometry::Bounds& content) const = 0;
+        [[nodiscard]] virtual detail::Raster apply(const detail::EffectContext& context, const detail::Raster& source) const = 0;
+        /// How far away a pixel of the content can have an influence.
+        [[nodiscard]] virtual double reach() const { return 0; }
+        /// Different after each change, and for each effect.
+        [[nodiscard]] const beans::property::ReadOnlyProperty<std::uint64_t>& stampProperty() const { return stamp_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<std::uint64_t>& stampProperty() { return stamp_; }
+        /// @}
+
+    protected:
+        /// The effect that provides the pixels, or nullptr for those of the node.
+        class Input : public css::OwnedProperty<std::shared_ptr<Effect>>
         {
-        }
-        [[nodiscard]] double getRadius() const { return radius_; }
-        [[nodiscard]] double getOffsetX() const { return offsetX_; }
-        [[nodiscard]] double getOffsetY() const { return offsetY_; }
-        [[nodiscard]] double getSpread() const { return spread_; }
-        void setSpread(double spread) { spread_ = spread; }
-        [[nodiscard]] const paint::Color& getColor() const { return color_; }
-        friend bool operator==(const DropShadow&, const DropShadow&) = default;
+        public:
+            Input(Effect& owner, std::string_view name, std::shared_ptr<Effect> initial = nullptr);
+            [[nodiscard]] geometry::Bounds bounds(const geometry::Bounds& content) const { return get() ? get()->boundsFor(content) : content; }
+            [[nodiscard]] detail::Raster pixels(const detail::EffectContext& context, const detail::Raster& source) const;
+            [[nodiscard]] double reach() const { return get() ? get()->reach() : 0; }
+
+        private:
+            void replaced(Effect& owner);
+            util::ScopedSubscription watch_;
+        };
+        static constexpr double EVERYWHERE = std::numeric_limits<double>::infinity();
+        Effect();
+        void changed();
 
     private:
-        double radius_, offsetX_, offsetY_, spread_ = 0;
-        paint::Color color_;
+        css::StoredProperty<std::uint64_t> stamp_;
+        std::vector<const Input*> inputs_;
     };
-
-    /// The effect of a node, or none.
-    using Effect = std::optional<DropShadow>;
 }
