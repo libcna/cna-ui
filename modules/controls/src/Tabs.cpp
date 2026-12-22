@@ -71,7 +71,13 @@ namespace cnaui::scene::control
                     watches.emplace_back(tab->graphicProperty().subscribe([this] { showGraphic(); }));
                     showGraphic();
                     disableProperty().bind(tab->disableProperty());
-                    getChildren().setAll(label, close);
+                    // The parts stand in a container, with the style classes of JavaFX, so that a style sheet written
+                    // for it finds them: .tab > .tab-container > .tab-label.
+                    container->getStyleClass().setAll("tab-container");
+                    focus->getStyleClass().setAll("focus-indicator");
+                    focus->setMouseTransparent(true);
+                    container->getChildren().setAll(label, close, focus);
+                    getChildren().setAll(container);
                     const auto update = [this] { requestLayout(); };
                     watches.emplace_back(tab->closableProperty().subscribe([this, update] { (void)tab->isClosable(); update(); }));
                     watches.emplace_back(tab->tooltipProperty().subscribe([this] { Tooltip::install(*this, tab->getTooltip()); }));
@@ -128,11 +134,19 @@ namespace cnaui::scene::control
                 }
                 void layoutChildren() override
                 {
-                    const double x = snappedLeftInset(), y = snappedTopInset(), h = innerHeight();
+                    const double h = innerHeight();
+                    container->resizeRelocate(snappedLeftInset(), snappedTopInset(), innerWidth(), h);
                     const double cw = closes() ? std::ceil(close->prefWidth(-1)) : 0, w = innerWidth() - (cw > 0 ? cw + GAP : 0);
                     close->setVisible(cw > 0);
-                    layoutInArea(*label, x, y, w, h, 0, {}, false, false, geometry::HPos::CENTER, geometry::VPos::CENTER);
-                    layoutInArea(*close, x + w + GAP, y, cw, h, 0, {}, false, false, geometry::HPos::CENTER, geometry::VPos::CENTER);
+                    centered(*label, 0, w, h);
+                    centered(*close, w + GAP, cw, h);
+                    focus->resizeRelocate(0, 0, innerWidth(), h);
+                }
+                /// In the middle of its room in the container, no larger than it wants to be.
+                void centered(Node& node, double x, double w, double h) const
+                {
+                    const double nw = std::min(w, snapSize(node.prefWidth(-1))), nh = std::min(h, snapSize(node.prefHeight(-1)));
+                    node.resizeRelocate(snapPosition(x + (w - nw) / 2), snapPosition((h - nh) / 2), nw, nh);
                 }
                 static constexpr double GAP = 6;
                 TabRow& row;
@@ -140,6 +154,8 @@ namespace cnaui::scene::control
                 std::shared_ptr<Label> label;
                 std::shared_ptr<layout::StackPane> close;
                 std::shared_ptr<layout::StackPane> holder = std::make_shared<layout::StackPane>(); ///< of the graphic
+                std::shared_ptr<layout::Pane> container = std::make_shared<layout::Pane>();
+                std::shared_ptr<layout::Region> focus = std::make_shared<layout::Region>();
                 double held = 0; ///< where the pointer holds the tab
                 bool dragged = false;
                 std::vector<util::ScopedSubscription> watches;
@@ -154,7 +170,11 @@ namespace cnaui::scene::control
                 strip_->setClip(clip_);
                 more_->getChildren().add(part("arrow"));
                 more_->addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent&) { openMenu(); });
-                getChildren().setAll(background_, strip_, more_);
+                // As in JavaFX: .control-buttons-tab > .container > .tab-down-button
+                auto inner = part("container");
+                inner->getChildren().add(more_);
+                buttons_->getChildren().add(inner);
+                getChildren().setAll(background_, strip_, buttons_);
                 addEventHandler(input::ScrollEvent::SCROLL, [this](input::ScrollEvent& event) {
                     offset_ += event.getDeltaY() != 0 ? event.getDeltaY() : event.getDeltaX() * detail::directionOf(*this);
                     requestLayout();
@@ -202,11 +222,11 @@ namespace cnaui::scene::control
                 background_->resizeRelocate(0, 0, getWidth(), getHeight());
                 const double x = snappedLeftInset(), y = snappedTopInset(), h = innerHeight(), wanted = tabsWidth();
                 const bool over = wanted > innerWidth();
-                const double button = over ? std::ceil(more_->prefWidth(-1)) : 0, w = std::max(0.0, innerWidth() - button);
-                more_->setVisible(over);
+                const double button = over ? std::ceil(buttons_->prefWidth(-1)) : 0, w = std::max(0.0, innerWidth() - button);
+                buttons_->setVisible(over);
                 // At the left the row runs upwards, but the first tab belongs to the top.
                 const bool mirrored = pane_.getSide() == Side::LEFT;
-                more_->resizeRelocate(mirrored ? x : x + w, y, button, h);
+                buttons_->resizeRelocate(mirrored ? x : x + w, y, button, h);
                 strip_->resizeRelocate(mirrored ? x + button : x, y, w, h);
                 clip_->resize(w, h);
                 double at = 0;
@@ -307,6 +327,7 @@ namespace cnaui::scene::control
             std::shared_ptr<layout::Pane> strip_;
             std::shared_ptr<layout::Region> clip_;
             std::shared_ptr<layout::StackPane> more_;
+            std::shared_ptr<layout::StackPane> buttons_ = part("control-buttons-tab");
             std::shared_ptr<ContextMenu> menu_;
             std::vector<std::shared_ptr<TabNode>> nodes_;
             double offset_ = 0;
