@@ -619,9 +619,15 @@ TEST_F(KeyStates, ScrollingLikeJavaFX)
     ASSERT_TRUE(vertical);
     click(middle(*vertical, 0.5, 0.8));
     EXPECT_EQ(state(), expected(0, 0.9 * down));
-    // A scroll bar of its own: a block for the track and a unit for the wheel. (The bars of JavaFX have arrows at
-    // their ends, which move by a unit; these have none.)
+    ASSERT_TRUE(vertical->lookup(".increment-button"));
+    click(middle(*vertical->lookup(".increment-button"), 0.5, 0.5));
+    EXPECT_EQ(state(), expected(0, 0.9 * down + 0.1 * down));
+    // A scroll bar of its own: a block for the track, a unit for an arrow and for the wheel.
     click(middle(*bar, 0.75, 0.5));
+    EXPECT_EQ(bar->getValue(), 10);
+    click(middle(*bar->lookup(".increment-button"), 0.5, 0.5));
+    EXPECT_EQ(bar->getValue(), 11);
+    click(middle(*bar->lookup(".decrement-button"), 0.5, 0.5));
     EXPECT_EQ(bar->getValue(), 10);
     wheel(*bar, 1);
     EXPECT_EQ(bar->getValue(), 11);

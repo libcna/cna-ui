@@ -36,11 +36,29 @@ namespace cnaui::scene::control
         class ScrollBarSkin final : public SkinBase<ScrollBar>
         {
         public:
-            explicit ScrollBarSkin(ScrollBar& bar) : SkinBase(bar), track_(std::make_shared<layout::StackPane>()), thumb_(std::make_shared<layout::StackPane>())
+            explicit ScrollBarSkin(ScrollBar& bar)
+                : SkinBase(bar), track_(std::make_shared<layout::StackPane>()), thumb_(std::make_shared<layout::StackPane>()), less_(std::make_shared<layout::StackPane>()),
+                  more_(std::make_shared<layout::StackPane>())
             {
                 track_->getStyleClass().setAll("track");
                 thumb_->getStyleClass().setAll("thumb");
-                getChildren().setAll(track_, thumb_);
+                // An arrow at each end, with the style classes of JavaFX: a press moves by a unit, and again while it lasts.
+                const auto arrow = [this, &bar](const std::shared_ptr<layout::StackPane>& button, const char* name, bool forward) {
+                    button->getStyleClass().setAll(std::string(name) + "-button");
+                    auto shape = std::make_shared<layout::Region>();
+                    shape->getStyleClass().setAll(std::string(name) + "-arrow");
+                    shape->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
+                    button->getChildren().add(shape);
+                    keep(button->addEventHandler(MouseEvent::MOUSE_PRESSED, [this, forward](MouseEvent& event) {
+                        if (event.getButton() == MouseButton::PRIMARY)
+                            nudge(forward, std::chrono::milliseconds(350));
+                    }));
+                    keep(button->addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent&) { repeat_ = {}; }));
+                    (void)bar;
+                };
+                arrow(less_, "decrement", false);
+                arrow(more_, "increment", true);
+                getChildren().setAll(track_, thumb_, less_, more_);
                 for (auto* property : {&bar.minProperty(), &bar.maxProperty(), &bar.valueProperty(), &bar.visibleAmountProperty()})
                     registerChangeListener(*property, [&bar] { bar.requestLayout(); });
                 registerChangeListener(bar.orientationProperty(), [&bar] { bar.requestLayout(); });
@@ -92,10 +110,25 @@ namespace cnaui::scene::control
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return vertical() ? layout::Region::MAX_VALUE : control().prefHeight(-1); }
             void layoutChildren(double x, double y, double w, double h) override
             {
-                track_->resizeRelocate(x, y, w, h);
+                // The arrows are as long as the bar is thick, unless the bar is too short for them and a thumb.
+                const double whole = vertical() ? h : w, breadth = vertical() ? w : h, end = whole >= 2 * breadth + MIN_THUMB ? breadth : 0;
+                less_->setVisible(end > 0);
+                more_->setVisible(end > 0);
+                if (vertical())
+                {
+                    less_->resizeRelocate(x, y, w, end);
+                    more_->resizeRelocate(x, y + h - end, w, end);
+                    track_->resizeRelocate(x, y + end, w, h - 2 * end);
+                }
+                else
+                {
+                    less_->resizeRelocate(x, y, end, h);
+                    more_->resizeRelocate(x + w - end, y, end, h);
+                    track_->resizeRelocate(x + end, y, w - 2 * end, h);
+                }
                 const auto& b = getSkinnable();
                 const double range = b.getMax() - b.getMin(), length = thumbLength();
-                const double at = range > 0 ? (trackLength() - length) * std::clamp((b.getValue() - b.getMin()) / range, 0.0, 1.0) : 0;
+                const double at = end + (range > 0 ? (trackLength() - length) * std::clamp((b.getValue() - b.getMin()) / range, 0.0, 1.0) : 0);
                 if (vertical())
                     thumb_->resizeRelocate(x, y + at, w, length);
                 else
@@ -119,7 +152,12 @@ namespace cnaui::scene::control
                 getSkinnable().adjustValue(target_);
                 repeat_ = detail::UiThread::instance().schedule(delay, [this] { step(std::chrono::milliseconds(60)); });
             }
-            std::shared_ptr<layout::StackPane> track_, thumb_;
+            void nudge(bool forward, std::chrono::milliseconds delay)
+            {
+                forward ? getSkinnable().increment() : getSkinnable().decrement();
+                repeat_ = detail::UiThread::instance().schedule(delay, [this, forward] { nudge(forward, std::chrono::milliseconds(60)); });
+            }
+            std::shared_ptr<layout::StackPane> track_, thumb_, less_, more_;
             double grab_ = 0, grabValue_ = 0, target_ = 0;
             util::ScopedSubscription repeat_;
         };

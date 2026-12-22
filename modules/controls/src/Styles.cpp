@@ -112,6 +112,13 @@ namespace cnaui::scene::control
 .scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 7; }
 .scroll-bar > .thumb:hover { -fx-background-color: derive(-fx-base, -36%); }
 .scroll-bar > .thumb:pressed { -fx-background-color: -fx-accent; }
+.scroll-bar > .increment-button, .scroll-bar > .decrement-button { -fx-background-color: derive(-fx-background, -5%); }
+.scroll-bar > .increment-button:hover, .scroll-bar > .decrement-button:hover { -fx-background-color: derive(-fx-background, -12%); }
+.scroll-bar > .increment-button > .increment-arrow, .scroll-bar > .decrement-button > .decrement-arrow { -fx-background-color: derive(-fx-base, -36%); -fx-padding: 3.5 2 3.5 2; }
+.scroll-bar > .increment-button > .increment-arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; }
+.scroll-bar > .decrement-button > .decrement-arrow { -fx-shape: "M4,0 L4,8 L0,4 z"; }
+.scroll-bar:vertical > .increment-button > .increment-arrow { -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 3.5 2 3.5; }
+.scroll-bar:vertical > .decrement-button > .decrement-arrow { -fx-shape: "M0,4 L4,0 L8,4 z"; -fx-padding: 2 3.5 2 3.5; }
 
 .scroll-pane {
     -fx-background-color: -fx-box-border, -fx-background;
