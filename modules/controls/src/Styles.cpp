@@ -102,7 +102,6 @@ namespace cnaui::scene::control
     -fx-background-insets: -2, 0, 1;
     -fx-prompt-text-fill: transparent;
 }
-.text-input:readonly { -fx-background-color: transparent, -fx-box-border, derive(-fx-control-inner-background, -3%); }
 .text-input:disabled { -fx-opacity: 0.45; }
 .text-area { -fx-padding: 1; }
 .text-area > .scroll-pane { -fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0; -fx-border-color: null; }
@@ -205,6 +204,10 @@ namespace cnaui::scene::control
 .titled-pane > .title > .title-row > .arrow-button { -fx-padding: 0 0.5em 0 0; }
 .titled-pane > .title > .title-row > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
 .titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
+/* A layout pane that is the content gets room around its children, as seen in JavaFX; other contents do not. */
+.titled-pane > .content > AnchorPane, .titled-pane > .content > BorderPane, .titled-pane > .content > FlowPane,
+.titled-pane > .content > GridPane, .titled-pane > .content > HBox, .titled-pane > .content > Pane,
+.titled-pane > .content > StackPane, .titled-pane > .content > TilePane, .titled-pane > .content > VBox { -fx-padding: 0.8em; }
 .titled-pane:disabled { -fx-opacity: 0.45; }
 
 .tool-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.417em 0.5em 0.417em 0.5em; }
@@ -219,7 +222,7 @@ namespace cnaui::scene::control
 .tab-pane:bottom > .tab-header-area { -fx-padding: 0 0.417em 0.417em 0.417em; }
 .tab-header-background { -fx-background-color: -fx-box-border, derive(-fx-background, -7%); -fx-background-insets: 0, 0 0 1 0; }
 .tab-pane:bottom > .tab-header-area > .tab-header-background { -fx-background-insets: 0, 1 0 0 0; }
-.tab { -fx-background-color: transparent; -fx-padding: 0.385em 1.154em 0.385em 1.154em; }
+.tab { -fx-background-color: transparent; -fx-padding: 0.385em 0.5em 0.385em 0.5em; } /* as wide as a tab of JavaFX */
 .tab:hover { -fx-background-color: derive(-fx-background, -14%); -fx-background-radius: 4 4 0 0; }
 .tab:selected { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1 1 0 1; -fx-background-radius: 4 4 0 0, 3 3 0 0; }
 .tab:selected:bottom { -fx-background-insets: 0, 0 1 1 1; -fx-background-radius: 0 0 4 4, 0 0 3 3; }

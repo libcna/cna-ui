@@ -5,6 +5,7 @@
 #include "CNAUI/collections/transformation/FilteredList.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/cell/MapValueFactory.hpp"
+#include "CNAUI/scene/control/cell/ComboBoxTableCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
@@ -380,4 +381,26 @@ TEST_F(Tables, SelectionFollowsTheItemNotThePlace) // JavaFX 21
     source->removeAt(2); // the row before takes over, as in a list
     EXPECT_EQ(model->getSelectedIndex(), 1);
     EXPECT_EQ(model->getSelectedItem(), a);
+}
+
+// The combo box of a cell that is edited has the focus, so that the keyboard chooses in it; in JavaFX the table keeps
+// the focus and the arrow keys move its selection.
+TEST_F(Tables, EditingWithAComboBoxByTheMouse)
+{
+    name->setCellFactory(cell::ComboBoxTableCell<PersonPtr, std::string>::forTableColumn("x", "y"));
+    table->setEditable(true);
+    frame();
+    click(center(*cell(1, 0)));
+    EXPECT_EQ(table->getEditingCell().getRow(), -1); // the first click selects
+    EXPECT_TRUE(table->isFocused());
+    click(center(*cell(1, 0)));
+    frame();
+    EXPECT_EQ(table->getEditingCell().getRow(), 1);
+    const auto box = std::dynamic_pointer_cast<ComboBox<std::string>>(cell(1, 0)->lookup(".combo-box"));
+    ASSERT_TRUE(box);
+    EXPECT_TRUE(box->isFocused());
+    EXPECT_FALSE(table->isFocused());
+    type(KeyCode::ESCAPE); // gives up
+    EXPECT_EQ(table->getEditingCell().getRow(), -1);
+    EXPECT_TRUE(table->isFocused());
 }

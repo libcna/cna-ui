@@ -113,6 +113,8 @@ namespace cnaui::application
             if (!windows.isEmpty() && windows.getLast() == window)
                 break; // it refuses to go
         }
+        // Stages that kept themselves alive while they were shown go now, with the application still there.
+        detail::UiThread::instance().pump();
         primaryStage.setScene(nullptr);
         return 0;
     }

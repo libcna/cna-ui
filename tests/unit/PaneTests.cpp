@@ -8,7 +8,10 @@
 #include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
+#include "CNAUI/scene/control/TitledPane.hpp"
+#include "CNAUI/scene/layout/GridPane.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
 using namespace cnaui::scene;
@@ -328,4 +331,26 @@ TEST_F(Panes, LabelPaddingComesFromStyles)
     EXPECT_NEAR(label->getWidth(), w + 6, 1e-6);
     EXPECT_NEAR(label->getHeight(), h + 4, 1e-6);
     EXPECT_EQ(label->getLabelPadding(), cnaui::geometry::Insets(1, 2, 3, 4));
+}
+
+// As measured in JavaFX 21: a layout pane that is the content of a titled pane gets 0.8em of padding from the style sheet.
+TEST_F(Panes, ContentOfATitledPaneGetsPadding)
+{
+    auto vbox = std::make_shared<VBox>(), own = std::make_shared<VBox>(), deep = std::make_shared<VBox>();
+    auto grid = std::make_shared<GridPane>();
+    auto region = std::make_shared<Region>();
+    auto label = std::make_shared<Label>("x");
+    own->setPadding(cnaui::geometry::Insets(3));
+    show(std::make_shared<VBox>(std::make_shared<TitledPane>("a", vbox), std::make_shared<TitledPane>("b", grid), std::make_shared<TitledPane>("c", region),
+                                std::make_shared<TitledPane>("d", label), std::make_shared<TitledPane>("e", own), std::make_shared<TitledPane>("f", std::make_shared<StackPane>(deep))),
+         300, 400);
+    frame();
+    const double em = vbox->getScene() != nullptr ? 0.8 * label->getFont().getSize() : 0;
+    EXPECT_NEAR(vbox->getPadding().getTop(), em, 0.01);
+    EXPECT_NEAR(vbox->getPadding().getLeft(), em, 0.01);
+    EXPECT_NEAR(grid->getPadding().getTop(), em, 0.01);
+    EXPECT_EQ(region->getPadding().getTop(), 0);
+    EXPECT_EQ(label->getPadding().getTop(), 0);
+    EXPECT_EQ(own->getPadding().getTop(), 3); // what the program sets stays
+    EXPECT_EQ(deep->getPadding().getTop(), 0); // only the content itself
 }

@@ -381,6 +381,9 @@ namespace cnaui::stage
     void Stage::hide()
     {
         Window::hide();
+        // Not now: this may be the last owner, and the caller is a method of the stage or one of its handlers.
+        if (shownSelf_)
+            detail::UiThread::instance().post([self = std::move(shownSelf_)] {});
         if (!nativeWindow_)
             return;
         // The host of the window may be the one that is passing on the event that closes the stage, so it
@@ -420,6 +423,7 @@ namespace cnaui::stage
     {
         if (isShowing())
             return;
+        shownSelf_ = weak_from_this().lock();
         const bool placed = getX() != 0 || getY() != 0;
         const bool decorated = style_ == StageStyle::DECORATED || style_ == StageStyle::UTILITY || style_ == StageStyle::UNIFIED;
         // What a stage with a native window of its own does after it has its size.

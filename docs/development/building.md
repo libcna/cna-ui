@@ -40,7 +40,7 @@ of the script lists its commands. Never try such things on the desktop that some
 
 ## Examples
 
-The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `blending-gestures`, `sounds`, `stages`, `ported-contacts`, `ported-sketch`, `ported-notes`, `ported-dashboard` and `ported-library` (JavaFX applications and their ports, see [porting.md](porting.md)), `embedded-game`. CNA chooses the renderer; set
+The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `blending-gestures`, `sounds`, `stages`, `ported-contacts`, `ported-sketch`, `ported-notes`, `ported-dashboard`, `ported-library` and `ported-settings` (JavaFX applications and their ports, see [porting.md](porting.md)), `embedded-game`. CNA chooses the renderer; set
 `CNA_GRAPHICS_RENDERER=OPENGLES3` if no window appears.
 
 ## Compatibility table

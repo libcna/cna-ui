@@ -670,6 +670,11 @@ namespace cnaui::detail
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getColumns() { return columns_; }
         /// The columns the rows are sorted by, the most important one first.
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getSortOrder() { return sortOrder_; }
+    protected:
+        /// Declared before the policy that calls it: the initializer of a static member sees only what stands above it.
+        virtual bool sortRows() = 0;
+
+    public:
         /// Sorts the items themselves; a list that cannot be changed is not sorted.
         static inline const SortPolicy DEFAULT_SORT_POLICY = [](View& view) { return static_cast<TableViewCore&>(view).sortRows(); };
 
@@ -803,7 +808,6 @@ namespace cnaui::detail
             sortOrder_.subscribe([this] { sort(); });
         }
         [[nodiscard]] View& view() { return static_cast<View&>(*this); }
-        virtual bool sortRows() = 0;
         /// Takes selection and focus along and shows the new rows.
         void rowsMoved(const IndexShift& shift)
         {

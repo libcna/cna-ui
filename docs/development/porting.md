@@ -1,16 +1,18 @@
 # Porting a JavaFX application
 
 Packages, classes, methods and enumerations have the names of JavaFX, so most of a port is mechanical.
-Five small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
+Six small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
 original: [`examples/ported-contacts`](../../examples/ported-contacts) (`Contacts.java` and `main.cpp`: a table with a filter, a
 form, bindings, dialogs and a task), [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
 shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys),
 [`examples/ported-notes`](../../examples/ported-notes) (`Notes.java` and `main.cpp`: a tree, an editor, a search, accelerators, a
 clock and a question before the window closes), [`examples/ported-dashboard`](../../examples/ported-dashboard)
 (`Dashboard.java`, `main.cpp` and a style sheet that both use: charts with new data, a form that checks its fields with pseudo
-classes, transitions and an animation timer on a canvas) and [`examples/ported-library`](../../examples/ported-library)
+classes, transitions and an animation timer on a canvas), [`examples/ported-library`](../../examples/ported-library)
 (`Library.java` and `main.cpp`: a tree table, a control of its own, drag and drop between a list and a tree, the clipboard, a
-context menu with accelerators, tooltips and a service). This page lists what had to change and why.
+context menu with accelerators, tooltips and a service) and [`examples/ported-settings`](../../examples/ported-settings)
+(`Settings.java` and `main.cpp`: tabs, a form in a grid with a text formatter, pickers, a spinner, a table that is edited in place,
+menus with check and radio items, an accordion and a second, modal stage). This page lists what had to change and why.
 [differences.md](../api-compatibility/differences.md) has the complete list, and
 [javafx-compatibility.md](../api-compatibility/javafx-compatibility.md) tells which classes and members exist.
 
@@ -86,6 +88,11 @@ The compiler names the right one whenever the wrong one is written.
   `std::chrono`, `std::filesystem`, `std::format`.
 - **Strings** are UTF-8 `std::string`s. Places in a text (`getCaretPosition()`, `selectRange()`) count bytes. `text == null || text.isEmpty()` is `text.empty()`, and methods of `String` are those of
   `std::string` or of your own helpers.
+- **Further stages.** `Stage dialog = new Stage(); ... dialog.show();` becomes `auto dialog = std::make_shared<Stage>(); ...
+  dialog->show();`: a stage that is held by shared pointers keeps itself alive while it is shown. Its own handlers take it as a
+  plain pointer (`[dialog = dialog.get()] { dialog->close(); }`), or it would never be freed.
+- **Bindings** that a method returns are shared pointers: `BooleanBinding dirty = text.isNotEqualTo(saved); dirty.not()` is
+  `auto dirty = text.isNotEqualTo(saved); dirty->not_()`. `not`, `and` and `or` are keywords of C++, hence the underscore.
 - **Dialogs.** One that is waited for is a local variable: `Alert alert(...); alert.showAndWait();`. One that is only shown is made
   with `std::make_shared` and stays alive until it is closed: `std::make_shared<Alert>(Alert::AlertType::INFORMATION, "Done")->show();`.
 - **Threads.** As in JavaFX, only the UI thread may touch the scene; `Platform::runLater()` and the update methods of `Task` cross

@@ -96,6 +96,8 @@ page describes what is different although the name is the same.
 - **Extractors.** `FXCollections::observableArrayList<T>(extractor)` reports `wasUpdated()` like JavaFX. The extractor returns a
   `std::vector<beans::Observable*>`, and these observables must live as long as the element is in the list, so the elements are usually
   shared pointers.
+- **Lifetime of a stage.** A `Stage` is an object: one that is a local variable or a member is hidden when it is destroyed. One made
+  with `std::make_shared` keeps itself alive from `show()` until it is hidden, as a showing window of JavaFX is not collected.
 - **Close requests.** `stage.fireEvent(WindowEvent(stage, WindowEvent::WINDOW_CLOSE_REQUEST))` closes the window unless a handler consumes
   the event, as in JavaFX. The first argument is not used: the window that the event is fired at is its source.
 - **Tasks.** A `Task` is made with `std::make_shared` and started with `std::thread([task] { task->run(); })`. C++ cannot interrupt
@@ -191,6 +193,8 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Cells that are edited with a combo box or a choice box.** The box has the focus while the cell is edited, so that the keyboard
+  chooses in it. In JavaFX the table keeps the focus, and the arrow keys move its selection.
 - **Accessibility.** `setAccessibleText()`, `setAccessibleHelp()`, `setAccessibleRole()` and `setAccessibleRoleDescription()` keep
   their values, the nodes have the roles of JavaFX, and `queryAccessibleAttribute()` and `executeAccessibleAction()` answer and act
   inside the program. No reader of screens is told anything, because CNA has no way to the accessibility of a platform, and

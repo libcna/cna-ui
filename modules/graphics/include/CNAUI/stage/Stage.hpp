@@ -24,7 +24,11 @@ namespace cnaui::stage
     /// stage gets a native window of its own where the platform has them, as in a standalone application
     /// on a desktop. Elsewhere, as inside a game, it appears as a framed, movable window inside the
     /// primary one.
-    class Stage : public Window
+    ///
+    /// A stage that was made with std::make_shared keeps itself alive from show() until it is hidden, as a window
+    /// of JavaFX that is showing is not collected: `auto dialog = std::make_shared<Stage>(); ... dialog->show();`
+    /// needs nobody to hold it. A stage that is a local variable or a member is hidden when it is destroyed.
+    class Stage : public Window, public std::enable_shared_from_this<Stage>
     {
     public:
         explicit Stage(StageStyle style = StageStyle::DECORATED);
@@ -98,6 +102,7 @@ namespace cnaui::stage
         css::OwnedProperty<std::optional<std::string>> fullScreenExitHint_;
         css::OwnedProperty<bool> alwaysOnTop_;
         collections::ObservableList<std::shared_ptr<scene::image::Image>> icons_;
+        std::shared_ptr<Stage> shownSelf_; ///< while showing, if the stage is owned by shared pointers
         std::shared_ptr<PopupWindow> exitHint_;
         util::ScopedSubscription exitHintEnd_, exitHintPlace_;
         geometry::Bounds restored_; ///< where a maximized stage goes back to

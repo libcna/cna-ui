@@ -314,3 +314,45 @@ TEST_F(Windows, PopupWithoutAPlace) // JavaFX 21
     EXPECT_EQ(popup.getX(), 30);
     EXPECT_EQ(popup.getY(), 40);
 }
+
+// As in JavaFX, where a window that is showing is not collected: nobody has to hold a stage that is shown.
+TEST_F(Windows, AStageMadeSharedLivesWhileItIsShown)
+{
+    show(std::make_shared<layout::Pane>());
+    std::weak_ptr<Stage> watch;
+    int hidden = 0;
+    {
+        auto dialog = std::make_shared<Stage>();
+        dialog->setScene(std::make_shared<Scene>(std::make_shared<layout::Pane>(), 100, 80));
+        dialog->setOnHidden([&](auto&) { ++hidden; });
+        dialog->show();
+        watch = dialog;
+    }
+    frame();
+    ASSERT_FALSE(watch.expired());
+    EXPECT_TRUE(watch.lock()->isShowing());
+    watch.lock()->close();
+    EXPECT_EQ(hidden, 1);
+    frame();
+    EXPECT_TRUE(watch.expired()); // gone a moment after it was closed
+
+    // Shown again and closed by its own handler.
+    {
+        auto again = std::make_shared<Stage>();
+        again->setScene(std::make_shared<Scene>(std::make_shared<layout::Pane>(), 100, 80));
+        again->setOnShown([raw = again.get()](auto&) { raw->hide(); });
+        again->show();
+        watch = again;
+    }
+    frame();
+    EXPECT_TRUE(watch.expired());
+
+    // A stage that is not held by shared pointers is hidden with its object, as before.
+    {
+        Stage local;
+        local.setScene(std::make_shared<Scene>(std::make_shared<layout::Pane>(), 100, 80));
+        local.setOnHidden([&](auto&) { ++hidden; });
+        local.show();
+    }
+    EXPECT_EQ(hidden, 2);
+}
