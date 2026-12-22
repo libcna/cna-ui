@@ -345,8 +345,9 @@ namespace cnaui::cna
             }
             void mainWindowHidden() override
             {
-                // Other stages may go on; the application ends when the last of them is closed.
-                if (auto* window = proxy_->gameWindow(); window != nullptr && !windows_.empty())
+                // The application may go on: with other stages, or without a window if it does not end with its
+                // last one (Platform::setImplicitExit).
+                if (auto* window = proxy_->gameWindow(); window != nullptr && game_.isStarted())
                 {
                     window->Hide();
                     hidden_ = true;

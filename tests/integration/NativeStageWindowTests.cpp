@@ -291,3 +291,80 @@ TEST(NativeStageWindows, ApplicationEndsWithItsLastStage)
         EXPECT_TRUE(ending.primaryHidden);
     }
 }
+
+namespace
+{
+    struct Hiding
+    {
+        bool known = false, hidden = false, shownAgain = false, alive = false;
+    };
+    Hiding hiding;
+
+    /// Hides its only stage without ending, and shows it again.
+    class StaysWithoutWindows final : public application::Application
+    {
+    public:
+        void start(Stage& primary) override
+        {
+            application::Platform::setImplicitExit(false);
+            primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(), 310, 210));
+            primary.show();
+            auto steps = std::make_shared<std::vector<std::function<void()>>>();
+            const auto flags = [](bool& known) {
+                std::uint64_t result = 0;
+#if defined(CNAUI_TEST_HAS_SDL3)
+                for (SDL_Window* window : nativeWindows())
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window, &width, &height);
+                    if (width == 310 && height == 210)
+                    {
+                        known = true;
+                        result = SDL_GetWindowFlags(window);
+                    }
+                }
+#else
+                (void)known;
+#endif
+                return result;
+            };
+            steps->push_back([] {});
+            steps->push_back([&primary] { primary.hide(); });
+            for (int i = 0; i < 5; ++i)
+                steps->push_back([] {});
+            steps->push_back([&primary, flags] {
+                hiding.alive = !primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                hiding.hidden = (flags(hiding.known) & SDL_WINDOW_HIDDEN) != 0;
+#endif
+                primary.show();
+            });
+            steps->push_back([] {});
+            steps->push_back([&primary, flags] {
+                bool known = false;
+                hiding.shownAgain = primary.isShowing();
+#if defined(CNAUI_TEST_HAS_SDL3)
+                const auto now = flags(known);
+                hiding.shownAgain = hiding.shownAgain && (!known || (now & SDL_WINDOW_HIDDEN) == 0);
+#endif
+                application::Platform::setImplicitExit(true);
+                application::Platform::exit();
+            });
+            inTurn(steps);
+        }
+    };
+}
+
+TEST(NativeStageWindows, ApplicationWithoutWindowsGoesOn)
+{
+    hiding = {};
+    char name[] = "test";
+    char* arguments[] = {name};
+    ASSERT_EQ(application::Application::launch<StaysWithoutWindows>(1, arguments), 0);
+    EXPECT_TRUE(hiding.alive);
+    EXPECT_TRUE(hiding.shownAgain);
+    if (hiding.known) // with a renderer that has a window, see above
+    {
+        EXPECT_TRUE(hiding.hidden);
+    }
+}
