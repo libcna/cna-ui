@@ -13,6 +13,7 @@
 #include "CNAUI/event/ActionEvent.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/robot/Robot.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
 #include "UiFixture.hpp"
@@ -467,4 +468,134 @@ TEST_F(Robots, MouseKeysAndPixels)
     EXPECT_EQ(picture->getPixelReader()->getColor(5, 15), paint::Color::WHITE);
     EXPECT_EQ(picture->getPixelReader()->getColor(15, 15), paint::Color::RED);
     EXPECT_EQ(robot.getScreenCapture(picture, cnaui::geometry::Rectangle2D(origin.getX(), origin.getY(), 20, 20)), picture); // the same image again
+}
+
+// The order in which nested nodes hear of the mouse, from the log of ~/deps/cnaui-javafx-probes/EventLab.java, where a
+// robot moved and clicked in JavaFX 21.
+class MouseEventsLikeJavaFX : public cnaui::test::UiTest
+{
+protected:
+    void watch(const NodePtr& node, const std::string& name)
+    {
+        using cnaui::scene::input::MouseEvent;
+        const std::pair<const cnaui::event::EventType<MouseEvent>*, const char*> types[] = {
+            {&MouseEvent::MOUSE_PRESSED, "pressed"},           {&MouseEvent::MOUSE_RELEASED, "released"},           {&MouseEvent::MOUSE_CLICKED, "clicked"}, {&MouseEvent::MOUSE_ENTERED, "entered"},
+            {&MouseEvent::MOUSE_EXITED, "exited"},             {&MouseEvent::MOUSE_ENTERED_TARGET, "entered_target"}, {&MouseEvent::MOUSE_EXITED_TARGET, "exited_target"},
+            {&MouseEvent::DRAG_DETECTED, "drag_detected"}};
+        for (const auto& [type, text] : types)
+        {
+            const bool clicked = type == &MouseEvent::MOUSE_CLICKED;
+            subscriptions.emplace_back(node->addEventFilter(*type, [this, name, text = std::string(text), clicked](MouseEvent& event) {
+                log += name + ".filter:" + text + (clicked ? "(" + std::to_string(event.getClickCount()) + ")" : "") + " ";
+            }));
+            subscriptions.emplace_back(node->addEventHandler(*type, [this, name, text = std::string(text)](MouseEvent& event) {
+                const auto id = [](cnaui::event::EventTarget* target) {
+                    const auto* found = dynamic_cast<Node*>(target);
+                    return found != nullptr ? found->getId() : std::string("?");
+                };
+                log += name + ":" + text + "[" + id(event.getTarget()) + "<" + id(event.getSource()) + "] ";
+            }));
+        }
+    }
+    Point2D at(const Node& node, double fx, double fy) const
+    {
+        const auto b = node.localToScreen(node.getBoundsInLocal());
+        return {b.getMinX() + b.getWidth() * fx, b.getMinY() + b.getHeight() * fy};
+    }
+    std::string moved(const Node& node, double fx, double fy)
+    {
+        host.mouseMoved(at(node, fx, fy));
+        frame();
+        return taken();
+    }
+    std::string taken()
+    {
+        std::string text = std::exchange(log, {});
+        while (!text.empty() && text.back() == ' ')
+            text.pop_back();
+        return text;
+    }
+    std::string log;
+    std::vector<cnaui::util::ScopedSubscription> subscriptions;
+};
+
+TEST_F(MouseEventsLikeJavaFX, NestedNodes)
+{
+    auto inner = std::make_shared<shape::Rectangle>(40, 40, 60, 60), other = std::make_shared<shape::Rectangle>(160, 40, 60, 60);
+    inner->setId("inner");
+    other->setId("other");
+    auto middle = std::make_shared<layout::Pane>(inner);
+    middle->setId("middle");
+    middle->setPrefSize(140, 140);
+    middle->relocate(10, 10);
+    middle->setStyle("-fx-background-color: lightgray;");
+    auto root = std::make_shared<layout::Pane>(middle, other);
+    root->setId("root");
+    watch(inner, "inner");
+    watch(middle, "middle");
+    watch(root, "root");
+    watch(other, "other");
+    show(root, 300, 200);
+    frame();
+    taken();
+
+    EXPECT_EQ(moved(*root, 0.95, 0.95), "root.filter:entered root.filter:entered_target root:entered[root<root] root:entered_target[root<root]");
+    EXPECT_EQ(moved(*middle, 0.05, 0.05),
+              "root.filter:entered_target middle.filter:entered middle.filter:entered_target middle:entered[middle<middle] middle:entered_target[middle<middle] root:entered_target[middle<root]");
+    EXPECT_EQ(moved(*inner, 0.5, 0.5), "root.filter:entered_target middle.filter:entered_target inner.filter:entered inner.filter:entered_target inner:entered[inner<inner] inner:entered_target[inner<inner] "
+                                       "middle:entered_target[inner<middle] root:entered_target[inner<root]");
+    const std::string pressRelease = "root.filter:pressed middle.filter:pressed inner.filter:pressed inner:pressed[inner<inner] middle:pressed[inner<middle] root:pressed[inner<root] "
+                                     "root.filter:released middle.filter:released inner.filter:released inner:released[inner<inner] middle:released[inner<middle] root:released[inner<root] ";
+    const auto clicked = [](int count) {
+        return std::format("root.filter:clicked({0}) middle.filter:clicked({0}) inner.filter:clicked({0}) inner:clicked[inner<inner] middle:clicked[inner<middle] root:clicked[inner<root]", count);
+    };
+    click(at(*inner, 0.5, 0.5));
+    EXPECT_EQ(taken(), pressRelease + clicked(1));
+    click(at(*inner, 0.5, 0.5)); // soon after the first: the count goes on
+    click(at(*inner, 0.5, 0.5));
+    EXPECT_EQ(taken(), pressRelease + clicked(2) + " " + pressRelease + clicked(3));
+    // A parent hears of leaving before its child.
+    EXPECT_EQ(moved(*other, 0.5, 0.5),
+              "root.filter:exited_target middle.filter:exited middle.filter:exited_target middle:exited[middle<middle] middle:exited_target[middle<middle] root:exited_target[middle<root] "
+              "root.filter:exited_target middle.filter:exited_target inner.filter:exited inner.filter:exited_target inner:exited[inner<inner] inner:exited_target[inner<inner] middle:exited_target[inner<middle] "
+              "root:exited_target[inner<root] root.filter:entered_target other.filter:entered other.filter:entered_target other:entered[other<other] other:entered_target[other<other] root:entered_target[other<root]");
+
+    // A press keeps the mouse with its node: the others hear of entering after the release, and the click belongs to
+    // the parent that both have.
+    host.mousePressed(at(*other, 0.5, 0.5), MouseButton::PRIMARY);
+    host.mouseMoved(at(*other, 0.6, 0.6));
+    host.mouseMoved(at(*middle, 0.9, 0.9));
+    host.mouseMoved(at(*inner, 0.5, 0.5));
+    host.mouseReleased(at(*inner, 0.5, 0.5), MouseButton::PRIMARY);
+    frame();
+    EXPECT_EQ(taken(), "root.filter:pressed other.filter:pressed other:pressed[other<other] root:pressed[other<root] root.filter:drag_detected other.filter:drag_detected other:drag_detected[other<other] "
+                       "root:drag_detected[other<root] root.filter:exited_target other.filter:exited other.filter:exited_target other:exited[other<other] other:exited_target[other<other] "
+                       "root:exited_target[other<root] root.filter:released other.filter:released other:released[other<other] root:released[other<root] root.filter:clicked(1) root:clicked[root<root] "
+                       "root.filter:entered_target middle.filter:entered middle.filter:entered_target middle:entered[middle<middle] middle:entered_target[middle<middle] root:entered_target[middle<root] "
+                       "root.filter:entered_target middle.filter:entered_target inner.filter:entered inner.filter:entered_target inner:entered[inner<inner] inner:entered_target[inner<inner] "
+                       "middle:entered_target[inner<middle] root:entered_target[inner<root]");
+    moved(*root, 0.95, 0.95);
+
+    // A press that a filter consumes goes no further; release and click are events of their own.
+    subscriptions.emplace_back(middle->addEventFilter(cnaui::scene::input::MouseEvent::MOUSE_PRESSED, [](cnaui::scene::input::MouseEvent& event) { event.consume(); }));
+    moved(*inner, 0.5, 0.5);
+    frame(std::chrono::milliseconds(1000)); // a new click
+    click(at(*inner, 0.5, 0.5));
+    EXPECT_EQ(taken(), "root.filter:pressed middle.filter:pressed root.filter:released middle.filter:released inner.filter:released inner:released[inner<inner] middle:released[inner<middle] "
+                       "root:released[inner<root] " +
+                           clicked(1));
+    // A node that lets the mouse through is left before the next event, and the click goes on counting for what is
+    // behind it.
+    inner->setMouseTransparent(true);
+    click(at(*inner, 0.5, 0.5));
+    EXPECT_EQ(taken(), "root.filter:exited_target middle.filter:exited_target inner.filter:exited inner.filter:exited_target inner:exited[inner<inner] inner:exited_target[inner<inner] "
+                       "middle:exited_target[inner<middle] root:exited_target[inner<root] root.filter:pressed middle.filter:pressed root.filter:released middle.filter:released middle:released[middle<middle] root:released[middle<root] root.filter:clicked(2) "
+                       "middle.filter:clicked(2) middle:clicked[middle<middle] root:clicked[middle<root]");
+    // The other button asks for the context menu with the press.
+    moved(*other, 0.5, 0.5);
+    other->setOnContextMenuRequested([this] { log += "other:context "; });
+    frame(std::chrono::milliseconds(1000));
+    click(at(*other, 0.5, 0.5), MouseButton::SECONDARY);
+    EXPECT_EQ(taken(), "root.filter:pressed other.filter:pressed other:pressed[other<other] root:pressed[other<root] other:context root.filter:released other.filter:released other:released[other<other] "
+                       "root:released[other<root] root.filter:clicked(1) other.filter:clicked(1) other:clicked[other<other] root:clicked[other<root]");
 }
