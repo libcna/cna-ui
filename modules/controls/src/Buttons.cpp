@@ -138,6 +138,12 @@ namespace cnaui::scene::control
     {
         getStyleClass().add("toggle-button");
         setAccessibleRole(AccessibleRole::TOGGLE_BUTTON);
+        // As observed in JavaFX: of a group in which a toggle is selected, Tab stops only at that one; the arrow
+        // keys reach the others. The scene asks through this property, because it does not know toggles.
+        getProperties()["cnaui.in-tab-order"] = std::function<bool()>([this] {
+            const auto& group = getToggleGroup();
+            return !group || group->getSelectedToggle() == nullptr || group->getSelectedToggle() == static_cast<Toggle*>(this);
+        });
         css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
     }
     ToggleButton::~ToggleButton()

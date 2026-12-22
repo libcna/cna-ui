@@ -3,13 +3,23 @@
 
 #include "CNAUI/scene/control/Accordion.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/CheckBox.hpp"
+#include "CNAUI/scene/control/ChoiceBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/DatePicker.hpp"
 #include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/control/MenuBar.hpp"
+#include "CNAUI/scene/control/RadioButton.hpp"
+#include "CNAUI/scene/control/Spinner.hpp"
 #include "CNAUI/scene/control/SplitMenuButton.hpp"
 #include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TextArea.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
 #include "CNAUI/scene/control/TitledPane.hpp"
 #include "CNAUI/scene/layout/GridPane.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
@@ -353,4 +363,97 @@ TEST_F(Panes, ContentOfATitledPaneGetsPadding)
     EXPECT_EQ(label->getPadding().getTop(), 0);
     EXPECT_EQ(own->getPadding().getTop(), 3); // what the program sets stays
     EXPECT_EQ(deep->getPadding().getTop(), 0); // only the content itself
+}
+
+// The order in which Tab goes through a form, as recorded in JavaFX 21 with the same controls.
+TEST_F(Panes, TabOrderOfAForm)
+{
+    using cnaui::collections::FXCollections;
+    auto name = std::make_shared<TextField>("Ada"), port = std::make_shared<TextField>("8080");
+    auto language = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("English", "Czech"));
+    auto startup = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("Empty", "Last"));
+    auto backups = std::make_shared<Spinner<int>>(0, 20, 3);
+    auto since = std::make_shared<DatePicker>(std::chrono::year(2024) / 2 / 29);
+    auto autosave = std::make_shared<CheckBox>("Save automatically");
+    auto endings = std::make_shared<ToggleGroup>();
+    auto unixEnds = std::make_shared<RadioButton>("Unix"), windowsEnds = std::make_shared<RadioButton>("Windows");
+    unixEnds->setToggleGroup(endings);
+    windowsEnds->setToggleGroup(endings);
+    unixEnds->setSelected(true);
+    auto form = std::make_shared<GridPane>();
+    form->addRow(0, std::make_shared<Label>("Name"), name);
+    form->addRow(1, std::make_shared<Label>("Port"), port);
+    form->addRow(2, std::make_shared<Label>("Language"), language);
+    form->addRow(3, std::make_shared<Label>("At start"), startup);
+    form->addRow(4, std::make_shared<Label>("Backups"), backups);
+    form->addRow(5, std::make_shared<Label>("Since"), since);
+    form->add(autosave, 1, 6);
+    form->addRow(7, std::make_shared<Label>("Line ends"), std::make_shared<HBox>(12, unixEnds, windowsEnds));
+    auto tabs = std::make_shared<TabPane>(std::make_shared<Tab>("General", form), std::make_shared<Tab>("Other", std::make_shared<Label>("x")));
+    auto summary = std::make_shared<TextArea>("summary");
+    summary->setEditable(false);
+    auto apply = std::make_shared<Button>("Apply"), reset = std::make_shared<Button>("Reset");
+    apply->setDisable(true);
+    reset->setDisable(true);
+    show(std::make_shared<VBox>(std::make_shared<MenuBar>(std::make_shared<Menu>("View")), tabs, summary, std::make_shared<HBox>(apply, reset)), 520, 520);
+    frame();
+
+    const auto owner = [&]() -> std::string {
+        Node* node = scene->getFocusOwner();
+        const std::pair<Node*, const char*> known[] = {{tabs.get(), "tabs"},       {name.get(), "name"},         {port.get(), "port"},          {language.get(), "language"}, {startup.get(), "startup"},
+                                                         {backups.get(), "backups"}, {since.get(), "since"},       {autosave.get(), "autosave"},  {unixEnds.get(), "unix"},     {windowsEnds.get(), "windows"},
+                                                         {summary.get(), "summary"}, {apply.get(), "apply"}};
+        for (; node != nullptr; node = node->getParent()) // an editor inside a control counts as the control
+            for (const auto& [which, text] : known)
+                if (which == node)
+                    return text;
+        return "other";
+    };
+    std::string order = owner();
+    for (int i = 0; i < 11; ++i)
+    {
+        type(KeyCode::TAB);
+        order += " " + owner();
+    }
+    EXPECT_EQ(order, "tabs name port language startup backups since autosave unix summary tabs name");
+    std::string back;
+    for (int i = 0; i < 3; ++i)
+    {
+        type(KeyCode::TAB, {.shift = true});
+        back += owner() + " ";
+    }
+    EXPECT_EQ(back, "tabs summary unix ");
+
+    // A group without a selected toggle is visited whole, and so are toggles without a group.
+    auto first = std::make_shared<Button>("first"), last = std::make_shared<Button>("last");
+    auto none = std::make_shared<ToggleGroup>(), some = std::make_shared<ToggleGroup>(), toggles = std::make_shared<ToggleGroup>();
+    auto a1 = std::make_shared<RadioButton>("a1"), a2 = std::make_shared<RadioButton>("a2"), b1 = std::make_shared<RadioButton>("b1"), b2 = std::make_shared<RadioButton>("b2"),
+         b3 = std::make_shared<RadioButton>("b3"), free = std::make_shared<RadioButton>("free");
+    auto c1 = std::make_shared<ToggleButton>("c1"), c2 = std::make_shared<ToggleButton>("c2");
+    a1->setToggleGroup(none);
+    a2->setToggleGroup(none);
+    b1->setToggleGroup(some);
+    b2->setToggleGroup(some);
+    b3->setToggleGroup(some);
+    c1->setToggleGroup(toggles);
+    c2->setToggleGroup(toggles);
+    b2->setSelected(true);
+    c1->setSelected(true);
+    show(std::make_shared<VBox>(first, a1, a2, b1, b2, b3, c1, c2, free, last), 240, 320);
+    first->requestFocus();
+    const auto text = [&] { return dynamic_cast<Labeled*>(scene->getFocusOwner())->getText(); };
+    std::string visited;
+    for (int i = 0; i < 7; ++i)
+    {
+        type(KeyCode::TAB);
+        visited += text() + " ";
+    }
+    EXPECT_EQ(visited, "a1 a2 b2 c1 free last first ");
+    visited.clear();
+    for (int i = 0; i < 4; ++i)
+    {
+        type(KeyCode::TAB, {.shift = true});
+        visited += text() + " ";
+    }
+    EXPECT_EQ(visited, "last free c1 b2 ");
 }

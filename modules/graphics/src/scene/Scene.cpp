@@ -698,7 +698,15 @@ namespace cnaui::scene
     {
         if (from == nullptr)
             from = getFocusOwner();
-        const auto nodes = traversableNodes();
+        auto nodes = traversableNodes();
+        if (direction == Direction::NEXT || direction == Direction::PREVIOUS)
+            // A node may stay out of the order of Tab while the arrow keys still reach it, as a toggle of a group
+            // in which another one is selected.
+            std::erase_if(nodes, [](Node* node) {
+                const auto found = node->getProperties().find("cnaui.in-tab-order");
+                const auto* asked = found != node->getProperties().end() ? std::any_cast<std::function<bool()>>(&found->second) : nullptr;
+                return asked != nullptr && *asked && !(*asked)();
+            });
         if (nodes.empty())
             return false;
         struct Reset
