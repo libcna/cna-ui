@@ -33,7 +33,8 @@ namespace cnaui::cna
         class WindowGame final : public Game
         {
         public:
-            WindowGame(detail::UiHost& host, std::unique_ptr<PlatformProxy> platform) : Game(std::move(platform)), host_(host), graphics_(this)
+            WindowGame(detail::UiHost& host, std::unique_ptr<PlatformProxy> platform)
+                : Game(std::move(platform)), host_(host), proxy_(static_cast<PlatformProxy*>(&GetPlatformEXT())), graphics_(this)
             {
                 graphics_.setPreferredPresentationModeProperty(PresentationMode::NativeBackBuffer);
                 graphics_.setSynchronizeWithVerticalRetraceProperty(true);
@@ -80,6 +81,23 @@ namespace cnaui::cna
                 if (started_)
                     graphics_.ApplyChanges();
             }
+            /// Gives the back buffer the size of the window.
+            void follow(const Rectangle& client)
+            {
+                if (client.Width <= 0 || client.Height <= 0 || (client.Width == graphics_.getPreferredBackBufferWidthProperty() && client.Height == graphics_.getPreferredBackBufferHeightProperty()))
+                    return;
+                // CNA puts a window whose back buffer changes into the middle of the monitor. A window stays
+                // where its user or the application has put it.
+                auto* window = proxy_->gameWindow();
+                const bool placed = window != nullptr && native::hasPlaces(*window) && !graphics_.getIsFullScreenProperty();
+                const auto before = placed ? window->GetClientBounds() : CNA::Platform::WindowBounds();
+                setSize(client.Width, client.Height);
+                if (!placed)
+                    return;
+                window->Sync();
+                if (const auto after = window->GetClientBounds(); after.x != before.x || after.y != before.y)
+                    native::move(*proxy_, *window, before.x, before.y);
+            }
             void setFullScreen(bool fullScreen)
             {
                 if (graphics_.getIsFullScreenProperty() == fullScreen)
@@ -94,7 +112,7 @@ namespace cnaui::cna
             {
                 Game::Update(time);
                 const Rectangle client = getWindowProperty().getClientBoundsProperty();
-                setSize(client.Width, client.Height); // the user resized the window
+                follow(client); // the user or the application resized the window
                 const auto& viewport = getGraphicsDeviceProperty().getViewportProperty();
                 host_.resize(viewport.getWidthProperty(), viewport.getHeightProperty());
                 if (host_.frameNumber() == drawnFrame_ && !host_.isFrameNeeded() && getIsActiveProperty() == wasActive_)
@@ -120,6 +138,7 @@ namespace cnaui::cna
 
         private:
             detail::UiHost& host_;
+            PlatformProxy* proxy_; ///< the platform of this game
             GraphicsDeviceManager graphics_;
             std::unique_ptr<CnaRenderer> renderer_;
             std::uint64_t drawnFrame_ = 0;
@@ -153,7 +172,7 @@ namespace cnaui::cna
             {
                 const bool open = game_.frame();
                 if (proxy_->takeExposure())
-                    uncovered_ = std::max(uncovered_, 1);
+                    uncovered_ = std::max(uncovered_, 2);
                 if (uncovered_ > 0)
                 {
                     // Nothing has changed, but the window system has lost a part of the pictures.
@@ -237,7 +256,27 @@ namespace cnaui::cna
             void setTitle(const std::string& title) override { game_.getWindowProperty().setTitleProperty(title); }
             void setContentSize(double width, double height) override
             {
-                game_.setSize(static_cast<int>(std::ceil(width)), static_cast<int>(std::ceil(height)));
+                // CNA puts a window that gets another size into the middle of the monitor again. A stage keeps
+                // its corner, as in JavaFX.
+                const int w = static_cast<int>(std::ceil(width)), h = static_cast<int>(std::ceil(height));
+                auto* window = game_.isStarted() ? proxy_->gameWindow() : nullptr;
+                if (window == nullptr)
+                    game_.setSize(w, h); // the size that the game makes its window with
+                else if (const auto now = window->GetClientBounds(); w > 0 && h > 0 && (now.width != w || now.height != h))
+                {
+                    // The window itself gets the size, as if the user had dragged its edge, and the game follows
+                    // it in its next frame. The other way round, CNA's renderer goes on drawing for the old
+                    // size. Window systems take their time; the next change must start from what this one
+                    // has done.
+                    const auto corner = position();
+                    window->SetSize(w, h);
+                    window->Sync();
+                    if (corner)
+                    {
+                        setPosition(corner->getX(), corner->getY());
+                        window->Sync();
+                    }
+                }
                 if (std::exchange(hidden_, false) && proxy_->gameWindow() != nullptr)
                     proxy_->gameWindow()->Show(); // the primary stage is shown again
             }

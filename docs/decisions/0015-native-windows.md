@@ -30,10 +30,10 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   on the desktop. Places of popups and of stages inside a window, `localToScreen()` and the screen coordinates of events count from the
   same corner, so that a title bar of the application can move its window with `stage.setX(event.getScreenX() + offset)`. When a native
   window moves, the windows inside it move with it. `Screen` is the monitor.
-- **What CNA's windows cannot do is asked of SDL.** While CNA's platform is SDL3 and the build finds SDL, `NativeWindows.cpp` calls
-  `SDL_SetWindowPosition`, `SDL_RaiseWindow`, `SDL_SetWindowParent` and `SDL_SetWindowModal` for windows that CNA has created. CNA has
-  loaded that library anyway, and no events are read from it. Without SDL a stage is still placed where it is created, but cannot be
-  moved afterwards.
+- **What CNA's windows cannot do is asked of SDL.** While CNA's platform is SDL3, `NativeWindows.cpp` calls `SDL_SetWindowPosition`,
+  `SDL_RaiseWindow`, `SDL_SetWindowParent` and `SDL_SetWindowModal` for windows that CNA has created. It finds these functions in the
+  running program, where CNA has loaded the library, so that CNAUI and its applications are built and linked without SDL; no events are
+  read from it. Without SDL a stage is still placed where it is created, but cannot be moved afterwards.
 - **X11 is preferred on Linux.** Wayland neither tells nor takes places of windows, so that none of the above could work there. Unless
   the user has set `SDL_VIDEO_DRIVER` or `SDL_VIDEODRIVER`, a standalone application asks for X11 first, which on a Wayland desktop means
   XWayland. JavaFX itself goes through X11 on Linux.

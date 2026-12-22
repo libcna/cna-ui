@@ -4,8 +4,8 @@
 #include "CNA/Platform/IPlatform.hpp"
 
 /// What CNA's windows cannot do yet: moving, raising and belonging to another window. Where CNA's platform
-/// is SDL3 and the build has found SDL, the adapter asks SDL for it; everywhere else these functions
-/// return false and do nothing. See docs/decisions/0015-native-windows.md.
+/// is SDL3 the adapter asks SDL for it, which CNA has loaded; everywhere else these functions return false
+/// and do nothing. See docs/decisions/0015-native-windows.md.
 namespace cnaui::cna::native
 {
     using Platform = CNA::Platform::IPlatform;

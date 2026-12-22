@@ -42,7 +42,12 @@ namespace cnaui::cna
             if (const auto* about = std::get_if<WindowEvent>(&destination[at]))
             {
                 closed = closed || about->kind == WindowEventKind::CloseRequested;
-                exposed_ = exposed_ || (!own_.contains(about->window) && (about->kind == WindowEventKind::Exposed || about->kind == WindowEventKind::Restored));
+                // After these the game shows its window anew only if it draws, and CNA's renderer takes over a
+                // new size only now: a picture drawn before is of the old one.
+                const bool lost = about->kind == WindowEventKind::Exposed || about->kind == WindowEventKind::Restored || about->kind == WindowEventKind::Resized ||
+                                  about->kind == WindowEventKind::PixelSizeChanged || about->kind == WindowEventKind::Maximized || about->kind == WindowEventKind::DisplayScaleChanged ||
+                                  about->kind == WindowEventKind::FullscreenEntered || about->kind == WindowEventKind::FullscreenLeft;
+                exposed_ = exposed_ || (lost && !own_.contains(about->window));
             }
         }
         // The platform also quits when the last window is asked to close; that is the window's business.

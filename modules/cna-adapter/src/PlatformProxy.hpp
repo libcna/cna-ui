@@ -37,7 +37,7 @@ namespace cnaui::cna
         [[nodiscard]] std::unique_ptr<Window> createOwnWindow(const CNA::Platform::WindowDescription& description, std::function<void(const CNA::Platform::WindowEvent&)> event);
         void forgetOwnWindow(WindowId id) { own_.erase(id); }
         /// Whether the picture of the window of the game was lost since the last call, as after another window
-        /// has been taken away from above it.
+        /// has been taken away from above it or after it got another size.
         [[nodiscard]] bool takeExposure() { return std::exchange(exposed_, false); }
         /// Whether the application was told to end from outside, as by a signal, and not by a close button.
         [[nodiscard]] bool isQuitting() const { return quitting_; }

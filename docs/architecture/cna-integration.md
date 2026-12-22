@@ -37,6 +37,7 @@ event.
 | A window cannot be moved, raised or made to belong to another | the adapter asks SDL while CNA's platform is SDL3 | `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()` |
 | No windows with transparency | a `TRANSPARENT` stage is opaque | a transparent window in `WindowDescription` |
 | The back buffer does not follow the window size | the adapter compares sizes and calls `ApplyChanges()` | – |
+| `ApplyChanges()` with another size puts the window into the middle of the monitor, and the renderer goes on drawing for the old size when the window had not that size yet | a stage gets its size by resizing the window, which the game then follows as after a resize by the user, and the adapter puts the window back to its place | a window that stays where it is, and a renderer that adopts the size when the window system has applied it |
 | `SOFTWARE` renderer shows nothing | good for tests, not for users | – |
 | No stencil-free clipping by a path | clips are done on the CPU against convex outlines | – |
 | No way to wait for an event, and a frame costs time even when it draws nothing | an application at rest uses about 1 % of a processor core | a blocking wait for events with a time limit |

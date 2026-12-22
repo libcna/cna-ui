@@ -4,15 +4,9 @@ cnaui_add_module(cna
             src/StageWindow.cpp src/UiComponent.cpp
     PUBLIC cnaui::application CNA)
 # CNA cannot move or raise a window, or make one belong to another. Where its platform is SDL3 the
-# adapter asks SDL, which CNA has loaded anyway; see docs/decisions/0015-native-windows.md.
-find_package(SDL3 CONFIG QUIET)
-if(TARGET SDL3::SDL3)
-    target_link_libraries(cnaui_cna PRIVATE SDL3::SDL3)
-    target_compile_definitions(cnaui_cna PRIVATE CNAUI_CNA_HAS_SDL3=1)
-    message(STATUS "CNAUI: native windows are moved and raised through SDL3")
-else()
-    message(STATUS "CNAUI: SDL3 not found; native windows cannot be moved after they are shown")
-endif()
+# adapter asks SDL, which it finds in the running program: see src/NativeWindows.cpp and
+# docs/decisions/0015-native-windows.md. Nothing of SDL is needed to build.
+target_link_libraries(cnaui_cna PRIVATE ${CMAKE_DL_LIBS})
 
 # Application::launch() needs a toolkit; this module is the one that has it. The two static
 # libraries depend on each other, which CMake allows.
