@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "CNAUI/scene/input/Mnemonic.hpp"
+#include "CNAUI/scene/shape/Line.hpp"
 #include "CNAUI/scene/control/Labeled.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/text/Text.hpp"
@@ -36,7 +38,12 @@ namespace cnaui::scene::control::skin
         [[nodiscard]] NodePtr shownGraphic() const;
         [[nodiscard]] bool isHorizontal() const;
         [[nodiscard]] detail::TextLayout::Options textOptions(double width) const;
+        /// Tells the scene which keys activate the control.
+        void updateMnemonic();
         std::shared_ptr<text::Text> text_;
+        std::shared_ptr<shape::Line> underline_; ///< below the mnemonic
+        std::shared_ptr<input::Mnemonic> mnemonic_;
+        Scene* mnemonicScene_ = nullptr;
         NodePtr graphic_;
     };
 }

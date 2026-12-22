@@ -125,6 +125,7 @@ namespace cnaui::detail
         void paintFrame(class Painter& painter, const stage::Window& window) const;
         [[nodiscard]] bool isAlive(const stage::Window* window) const;
 
+        void showMnemonics(bool shown);
         void moveGesture(Point2D p, const Modifiers& modifiers);
         void takeGesture(scene::Scene& scene);
 

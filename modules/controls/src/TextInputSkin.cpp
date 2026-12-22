@@ -6,7 +6,10 @@
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/detail/text/Unicode.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/control/PasswordField.hpp"
+#include "CNAUI/scene/control/SeparatorMenuItem.hpp"
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
@@ -239,6 +242,12 @@ namespace cnaui::scene::control
                 if (event.isPrimaryButtonDown() && !event.isStillSincePress())
                     c.selectPositionCaret(positionAt(event));
             }));
+            keep(c.addEventHandler(input::ContextMenuEvent::CONTEXT_MENU_REQUESTED, [this, &c](input::ContextMenuEvent& event) {
+                if (c.getContextMenu()) // set by the application
+                    return;
+                showMenu(event);
+                event.consume();
+            }));
             keep(c.addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
                 if (keyPressed(event))
                     event.consume();
@@ -297,6 +306,35 @@ namespace cnaui::scene::control
         std::shared_ptr<TextView> view_;
 
     private:
+        void showMenu(const input::ContextMenuEvent& event)
+        {
+            auto& c = getSkinnable();
+            c.requestFocus();
+            menu_ = std::make_shared<ContextMenu>();
+            const auto add = [&](const char* text, bool enabled, void (*action)(TextInputControl&)) {
+                auto item = std::make_shared<MenuItem>(text);
+                item->setDisable(!enabled);
+                item->setOnAction([&c, action] { action(c); });
+                menu_->getItems().add(item);
+            };
+            const bool selected = c.getSelection().getLength() > 0, editable = c.isEditable(), secret = dynamic_cast<PasswordField*>(&c) != nullptr;
+            if (editable)
+            {
+                add("Undo", c.isUndoable(), [](TextInputControl& t) { t.undo(); });
+                add("Redo", c.isRedoable(), [](TextInputControl& t) { t.redo(); });
+                add("Cut", selected && !secret, [](TextInputControl& t) { t.cut(); });
+            }
+            add("Copy", selected && !secret, [](TextInputControl& t) { t.copy(); });
+            if (editable)
+            {
+                add("Paste", input::Clipboard::getSystemClipboard().hasString(), [](TextInputControl& t) { t.paste(); });
+                add("Delete", selected, [](TextInputControl& t) { t.deleteText(t.getSelection()); });
+            }
+            menu_->getItems().add(std::make_shared<SeparatorMenuItem>());
+            add("Select All", c.getLength() > 0, [](TextInputControl& t) { t.selectAll(); });
+            menu_->show(c, event.getScreenX(), event.getScreenY());
+        }
+        std::shared_ptr<ContextMenu> menu_;
         [[nodiscard]] int positionAt(const MouseEvent& event) const { return view_->positionAt(view_->sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()))); }
         void selectWord(int at)
         {

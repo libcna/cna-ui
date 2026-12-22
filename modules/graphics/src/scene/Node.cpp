@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/scene/Node.hpp"
+#include "CNAUI/event/ActionEvent.hpp"
+#include "CNAUI/scene/input/Mnemonic.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -438,6 +440,13 @@ namespace cnaui::scene
     {
         if (event.getTarget() == this || !dispatchToAncestor(event, [this](Event& e) { EventTarget::dispatchBubblingEvent(e); }))
             EventTarget::dispatchBubblingEvent(event);
+    }
+
+    void Node::mnemonicFired() { fireEvent(event::ActionEvent()); }
+    void input::Mnemonic::fire() const
+    {
+        if (const auto node = getNode())
+            node->mnemonicFired();
     }
 
     input::Dragboard& Node::beginDrag(std::set<input::TransferMode> modes)

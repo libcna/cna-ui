@@ -159,6 +159,8 @@ namespace cnaui::detail
         if (focused_ == focused)
             return;
         focused_ = focused;
+        if (!focused)
+            showMnemonics(false);
         if (focused)
         {
             std::erase(hosts(), this);
@@ -511,6 +513,8 @@ namespace cnaui::detail
                 mouseMoved(mouse_, modifiers);
             return true;
         }
+        if (code == KeyCode::ALT)
+            showMnemonics(true);
         // Popups see the keys first, the top one before the others.
         for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
         {
@@ -531,8 +535,17 @@ namespace cnaui::detail
         return scene && scene->keyPressed(code, modifiers);
     }
 
+    void UiHost::showMnemonics(bool shown)
+    {
+        for (const Window* window : windows())
+            if (window->getScene())
+                window->getScene()->setMnemonicsShown(shown);
+    }
+
     bool UiHost::keyReleased(KeyCode code, const Modifiers& modifiers)
     {
+        if (code == KeyCode::ALT)
+            showMnemonics(false);
         for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
             if (dynamic_cast<PopupWindow*>(layers_[i]) != nullptr && layers_[i]->getScene() && layers_[i]->getScene()->getFocusOwner() != nullptr &&
                 layers_[i]->getScene()->keyReleased(code, modifiers))

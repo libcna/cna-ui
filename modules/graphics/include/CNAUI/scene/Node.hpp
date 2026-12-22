@@ -25,6 +25,10 @@ namespace cnaui::detail
     class StyleEngine;
 }
 
+namespace cnaui::scene::input
+{
+    class Mnemonic;
+}
 namespace cnaui::scene
 {
     class Node;
@@ -74,6 +78,7 @@ namespace cnaui::scene
         /// Free storage for the application and for layout constraints.
         [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
         [[nodiscard]] const std::map<std::string, std::any>& getProperties() const { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
         /// @}
 
         /// @name Place in the scene graph
@@ -268,6 +273,7 @@ namespace cnaui::scene
 
     private:
         friend class Parent;
+        friend class input::Mnemonic;
         friend class Scene;
         friend class detail::StyleEngine;
 
@@ -305,6 +311,8 @@ namespace cnaui::scene
         [[nodiscard]] Bounds computeBoundsInLocal() const;
         [[nodiscard]] Bounds computeBoundsInParent() const;
         input::Dragboard& beginDrag(std::set<input::TransferMode> modes);
+        /// The keys of a Mnemonic for this node were pressed. Fires an ActionEvent.
+        virtual void mnemonicFired();
         void setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass);
         void boundsInParentChanged();
 

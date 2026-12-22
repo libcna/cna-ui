@@ -359,6 +359,10 @@ namespace cnaui::scene::control
 .control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 2em; -fx-min-height: 2em; }
 .pagination.bullet > .pagination-control > .control-box > .number-button { -fx-min-width: 1em; -fx-min-height: 1em; -fx-max-width: 1em; -fx-max-height: 1em; -fx-background-radius: 1em; -fx-text-fill: transparent; -fx-font-size: 0.6em; }
 .pagination:focused > .pagination-control > .control-box > .number-button:selected { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; -fx-color: -fx-accent; }
+
+/* Mnemonics are shown while Alt is held. */
+.mnemonic-underline { visibility: hidden; -fx-stroke-width: 1; }
+:show-mnemonics .mnemonic-underline { visibility: visible; }
 )css";
     }
 

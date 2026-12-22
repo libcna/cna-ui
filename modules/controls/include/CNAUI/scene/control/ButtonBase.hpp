@@ -22,6 +22,7 @@ namespace cnaui::scene::control
     protected:
         explicit ButtonBase(const std::string& text = {}, NodePtr graphic = nullptr);
         [[nodiscard]] SkinPtr createDefaultSkin() override;
+        void mnemonicFired() override { fire(); }
 
     private:
         class ReadOnlyFlag final : public css::OwnedProperty<bool>

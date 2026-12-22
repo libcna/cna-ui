@@ -111,7 +111,9 @@ namespace cnaui::cna
         Modifiers modifiersOf(const std::set<Keys>& down)
         {
             const auto any = [&](Keys a, Keys b) { return down.contains(a) || down.contains(b); };
-            return {any(Keys::LeftShift, Keys::RightShift), any(Keys::LeftControl, Keys::RightControl), any(Keys::LeftAlt, Keys::RightAlt), any(Keys::LeftWindows, Keys::RightWindows)};
+            // The right key is AltGr on many keyboards: it types characters. Windows adds Ctrl to it.
+            const bool altGr = down.contains(Keys::RightAlt);
+            return {any(Keys::LeftShift, Keys::RightShift), any(Keys::LeftControl, Keys::RightControl) && !altGr, down.contains(Keys::LeftAlt), any(Keys::LeftWindows, Keys::RightWindows)};
         }
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <any>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -9,6 +10,7 @@
 
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
+#include "CNAUI/scene/input/Mnemonic.hpp"
 
 namespace cnaui::stage
 {
@@ -46,6 +48,16 @@ namespace cnaui::scene
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
         /// Actions for keys that no node consumed.
         [[nodiscard]] std::map<input::KeyCombination, std::function<void()>>& getAccelerators() { return accelerators_; }
+        using MnemonicPtr = std::shared_ptr<input::Mnemonic>;
+        /// Keys that activate a node if no node consumed them. Several nodes with the same keys get the
+        /// focus one after the other instead.
+        void addMnemonic(MnemonicPtr mnemonic);
+        void removeMnemonic(const MnemonicPtr& mnemonic);
+        [[nodiscard]] const std::map<input::KeyCombination, std::vector<MnemonicPtr>>& getMnemonics() const { return mnemonics_; }
+        CNAUI_PROPERTY(std::any, UserData, userData)
+        /// Data of the application or of extensions.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
+        [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
         [[nodiscard]] NodePtr lookup(const std::string& selector) const { return getRoot()->lookup(selector); }
         template <typename T>
         [[nodiscard]] std::shared_ptr<T> lookup(const std::string& selector) const
@@ -142,6 +154,7 @@ namespace cnaui::scene
         void requestFocus(Node* node);
         void checkFocusOwner() { focusCheckNeeded_ = true; requestFrame(); }
         void forget(Node& node);
+        void setMnemonicsShown(bool shown);
         [[nodiscard]] bool hasParentStylesheets() const;
         void setWindowInternal(stage::Window* window) { window_.store(window); }
         input::Dragboard& beginDrag(const std::shared_ptr<event::EventTarget>& source, std::optional<std::set<input::TransferMode>> modes);
@@ -169,6 +182,8 @@ namespace cnaui::scene
         bool send(Node* target, event::Event& event);
         void setButton(input::MouseButton button, bool down);
         void changeFocus(Node* node);
+        bool fireMnemonic(const input::KeyEvent& event);
+        void requestContextMenu();
         [[nodiscard]] static bool canFocus(const Node& node);
         [[nodiscard]] std::vector<Node*> traversableNodes() const;
 
@@ -182,6 +197,9 @@ namespace cnaui::scene
         Internal<Node*> focusOwner_;
         collections::ObservableList<std::string> stylesheets_;
         std::map<input::KeyCombination, std::function<void()>> accelerators_;
+        std::map<input::KeyCombination, std::vector<MnemonicPtr>> mnemonics_;
+        css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
+        std::map<std::string, std::any> properties_;
         double requestedWidth_, requestedHeight_;
 
         bool frameNeeded_ = true;

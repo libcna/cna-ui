@@ -3,6 +3,7 @@
 #include <cmath>
 #include <set>
 
+#include "CNAUI/detail/MnemonicText.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
@@ -228,7 +229,7 @@ namespace cnaui::scene::control
             getStyleClass().add("context-menu");
             setFocusTraversable(true);
             addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
-                if (keyPressed(event.getCode()))
+                if (event.isAltDown() ? mnemonicPressed(event) : keyPressed(event.getCode()))
                     event.consume();
             });
         }
@@ -353,6 +354,17 @@ namespace cnaui::scene::control
                 if (selectable(at))
                     return select(at);
             }
+        }
+        bool mnemonicPressed(const KeyEvent& event)
+        {
+            for (std::size_t i = 0; i < rows_.size(); ++i)
+                if (const auto& item = *rows_[i]->item; selectable(static_cast<int>(i)) && detail::MnemonicText(item.getText(), item.isMnemonicParsing()).key.match(event))
+                {
+                    select(static_cast<int>(i));
+                    activate(true);
+                    return true;
+                }
+            return false;
         }
         bool keyPressed(KeyCode code)
         {
@@ -491,6 +503,9 @@ namespace cnaui::scene::control
                     disableProperty().bind(menu->disableProperty());
                     getChildren().add(label);
                 }
+                void mnemonicFired() override { opened(); }
+                std::function<void()> opened;
+                std::shared_ptr<input::Mnemonic> mnemonic;
                 MenuPtr menu;
                 std::shared_ptr<Label> label;
             };
@@ -563,6 +578,7 @@ namespace cnaui::scene::control
                         if (open_ >= 0 && open_ != index)
                             open(index, false);
                     });
+                    title->opened = [this, index] { open(index, true); };
                     menu->setOpener({[this, index] { open(index, false); }, [this] { popup_->hide(); }});
                     titles_.push_back(std::move(title));
                 }
@@ -604,16 +620,15 @@ namespace cnaui::scene::control
                 auto* scene = control().getScene();
                 if (scene == nullptr)
                     return;
-                scene_ = scene->weak_from_this();
-                for (std::size_t i = 0; i < titles_.size(); ++i)
+                scene_ = scene;
+                for (const auto& title : titles_)
                 {
-                    const auto& menu = titles_[i]->menu;
-                    const auto& text = menu->getText();
-                    if (const auto at = text.find('_'); menu->isMnemonicParsing() && at != std::string::npos && at + 1 < text.size())
-                        if (const char c = static_cast<char>(text[at + 1] & ~0x20); c >= 'A' && c <= 'Z')
-                            add(input::KeyCombination(static_cast<KeyCode>(static_cast<int>(KeyCode::A) + c - 'A'), input::KeyCombination::ALT_DOWN),
-                                [this, i] { open(static_cast<int>(i), true); });
-                    collect(*menu);
+                    if (const detail::MnemonicText text(title->menu->getText(), title->menu->isMnemonicParsing()); !text.key.isNull())
+                    {
+                        title->mnemonic = std::make_shared<input::Mnemonic>(title, text.key);
+                        scene->addMnemonic(title->mnemonic);
+                    }
+                    collect(*title->menu);
                 }
             }
             void collect(Menu& menu)
@@ -646,10 +661,14 @@ namespace cnaui::scene::control
             }
             void removeAccelerators()
             {
-                if (const auto scene = scene_.lock())
+                if (auto* scene = std::exchange(scene_, nullptr))
+                {
                     for (const auto& key : keys_)
                         scene->getAccelerators().erase(key);
-                scene_.reset();
+                    for (const auto& title : titles_)
+                        if (title->mnemonic)
+                            scene->removeMnemonic(title->mnemonic);
+                }
                 keys_.clear();
             }
             void release()
@@ -662,7 +681,7 @@ namespace cnaui::scene::control
             std::vector<std::shared_ptr<Title>> titles_;
             std::shared_ptr<ContextMenu> popup_;
             int open_ = -1;
-            std::weak_ptr<Scene> scene_;
+            Scene* scene_ = nullptr; ///< valid: a scene leaves its nodes before it is destroyed
             std::set<input::KeyCombination> keys_;
             std::vector<util::ScopedSubscription> changes_;
             util::ScopedSubscription later_;

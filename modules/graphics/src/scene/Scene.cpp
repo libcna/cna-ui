@@ -464,9 +464,65 @@ namespace cnaui::scene
                 action();
                 return true;
             }
+        if (fireMnemonic(event))
+            return true;
+        if (code == KeyCode::CONTEXT_MENU || (code == KeyCode::F10 && modifiers == Modifiers{.shift = true}))
+        {
+            requestContextMenu();
+            return true;
+        }
         if (code == KeyCode::TAB && (!overlay_ || getFocusOwner() != nullptr) && !modifiers.control && !modifiers.alt && !modifiers.meta)
             return traverse(modifiers.shift ? Direction::PREVIOUS : Direction::NEXT);
         return false;
+    }
+
+    void Scene::addMnemonic(MnemonicPtr mnemonic)
+    {
+        auto& list = mnemonics_[mnemonic->getKeyCombination()];
+        if (std::ranges::find(list, mnemonic) == list.end())
+            list.push_back(std::move(mnemonic));
+    }
+    void Scene::removeMnemonic(const MnemonicPtr& mnemonic)
+    {
+        // The keys may have been changed since it was added.
+        for (auto it = mnemonics_.begin(); it != mnemonics_.end();)
+        {
+            std::erase(it->second, mnemonic);
+            it = it->second.empty() ? mnemonics_.erase(it) : std::next(it);
+        }
+    }
+    void Scene::setMnemonicsShown(bool shown) { attachedRoot_->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("show-mnemonics"), shown); }
+
+    bool Scene::fireMnemonic(const input::KeyEvent& event)
+    {
+        std::vector<MnemonicPtr> found;
+        for (const auto& [keys, list] : mnemonics_)
+            if (keys.match(event))
+                for (const auto& mnemonic : list)
+                    if (const auto node = mnemonic->getNode(); node && node->getScene() == this && canFocus(*node))
+                        found.push_back(mnemonic);
+        if (found.empty())
+            return false;
+        const auto focused = std::ranges::find_if(found, [this](const auto& m) { return m->getNode().get() == getFocusOwner(); });
+        const auto chosen = focused == found.end() || focused + 1 == found.end() ? found.front() : *(focused + 1);
+        if (const auto node = chosen->getNode(); node->isFocusTraversable())
+        {
+            traversing_ = true; // show the focus, the user works with the keyboard
+            requestFocus(node.get());
+            traversing_ = false;
+        }
+        if (found.size() == 1)
+            chosen->fire();
+        return true;
+    }
+
+    void Scene::requestContextMenu()
+    {
+        Node* node = getFocusOwner();
+        const auto bounds = node != nullptr ? node->localToScene(node->getLayoutBounds()) : geometry::Bounds(0, 0, getWidth(), getHeight());
+        const Point2D p(bounds.getCenterX(), bounds.getCenterY());
+        input::ContextMenuEvent request(p, sceneToScreen(p), true);
+        send(node, request);
     }
 
     bool Scene::keyReleased(KeyCode code, const Modifiers& modifiers)

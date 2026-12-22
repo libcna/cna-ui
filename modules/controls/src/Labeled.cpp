@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "CNAUI/detail/MnemonicText.hpp"
+#include "CNAUI/detail/text/Unicode.hpp"
+#include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/skin/LabeledSkin.hpp"
 
@@ -59,7 +62,7 @@ namespace cnaui::scene::control::skin
     using geometry::Pos;
     using geometry::VPos;
 
-    LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>())
+    LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>()), underline_(std::make_shared<shape::Line>())
     {
         text_->getStyleClass().add("text");
         text_->setTextOrigin(VPos::TOP);
@@ -72,12 +75,45 @@ namespace cnaui::scene::control::skin
         text_->lineSpacingProperty().bind(control.lineSpacingProperty());
         registerChangeListener(control.graphicProperty(), [this] { updateChildren(); });
         registerChangeListener(control.contentDisplayProperty(), [this] { updateChildren(); });
+        underline_->getStyleClass().add("mnemonic-underline");
+        underline_->setManaged(false);
+        underline_->setMouseTransparent(true);
+        underline_->strokeProperty().bind(control.textFillProperty());
+        registerChangeListener(control.textProperty(), [this] { updateMnemonic(); });
+        registerChangeListener(control.mnemonicParsingProperty(), [this] { updateMnemonic(); });
+        registerChangeListener(control.sceneProperty(), [this] { updateMnemonic(); });
+        if (auto* label = dynamic_cast<Label*>(&control))
+            registerChangeListener(label->labelForProperty(), [this] { updateMnemonic(); });
         consumeMouseEvents(true);
         LabeledSkin::updateChildren();
+        updateMnemonic();
+    }
+
+    void LabeledSkin::updateMnemonic()
+    {
+        auto& l = getSkinnable();
+        // A scene takes itself from its nodes before it is destroyed, so the pointer is valid.
+        if (mnemonic_ && mnemonicScene_ != nullptr)
+            mnemonicScene_->removeMnemonic(mnemonic_);
+        mnemonic_.reset();
+        mnemonicScene_ = l.getScene();
+        const detail::MnemonicText parsed(l.getText(), l.isMnemonicParsing());
+        if ((parsed.index >= 0) != (underline_->getParent() != nullptr))
+            updateChildren();
+        const auto* label = dynamic_cast<const Label*>(&l);
+        const NodePtr target = label != nullptr ? label->getLabelFor() : l.weak_from_this().lock();
+        if (mnemonicScene_ == nullptr || parsed.key.isNull() || !target)
+            return;
+        mnemonic_ = std::make_shared<input::Mnemonic>(target, parsed.key);
+        mnemonicScene_->addMnemonic(mnemonic_);
     }
 
     void LabeledSkin::dispose()
     {
+        if (mnemonic_ && mnemonicScene_ != nullptr)
+            mnemonicScene_->removeMnemonic(mnemonic_);
+        mnemonic_.reset();
+        underline_->strokeProperty().unbind();
         text_->fontProperty().unbind();
         text_->fillProperty().unbind();
         text_->underlineProperty().unbind();
@@ -105,7 +141,11 @@ namespace cnaui::scene::control::skin
         if (graphic)
             children.push_back(graphic);
         if (getSkinnable().getContentDisplay() != ContentDisplay::GRAPHIC_ONLY)
+        {
             children.push_back(text_);
+            if (getSkinnable().isMnemonicParsing() && detail::MnemonicText(getSkinnable().getText()).index >= 0)
+                children.push_back(underline_);
+        }
         graphic_ = graphic;
         getChildren().setAll(std::move(children));
     }
@@ -117,19 +157,7 @@ namespace cnaui::scene::control::skin
             return {};
         if (!l.isMnemonicParsing() || l.getText().find('_') == std::string::npos)
             return l.getText();
-        std::string result;
-        bool marked = false;
-        const auto& s = l.getText();
-        for (std::size_t i = 0; i < s.size(); ++i)
-        {
-            if (s[i] == '_' && i + 1 < s.size() && (s[i + 1] == '_' || !marked))
-            {
-                marked = marked || s[i + 1] != '_';
-                ++i;
-            }
-            result += s[i];
-        }
-        return result;
+        return detail::MnemonicText(l.getText()).text;
     }
 
     TextLayout::Options LabeledSkin::textOptions(double width) const
@@ -329,6 +357,22 @@ namespace cnaui::scene::control::skin
         }
         // Whole pixels keep glyphs sharp.
         text_->relocate(std::round(tx), std::round(ty));
+        if (underline_->getParent() != nullptr)
+        {
+            // Hidden if the character was cut off.
+            const int index = detail::MnemonicText(l.getText()).index, end = detail::nextGrapheme(full, index);
+            const bool there = shown.compare(0, static_cast<std::size_t>(end), full, 0, static_cast<std::size_t>(end)) == 0;
+            underline_->setOpacity(there ? 1 : 0);
+            if (const auto range = there ? measured.range(index, end) : std::vector<geometry::Bounds>(); !range.empty())
+            {
+                const auto& line = measured.lines()[static_cast<std::size_t>(measured.lineOf(index))];
+                const double below = std::round(ty) + std::round(line.y + line.ascent) + 1.5;
+                underline_->setStartX(std::round(tx) + range.front().getMinX());
+                underline_->setEndX(std::round(tx) + range.front().getMaxX());
+                underline_->setStartY(below);
+                underline_->setEndY(below);
+            }
+        }
         if (graphic && graphic->isManaged())
             graphic->relocate(std::round(gx), std::round(gy));
         if (l.getTextOverrun() == OverrunStyle::CLIP && tw > textW)

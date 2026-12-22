@@ -236,6 +236,7 @@ namespace cnaui::scene::control
     {
         getStyleClass().add("hyperlink");
         setCursor(Cursor::HAND);
+        setMnemonicParsing(false);
     }
     void Hyperlink::fire()
     {
