@@ -87,7 +87,6 @@ namespace cnaui::scene::transform
                 destination[i + 1] = p.getY();
             }
         }
-        int columns(MatrixType type) { return type == MatrixType::MT_2D_2x3 || type == MatrixType::MT_2D_3x3 ? 3 : 4; }
     }
     geometry::Point2D Transform::deltaTransform(geometry::Point2D p) const { return turn(toMatrix(), p); }
     geometry::Point2D Transform::inverseDeltaTransform(geometry::Point2D p) const { return turn(toMatrix().createInverse(), p); }
@@ -119,7 +118,7 @@ namespace cnaui::scene::transform
     std::vector<double> Transform::row(MatrixType type, int row) const
     {
         const auto all = toArray(type);
-        const int width = columns(type);
+        const int width = type.columns();
         if (row < 0 || row >= static_cast<int>(all.size()) / width)
             throw std::out_of_range("Transform::row");
         return {all.begin() + row * width, all.begin() + (row + 1) * width};
@@ -127,13 +126,46 @@ namespace cnaui::scene::transform
     std::vector<double> Transform::column(MatrixType type, int column) const
     {
         const auto all = toArray(type);
-        const int width = columns(type);
+        const int width = type.columns();
         if (column < 0 || column >= width)
             throw std::out_of_range("Transform::column");
         std::vector<double> result;
         for (std::size_t i = static_cast<std::size_t>(column); i < all.size(); i += static_cast<std::size_t>(width))
             result.push_back(all[i]);
         return result;
+    }
+
+    double Transform::getElement(MatrixType type, int row, int column) const
+    {
+        if (row < 0 || row >= type.rows() || column < 0 || column >= type.columns())
+            throw std::out_of_range("Transform::getElement");
+        return toArray(type)[static_cast<std::size_t>(row * type.columns() + column)];
+    }
+    beans::property::ReadOnlyBooleanProperty& Transform::type2DProperty()
+    {
+        if (!type2D_)
+            type2D_ = std::make_unique<beans::property::ReadOnlyBooleanWrapper>(this, "type2D", true);
+        return *type2D_;
+    }
+    beans::property::ReadOnlyBooleanProperty& Transform::identityProperty()
+    {
+        if (!identity_)
+            identity_ = std::make_unique<beans::property::ReadOnlyBooleanWrapper>(this, "identity", isIdentity());
+        return *identity_;
+    }
+
+    void Affine::setElement(MatrixType type, int row, int column, double value)
+    {
+        auto elements = toArray(type);
+        if (row < 0 || row >= type.rows() || column < 0 || column >= type.columns())
+            throw std::out_of_range("Affine::setElement");
+        elements[static_cast<std::size_t>(row * type.columns() + column)] = value;
+        const auto at = [&](int r, int c) { return elements[static_cast<std::size_t>(r * type.columns() + c)]; };
+        const int last = type.columns() - 1; // the column of the translation
+        const Matrix m(at(0, 0), at(0, 1), at(0, last), at(1, 0), at(1, 1), at(1, last));
+        if (Affine(m).toArray(type) != elements)
+            throw std::invalid_argument("The element cannot have this value in a two-dimensional transform");
+        assign(m);
     }
 
     void Affine::assign(const Matrix& m)

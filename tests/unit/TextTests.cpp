@@ -163,3 +163,13 @@ TEST(Font, SynthesizesMissingFaces)
     EXPECT_EQ(Font("no such family", 12).face(), Font(12).face());
     EXPECT_THROW(Font::loadFont("/nonexistent.ttf", 12), std::runtime_error);
 }
+
+TEST(Fonts, NamesOfFonts)
+{
+    using cnaui::scene::text::Font;
+    EXPECT_EQ(Font().getName(), "DejaVu Sans");
+    const auto names = Font::getFontNames("DejaVu Sans");
+    EXPECT_NE(std::ranges::find(names, "DejaVu Sans Bold"), names.end());
+    EXPECT_NE(std::ranges::find(names, "DejaVu Sans"), names.end());
+    EXPECT_GE(Font::getFontNames().size(), names.size());
+}

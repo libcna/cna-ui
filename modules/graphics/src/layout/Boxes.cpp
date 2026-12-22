@@ -84,7 +84,7 @@ namespace cnaui::scene::layout
             const auto children = getManagedChildren();
             if (children.empty())
                 return BASELINE_OFFSET_SAME_AS_HEIGHT;
-            if (horizontal_ && getVpos(getAlignment()) == VPos::BASELINE)
+            if (horizontal_ && getAlignment().getVpos() == VPos::BASELINE)
                 return snappedTopInset() + commonBaseline(children, marginKey[0]);
             return Pane::getBaselineOffset();
         }
@@ -162,8 +162,8 @@ namespace cnaui::scene::layout
         {
             const auto children = getManagedChildren();
             const double left = snappedLeftInset(), top = snappedTopInset(), w = std::max(0.0, innerWidth()), h = std::max(0.0, innerHeight());
-            const HPos hpos = getHpos(getAlignment());
-            const VPos vpos = getVpos(getAlignment());
+            const HPos hpos = getAlignment().getHpos();
+            const VPos vpos = getAlignment().getVpos();
             const double available = horizontal_ ? w : h, cross = horizontal_ ? h : w;
             const auto sizes = mainSizes(children, available, cross);
             double length = gaps(children.size());
@@ -260,7 +260,7 @@ namespace cnaui::scene::layout
         for (Node* child : children)
         {
             const Pos pos = getAlignment(*child).value_or(getAlignment());
-            layoutInArea(*child, snappedLeftInset(), snappedTopInset(), innerWidth(), innerHeight(), baseline, marginOf(*child, stackMargin), true, true, getHpos(pos), getVpos(pos), isSnapToPixel());
+            layoutInArea(*child, snappedLeftInset(), snappedTopInset(), innerWidth(), innerHeight(), baseline, marginOf(*child, stackMargin), true, true, pos.getHpos(), pos.getVpos(), isSnapToPixel());
         }
     }
 
@@ -353,7 +353,7 @@ namespace cnaui::scene::layout
         double x = snappedLeftInset(), y = snappedTopInset(), w = std::max(0.0, innerWidth()), h = std::max(0.0, innerHeight());
         const auto place = [&](Node& child, double ax, double ay, double aw, double ah, Pos fallback) {
             const Pos pos = getAlignment(child).value_or(fallback);
-            layoutInArea(child, ax, ay, aw, ah, 0, marginOf(child, borderMargin), true, true, getHpos(pos), getVpos(pos) == VPos::BASELINE ? VPos::TOP : getVpos(pos), isSnapToPixel());
+            layoutInArea(child, ax, ay, aw, ah, 0, marginOf(child, borderMargin), true, true, pos.getHpos(), pos.getVpos() == VPos::BASELINE ? VPos::TOP : pos.getVpos(), isSnapToPixel());
         };
         if (Node* node = top_.node())
         {

@@ -18,9 +18,6 @@ namespace cnaui::scene::control
 
     // ---- ButtonBar ----------------------------------------------------------------------------
 
-    char getTypeCode(ButtonData data) { return "LRHEYNXBIACOU+_"[static_cast<std::size_t>(data)]; }
-    bool isCancelButton(ButtonData data) { return data == ButtonData::NO || data == ButtonData::CANCEL_CLOSE; }
-    bool isDefaultButton(ButtonData data) { return data == ButtonData::YES || data == ButtonData::NEXT_FORWARD || data == ButtonData::FINISH || data == ButtonData::OK_DONE; }
 
     namespace
     {
@@ -127,7 +124,7 @@ namespace cnaui::scene::control
                     if (code == '+' && (result.empty() || result.back().node != nullptr))
                         result.push_back({nullptr, 0});
                     for (auto* node : nodes)
-                        if (getTypeCode(ButtonBar::getButtonData(node->shared_from_this())) == code)
+                        if (ButtonBar::getButtonData(node->shared_from_this()).getTypeCode()[0] == code)
                             result.push_back(item(node));
                 }
                 return result;
@@ -213,7 +210,7 @@ namespace cnaui::scene::control
         auto button = std::make_shared<Button>(type.getText());
         const auto data = type.getButtonData();
         ButtonBar::setButtonData(button, data);
-        button->setCancelButton(isCancelButton(data));
+        button->setCancelButton(data.isCancelButton());
         button->addEventHandler(event::ActionEvent::ACTION, [this, type](event::ActionEvent& event) {
             if (!event.isConsumed() && dialog_ != nullptr)
                 dialog_->finish(type);
@@ -249,7 +246,7 @@ namespace cnaui::scene::control
             auto node = known != old.end() ? known->second : createButton(type);
             if (auto* button = dynamic_cast<Button*>(node.get()))
             {
-                const bool chosen = !hasDefault && isDefaultButton(type.getButtonData());
+                const bool chosen = !hasDefault && type.getButtonData().isDefaultButton();
                 button->setDefaultButton(chosen);
                 hasDefault = hasDefault || chosen;
             }
@@ -469,7 +466,7 @@ namespace cnaui::scene::control
         {
             const auto& types = getDialogPane()->getButtonTypes();
             for (const auto& type : types) // the button that means the same as closing the window
-                if (type.getButtonData() == ButtonData::CANCEL_CLOSE || (!used && isCancelButton(type.getButtonData())))
+                if (type.getButtonData() == ButtonData::CANCEL_CLOSE || (!used && type.getButtonData().isCancelButton()))
                     used = type;
             if (!used && types.size() != 1)
                 return;

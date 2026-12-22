@@ -20,6 +20,20 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, StrokeDashOffset, strokeDashOffset)
         /// Lengths of dashes and gaps in turn; empty for a solid outline.
         [[nodiscard]] collections::ObservableList<double>& getStrokeDashArray() { return strokeDashArray_; }
+        /// The area that both shapes, one of them, or only the first one covers, with their transforms and
+        /// outlines. The result is black and consists of straight lines, also where the shapes have curves.
+        /// @{
+        [[nodiscard]] static std::shared_ptr<class Path> intersect(const Shape& shape1, const Shape& shape2);
+        [[nodiscard]] static std::shared_ptr<class Path> union_(const Shape& shape1, const Shape& shape2);
+        [[nodiscard]] static std::shared_ptr<class Path> subtract(const Shape& shape1, const Shape& shape2);
+        /// The same for `std::shared_ptr`s.
+        template <typename A, typename B>
+        [[nodiscard]] static std::shared_ptr<class Path> intersect(const std::shared_ptr<A>& a, const std::shared_ptr<B>& b) { return intersect(*a, *b); }
+        template <typename A, typename B>
+        [[nodiscard]] static std::shared_ptr<class Path> union_(const std::shared_ptr<A>& a, const std::shared_ptr<B>& b) { return union_(*a, *b); }
+        template <typename A, typename B>
+        [[nodiscard]] static std::shared_ptr<class Path> subtract(const std::shared_ptr<A>& a, const std::shared_ptr<B>& b) { return subtract(*a, *b); }
+        /// @}
         /// Kept for compatibility; edges are always antialiased.
         CNAUI_BOOL_PROPERTY(Smooth, smooth)
 
@@ -45,6 +59,7 @@ namespace cnaui::scene::shape
         [[nodiscard]] bool paintsOverlapping() const override { return hasStroke() && getFill().isVisible(); }
 
     private:
+        struct Combination;
         css::StyleableProperty<paint::Paint> fill_, stroke_;
         css::StyleableProperty<double> strokeWidth_;
         css::StyleableProperty<shape::StrokeType> strokeType_;

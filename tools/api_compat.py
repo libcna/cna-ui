@@ -231,7 +231,8 @@ def main():
     def members(name, seen=()):
         """Own and inherited members of a C++ class given by its full name."""
         if name in aliases and name not in classes:
-            target = re.sub(r"<.*", "", aliases[name])
+            target = re.sub(r"<[^<>]*>", "", aliases[name])
+            target = re.sub(r"<.*", "", target)
             return members(resolve(target, name.rsplit("::", 1)[0]), (*seen, name)) if name not in seen else set()
         if name not in classes or name in seen:
             return set()

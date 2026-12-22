@@ -27,6 +27,11 @@ namespace cnaui::scene::layout
         /// Position of each child in its tile.
         CNAUI_PROPERTY(geometry::Pos, TileAlignment, tileAlignment)
         [[nodiscard]] double getTileWidth() const;
+        /// The size that the last layout has used.
+        /// @{
+        [[nodiscard]] beans::property::ReadOnlyProperty<double>& tileWidthProperty() { return tileWidth_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<double>& tileHeightProperty() { return tileHeight_; }
+        /// @}
         [[nodiscard]] double getTileHeight() const;
         static void setAlignment(NodeRef child, std::optional<geometry::Pos> alignment);
         [[nodiscard]] static std::optional<geometry::Pos> getAlignment(NodeRef child);
@@ -46,6 +51,7 @@ namespace cnaui::scene::layout
         [[nodiscard]] bool horizontal() const { return getOrientation() == geometry::Orientation::HORIZONTAL; }
         css::StyleableProperty<geometry::Orientation> orientation_;
         css::StyleableProperty<int> prefColumns_, prefRows_;
+        css::StoredProperty<double> tileWidth_{this, "tileWidth", 0.0}, tileHeight_{this, "tileHeight", 0.0};
         css::StyleableProperty<double> prefTileWidth_, prefTileHeight_, hgap_, vgap_;
         css::StyleableProperty<geometry::Pos> alignment_, tileAlignment_;
     };

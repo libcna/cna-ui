@@ -10,6 +10,8 @@ namespace cnaui::scene::layout
     {
     public:
         ~ConstraintsBase() override = default;
+        /// For a minimum or maximum: the preferred size.
+        static constexpr double CONSTRAIN_TO_PREF = Region::USE_PREF_SIZE;
 
     protected:
         ConstraintsBase() = default;

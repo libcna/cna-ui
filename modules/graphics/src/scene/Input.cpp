@@ -44,17 +44,17 @@ namespace cnaui::scene::input
             for (const auto& [symbol, code] : symbols)
                 if (symbol == character)
                     return code;
-            const auto code = character.size() == 1 ? getKeyCode(character) : KeyCode::UNDEFINED;
-            return isLetterKey(code) || isDigitKey(code) ? code : KeyCode::UNDEFINED;
+            const auto code = character.size() == 1 ? KeyCode::getKeyCode(character) : KeyCode::UNDEFINED;
+            return code.isLetterKey() || code.isDigitKey() ? code : KeyCode::UNDEFINED;
         }
     }
 
-    std::string_view getName(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].name; }
-    std::string_view toString(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].enumerator; }
-    int getCode(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].code; }
-    std::string getChar(KeyCode code)
+    std::string_view KeyCode::getName() const { return keyNames[static_cast<std::size_t>(value_)].name; }
+    std::string_view KeyCode::toString() const { return keyNames[static_cast<std::size_t>(value_)].enumerator; }
+    int KeyCode::getCode() const { return keyNames[static_cast<std::size_t>(value_)].code; }
+    std::string KeyCode::getChar() const
     {
-        const int c = getCode(code) & 0xFFFF; // a UTF-16 unit
+        const int c = getCode() & 0xFFFF; // a UTF-16 unit
         std::string result;
         if (c < 0x80)
             result += static_cast<char>(c);
@@ -64,11 +64,11 @@ namespace cnaui::scene::input
             ((result += static_cast<char>(0xE0 | (c >> 12))) += static_cast<char>(0x80 | ((c >> 6) & 0x3F))) += static_cast<char>(0x80 | (c & 0x3F));
         return result;
     }
-    KeyCode getKeyCode(std::string_view name)
+    KeyCode KeyCode::getKeyCode(std::string_view name)
     {
         for (std::size_t i = 0; i < std::size(keyNames); ++i)
             if (same(keyNames[i].name, name))
-                return static_cast<KeyCode>(i);
+                return static_cast<Value>(i);
         return KeyCode::UNDEFINED;
     }
 
@@ -116,12 +116,12 @@ namespace cnaui::scene::input
                     result.character_ = key.character_;
                     return result;
                 }
-                result.code_ = same(token, "Escape") ? KeyCode::ESCAPE : getKeyCode(token);
+                result.code_ = same(token, "Escape") ? KeyCode::ESCAPE : KeyCode::getKeyCode(token);
                 if (result.code_ == KeyCode::UNDEFINED)
                     result.code_ = keyOf(token);
                 for (std::size_t i = 0; i < std::size(keyNames) && result.code_ == KeyCode::UNDEFINED; ++i)
                     if (same(keyNames[i].enumerator, token))
-                        result.code_ = static_cast<KeyCode>(i);
+                        result.code_ = static_cast<KeyCode::Value>(i);
                 if (result.code_ == KeyCode::UNDEFINED)
                     throw std::invalid_argument("Unknown key in combination: '" + std::string(text) + "'");
                 return result;
@@ -167,7 +167,7 @@ namespace cnaui::scene::input
         for (const auto& [symbol, code] : symbols)
             if (code == code_ && code != KeyCode::SPACE)
                 return result + std::string(symbol);
-        return result + std::string(input::getName(code_));
+        return result + std::string(code_.getName());
     }
 
     std::string KeyCombination::getName() const

@@ -50,6 +50,8 @@ namespace cnaui::detail
 
         [[nodiscard]] const std::string& family() const { return family_; }
         [[nodiscard]] const std::string& styleName() const { return styleName_; }
+        /// How many faces the file has.
+        [[nodiscard]] int faceCount() const;
         [[nodiscard]] int weight() const { return weight_; }
         [[nodiscard]] bool italic() const { return italic_; }
         [[nodiscard]] const FontMetrics& metrics() const { return metrics_; }

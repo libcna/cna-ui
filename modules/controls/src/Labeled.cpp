@@ -326,8 +326,8 @@ namespace cnaui::scene::control::skin
         text_->setWrappingWidth(l.isWrapText() ? std::min(textW, measured.width() + 0.01) : 0);
         const double tw = shown.empty() ? 0 : measured.width(), th = shown.empty() ? 0 : measured.height();
 
-        const HPos hpos = getHpos(l.getAlignment());
-        const VPos vpos = getVpos(l.getAlignment());
+        const HPos hpos = l.getAlignment().getHpos();
+        const VPos vpos = l.getAlignment().getVpos();
         const double cw = !graphic ? tw : beside ? gw + gap + tw : std::max(gw, tw), ch = !graphic ? th : stacked ? gh + gap + th : std::max(gh, th);
         const double cx = x + (hpos == HPos::CENTER ? (w - cw) / 2 : hpos == HPos::RIGHT ? w - cw : 0);
         const double cy = y + (vpos == VPos::TOP ? 0 : vpos == VPos::BOTTOM ? h - ch : (h - ch) / 2);

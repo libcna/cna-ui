@@ -91,6 +91,8 @@ namespace cnaui::detail
         hb_ot_font_set_funcs(handles_->font);
     }
 
+    int FontFace::faceCount() const { return static_cast<int>(handles_->face->num_faces); }
+
     std::shared_ptr<FontFace> FontFace::synthesized(bool bold, bool slanted) const
     {
         auto copy = std::shared_ptr<FontFace>(new FontFace(*this));

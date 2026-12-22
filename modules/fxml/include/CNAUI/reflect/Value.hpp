@@ -107,6 +107,8 @@ namespace cnaui::reflect
                 return *result;
             throw std::invalid_argument("\"" + text + "\" is not an enumerator");
         }
+        else if constexpr (cnaui::detail::EnumClass<T>)
+            return fromText<typename T::Value>(text);
         else if constexpr (std::is_same_v<T, scene::text::Font>)
             return scene::text::Font(fromText<double>(text));
         else if constexpr (requires { { T::valueOf(std::string_view()) } -> std::convertible_to<T>; })

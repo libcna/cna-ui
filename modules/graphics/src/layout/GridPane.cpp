@@ -372,8 +372,8 @@ namespace cnaui::scene::layout
         rowSize_ = sizes(tracks(all, false, columnSize_), innerHeight(), vgap);
         const double freeX = innerWidth() - (columnSize_.empty() ? 0 : sumOf(columnSize_, 0, static_cast<int>(columnSize_.size()), hgap));
         const double freeY = innerHeight() - (rowSize_.empty() ? 0 : sumOf(rowSize_, 0, static_cast<int>(rowSize_.size()), vgap));
-        const HPos hpos = getHpos(getAlignment());
-        const VPos vpos = getVpos(getAlignment());
+        const HPos hpos = getAlignment().getHpos();
+        const VPos vpos = getAlignment().getVpos();
         double x = snapPosition(snappedLeftInset() + (hpos == HPos::CENTER ? freeX / 2 : hpos == HPos::RIGHT ? freeX : 0));
         double y = snapPosition(snappedTopInset() + (vpos == VPos::CENTER ? freeY / 2 : vpos == VPos::BOTTOM ? freeY : 0));
         columnX_.clear();

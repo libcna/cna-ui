@@ -192,8 +192,8 @@ TEST(KeyCombinations, Characters)
     EXPECT_THROW(KeyCharacterCombination("\xC3\xA9"), std::invalid_argument);
     EXPECT_EQ(KeyCombination::SHIFT_ANY.getKey(), KeyCode::SHIFT);
     EXPECT_EQ(KeyCombination::SHIFT_ANY.getValue(), KeyCombination::ModifierValue::ANY);
-    EXPECT_EQ(getCode(KeyCode::ENTER), 10);
-    EXPECT_EQ(getChar(KeyCode::A), "A");
+    EXPECT_EQ(KeyCode::ENTER.getCode(), 10);
+    EXPECT_EQ(KeyCode::A.getChar(), "A");
 }
 
 TEST_F(Skins, UserAgentStylesheets)

@@ -349,6 +349,11 @@ namespace cnaui::scene::effect
         FloatMap(int width, int height);
         [[nodiscard]] int getWidth() const { return width_; }
         [[nodiscard]] int getHeight() const { return height_; }
+        /// Samples inside the new size are kept.
+        /// @{
+        void setWidth(int width) { resize(width, height_); }
+        void setHeight(int height) { resize(width_, height); }
+        /// @}
         void setSample(int x, int y, int band, float s);
         void setSamples(int x, int y, float s0) { setSample(x, y, 0, s0); }
         void setSamples(int x, int y, float s0, float s1)
@@ -366,6 +371,7 @@ namespace cnaui::scene::effect
         [[nodiscard]] float getSample(int x, int y, int band) const { return samples_[index(x, y, band)]; }
 
     private:
+        void resize(int width, int height);
         [[nodiscard]] std::size_t index(int x, int y, int band) const;
         int width_, height_;
         std::vector<float> samples_;

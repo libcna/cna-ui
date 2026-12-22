@@ -36,6 +36,14 @@ Unsupported | scene\.robot\..* | needs control over the whole desktop
 Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members
+Intentionally omitted | scene\.shape\.Shape#union | C++ keyword, therefore union_
+Intentionally omitted | beans\.property\.ReadOnly.*#readOnly.*Property | converts to an ObservableValue of the boxed type, which C++ has not
+Intentionally omitted | beans\.property\.ReadOnly.*#(un)?bindContent.* | use Bindings::bindContent() with the collection
+Intentionally omitted | scene\.chart\.Axis\.TickMark#.* | tick marks are immutable values that each layout makes anew
+Intentionally omitted | scene\.chart\.XYChart#(setCurrentDisplayed.*|updateLegend) | changes are shown at once
+Intentionally omitted | scene\.effect\.FloatMap#(width|height)Property | a FloatMap is a value; set it again after a change
+Intentionally omitted | scene\.layout\.ConstraintsBase#requestLayout | a change of a property does it
+Intentionally omitted | util\.converter\..*#getNumberFormat | there is no NumberFormat; the constructors take the pattern
 Unsupported | application\.Platform#startup | CNAUI starts with Application::launch() or inside a game
 Unsupported | stage\.Window#.*[rR]enderScale.* | the scale is that of the desktop or the game; see getOutputScaleX()
 Intentionally omitted | stage\.(Window|PopupWindow)#(setScene|show) | public in Stage; the scene of a popup is fixed

@@ -113,7 +113,7 @@ namespace cnaui::scene::control
             if (field != nullptr)
             {
                 const double free = getWidth() - CARET - arranged().width();
-                const auto pos = getHpos(field->getAlignment());
+                const auto pos = field->getAlignment().getHpos();
                 x = free <= 0 || pos == HPos::LEFT ? 0 : pos == HPos::RIGHT ? free : std::floor(free / 2);
             }
             return {snappedLeftInset() + x, snappedTopInset()};
@@ -493,7 +493,7 @@ namespace cnaui::scene::control
             void layoutChildren(double x, double y, double w, double h) override
             {
                 const double line = lineHeight();
-                const auto pos = getVpos(field().getAlignment());
+                const auto pos = field().getAlignment().getVpos();
                 const double free = h - line;
                 frame_->resizeRelocate(x, y + std::round(pos == geometry::VPos::TOP ? 0 : pos == geometry::VPos::BOTTOM ? free : free / 2), w, line);
                 clip_->resize(w, line);

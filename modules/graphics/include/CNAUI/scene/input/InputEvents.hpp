@@ -234,7 +234,7 @@ namespace cnaui::scene::input
         {
         }
         [[nodiscard]] const std::string& getCharacter() const { return character_; }
-        [[nodiscard]] std::string getText() const { return std::string(getName(code_)); }
+        [[nodiscard]] std::string getText() const { return std::string(code_.getName()); }
         [[nodiscard]] KeyCode getCode() const { return code_; }
 
     private:

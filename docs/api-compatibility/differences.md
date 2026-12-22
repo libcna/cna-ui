@@ -50,8 +50,7 @@ page describes what is different although the name is the same.
   finds properties in the `TypeRegistry`, see FXML.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
 - **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
-  `const std::optional<ButtonType>&`. The methods of the enum `ButtonBar.ButtonData` are free functions: `getTypeCode(data)`,
-  `isCancelButton(data)`, `isDefaultButton(data)`. A `Dialog` is an object with an owner, usually a local variable; destroying it
+  `const std::optional<ButtonType>&`.  A `Dialog` is an object with an owner, usually a local variable; destroying it
   closes it.
 - **Dates.** `java.time.LocalDate` is `std::chrono::year_month_day`, and a value that is not `ok()` stands for `null`. A
   `DatePicker` writes dates as `2024-02-29`, because CNAUI knows no locales; set a `LocalDateStringConverter` with another pattern.
@@ -89,7 +88,7 @@ page describes what is different although the name is the same.
   `requestFocus()` also raises a window. `alwaysOnTop` and `icons` work for the stages inside the native window only. The render scale
   cannot be changed.
 - **Input.** A wheel sends `SCROLL` only; `SCROLL_STARTED` and `SCROLL_FINISHED` exist for handlers but are never sent. The result of
-  `getPickResult()` is computed when it is asked for. The methods of `KeyCode` are free functions: `getCode(code)`, `getName(code)`. CNA does
+  `getPickResult()` is computed when it is asked for. CNA does
   not tell whether Caps Lock is on, so `Platform::isKeyLocked()` is always empty. Of `InputMethodRequests` only `getTextLocation()` is used.
 - **`cache` and `cacheHint`** of a node have no effect, because pictures of letters, shapes and layers are always kept.
 - **Charts.** `Number` is `double`: a `LineChart<Number, Number>` becomes a `LineChart<double, double>` with two `NumberAxis`. Series and
@@ -101,7 +100,8 @@ page describes what is different although the name is the same.
 - **Skins.** Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
 - **Shapes of regions.** A border on a region with a shape has one color and width all around. `cacheShape` and `opaqueInsets` are missing.
 - **Text** is kerned, so some words are a little narrower than in JavaFX. `selectionShape` and `caretShape` are getters without
-  properties. `FontWeight.findByName()` and the like do not exist, because C++ enumerations have no methods.
+  properties. `FontWeight.findByName()` returns an
+  empty `std::optional` for unknown names.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.
@@ -109,5 +109,7 @@ page describes what is different although the name is the same.
 - **Effects** are shared pointers: `node->setEffect(std::make_shared<DropShadow>())`. Their pixels differ from JavaFX by a few steps of 255.
   A `Light.Point` is relative to the content, as measured. After changing the samples of a `FloatMap`, set it again. There is no
   `Node.blendMode`. See [rendering](../architecture/rendering.md) for the cost.
+- **Combined shapes.** `Shape.union()` is `Shape::union_()`, because `union` is a C++ keyword. The results of the three operations have
+  many short lines where JavaFX keeps the curves.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system.

@@ -21,7 +21,7 @@ namespace cnaui::cna
         KeyCode toKeyCode(Keys key)
         {
             const int k = static_cast<int>(key);
-            const auto offset = [&](KeyCode first, Keys base) { return static_cast<KeyCode>(static_cast<int>(first) + k - static_cast<int>(base)); };
+            const auto offset = [&](KeyCode first, Keys base) { return static_cast<KeyCode::Value>(first.ordinal() + k - static_cast<int>(base)); };
             if (key >= Keys::A && key <= Keys::Z)
                 return offset(KeyCode::A, Keys::A);
             if (key >= Keys::D0 && key <= Keys::D9)
@@ -208,7 +208,7 @@ namespace cnaui::cna
             held.insert(key);
             const Modifiers then = modifiersOf(held);
             host_.keyPressed(toKeyCode(key), then);
-            if (!scene::input::isModifierKey(toKeyCode(key)))
+            if (!toKeyCode(key).isModifierKey())
             {
                 typing = then;
                 repeating_ = key;

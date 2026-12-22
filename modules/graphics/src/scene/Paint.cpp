@@ -8,6 +8,8 @@
 #include <format>
 #include <stdexcept>
 
+#include "CNAUI/scene/image/Image.hpp"
+
 namespace cnaui::scene::paint
 {
     namespace
@@ -225,6 +227,40 @@ namespace cnaui::scene::paint
         : focusAngle_(focusAngle), focusDistance_(focusDistance), centerX_(centerX), centerY_(centerY), radius_(radius), proportional_(proportional),
           cycle_(cycle), stops_(normalizeStops(std::move(stops)))
     {
+    }
+
+    namespace
+    {
+        bool allOpaque(const std::vector<Stop>& stops)
+        {
+            return std::ranges::all_of(stops, [](const Stop& stop) { return stop.color.isOpaque(); });
+        }
+    }
+    bool LinearGradient::isOpaque() const { return allOpaque(stops_); }
+    bool RadialGradient::isOpaque() const { return allOpaque(stops_); }
+    bool ImagePattern::isOpaque() const
+    {
+        const auto reader = image_ ? image_->getPixelReader() : nullptr;
+        if (!reader)
+            return false;
+        for (int y = 0; y < static_cast<int>(image_->getHeight()); ++y)
+            for (int x = 0; x < static_cast<int>(image_->getWidth()); ++x)
+                if (!reader->getColor(x, y).isOpaque())
+                    return false;
+        return true;
+    }
+    bool Paint::isOpaque() const
+    {
+        return std::visit(
+            [](const auto& value) {
+                if constexpr (std::is_same_v<std::decay_t<decltype(value)>, std::monostate>)
+                    return false;
+                else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, Color>)
+                    return value.isOpaque();
+                else
+                    return value->isOpaque();
+            },
+            value_);
     }
 
     bool Paint::isVisible() const

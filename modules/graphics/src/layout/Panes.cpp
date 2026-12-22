@@ -209,8 +209,8 @@ namespace cnaui::scene::layout
         const bool h = horizontal();
         const double w = innerWidth(), height = innerHeight();
         const auto lines = runs(h ? w : height);
-        const HPos hpos = getHpos(getAlignment());
-        const VPos vpos = getVpos(getAlignment());
+        const HPos hpos = getAlignment().getHpos();
+        const VPos vpos = getAlignment().getVpos();
         const double breadth = breadthOf(lines);
         double at = h ? snappedTopInset() + voffset(height - breadth, vpos) : snappedLeftInset() + hoffset(w - breadth, hpos);
         for (const auto& run : lines)
@@ -307,18 +307,20 @@ namespace cnaui::scene::layout
         if (count == 0)
             return;
         const double tileW = getTileWidth(), tileH = getTileHeight(), hgap = snapSpace(getHgap()), vgap = snapSpace(getVgap());
+        tileWidth_.store(tileW);
+        tileHeight_.store(tileH);
         const bool h = horizontal();
         const int perLine = std::min(count, h ? fitting(innerWidth(), tileW, hgap) : fitting(innerHeight(), tileH, vgap));
         const int lines = needed(count, perLine);
         const int columns = h ? perLine : lines, rows = h ? lines : perLine;
-        const double x0 = snappedLeftInset() + hoffset(innerWidth() - extent(columns, tileW, hgap), getHpos(getAlignment()));
-        const double y0 = snappedTopInset() + voffset(innerHeight() - extent(rows, tileH, vgap), getVpos(getAlignment()));
+        const double x0 = snappedLeftInset() + hoffset(innerWidth() - extent(columns, tileW, hgap), getAlignment().getHpos());
+        const double y0 = snappedTopInset() + voffset(innerHeight() - extent(rows, tileH, vgap), getAlignment().getVpos());
         for (int i = 0; i < count; ++i)
         {
             Node& child = *children[static_cast<std::size_t>(i)];
             const int column = h ? i % perLine : i / perLine, row = h ? i / perLine : i % perLine;
             const Pos pos = getAlignment(child).value_or(getTileAlignment());
-            layoutInArea(child, x0 + column * (tileW + hgap), y0 + row * (tileH + vgap), tileW, tileH, tileH, marginOf(child, tileMargin), true, true, getHpos(pos), getVpos(pos), isSnapToPixel());
+            layoutInArea(child, x0 + column * (tileW + hgap), y0 + row * (tileH + vgap), tileW, tileH, tileH, marginOf(child, tileMargin), true, true, pos.getHpos(), pos.getVpos(), isSnapToPixel());
         }
     }
 }

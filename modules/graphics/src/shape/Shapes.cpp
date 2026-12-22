@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../render/PathArea.hpp"
+#include "../render/PathRasterizer.hpp"
 #include "CNAUI/detail/render/SvgPath.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
@@ -107,6 +109,50 @@ namespace cnaui::scene::shape
         }
         return box;
     }
+
+    struct Shape::Combination
+    {
+        /// What the shape covers, in the coordinates of its parent.
+        static detail::Area area(const Shape& shape)
+        {
+            constexpr double tolerance = 0.02;
+            const auto lines = shape.path().flatten(transform::Matrix(), tolerance);
+            const detail::Area figure{lines, shape.fillRule() == FillRule::EVEN_ODD};
+            detail::Area result = shape.getFill().isNull() ? detail::Area() : figure;
+            if (!shape.getStroke().isNull() && shape.getStrokeWidth() > 0)
+            {
+                auto style = shape.strokeStyle();
+                if (style.type != StrokeType::CENTERED)
+                    style.width *= 2;
+                detail::Area border{detail::strokeOutline(lines, style)};
+                if (style.type != StrokeType::CENTERED)
+                    border = detail::combine(border, figure, style.type == StrokeType::INSIDE ? detail::AreaOperation::Intersection : detail::AreaOperation::Difference);
+                result = detail::combine(result, border, detail::AreaOperation::Union);
+            }
+            for (auto& line : result.lines)
+                for (auto& p : line.points)
+                    p = shape.localToParent(p);
+            return result;
+        }
+        static std::shared_ptr<Path> path(const Shape& a, const Shape& b, detail::AreaOperation operation)
+        {
+            std::vector<PathElementPtr> elements;
+            for (const auto& line : detail::combine(area(a), area(b), operation).lines)
+            {
+                elements.push_back(std::make_shared<MoveTo>(line.points.front().getX(), line.points.front().getY()));
+                for (std::size_t i = 1; i < line.points.size(); ++i)
+                    elements.push_back(std::make_shared<LineTo>(line.points[i].getX(), line.points[i].getY()));
+                elements.push_back(std::make_shared<ClosePath>());
+            }
+            auto result = std::make_shared<Path>(std::move(elements));
+            result->setFill(paint::Color::BLACK);
+            result->setStroke(nullptr);
+            return result;
+        }
+    };
+    std::shared_ptr<Path> Shape::intersect(const Shape& a, const Shape& b) { return Combination::path(a, b, detail::AreaOperation::Intersection); }
+    std::shared_ptr<Path> Shape::union_(const Shape& a, const Shape& b) { return Combination::path(a, b, detail::AreaOperation::Union); }
+    std::shared_ptr<Path> Shape::subtract(const Shape& a, const Shape& b) { return Combination::path(a, b, detail::AreaOperation::Difference); }
 
     bool Shape::clipsSimply() const
     {

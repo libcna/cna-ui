@@ -10,9 +10,19 @@ namespace cnaui::scene::control
     {
     public:
         /// What a button means. Decides about its place.
-        enum class ButtonData { LEFT, RIGHT, HELP, HELP_2, YES, NO, NEXT_FORWARD, BACK_PREVIOUS, FINISH, APPLY, CANCEL_CLOSE, OK_DONE, OTHER, BIG_GAP, SMALL_GAP };
+        class ButtonData
+        {
+        public:
+            enum class Value { LEFT, RIGHT, HELP, HELP_2, YES, NO, NEXT_FORWARD, BACK_PREVIOUS, FINISH, APPLY, CANCEL_CLOSE, OK_DONE, OTHER, BIG_GAP, SMALL_GAP };
+            CNAUI_ENUM_CLASS(ButtonData)
+            static const ButtonData LEFT, RIGHT, HELP, HELP_2, YES, NO, NEXT_FORWARD, BACK_PREVIOUS, FINISH, APPLY, CANCEL_CLOSE, OK_DONE, OTHER, BIG_GAP, SMALL_GAP;
+            /// The letter in the order of a ButtonBar.
+            [[nodiscard]] std::string getTypeCode() const { return std::string(1, "LRHEYNXBIACOU+_"[ordinal()]); }
+            [[nodiscard]] constexpr bool isCancelButton() const { return value_ == Value::NO || value_ == Value::CANCEL_CLOSE; }
+            [[nodiscard]] constexpr bool isDefaultButton() const { return value_ == Value::YES || value_ == Value::NEXT_FORWARD || value_ == Value::FINISH || value_ == Value::OK_DONE; }
+        };
 
-        /// A letter stands for each kind of button (see getTypeCode()), `_` for a small gap and `+`
+        /// A letter stands for each kind of button (see ButtonData.getTypeCode()), `_` for a small gap and `+`
         /// for one that takes the free width.
         static constexpr const char* BUTTON_ORDER_WINDOWS = "L_E+U+FBXI_YNOCAH_R";
         static constexpr const char* BUTTON_ORDER_MAC_OS = "L_HE+U+FBIX_NCYOA_R";
@@ -44,8 +54,5 @@ namespace cnaui::scene::control
         css::OwnedProperty<double> buttonMinWidth_;
     };
 
-    /// The methods of the Java enum ButtonData.
-    [[nodiscard]] char getTypeCode(ButtonBar::ButtonData data);
-    [[nodiscard]] bool isCancelButton(ButtonBar::ButtonData data);
-    [[nodiscard]] bool isDefaultButton(ButtonBar::ButtonData data);
+    inline constexpr ButtonBar::ButtonData ButtonBar::ButtonData::LEFT{Value::LEFT}, ButtonBar::ButtonData::RIGHT{Value::RIGHT}, ButtonBar::ButtonData::HELP{Value::HELP}, ButtonBar::ButtonData::HELP_2{Value::HELP_2}, ButtonBar::ButtonData::YES{Value::YES}, ButtonBar::ButtonData::NO{Value::NO}, ButtonBar::ButtonData::NEXT_FORWARD{Value::NEXT_FORWARD}, ButtonBar::ButtonData::BACK_PREVIOUS{Value::BACK_PREVIOUS}, ButtonBar::ButtonData::FINISH{Value::FINISH}, ButtonBar::ButtonData::APPLY{Value::APPLY}, ButtonBar::ButtonData::CANCEL_CLOSE{Value::CANCEL_CLOSE}, ButtonBar::ButtonData::OK_DONE{Value::OK_DONE}, ButtonBar::ButtonData::OTHER{Value::OTHER}, ButtonBar::ButtonData::BIG_GAP{Value::BIG_GAP}, ButtonBar::ButtonData::SMALL_GAP{Value::SMALL_GAP};
 }

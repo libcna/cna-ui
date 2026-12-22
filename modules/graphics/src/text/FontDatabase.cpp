@@ -45,6 +45,12 @@ namespace cnaui::detail
         }
     }
 
+    std::string fullName(const FontFace& face)
+    {
+        const auto& style = face.styleName();
+        return style.empty() || lower(style) == "regular" || lower(style) == "book" ? face.family() : face.family() + " " + style;
+    }
+
     FontDatabase& FontDatabase::instance()
     {
         static FontDatabase database;
@@ -56,7 +62,7 @@ namespace cnaui::detail
         for (const auto data : {bundledRegular(), bundledBold()})
         {
             const auto face = FontFace::fromMemory(data.data(), data.size());
-            entries_.push_back({"", 0, face->family(), face->weight(), face->italic(), face});
+            entries_.push_back({"", 0, face->family(), face->weight(), face->italic(), face, fullName(*face)});
         }
     }
 
@@ -82,8 +88,13 @@ namespace cnaui::detail
         {
             try
             {
-                const auto face = FontFace::fromFile(file);
-                entries_.push_back({file, 0, face->family(), face->weight(), face->italic(), nullptr});
+                int count = 1;
+                for (int i = 0; i < count; ++i)
+                {
+                    const auto face = FontFace::fromFile(file, i);
+                    count = face->faceCount();
+                    entries_.push_back({file, i, face->family(), face->weight(), face->italic(), nullptr, fullName(*face)});
+                }
             }
             catch (const std::exception&)
             {
@@ -99,10 +110,10 @@ namespace cnaui::detail
         return entry.face;
     }
 
-    std::shared_ptr<FontFace> FontDatabase::load(const std::string& path)
+    std::shared_ptr<FontFace> FontDatabase::load(const std::string& path, int index)
     {
-        const auto face = FontFace::fromFile(path);
-        entries_.insert(entries_.begin(), {path, 0, face->family(), face->weight(), face->italic(), face});
+        const auto face = FontFace::fromFile(path, index);
+        entries_.insert(entries_.begin(), {path, index, face->family(), face->weight(), face->italic(), face, fullName(*face)});
         found_.clear();
         fallbacks_.clear();
         return face;
@@ -190,6 +201,16 @@ namespace cnaui::detail
         return result ? result : preferred;
     }
 
+    std::vector<std::string> FontDatabase::names(const std::string& family)
+    {
+        scan();
+        std::set<std::string> result;
+        for (const auto& entry : entries_)
+            if (family.empty() || lower(entry.family) == lower(family))
+                result.insert(entry.name);
+        return {result.begin(), result.end()};
+    }
+
     std::vector<std::string> FontDatabase::families()
     {
         scan();
@@ -204,17 +225,55 @@ namespace cnaui::scene::text
 {
     Font::Font(const std::string& family, FontWeight weight, FontPosture posture, double size)
         : family_(family), weight_(weight), posture_(posture), size_(size < 0 ? DEFAULT_SIZE : size),
-          face_(detail::FontDatabase::instance().find(family, static_cast<int>(weight), posture == FontPosture::ITALIC))
+          face_(detail::FontDatabase::instance().find(family, weight.getWeight(), posture == FontPosture::ITALIC))
     {
     }
 
     Font Font::loadFont(const std::string& path, double size)
     {
         const auto face = detail::FontDatabase::instance().load(path);
-        return {face->family(), face->weight() >= 600 ? FontWeight::BOLD : FontWeight::NORMAL, face->italic() ? FontPosture::ITALIC : FontPosture::REGULAR, size};
+        return {face->family(), FontWeight::findByWeight(face->weight()), face->italic() ? FontPosture::ITALIC : FontPosture::REGULAR, size};
+    }
+    std::vector<Font> Font::loadFonts(const std::string& path, double size)
+    {
+        std::vector<Font> result;
+        const int count = detail::FontFace::fromFile(path)->faceCount();
+        for (int i = 0; i < count; ++i)
+        {
+            const auto face = detail::FontDatabase::instance().load(path, i);
+            result.push_back({face->family(), FontWeight::findByWeight(face->weight()), face->italic() ? FontPosture::ITALIC : FontPosture::REGULAR, size});
+        }
+        return result;
     }
 
     std::vector<std::string> Font::getFamilies() { return detail::FontDatabase::instance().families(); }
-    std::string Font::getName() const { return face_->family() + " " + face_->styleName(); }
+    std::vector<std::string> Font::getFontNames() { return detail::FontDatabase::instance().names({}); }
+    std::vector<std::string> Font::getFontNames(const std::string& family) { return detail::FontDatabase::instance().names(family); }
+    std::string Font::getName() const { return detail::fullName(*face_); }
+
+    namespace
+    {
+        bool same(std::string_view a, std::string_view b)
+        {
+            return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+        }
+    }
+    std::optional<FontWeight> FontWeight::findByName(std::string_view name)
+    {
+        static constexpr std::pair<std::string_view, Value> names[] = {
+            {"Thin", Value::THIN},     {"Extra Light", Value::EXTRA_LIGHT}, {"Ultra Light", Value::EXTRA_LIGHT}, {"Light", Value::LIGHT},           {"Normal", Value::NORMAL},
+            {"Regular", Value::NORMAL}, {"Medium", Value::MEDIUM},          {"Semi Bold", Value::SEMI_BOLD},     {"Demi Bold", Value::SEMI_BOLD},   {"Bold", Value::BOLD},
+            {"Extra Bold", Value::EXTRA_BOLD}, {"Ultra Bold", Value::EXTRA_BOLD}, {"Black", Value::BLACK},       {"Heavy", Value::BLACK}};
+        for (const auto& [text, value] : names)
+            if (same(text, name))
+                return value;
+        return std::nullopt;
+    }
+    std::optional<FontPosture> FontPosture::findByName(std::string_view name)
+    {
+        if (name.empty() || same(name, "Regular"))
+            return REGULAR;
+        return same(name, "Italic") ? std::optional(ITALIC) : std::nullopt;
+    }
     std::string Font::getStyle() const { return face_->styleName(); }
 }

@@ -398,7 +398,7 @@ namespace cnaui::detail
             static constexpr std::pair<std::string_view, FontWeight> names[] = {{"normal", FontWeight::NORMAL}, {"bold", FontWeight::BOLD}, {"bolder", FontWeight::BOLD},
                                                                                 {"lighter", FontWeight::LIGHT}};
             if (value.kind == CssValue::Kind::Number && value.text.empty() && value.number >= 100 && value.number <= 900)
-                return static_cast<FontWeight>(static_cast<int>(value.number / 100) * 100);
+                return FontWeight::findByWeight(static_cast<int>(value.number / 100) * 100);
             return css::toEnum<FontWeight>(value, names);
         }
 

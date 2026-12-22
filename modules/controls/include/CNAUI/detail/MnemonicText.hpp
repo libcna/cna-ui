@@ -37,7 +37,7 @@ namespace cnaui::detail
             const char upper = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
             const bool letter = upper >= 'A' && upper <= 'Z';
             if (letter || (upper >= '0' && upper <= '9'))
-                key = scene::input::KeyCombination(static_cast<KeyCode>(static_cast<int>(letter ? KeyCode::A : KeyCode::DIGIT0) + upper - (letter ? 'A' : '0')), scene::input::KeyCombination::ALT_DOWN);
+                key = scene::input::KeyCombination(static_cast<KeyCode::Value>((letter ? KeyCode::A : KeyCode::DIGIT0).ordinal() + upper - (letter ? 'A' : '0')), scene::input::KeyCombination::ALT_DOWN);
         }
     };
 }

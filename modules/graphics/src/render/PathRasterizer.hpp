@@ -14,5 +14,7 @@ namespace cnaui::detail
     /// The same for the outline of polygons. @p scale converts the lengths of @p style to pixels.
     [[nodiscard]] std::vector<std::uint8_t> rasterizeStroke(const std::vector<Path2D::Polyline>& lines, const StrokeStyle& style, double scale, int left,
                                                             int top, int width, int height);
+    /// The outline as polygons; what is inside of any of them belongs to it. For a centered stroke.
+    [[nodiscard]] std::vector<Path2D::Polyline> strokeOutline(const std::vector<Path2D::Polyline>& lines, const StrokeStyle& style);
     [[nodiscard]] std::vector<Path2D::Polyline> applyDashes(const std::vector<Path2D::Polyline>& lines, const std::vector<double>& dashes, double offset);
 }

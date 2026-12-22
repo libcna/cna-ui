@@ -27,24 +27,26 @@ namespace cnaui::scene::chart
             /// The slice; nullptr as long as the data is in no chart.
             [[nodiscard]] const NodePtr& getNode() const
             {
-                if (chart_ != nullptr)
-                    chart_->synchronize();
+                if (getChart() != nullptr)
+                    getChart()->synchronize();
                 return node_.get();
             }
-            [[nodiscard]] PieChart* getChart() const { return chart_; }
+            [[nodiscard]] beans::property::ReadOnlyProperty<NodePtr>& nodeProperty() { return node_; }
+            [[nodiscard]] PieChart* getChart() const { return chart_.get(); }
+            [[nodiscard]] beans::property::ReadOnlyProperty<PieChart*>& chartProperty() { return chart_; }
 
         private:
             friend class PieChart;
             void changed()
             {
-                if (chart_ != nullptr)
-                    chart_->dataChanged();
+                if (getChart() != nullptr)
+                    getChart()->dataChanged();
             }
             css::OwnedProperty<std::string> name_{this, "name", "", [this] { changed(); }};
             css::OwnedProperty<double> pieValue_{this, "pieValue", 0.0, [this] { changed(); }};
             css::StoredProperty<NodePtr> node_{this, "node", nullptr};
             std::shared_ptr<text::Text> label_;
-            PieChart* chart_ = nullptr;
+            css::StoredProperty<PieChart*> chart_{this, "chart", nullptr};
         };
         using DataPtr = std::shared_ptr<Data>;
         using DataList = collections::ObservableList<DataPtr>;

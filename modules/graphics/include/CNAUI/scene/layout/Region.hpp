@@ -13,7 +13,16 @@ namespace cnaui::scene::shape
 
 namespace cnaui::scene::layout
 {
-    enum class Priority { NEVER, SOMETIMES, ALWAYS };
+    class Priority
+    {
+    public:
+        enum class Value { NEVER, SOMETIMES, ALWAYS };
+        CNAUI_ENUM_CLASS(Priority)
+        static const Priority NEVER, SOMETIMES, ALWAYS;
+        [[nodiscard]] static constexpr Priority max(Priority a, Priority b) { return a.ordinal() > b.ordinal() ? a : b; }
+        [[nodiscard]] static constexpr Priority min(Priority a, Priority b) { return a.ordinal() < b.ordinal() ? a : b; }
+    };
+    inline constexpr Priority Priority::NEVER{Value::NEVER}, Priority::SOMETIMES{Value::SOMETIMES}, Priority::ALWAYS{Value::ALWAYS};
 
     /// A rectangular area with a size, padding, background and border. Base of all layout panes
     /// and controls.

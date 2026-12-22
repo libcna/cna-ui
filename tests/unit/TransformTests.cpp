@@ -75,3 +75,25 @@ TEST(Transforms, NodeFollowsAnAffine)
     affine->appendTranslation(1, 1);
     EXPECT_EQ(node.getBoundsInParent(), Bounds(2, 3, 20, 30));
 }
+
+TEST(Transforms, ElementsAndMatrixTypes)
+{
+    const Translate translate(1, 2);
+    EXPECT_EQ(translate.getElement(MatrixType::MT_2D_2x3, 0, 2), 1);
+    EXPECT_EQ(translate.getElement(MatrixType::MT_3D_4x4, 1, 3), 2);
+    EXPECT_THROW((void)translate.getElement(MatrixType::MT_2D_2x3, 2, 0), std::out_of_range);
+    EXPECT_EQ(MatrixType::MT_3D_3x4.elements(), 12);
+    EXPECT_EQ(MatrixType::MT_2D_3x3.rows(), 3);
+    EXPECT_TRUE(MatrixType::MT_2D_3x3.is2D());
+    EXPECT_EQ(MatrixType::MT_3D_4x4.columns(), 4);
+
+    Affine affine;
+    std::vector<bool> identity;
+    affine.identityProperty().addListener([&](const auto&, bool, bool now) { identity.push_back(now); });
+    affine.setElement(MatrixType::MT_3D_3x4, 1, 3, 7);
+    EXPECT_EQ(affine.getTy(), 7);
+    affine.setToIdentity();
+    EXPECT_EQ(identity, (std::vector<bool>{false, true}));
+    EXPECT_THROW(affine.setElement(MatrixType::MT_3D_3x4, 0, 2, 1), std::invalid_argument);
+    EXPECT_TRUE(affine.type2DProperty().get());
+}

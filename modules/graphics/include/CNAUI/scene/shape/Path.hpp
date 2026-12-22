@@ -124,6 +124,8 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, RadiusX, radiusX)
         CNAUI_PROPERTY(double, RadiusY, radiusY)
         CNAUI_PROPERTY(double, XAxisRotation, xAxisRotation)
+        /// The spelling of JavaFX.
+        [[nodiscard]] beans::property::Property<double>& XAxisRotationProperty() { return xAxisRotation_; }
         CNAUI_PROPERTY(double, X, x)
         CNAUI_PROPERTY(double, Y, y)
         CNAUI_BOOL_PROPERTY(LargeArcFlag, largeArcFlag)

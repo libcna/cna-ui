@@ -45,6 +45,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] bool isProportional() const { return proportional_; }
         [[nodiscard]] CycleMethod getCycleMethod() const { return cycle_; }
         [[nodiscard]] const std::vector<Stop>& getStops() const { return stops_; }
+        /// Whether nothing behind it shows through.
+        [[nodiscard]] bool isOpaque() const;
         friend bool operator==(const LinearGradient&, const LinearGradient&) = default;
 
     private:
@@ -67,6 +69,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] bool isProportional() const { return proportional_; }
         [[nodiscard]] CycleMethod getCycleMethod() const { return cycle_; }
         [[nodiscard]] const std::vector<Stop>& getStops() const { return stops_; }
+        /// Whether nothing behind it shows through.
+        [[nodiscard]] bool isOpaque() const;
         friend bool operator==(const RadialGradient&, const RadialGradient&) = default;
 
     private:
@@ -91,6 +95,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] double getWidth() const { return width_; }
         [[nodiscard]] double getHeight() const { return height_; }
         [[nodiscard]] bool isProportional() const { return proportional_; }
+        /// Whether nothing behind it shows through.
+        [[nodiscard]] bool isOpaque() const;
         friend bool operator==(const ImagePattern&, const ImagePattern&) = default;
 
     private:
@@ -115,6 +121,7 @@ namespace cnaui::scene::paint
 
         /// False for "paints nothing", which includes fully transparent colors.
         [[nodiscard]] bool isVisible() const;
+        [[nodiscard]] bool isOpaque() const;
         [[nodiscard]] bool isNull() const { return std::holds_alternative<std::monostate>(value_); }
         [[nodiscard]] const Color* asColor() const { return std::get_if<Color>(&value_); }
         [[nodiscard]] const LinearGradient* asLinearGradient() const { return pointee<LinearGradient>(); }

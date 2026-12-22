@@ -160,7 +160,7 @@ namespace cnaui::scene::control
                 this->keep(button.addEventHandler(KeyEvent::KEY_PRESSED, [&button](KeyEvent& event) {
                     const auto group = button.getToggleGroup();
                     const KeyCode code = event.getCode();
-                    if (!group || !input::isArrowKey(code) || dynamic_cast<RadioButton*>(&button) == nullptr)
+                    if (!group || !code.isArrowKey() || dynamic_cast<RadioButton*>(&button) == nullptr)
                         return;
                     const int step = code == KeyCode::UP || code == KeyCode::LEFT ? -1 : 1;
                     const auto& toggles = group->getToggles();
@@ -359,10 +359,10 @@ namespace cnaui::scene::control::skin
         const double bw = boxWidth(), bh = control().snapSize(box_->prefHeight(-1)), g = gap();
         const double labelWidth = std::min(ButtonSkin::computePrefWidth(-1, 0, 0, 0, 0), std::max(0.0, w - bw - g));
         const double free = std::max(0.0, w - bw - g - labelWidth);
-        const auto hpos = getHpos(button().getAlignment());
+        const auto hpos = button().getAlignment().getHpos();
         const double start = x + (hpos == geometry::HPos::CENTER ? free / 2 : hpos == geometry::HPos::RIGHT ? free : 0);
         const double maxHeight = std::max(bh, ButtonSkin::computePrefHeight(labelWidth, 0, 0, 0, 0));
-        const auto vpos = getVpos(button().getAlignment());
+        const auto vpos = button().getAlignment().getVpos();
         const double top = y + (vpos == geometry::VPos::TOP ? 0 : vpos == geometry::VPos::BOTTOM ? h - maxHeight : (h - maxHeight) / 2);
         layoutLabelInArea(start + bw + g, top, control().snapSize(labelWidth), std::min(h, maxHeight));
         box_->resizeRelocate(std::round(start), std::round(top + (maxHeight - bh) / 2), bw, bh);

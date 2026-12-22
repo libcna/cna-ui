@@ -590,6 +590,15 @@ namespace cnaui::scene::effect
             throw std::invalid_argument("The size of a FloatMap must be from 1 to 4096");
         samples_.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
     }
+    void FloatMap::resize(int width, int height)
+    {
+        FloatMap other(width, height);
+        for (int y = 0; y < std::min(height, height_); ++y)
+            for (int x = 0; x < std::min(width, width_); ++x)
+                for (int band = 0; band < 4; ++band)
+                    other.setSample(x, y, band, getSample(x, y, band));
+        *this = std::move(other);
+    }
     std::size_t FloatMap::index(int x, int y, int band) const
     {
         if (x < 0 || y < 0 || x >= width_ || y >= height_ || band < 0 || band > 3)

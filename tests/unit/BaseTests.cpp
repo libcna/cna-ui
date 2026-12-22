@@ -104,8 +104,8 @@ TEST(Geometry, PointsAndVectors)
     EXPECT_EQ(Point3D().normalize(), Point3D::ZERO);
     EXPECT_EQ(Dimension2D(3, 4).getHeight(), 4);
     EXPECT_FALSE(Rectangle2D::EMPTY.contains(1, 1));
-    EXPECT_TRUE(isHorizontal(Side::TOP));
-    EXPECT_TRUE(isVertical(Side::LEFT));
+    EXPECT_TRUE(Side::TOP.isHorizontal());
+    EXPECT_TRUE(Side::LEFT.isVertical());
     EXPECT_EQ(util::Pair("a", 1), (util::Pair<const char*, int>("a", 1)));
 }
 

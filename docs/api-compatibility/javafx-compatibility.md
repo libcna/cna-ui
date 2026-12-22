@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 277 |
-| Partially implemented | 200 |
+| Implemented | 291 |
 | Intentionally omitted | 187 |
+| Partially implemented | 186 |
 | Planned | 86 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5789 of 6735 (85 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -122,32 +122,32 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | ObjectProperty | Implemented |  |
 | ObjectPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | Property | Implemented |  |
-| ReadOnlyBooleanProperty | Partially implemented | missing: `readOnlyBooleanProperty`; `asObject`: C++ has no boxed types |
+| ReadOnlyBooleanProperty | Partially implemented | `asObject`: C++ has no boxed types; `readOnlyBooleanProperty`: converts to an ObservableValue of the boxed type, which C++ has not |
 | ReadOnlyBooleanPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyBooleanWrapper | Implemented |  |
-| ReadOnlyDoubleProperty | Partially implemented | missing: `readOnlyDoubleProperty`; `asObject`: C++ has no boxed types |
+| ReadOnlyDoubleProperty | Partially implemented | `asObject`: C++ has no boxed types; `readOnlyDoubleProperty`: converts to an ObservableValue of the boxed type, which C++ has not |
 | ReadOnlyDoublePropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyDoubleWrapper | Implemented |  |
-| ReadOnlyFloatProperty | Partially implemented | missing: `readOnlyFloatProperty`; `asObject`: C++ has no boxed types |
+| ReadOnlyFloatProperty | Partially implemented | `asObject`: C++ has no boxed types; `readOnlyFloatProperty`: converts to an ObservableValue of the boxed type, which C++ has not |
 | ReadOnlyFloatPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyFloatWrapper | Implemented |  |
-| ReadOnlyIntegerProperty | Partially implemented | missing: `readOnlyIntegerProperty`; `asObject`: C++ has no boxed types |
+| ReadOnlyIntegerProperty | Partially implemented | `asObject`: C++ has no boxed types; `readOnlyIntegerProperty`: converts to an ObservableValue of the boxed type, which C++ has not |
 | ReadOnlyIntegerPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyIntegerWrapper | Implemented |  |
-| ReadOnlyListProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
+| ReadOnlyListProperty | Partially implemented | `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional`: use Bindings::bindContent() with the collection |
 | ReadOnlyListPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyListWrapper | Implemented |  |
-| ReadOnlyLongProperty | Partially implemented | missing: `readOnlyLongProperty`; `asObject`: C++ has no boxed types |
+| ReadOnlyLongProperty | Partially implemented | `asObject`: C++ has no boxed types; `readOnlyLongProperty`: converts to an ObservableValue of the boxed type, which C++ has not |
 | ReadOnlyLongPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyLongWrapper | Implemented |  |
-| ReadOnlyMapProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
+| ReadOnlyMapProperty | Partially implemented | `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional`: use Bindings::bindContent() with the collection |
 | ReadOnlyMapPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyMapWrapper | Implemented |  |
 | ReadOnlyObjectProperty | Implemented |  |
 | ReadOnlyObjectPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlyObjectWrapper | Implemented |  |
 | ReadOnlyProperty | Implemented |  |
-| ReadOnlySetProperty | Partially implemented | missing: `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional` |
+| ReadOnlySetProperty | Partially implemented | `bindContent`, `bindContentBidirectional`, `unbindContent`, `unbindContentBidirectional`: use Bindings::bindContent() with the collection |
 | ReadOnlySetPropertyBase | Intentionally omitted | property classes are concrete; derive and override invalidated() |
 | ReadOnlySetWrapper | Implemented |  |
 | ReadOnlyStringProperty | Implemented |  |
@@ -244,7 +244,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | ListChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | ListChangeListener.Change | Implemented |  |
 | MapChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
-| MapChangeListener.Change | Partially implemented | missing: `getKey`, `getMap`, `getValueAdded`, `getValueRemoved`, `wasAdded`, `wasRemoved` |
+| MapChangeListener.Change | Implemented |  |
 | ModifiableObservableListBase | Intentionally omitted | the observable classes are concrete and can be derived from |
 | ObservableArray | Implemented |  |
 | ObservableArrayBase | Intentionally omitted | the observable classes are concrete and can be derived from |
@@ -255,7 +255,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | ObservableMap | Implemented |  |
 | ObservableSet | Implemented |  |
 | SetChangeListener | Partially implemented | `onChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
-| SetChangeListener.Change | Partially implemented | missing: `getElementAdded`, `getElementRemoved`, `getSet`, `wasAdded`, `wasRemoved` |
+| SetChangeListener.Change | Partially implemented | missing: `getElementAdded`, `getElementRemoved` |
 | WeakListChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakMapChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 | WeakSetChangeListener | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
@@ -470,7 +470,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 |---|---|---|
 | AreaChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Axis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `isRangeValid`, `measureTickMarkLabelSize`, `measureTickMarkSize`, `shouldAnimate`, `tickMarksUpdated`: changes are shown at once |
-| Axis.TickMark | Partially implemented | missing: `isTextVisible`, `labelProperty`, `positionProperty`, `setLabel`, `setPosition`, `setTextVisible`, `setValue`, `valueProperty` |
+| Axis.TickMark | Partially implemented | `isTextVisible`, `labelProperty`, `positionProperty`, `setLabel`, `setPosition`, `setTextVisible`, `setValue`, `valueProperty`: tick marks are immutable values that each layout makes anew |
 | BarChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | BubbleChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | CategoryAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |
@@ -480,14 +480,14 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | NumberAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |
 | NumberAxis.DefaultFormatter | Implemented |  |
 | PieChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| PieChart.Data | Partially implemented | missing: `chartProperty`, `nodeProperty` |
+| PieChart.Data | Implemented |  |
 | ScatterChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesRemoved`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | StackedAreaChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | StackedBarChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ValueAxis | Partially implemented | `currentLowerBound`, `tickMarksUpdated`: changes are shown at once; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| XYChart | Partially implemented | missing: `setCurrentDisplayedExtraValue`, `setCurrentDisplayedXValue`, `setCurrentDisplayedYValue`, `updateLegend`; `currentDisplayedExtraValueProperty`, `currentDisplayedXValueProperty`, `currentDisplayedYValueProperty`, `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `getCurrentDisplayedExtraValue`, `getCurrentDisplayedXValue`, `getCurrentDisplayedYValue`, `getDisplayedDataIterator`, `getDisplayedSeriesIterator`, `removeDataItemFromDisplay`, `removeSeriesFromDisplay`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| XYChart | Partially implemented | `currentDisplayedExtraValueProperty`, `currentDisplayedXValueProperty`, `currentDisplayedYValueProperty`, `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `getCurrentDisplayedExtraValue`, `getCurrentDisplayedXValue`, `getCurrentDisplayedYValue`, `getDisplayedDataIterator`, `getDisplayedSeriesIterator`, `removeDataItemFromDisplay`, `removeSeriesFromDisplay`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setCurrentDisplayedExtraValue`, `setCurrentDisplayedXValue`, `setCurrentDisplayedYValue`, `updateLegend`: changes are shown at once |
 | XYChart.Data | Implemented |  |
-| XYChart.Series | Partially implemented | missing: `chartProperty`, `nodeProperty` |
+| XYChart.Series | Implemented |  |
 
 ## javafx.scene.control → cnaui::scene::control (113 of 124)
 
@@ -721,7 +721,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | DisplacementMap | Implemented |  |
 | DropShadow | Implemented |  |
 | Effect | Implemented |  |
-| FloatMap | Partially implemented | missing: `heightProperty`, `setHeight`, `setWidth`, `widthProperty` |
+| FloatMap | Partially implemented | `heightProperty`, `widthProperty`: a FloatMap is a value; set it again after a change |
 | GaussianBlur | Implemented |  |
 | Glow | Implemented |  |
 | ImageInput | Implemented |  |
@@ -809,31 +809,31 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | BorderStrokeStyle | Partially implemented | missing: `getDashArray`, `getDashOffset`, `getLineCap`, `getLineJoin`, `getMiterLimit`, `getType` |
 | BorderWidths | Partially implemented | missing: `AUTO`, `FULL`, `isBottomAsPercentage`, `isLeftAsPercentage`, `isRightAsPercentage`, `isTopAsPercentage` |
 | ColumnConstraints | Implemented |  |
-| ConstraintsBase | Partially implemented | missing: `CONSTRAIN_TO_PREF`, `requestLayout` |
+| ConstraintsBase | Partially implemented | `requestLayout`: a change of a property does it |
 | CornerRadii | Implemented |  |
 | FlowPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | GridPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | HBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Pane | Implemented |  |
-| Priority | Partially implemented | missing: `max`, `min` |
+| Priority | Implemented |  |
 | Region | Partially implemented | missing: `cacheShapeProperty`, `getOpaqueInsets`, `insetsProperty`, `isCacheShape`, `opaqueInsetsProperty`, `setCacheShape`, `setHeight`, `setOpaqueInsets`, `setWidth`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RowConstraints | Implemented |  |
 | StackPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TilePane | Partially implemented | missing: `tileHeightProperty`, `tileWidthProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TilePane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | VBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 
 ## javafx.scene.paint → cnaui::scene::paint (7 of 9)
 
 | Class | Status | Details |
 |---|---|---|
-| Color | Partially implemented | missing: `grayRgb` |
+| Color | Implemented |  |
 | CycleMethod | Implemented |  |
-| ImagePattern | Partially implemented | missing: `isOpaque` |
-| LinearGradient | Partially implemented | missing: `isOpaque` |
+| ImagePattern | Implemented |  |
+| LinearGradient | Implemented |  |
 | Material | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Paint | Partially implemented | missing: `isOpaque` |
+| Paint | Implemented |  |
 | PhongMaterial | Unsupported | 3D scenes; the game draws 3D with CNA |
-| RadialGradient | Partially implemented | missing: `isOpaque` |
+| RadialGradient | Implemented |  |
 | Stop | Implemented |  |
 
 ## javafx.scene.robot → cnaui::scene::robot (0 of 1)
@@ -847,7 +847,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | Arc | Implemented |  |
-| ArcTo | Partially implemented | missing: `XAxisRotationProperty` |
+| ArcTo | Implemented |  |
 | ArcType | Implemented |  |
 | Box | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Circle | Implemented |  |
@@ -874,7 +874,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | QuadCurveTo | Implemented |  |
 | Rectangle | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | SVGPath | Implemented |  |
-| Shape | Partially implemented | missing: `intersect`, `subtract`, `union`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Shape | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `union`: C++ keyword, therefore union_ |
 | Shape3D | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Sphere | Unsupported | 3D scenes; the game draws 3D with CNA |
 | StrokeLineCap | Implemented |  |
@@ -888,10 +888,10 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| Font | Partially implemented | missing: `getFontNames`, `loadFonts` |
-| FontPosture | Partially implemented | missing: `findByName` |
+| Font | Implemented |  |
+| FontPosture | Implemented |  |
 | FontSmoothingType | Planned |  |
-| FontWeight | Partially implemented | missing: `findByName`, `findByWeight`, `getWeight` |
+| FontWeight | Implemented |  |
 | HitInfo | Implemented |  |
 | Text | Partially implemented | missing: `baselineOffsetProperty`, `boundsTypeProperty`, `caretShapeProperty`, `fontSmoothingTypeProperty`, `getBoundsType`, `getFontSmoothingType`, `selectionShapeProperty`, `setBoundsType`, `setFontSmoothingType`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextAlignment | Implemented |  |
@@ -902,13 +902,13 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| Affine | Partially implemented | missing: `setElement`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `mxzProperty`, `myzProperty`, `mzxProperty`, `mzyProperty`, `mzzProperty`, `setMxz`, `setMyz`, `setMzx`, `setMzy`, `setMzz`, `setTz`, `tzProperty`: two dimensions only |
-| MatrixType | Partially implemented | missing: `columns`, `elements`, `is2D`, `rows` |
+| Affine | Partially implemented | `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `mxzProperty`, `myzProperty`, `mzxProperty`, `mzyProperty`, `mzzProperty`, `setMxz`, `setMyz`, `setMzx`, `setMzy`, `setMzz`, `setTz`, `tzProperty`: two dimensions only |
+| MatrixType | Implemented |  |
 | NonInvertibleTransformException | Implemented |  |
 | Rotate | Partially implemented | `X_AXIS`, `Y_AXIS`, `Z_AXIS`, `axisProperty`, `getAxis`, `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getPivotZ`, `getTz`, `pivotZProperty`, `setAxis`, `setPivotZ`: two dimensions only |
 | Scale | Partially implemented | `getMzz`, `getPivotZ`, `getTz`, `getZ`, `pivotZProperty`, `setPivotZ`, `setZ`, `zProperty`: two dimensions only |
 | Shear | Implemented |  |
-| Transform | Partially implemented | missing: `getElement`, `identityProperty`, `type2DProperty`; `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `inverseTransform3DPoints`, `transform3DPoints`: two dimensions only |
+| Transform | Partially implemented | `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `inverseTransform3DPoints`, `transform3DPoints`: two dimensions only |
 | TransformChangedEvent | Implemented |  |
 | Translate | Partially implemented | `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
 
@@ -951,7 +951,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | BooleanStringConverter | Implemented |  |
 | ByteStringConverter | Implemented |  |
 | CharacterStringConverter | Implemented |  |
-| CurrencyStringConverter | Partially implemented | missing: `getNumberFormat` |
+| CurrencyStringConverter | Partially implemented | `getNumberFormat`: there is no NumberFormat; the constructors take the pattern |
 | DateStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
 | DateTimeStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |
 | DefaultStringConverter | Implemented |  |
@@ -963,7 +963,7 @@ Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by 
 | LocalDateTimeStringConverter | Implemented |  |
 | LocalTimeStringConverter | Implemented |  |
 | LongStringConverter | Implemented |  |
-| NumberStringConverter | Partially implemented | missing: `getNumberFormat` |
-| PercentageStringConverter | Partially implemented | missing: `getNumberFormat` |
+| NumberStringConverter | Partially implemented | `getNumberFormat`: there is no NumberFormat; the constructors take the pattern |
+| PercentageStringConverter | Partially implemented | `getNumberFormat`: there is no NumberFormat; the constructors take the pattern |
 | ShortStringConverter | Implemented |  |
 | TimeStringConverter | Intentionally omitted | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime |

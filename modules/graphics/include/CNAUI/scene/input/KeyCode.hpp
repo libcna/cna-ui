@@ -4,64 +4,78 @@
 #include <string>
 #include <string_view>
 
+#include "CNAUI/detail/EnumClass.hpp"
+
 namespace cnaui::scene::input
 {
     /// Keys by position-independent meaning, with JavaFX's names.
-    enum class KeyCode
+    class KeyCode
     {
+    public:
+        enum class Value
+        {
 #define CNAUI_KEY(key, name, code) key,
 #include "CNAUI/scene/input/KeyCodes.inc"
 #undef CNAUI_KEY
+        };
+        CNAUI_ENUM_CLASS(KeyCode)
+#define CNAUI_KEY(key, name, code) static const KeyCode key;
+#include "CNAUI/scene/input/KeyCodes.inc"
+#undef CNAUI_KEY
+
+        /// Name for people, such as "Page Up".
+        [[nodiscard]] std::string_view getName() const;
+        /// Enumerator name, such as "PAGE_UP".
+        [[nodiscard]] std::string_view toString() const;
+        /// The number of the key in Java, and the character with that number.
+        /// @{
+        [[nodiscard]] int getCode() const;
+        [[nodiscard]] std::string getChar() const;
+        /// @}
+        /// Inverse of getName(); UNDEFINED for unknown names, where JavaFX returns null.
+        [[nodiscard]] static KeyCode getKeyCode(std::string_view name);
+        [[nodiscard]] constexpr bool isArrowKey() const
+        {
+            return (value_ >= Value::LEFT && value_ <= Value::DOWN) || value_ == Value::KP_UP || value_ == Value::KP_DOWN || value_ == Value::KP_LEFT || value_ == Value::KP_RIGHT;
+        }
+        [[nodiscard]] constexpr bool isLetterKey() const { return value_ >= Value::A && value_ <= Value::Z; }
+        [[nodiscard]] constexpr bool isDigitKey() const
+        {
+            return (value_ >= Value::DIGIT0 && value_ <= Value::DIGIT9) || (value_ >= Value::NUMPAD0 && value_ <= Value::NUMPAD9);
+        }
+        [[nodiscard]] constexpr bool isFunctionKey() const { return value_ >= Value::F1 && value_ <= Value::F24; }
+        [[nodiscard]] constexpr bool isModifierKey() const
+        {
+            return value_ == Value::SHIFT || value_ == Value::CONTROL || value_ == Value::ALT || value_ == Value::META || value_ == Value::WINDOWS || value_ == Value::COMMAND || value_ == Value::ALT_GRAPH;
+        }
+        [[nodiscard]] constexpr bool isNavigationKey() const { return (value_ >= Value::PAGE_UP && value_ <= Value::DOWN) || isArrowKey(); }
+        [[nodiscard]] constexpr bool isKeypadKey() const
+        {
+            return (value_ >= Value::NUMPAD0 && value_ <= Value::NUMPAD9) || (isArrowKey() && !(value_ >= Value::LEFT && value_ <= Value::DOWN));
+        }
+        [[nodiscard]] constexpr bool isWhitespaceKey() const { return value_ == Value::ENTER || value_ == Value::TAB || value_ == Value::SPACE; }
+        [[nodiscard]] constexpr bool isMediaKey() const
+        {
+            switch (value_)
+            {
+            case Value::EJECT_TOGGLE:
+            case Value::PLAY:
+            case Value::RECORD:
+            case Value::FAST_FWD:
+            case Value::REWIND:
+            case Value::TRACK_PREV:
+            case Value::TRACK_NEXT:
+            case Value::CHANNEL_UP:
+            case Value::CHANNEL_DOWN:
+            case Value::VOLUME_UP:
+            case Value::VOLUME_DOWN:
+            case Value::MUTE: return true;
+            default: return false;
+            }
+        }
     };
 
-    /// Name for people, such as "Page Up" (JavaFX: `code.getName()`).
-    [[nodiscard]] std::string_view getName(KeyCode code);
-    /// Enumerator name, such as "PAGE_UP".
-    [[nodiscard]] std::string_view toString(KeyCode code);
-    /// The number of the key in Java, and the character with that number.
-    /// @{
-    [[nodiscard]] int getCode(KeyCode code);
-    [[nodiscard]] std::string getChar(KeyCode code);
-    /// @}
-    /// Inverse of getName(); UNDEFINED for unknown names.
-    [[nodiscard]] KeyCode getKeyCode(std::string_view name);
-    [[nodiscard]] constexpr bool isArrowKey(KeyCode code) 
-    {
-        return (code >= KeyCode::LEFT && code <= KeyCode::DOWN) || code == KeyCode::KP_UP || code == KeyCode::KP_DOWN || code == KeyCode::KP_LEFT || code == KeyCode::KP_RIGHT;
-    }
-    [[nodiscard]] constexpr bool isLetterKey(KeyCode code) { return code >= KeyCode::A && code <= KeyCode::Z; }
-    [[nodiscard]] constexpr bool isDigitKey(KeyCode code)
-    {
-        return (code >= KeyCode::DIGIT0 && code <= KeyCode::DIGIT9) || (code >= KeyCode::NUMPAD0 && code <= KeyCode::NUMPAD9);
-    }
-    [[nodiscard]] constexpr bool isFunctionKey(KeyCode code) { return code >= KeyCode::F1 && code <= KeyCode::F24; }
-    [[nodiscard]] constexpr bool isModifierKey(KeyCode code)
-    {
-        return code == KeyCode::SHIFT || code == KeyCode::CONTROL || code == KeyCode::ALT || code == KeyCode::META || code == KeyCode::WINDOWS || code == KeyCode::COMMAND || code == KeyCode::ALT_GRAPH;
-    }
-    [[nodiscard]] constexpr bool isNavigationKey(KeyCode code) { return (code >= KeyCode::PAGE_UP && code <= KeyCode::DOWN) || isArrowKey(code); }
-    [[nodiscard]] constexpr bool isKeypadKey(KeyCode code)
-    {
-        return (code >= KeyCode::NUMPAD0 && code <= KeyCode::NUMPAD9) || (isArrowKey(code) && !(code >= KeyCode::LEFT && code <= KeyCode::DOWN));
-    }
-    [[nodiscard]] constexpr bool isWhitespaceKey(KeyCode code) { return code == KeyCode::ENTER || code == KeyCode::TAB || code == KeyCode::SPACE; }
-    [[nodiscard]] constexpr bool isMediaKey(KeyCode code)
-    {
-        switch (code)
-        {
-        case KeyCode::EJECT_TOGGLE:
-        case KeyCode::PLAY:
-        case KeyCode::RECORD:
-        case KeyCode::FAST_FWD:
-        case KeyCode::REWIND:
-        case KeyCode::TRACK_PREV:
-        case KeyCode::TRACK_NEXT:
-        case KeyCode::CHANNEL_UP:
-        case KeyCode::CHANNEL_DOWN:
-        case KeyCode::VOLUME_UP:
-        case KeyCode::VOLUME_DOWN:
-        case KeyCode::MUTE: return true;
-        default: return false;
-        }
-    }
+#define CNAUI_KEY(key, name, code) inline constexpr KeyCode KeyCode::key{KeyCode::Value::key};
+#include "CNAUI/scene/input/KeyCodes.inc"
+#undef CNAUI_KEY
 }

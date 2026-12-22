@@ -134,7 +134,7 @@ namespace cnaui::scene::chart
             axis->setChanged({});
         for (const auto& [series, data] : shown_)
         {
-            series->chart_ = nullptr;
+            series->assignChart(nullptr);
             for (const auto& point : data)
                 point->chart_ = nullptr;
         }
@@ -147,7 +147,7 @@ namespace cnaui::scene::chart
         auto* chart = mine ? this : nullptr;
         if (!mine && series.chart_ != this)
             return;
-        series.chart_ = chart;
+        series.assignChart(chart);
         for (const auto& point : series.points())
             point->chart_ = chart;
     }
@@ -174,7 +174,7 @@ namespace cnaui::scene::chart
         const auto before = std::exchange(shown_, now);
         for (const auto& [series, data] : before)
         {
-            series->chart_ = nullptr;
+            series->assignChart(nullptr);
             for (const auto& point : data)
                 point->chart_ = nullptr;
         }
@@ -392,16 +392,16 @@ namespace cnaui::scene::chart
     PieChart::~PieChart()
     {
         for (const auto& item : shown_)
-            item->chart_ = nullptr;
+            item->chart_.store(nullptr);
         for (const auto& item : list())
-            if (item->chart_ == this)
-                item->chart_ = nullptr;
+            if (item->getChart() == this)
+                item->chart_.store(nullptr);
     }
     void PieChart::dataChanged()
     {
         stale_ = true;
         for (const auto& item : list())
-            item->chart_ = this;
+            item->chart_.store(this);
         requestChartLayout();
     }
     void PieChart::synchronize()
@@ -409,14 +409,14 @@ namespace cnaui::scene::chart
         if (!std::exchange(stale_, false))
             return;
         for (const auto& item : shown_)
-            item->chart_ = nullptr;
+            item->chart_.store(nullptr);
         shown_ = list();
         std::vector<NodePtr> nodes{lines_};
         std::vector<LegendItem> legend;
         for (std::size_t i = 0; i < shown_.size(); ++i)
         {
             auto& item = *shown_[i];
-            item.chart_ = this;
+            item.chart_.store(this);
             if (!item.node_.get())
             {
                 item.node_.store(std::make_shared<Slice>());

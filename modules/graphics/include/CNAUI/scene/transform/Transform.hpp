@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/detail/EnumClass.hpp"
 #include "CNAUI/event/EventTarget.hpp"
 #include "CNAUI/geometry/Bounds.hpp"
 
@@ -20,7 +21,18 @@ namespace cnaui::scene::transform
     };
 
     /// Which elements Transform::toArray() returns, row by row.
-    enum class MatrixType { MT_2D_2x3, MT_2D_3x3, MT_3D_3x4, MT_3D_4x4 };
+    class MatrixType
+    {
+    public:
+        enum class Value { MT_2D_2x3, MT_2D_3x3, MT_3D_3x4, MT_3D_4x4 };
+        CNAUI_ENUM_CLASS(MatrixType)
+        static const MatrixType MT_2D_2x3, MT_2D_3x3, MT_3D_3x4, MT_3D_4x4;
+        [[nodiscard]] constexpr int rows() const { return value_ == Value::MT_2D_2x3 ? 2 : value_ == Value::MT_3D_4x4 ? 4 : 3; }
+        [[nodiscard]] constexpr int columns() const { return is2D() ? 3 : 4; }
+        [[nodiscard]] constexpr int elements() const { return rows() * columns(); }
+        [[nodiscard]] constexpr bool is2D() const { return value_ == Value::MT_2D_2x3 || value_ == Value::MT_2D_3x3; }
+    };
+    inline constexpr MatrixType MatrixType::MT_2D_2x3{Value::MT_2D_2x3}, MatrixType::MT_2D_3x3{Value::MT_2D_3x3}, MatrixType::MT_3D_3x4{Value::MT_3D_3x4}, MatrixType::MT_3D_4x4{Value::MT_3D_4x4};
 
     /// A 2D affine matrix: x' = mxx x + mxy y + tx, y' = myx x + myy y + ty. An immutable value, not
     /// part of JavaFX; Affine is the adjustable transform.
@@ -105,6 +117,10 @@ namespace cnaui::scene::transform
         [[nodiscard]] double determinant() const { return toMatrix().determinant(); }
         [[nodiscard]] bool isType2D() const { return true; }
         [[nodiscard]] bool isIdentity() const { return toMatrix().isIdentity(); }
+        /// Always true, because there are no other transforms.
+        [[nodiscard]] beans::property::ReadOnlyBooleanProperty& type2DProperty();
+        [[nodiscard]] beans::property::ReadOnlyBooleanProperty& identityProperty();
+        [[nodiscard]] double getElement(MatrixType type, int row, int column) const;
         /// Whether no point of @p range ends up further than @p maxDelta from where the other puts it.
         [[nodiscard]] bool similarTo(const Transform& transform, const geometry::Bounds& range, double maxDelta) const;
         [[nodiscard]] std::vector<double> toArray(MatrixType type) const;
@@ -141,6 +157,8 @@ namespace cnaui::scene::transform
     protected:
         virtual void transformChanged()
         {
+            if (identity_)
+                identity_->set(isIdentity());
             fireInvalidation();
             TransformChangedEvent event;
             fireEvent(event);
@@ -161,6 +179,9 @@ namespace cnaui::scene::transform
         private:
             Transform& owner_;
         };
+
+    private:
+        std::unique_ptr<beans::property::ReadOnlyBooleanWrapper> type2D_, identity_; ///< made when asked for
     };
 
 #define CNAUI_TRANSFORM_VALUE(Name, field)                                             \
@@ -251,6 +272,8 @@ namespace cnaui::scene::transform
         CNAUI_TRANSFORM_VALUE(Ty, ty)
         [[nodiscard]] Matrix toMatrix() const override { return {getMxx(), getMxy(), getTx(), getMyx(), getMyy(), getTy()}; }
 
+        /// Throws std::invalid_argument for a value that a two-dimensional transform cannot have.
+        void setElement(MatrixType type, int row, int column, double value);
         void setToTransform(const Transform& transform) { assign(transform.toMatrix()); }
         void setToTransform(double mxx, double mxy, double tx, double myx, double myy, double ty) { assign({mxx, mxy, tx, myx, myy, ty}); }
         void setToIdentity() { assign({}); }

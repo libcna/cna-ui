@@ -74,9 +74,11 @@ namespace cnaui::scene::chart
                 return node_.get();
             }
             void setNode(NodePtr node) { node_.set(std::move(node)); }
+            [[nodiscard]] beans::property::Property<NodePtr>& nodeProperty() { return node_; }
 
         protected:
             SeriesCore() = default;
+            virtual void chartChanged() {}
             [[nodiscard]] XYChartCore* chart() const { return chart_; }
             void changed()
             {
@@ -87,6 +89,11 @@ namespace cnaui::scene::chart
         private:
             friend class XYChartCore;
             [[nodiscard]] virtual std::vector<std::shared_ptr<DataCore>> points() const = 0;
+            void assignChart(XYChartCore* chart)
+            {
+                if (std::exchange(chart_, chart) != chart)
+                    chartChanged();
+            }
             css::OwnedProperty<std::string> name_{this, "name", "", [this] { changed(); }};
             css::OwnedProperty<NodePtr> node_{this, "node", nullptr, [this] { changed(); }};
             XYChartCore* chart_ = nullptr;
@@ -203,6 +210,7 @@ namespace cnaui::scene::chart
             void setData(std::shared_ptr<DataList> data) { data_.set(std::move(data)); }
             /// The chart that shows the series, or nullptr.
             [[nodiscard]] XYChart* getChart() const { return static_cast<XYChart*>(this->chart()); }
+            [[nodiscard]] beans::property::ReadOnlyProperty<XYChart*>& chartProperty() { return chartProperty_; }
 
         private:
             [[nodiscard]] std::vector<std::shared_ptr<DataCore>> points() const override
@@ -210,6 +218,8 @@ namespace cnaui::scene::chart
                 const auto& data = data_.get();
                 return data ? std::vector<std::shared_ptr<DataCore>>(data->begin(), data->end()) : std::vector<std::shared_ptr<DataCore>>();
             }
+            void chartChanged() override { chartProperty_.store(getChart()); }
+            css::StoredProperty<XYChart*> chartProperty_{this, "chart", nullptr};
             util::ScopedSubscription watch_;
             css::OwnedProperty<std::shared_ptr<DataList>> data_{this, "data", nullptr, [this] {
                                                                     watch_ = data_.get() ? util::ScopedSubscription(data_.get()->subscribe([this] { this->changed(); })) : util::ScopedSubscription();

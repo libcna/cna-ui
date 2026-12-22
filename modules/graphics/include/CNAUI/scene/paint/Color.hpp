@@ -21,6 +21,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] static Color rgb(int red, int green, int blue, double opacity = 1.0);
         /// Hue in degrees (any value), saturation and brightness from 0 to 1.
         [[nodiscard]] static Color hsb(double hue, double saturation, double brightness, double opacity = 1.0);
+        /// @param gray 0 to 255
+        [[nodiscard]] static Color grayRgb(int gray, double opacity = 1.0) { return rgb(gray, gray, gray, opacity); }
         [[nodiscard]] static Color gray(double gray, double opacity = 1.0) { return {gray, gray, gray, opacity}; }
         /// Parses a color name, #rgb, #rgba, #rrggbb, #rrggbbaa, 0x..., rgb(), rgba(), hsl() or hsla().
         /// Throws std::invalid_argument otherwise.
