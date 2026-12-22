@@ -44,6 +44,24 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(std::string, PromptText, promptText)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Showing, showing)
         CNAUI_READ_ONLY_BOOL_PROPERTY(Armed, armed)
+        /// Adds EXPANDED and EDITABLE; EXPAND shows and COLLAPSE hides what the box opens.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::EXPANDED)
+                return isShowing();
+            if (attribute == AccessibleAttribute::EDITABLE)
+                return isEditable();
+            return Control::queryAccessibleAttribute(attribute, parameters);
+        }
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override
+        {
+            if (action == AccessibleAction::EXPAND)
+                show();
+            else if (action == AccessibleAction::COLLAPSE)
+                hide();
+            else
+                Control::executeAccessibleAction(action, parameters);
+        }
         void arm() { armed_.store(true); }
         void disarm() { armed_.store(false); }
         virtual void show()

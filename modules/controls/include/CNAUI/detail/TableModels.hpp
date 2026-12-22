@@ -250,6 +250,16 @@ namespace cnaui::detail
         using Item = typename Types::Item;
         using ColumnPtr = std::shared_ptr<typename Types::template ColumnOf<T>>;
         CNAUI_READ_ONLY_PROPERTY(ColumnPtr, TableColumn, tableColumn)
+        /// Adds ROW_INDEX and COLUMN_INDEX (int) for a cell that shows an item.
+        [[nodiscard]] std::any queryAccessibleAttribute(scene::AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            const auto* view = view_.get();
+            if (view != nullptr && this->getIndex() >= 0 && attribute == scene::AccessibleAttribute::ROW_INDEX)
+                return this->getIndex();
+            if (view != nullptr && this->getIndex() >= 0 && getTableColumn() && attribute == scene::AccessibleAttribute::COLUMN_INDEX)
+                return view->leafIndex(getTableColumn().get());
+            return Base::queryAccessibleAttribute(attribute, parameters);
+        }
 
         /// @internal
         void updateOwner(View* view, Row* row, ColumnPtr column)
@@ -668,6 +678,17 @@ namespace cnaui::detail
         static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN = ResizePolicy::Kind::FLEX_LAST;
 
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getColumns() { return columns_; }
+        /// Adds ROW_COUNT and COLUMN_COUNT (int; the columns that are shown) and MULTIPLE_SELECTION.
+        [[nodiscard]] std::any queryAccessibleAttribute(scene::AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == scene::AccessibleAttribute::ROW_COUNT)
+                return rowCount();
+            if (attribute == scene::AccessibleAttribute::COLUMN_COUNT)
+                return static_cast<int>(leaves().size());
+            if (attribute == scene::AccessibleAttribute::MULTIPLE_SELECTION)
+                return getSelectionModel() && getSelectionModel()->getSelectionMode() == scene::control::SelectionMode::MULTIPLE;
+            return TableControl::queryAccessibleAttribute(attribute, parameters);
+        }
         /// The columns the rows are sorted by, the most important one first.
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getSortOrder() { return sortOrder_; }
     protected:

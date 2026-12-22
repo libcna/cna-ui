@@ -202,8 +202,10 @@ page describes what is different although the name is the same.
   variable arguments are given in braces: `executeAccessibleAction(AccessibleAction::SET_VALUE, {70.0})`. `CHILDREN` is a
   `std::vector<NodePtr>`, `PARENT` a `Parent*`, `SCENE` a `Scene*`. What is answered so far: the attributes of every node and parent,
   and those of labels, buttons, toggles, check boxes, hyperlinks, sliders, scroll bars, progress indicators, titled panes, text
-  inputs, spinners and the counts of a list view; cells, tables, trees, tabs, menus and combo boxes answer as plain nodes, and
-  `LABELED_BY` is not answered. `BLOCK_DECREMENT` of a scroll bar goes down by a block; in JavaFX 21 it goes up.
+  inputs, spinners, combo boxes, date pickers, scroll panes and paginations, the counts of lists, tables, trees and tab panes, and
+  index, selection, level and text of their cells. A view does not hand out its cells, scroll bars or header, menus answer as plain
+  nodes, and `LABELED_BY` is not answered. `AccessibleAttribute` is a class in the way of
+  [decision 14](../decisions/0014-enumerations-with-methods.md), so that `AccessibleAttribute::ToggleState` exists. `BLOCK_DECREMENT` of a scroll bar goes down by a block; in JavaFX 21 it goes up.
 - **Accelerators of a context menu.** They are in the scene of the control for as long as the control has the menu, as in JavaFX,
   also after the same menu was taken away and set again, where JavaFX leaves them out until the control enters a scene anew.
 - **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the

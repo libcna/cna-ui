@@ -18,6 +18,13 @@ namespace cnaui::scene::control
         using DayCellFactory = util::Callback<DatePicker&, std::shared_ptr<DateCell>>;
         explicit DatePicker(LocalDate value = LocalDate{});
         CNAUI_PROPERTY(DayCellFactory, DayCellFactory, dayCellFactory)
+        /// Adds DATE, a LocalDate, if there is one.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::DATE)
+                return getValue().ok() ? std::any(getValue()) : std::any();
+            return ComboBoxBase::queryAccessibleAttribute(attribute, parameters);
+        }
         /// Whether the calendar shows the numbers of the weeks (ISO 8601).
         CNAUI_BOOL_PROPERTY(ShowWeekNumbers, showWeekNumbers)
         CNAUI_PROPERTY(std::shared_ptr<util::StringConverter<LocalDate>>, Converter, converter)

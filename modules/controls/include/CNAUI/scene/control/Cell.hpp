@@ -25,6 +25,15 @@ namespace cnaui::scene::control
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Cell"; }
         /// @internal Shows that the item has the keyboard.
         void showFocused(bool focused);
+        /// Adds INDEX (int), unless the cell shows no item, and SELECTED.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::INDEX)
+                return getIndex() >= 0 ? std::any(getIndex()) : std::any();
+            if (attribute == AccessibleAttribute::SELECTED)
+                return isSelected();
+            return Labeled::queryAccessibleAttribute(attribute, parameters);
+        }
 
     protected:
         CellBase();

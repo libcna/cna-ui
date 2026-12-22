@@ -6,13 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 353 |
+| Implemented | 354 |
 | Intentionally omitted | 217 |
 | Partially implemented | 190 |
 | Unsupported | 39 |
-| Planned | 1 |
 
-Of the members of the classes that exist in CNAUI, 6629 of 7385 (89 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -428,13 +427,13 @@ Of the members of the classes that exist in CNAUI, 6629 of 7385 (89 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (13 of 24)
+## javafx.scene → cnaui::scene (14 of 24)
 
 | Class | Status | Details |
 |---|---|---|
 | AccessibleAction | Implemented |  |
 | AccessibleAttribute | Partially implemented | `getReturnType`: builds on Java reflection; the comment of Node::queryAccessibleAttribute() names the types |
-| AccessibleAttribute.ToggleState | Planned |  |
+| AccessibleAttribute.ToggleState | Implemented |  |
 | AccessibleRole | Implemented |  |
 | AmbientLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | CacheHint | Implemented |  |

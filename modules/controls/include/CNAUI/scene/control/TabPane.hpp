@@ -37,6 +37,11 @@ namespace cnaui::scene::control
         ~TabPane() override;
         [[nodiscard]] collections::ObservableList<TabPtr>& getTabs() { return tabs_; }
         [[nodiscard]] const collections::ObservableList<TabPtr>& getTabs() const { return tabs_; }
+        /// Adds ITEM_COUNT, the number of tabs.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            return attribute == AccessibleAttribute::ITEM_COUNT ? std::any(static_cast<int>(tabs_.size())) : Control::queryAccessibleAttribute(attribute, parameters);
+        }
         CNAUI_PROPERTY(std::shared_ptr<SingleSelectionModel<TabPtr>>, SelectionModel, selectionModel)
         CNAUI_PROPERTY(geometry::Side, Side, side)
         CNAUI_PROPERTY(TabClosingPolicy, TabClosingPolicy, tabClosingPolicy)

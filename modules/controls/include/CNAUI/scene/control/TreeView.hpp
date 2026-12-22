@@ -42,6 +42,18 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(NodePtr, DisclosureNode, disclosureNode)
         void updateTreeView(TreeView<T>* view) { treeView_.store(view); }
         void updateTreeItem(std::shared_ptr<TreeItem<T>> item) { treeItem_.store(std::move(item)); }
+        /// Adds DISCLOSURE_LEVEL (int, 0 for the root), EXPANDED and LEAF for a cell that shows an item.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            const auto& item = getTreeItem();
+            if (item && attribute == AccessibleAttribute::DISCLOSURE_LEVEL)
+                return TreeView<T>::getTreeItemLevel(item);
+            if (item && attribute == AccessibleAttribute::EXPANDED)
+                return item->isExpanded();
+            if (item && attribute == AccessibleAttribute::LEAF)
+                return item->isLeaf();
+            return IndexedCell<T>::queryAccessibleAttribute(attribute, parameters);
+        }
         void updateIndex(int index) override;
         void startEdit() override;
         void commitEdit(const T& newValue) override;
@@ -137,6 +149,15 @@ namespace cnaui::scene::control
             return level;
         }
         [[nodiscard]] static int getNodeLevel(const ItemPtr& item) { return getTreeItemLevel(item); }
+        /// Adds ROW_COUNT (int), the rows that are not hidden in a closed branch, and MULTIPLE_SELECTION.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::ROW_COUNT)
+                return getExpandedItemCount();
+            if (attribute == AccessibleAttribute::MULTIPLE_SELECTION)
+                return getSelectionModel() && getSelectionModel()->getSelectionMode() == SelectionMode::MULTIPLE;
+            return Control::queryAccessibleAttribute(attribute, parameters);
+        }
         /// Starts editing an item, or ends editing for nullptr.
         void edit(const ItemPtr& item);
         void scrollTo(int row);

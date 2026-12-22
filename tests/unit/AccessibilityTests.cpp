@@ -5,15 +5,21 @@
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/DatePicker.hpp"
 #include "CNAUI/scene/control/Hyperlink.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/Pagination.hpp"
 #include "CNAUI/scene/control/PasswordField.hpp"
 #include "CNAUI/scene/control/ProgressBar.hpp"
 #include "CNAUI/scene/control/RadioButton.hpp"
 #include "CNAUI/scene/control/ScrollBar.hpp"
+#include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Slider.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/control/TitledPane.hpp"
@@ -39,9 +45,9 @@ protected:
     static T answer(Node& node, Attribute attribute)
     {
         const std::any value = node.queryAccessibleAttribute(attribute);
-        EXPECT_TRUE(value.has_value()) << static_cast<int>(attribute);
+        EXPECT_TRUE(value.has_value()) << attribute.ordinal();
         const T* typed = std::any_cast<T>(&value);
-        EXPECT_NE(typed, nullptr) << static_cast<int>(attribute);
+        EXPECT_NE(typed, nullptr) << attribute.ordinal();
         return typed != nullptr ? *typed : T();
     }
     static bool none(Node& node, Attribute attribute) { return !node.queryAccessibleAttribute(attribute).has_value(); }
@@ -201,6 +207,73 @@ TEST_F(Accessibility, ValuesOfControls)
     EXPECT_FALSE(answer<bool>(list, Attribute::MULTIPLE_SELECTION));
     Spinner<int> spinner(0, 10, 5);
     EXPECT_EQ(text(spinner), "5");
+}
+
+TEST_F(Accessibility, ViewsAndCells)
+{
+    using Item = TreeItem<std::string>;
+    auto root = std::make_shared<Item>("root"), child = std::make_shared<Item>("child");
+    child->getChildren().add(std::make_shared<Item>("leaf"));
+    root->getChildren().add(child);
+    root->setExpanded(true);
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    tree->getSelectionModel()->select(1);
+    auto list = std::make_shared<ListView<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b"));
+    list->getSelectionModel()->select(1);
+    auto table = std::make_shared<TableView<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    auto one = std::make_shared<TableColumn<std::string, std::string>>("one"), two = std::make_shared<TableColumn<std::string, std::string>>("two");
+    one->setCellValueFactory([](auto& data) { return data.getValue(); });
+    two->setCellValueFactory([](auto& data) { return data.getValue() + "2"; });
+    table->getColumns().addAll(one, two);
+    auto tabs = std::make_shared<TabPane>(std::make_shared<Tab>("one"), std::make_shared<Tab>("two"));
+    auto combo = std::make_shared<ComboBox<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b"));
+    auto scroll = std::make_shared<ScrollPane>(std::make_shared<Label>("content"));
+    auto pagination = std::make_shared<Pagination>(5, 2);
+    auto date = std::make_shared<DatePicker>(std::chrono::year(2024) / 2 / 29);
+    show(std::make_shared<VBox>(table, tree, tabs, list, combo, scroll, pagination, date), 500, 1200);
+    frame();
+
+    EXPECT_EQ(answer<int>(*table, Attribute::ROW_COUNT), 3);
+    EXPECT_EQ(answer<int>(*table, Attribute::COLUMN_COUNT), 2);
+    EXPECT_FALSE(answer<bool>(*table, Attribute::MULTIPLE_SELECTION));
+    EXPECT_EQ(answer<int>(*tree, Attribute::ROW_COUNT), 2);
+    EXPECT_FALSE(answer<bool>(*tree, Attribute::MULTIPLE_SELECTION));
+    EXPECT_EQ(answer<int>(*tabs, Attribute::ITEM_COUNT), 2);
+    EXPECT_EQ(answer<int>(*pagination, Attribute::ITEM_COUNT), 5);
+    EXPECT_EQ(answer<NodePtr>(*scroll, Attribute::CONTENTS), scroll->getContent());
+    EXPECT_EQ(answer<std::chrono::year_month_day>(*date, Attribute::DATE), std::chrono::year(2024) / 2 / 29);
+    EXPECT_TRUE(answer<bool>(*date, Attribute::EDITABLE));
+    EXPECT_FALSE(answer<bool>(*date, Attribute::EXPANDED));
+    EXPECT_FALSE(answer<bool>(*combo, Attribute::EDITABLE));
+    combo->executeAccessibleAction(Action::EXPAND);
+    EXPECT_TRUE(combo->isShowing());
+    EXPECT_TRUE(answer<bool>(*combo, Attribute::EXPANDED));
+    combo->executeAccessibleAction(Action::COLLAPSE);
+    EXPECT_FALSE(combo->isShowing());
+
+    const auto second = [](Node& view, const char* selector) {
+        const auto cells = view.lookupAll(selector);
+        return cells.size() > 1 ? cells[1] : nullptr;
+    };
+    const auto listCell = second(*list, ".list-cell");
+    ASSERT_TRUE(listCell);
+    EXPECT_EQ(answer<int>(*listCell, Attribute::INDEX), 1);
+    EXPECT_TRUE(answer<bool>(*listCell, Attribute::SELECTED));
+    EXPECT_EQ(text(*listCell), "b");
+    const auto treeCell = second(*tree, ".tree-cell");
+    ASSERT_TRUE(treeCell);
+    EXPECT_EQ(answer<int>(*treeCell, Attribute::INDEX), 1);
+    EXPECT_EQ(answer<int>(*treeCell, Attribute::DISCLOSURE_LEVEL), 1);
+    EXPECT_FALSE(answer<bool>(*treeCell, Attribute::EXPANDED));
+    EXPECT_FALSE(answer<bool>(*treeCell, Attribute::LEAF));
+    EXPECT_TRUE(answer<bool>(*treeCell, Attribute::SELECTED));
+    EXPECT_EQ(text(*treeCell), "child");
+    const auto tableCell = second(*table, ".table-cell"); // the second cell of the first row
+    ASSERT_TRUE(tableCell);
+    EXPECT_EQ(answer<int>(*tableCell, Attribute::ROW_INDEX), 0);
+    EXPECT_EQ(answer<int>(*tableCell, Attribute::COLUMN_INDEX), 1);
+    EXPECT_EQ(text(*tableCell), "a2");
+    EXPECT_EQ(static_cast<int>(AccessibleAttribute::ToggleState::INDETERMINATE), 2);
 }
 
 TEST_F(Accessibility, Actions)

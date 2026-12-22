@@ -13,6 +13,13 @@ namespace cnaui::scene::control
 
         explicit ScrollPane(NodePtr content = nullptr);
         CNAUI_PROPERTY(NodePtr, Content, content)
+        /// Adds CONTENTS, a NodePtr.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == AccessibleAttribute::CONTENTS)
+                return getContent() ? std::any(getContent()) : std::any();
+            return Control::queryAccessibleAttribute(attribute, parameters);
+        }
         CNAUI_PROPERTY(ScrollBarPolicy, HbarPolicy, hbarPolicy)
         CNAUI_PROPERTY(ScrollBarPolicy, VbarPolicy, vbarPolicy)
         /// Position between hmin and hmax, or vmin and vmax.

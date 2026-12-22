@@ -20,6 +20,11 @@ namespace cnaui::scene::control
         using PageFactory = util::Callback<int, NodePtr>;
         explicit Pagination(int pageCount = INDETERMINATE, int currentPageIndex = 0);
         CNAUI_PROPERTY(int, PageCount, pageCount)
+        /// Adds ITEM_COUNT, the number of pages.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            return attribute == AccessibleAttribute::ITEM_COUNT ? std::any(getPageCount()) : Control::queryAccessibleAttribute(attribute, parameters);
+        }
         CNAUI_PROPERTY(int, CurrentPageIndex, currentPageIndex)
         /// How many pages have a button at the same time.
         CNAUI_PROPERTY(int, MaxPageIndicatorCount, maxPageIndicatorCount)
