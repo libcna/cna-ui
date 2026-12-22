@@ -96,7 +96,10 @@ namespace cnaui::cna
                     return;
                 window->Sync();
                 if (const auto after = window->GetClientBounds(); after.x != before.x || after.y != before.y)
+                {
                     native::move(*proxy_, *window, before.x, before.y);
+                    window->Sync(); // whoever asks for the place next must not get the one in the middle
+                }
             }
             void setFullScreen(bool fullScreen)
             {
@@ -268,6 +271,7 @@ namespace cnaui::cna
                     // it in its next frame. The other way round, CNA's renderer goes on drawing for the old
                     // size. Window systems take their time; the next change must start from what this one
                     // has done.
+                    window->Sync();
                     const auto corner = position();
                     window->SetSize(w, h);
                     window->Sync();
