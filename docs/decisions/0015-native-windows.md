@@ -51,8 +51,9 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
 - A modal stage keeps input from the other native windows of the application; a click on one of them brings the modal stage to the front.
 - The application ends when its last stage with a native window is closed, as in JavaFX. Hiding the primary stage while another stage is
   open hides its native window.
-- Menus, lists and tooltips may reach beyond the window of their stage, as far as the monitor. Their shadows end at the edge of the
-  popup, and without SDL they are kept inside the window as before.
+- Menus, lists and tooltips may reach beyond the window of their stage, as far as the monitor. Their windows are rectangles without
+  transparency: shadows end at the edge of the popup, and round corners are filled with the color beside them. Without SDL popups
+  are kept inside the window as before.
 - A window other than the primary one costs nothing while it does not change: an application with an open dialog of 448 x 366 uses
   the same 1 % of a processor core at rest as without it, and 2 to 3 % while a caret blinks in the dialog (measured with software
   OpenGL under Xvfb). Effects and large animated scenes there cost processor time, see [rendering](../architecture/rendering.md).

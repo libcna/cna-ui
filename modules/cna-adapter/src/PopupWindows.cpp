@@ -105,8 +105,34 @@ namespace cnaui::cna
         const WindowSize size = shown.window->GetPixelSize();
         if (size.width <= 0 || size.height <= 0)
             return;
-        pixels_.assign(static_cast<std::size_t>(size.width) * static_cast<std::size_t>(size.height), detail::packPixel(255, 255, 255, 255));
+        const auto width = static_cast<std::size_t>(size.width), height = static_cast<std::size_t>(size.height);
+        pixels_.assign(width * height, 0);
         detail::drawSoftware(picture, pixels_, size.width, size.height);
+        // The window is a rectangle and not transparent, but popups have round corners. What is left open there
+        // gets the color of the nearest pixel of the popup in its row, so that a corner looks square and not white.
+        const auto opaque = [](detail::Pixel pixel) { return (pixel >> 24) == 255; };
+        for (std::size_t y = 0; y < height; ++y)
+        {
+            detail::Pixel* row = pixels_.data() + y * width;
+            std::size_t first = 0;
+            while (first < width && !opaque(row[first]))
+                ++first;
+            detail::Pixel behind = first < width ? row[first] : detail::packPixel(255, 255, 255, 255);
+            for (std::size_t x = 0; x < width; ++x)
+            {
+                if (opaque(row[x]))
+                {
+                    behind = row[x];
+                    continue;
+                }
+                // Premultiplied colors: the pixel over what is behind it.
+                const std::uint32_t rest = 255 - (row[x] >> 24);
+                detail::Pixel mixed = 0xFF000000U;
+                for (const int shift : {0, 8, 16})
+                    mixed |= std::min<std::uint32_t>(255, ((row[x] >> shift) & 0xFF) + ((behind >> shift) & 0xFF) * rest / 255) << shift;
+                row[x] = mixed;
+            }
+        }
         SurfaceFrame frame;
         frame.pixels = reinterpret_cast<const std::uint8_t*>(pixels_.data());
         frame.width = size.width;
