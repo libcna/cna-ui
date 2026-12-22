@@ -252,6 +252,11 @@ namespace cnaui::scene::layout
             }
         };
         applyGiven();
+        for (Track& t : result)
+        {
+            t.ownMin = t.min;
+            t.ownPref = t.pref;
+        }
         // Children over several tracks widen those that may grow, or else the last one.
         for (const Cell& c : cells)
         {
@@ -260,7 +265,7 @@ namespace cnaui::scene::layout
                 continue;
             std::vector<std::size_t> open;
             for (int i = first; i < first + span; ++i)
-                if (given[static_cast<std::size_t>(i)].pref == USE_COMPUTED_SIZE && result[static_cast<std::size_t>(i)].percent < 0)
+                if (given[static_cast<std::size_t>(i)].pref == USE_COMPUTED_SIZE)
                     open.push_back(static_cast<std::size_t>(i));
             if (open.empty())
                 continue;
@@ -289,21 +294,24 @@ namespace cnaui::scene::layout
 
     double GridPane::total(const std::vector<Track>& tracks, double gap, bool minimum) const
     {
-        double fixed = 0, percent = 0, wanted = 0;
+        // As measured in JavaFX, the largest of three: all tracks and the gaps; the tracks without a share, made so
+        // large that the shares are left over; and a track with a share, made so large that its share is enough for
+        // its own content. The gaps count only for the first.
+        double all = 0, fixed = 0, percent = 0, wanted = 0;
         for (const Track& t : tracks)
         {
-            const double size = minimum ? t.min : t.pref;
+            all += minimum ? t.min : t.pref;
             if (t.percent >= 0)
             {
                 percent += t.percent;
-                if (t.percent > 0) // so large that the share is enough for the content
-                    wanted = std::max(wanted, size * 100 / t.percent);
+                if (t.percent > 0)
+                    wanted = std::max(wanted, (minimum ? t.ownMin : t.ownPref) * 100 / t.percent);
             }
             else
-                fixed += size;
+                fixed += minimum ? t.min : t.pref;
         }
-        double sum = std::max(wanted, percent >= 100 ? fixed : fixed * 100 / (100 - percent));
-        return std::ceil(sum - 1e-6) + (tracks.empty() ? 0 : gap * static_cast<double>(tracks.size() - 1));
+        all += tracks.empty() ? 0 : gap * static_cast<double>(tracks.size() - 1);
+        return std::max({all, wanted, percent >= 100 ? 0.0 : fixed * 100 / (100 - percent)});
     }
 
     std::vector<double> GridPane::sizes(const std::vector<Track>& tracks, double available, double gap) const

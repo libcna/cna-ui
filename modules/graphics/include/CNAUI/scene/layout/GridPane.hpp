@@ -21,7 +21,11 @@ namespace cnaui::scene::layout
     class ColumnConstraints : public ConstraintsBase
     {
     public:
-        explicit ColumnConstraints(double prefWidth = Region::USE_COMPUTED_SIZE) : ColumnConstraints(Region::USE_COMPUTED_SIZE, prefWidth, Region::USE_COMPUTED_SIZE) {}
+        /// Without a width the column is as wide as its content; with one it has exactly that width.
+        explicit ColumnConstraints(double width = Region::USE_COMPUTED_SIZE)
+            : ColumnConstraints(width == Region::USE_COMPUTED_SIZE ? Region::USE_COMPUTED_SIZE : Region::USE_PREF_SIZE, width, width == Region::USE_COMPUTED_SIZE ? Region::USE_COMPUTED_SIZE : Region::USE_PREF_SIZE)
+        {
+        }
         ColumnConstraints(double minWidth, double prefWidth, double maxWidth, std::optional<Priority> hgrow = std::nullopt, std::optional<geometry::HPos> halignment = std::nullopt,
                           bool fillWidth = true);
         CNAUI_PROPERTY(double, MinWidth, minWidth)
@@ -43,7 +47,11 @@ namespace cnaui::scene::layout
     class RowConstraints : public ConstraintsBase
     {
     public:
-        explicit RowConstraints(double prefHeight = Region::USE_COMPUTED_SIZE) : RowConstraints(Region::USE_COMPUTED_SIZE, prefHeight, Region::USE_COMPUTED_SIZE) {}
+        /// Without a height the row is as high as its content; with one it has exactly that height.
+        explicit RowConstraints(double height = Region::USE_COMPUTED_SIZE)
+            : RowConstraints(height == Region::USE_COMPUTED_SIZE ? Region::USE_COMPUTED_SIZE : Region::USE_PREF_SIZE, height, height == Region::USE_COMPUTED_SIZE ? Region::USE_COMPUTED_SIZE : Region::USE_PREF_SIZE)
+        {
+        }
         RowConstraints(double minHeight, double prefHeight, double maxHeight, std::optional<Priority> vgrow = std::nullopt, std::optional<geometry::VPos> valignment = std::nullopt,
                        bool fillHeight = true);
         CNAUI_PROPERTY(double, MinHeight, minHeight)
@@ -149,6 +157,7 @@ namespace cnaui::scene::layout
         struct Track
         {
             double min = 0, pref = 0, max = MAX_VALUE, percent = -1;
+            double ownMin = 0, ownPref = 0; ///< without the children that reach over several tracks
             Priority grow = Priority::NEVER;
         };
         struct Cell

@@ -187,8 +187,7 @@ namespace cnaui::scene::layout
     {
         double result = 0;
         if (horizontal())
-            for (const auto& run : runs(getPrefWrapLength()))
-                result = std::max(result, run.length);
+            result = getPrefWrapLength(); // as in JavaFX, however little there is to show
         else
             result = breadthOf(runs(height < 0 ? getPrefWrapLength() : height - snappedTopInset() - snappedBottomInset()));
         return snappedLeftInset() + result + snappedRightInset();
@@ -199,8 +198,7 @@ namespace cnaui::scene::layout
         if (horizontal())
             result = breadthOf(runs(width < 0 ? getPrefWrapLength() : width - snappedLeftInset() - snappedRightInset()));
         else
-            for (const auto& run : runs(getPrefWrapLength()))
-                result = std::max(result, run.length);
+            result = getPrefWrapLength();
         return snappedTopInset() + result + snappedBottomInset();
     }
 
@@ -221,9 +219,9 @@ namespace cnaui::scene::layout
                 const Bounds& area = run.areas[i];
                 Node& child = *run.children[i];
                 if (h)
-                    layoutInArea(child, start + area.getMinX(), at, area.getWidth(), run.breadth, run.baseline, marginOf(child, flowMargin), false, false, HPos::LEFT, getRowValignment(), isSnapToPixel());
+                    layoutInArea(child, start + area.getMinX(), at, area.getWidth(), run.breadth, run.baseline, marginOf(child, flowMargin), true, true, HPos::LEFT, getRowValignment(), isSnapToPixel()); // as high as its row, if it may
                 else
-                    layoutInArea(child, at, start + area.getMinY(), run.breadth, area.getHeight(), 0, marginOf(child, flowMargin), false, false, getColumnHalignment(), VPos::TOP, isSnapToPixel());
+                    layoutInArea(child, at, start + area.getMinY(), run.breadth, area.getHeight(), 0, marginOf(child, flowMargin), true, true, getColumnHalignment(), VPos::TOP, isSnapToPixel());
             }
             at += run.breadth + snapSpace(h ? getVgap() : getHgap());
         }
