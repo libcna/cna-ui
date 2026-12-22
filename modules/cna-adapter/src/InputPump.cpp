@@ -215,11 +215,18 @@ namespace cnaui::cna
         // The window does not have to be the active one to receive a drop.
         if (!dropped_.empty())
             pointer_->filesDropped(p, std::exchange(dropped_, {}));
-        if (!active_)
+        // Without the focus the state of the mouse tells of the whole desktop: a button may be down over the
+        // window of another program. A click that CNA reports as an event, however, was made in a window of
+        // this one, and it is the click that gives the window the focus: it counts, as in JavaFX, and so does
+        // what follows until the buttons are up again.
+        if (!active_ && clicked.empty() && !engaged_)
         {
             pointer_->mouseLeft();
             return;
         }
+        const auto down = [](ButtonState state) { return state == ButtonState::Pressed; };
+        engaged_ = !active_ && (down(now.getLeftButtonProperty()) || down(now.getMiddleButtonProperty()) || down(now.getRightButtonProperty()) || down(now.getXButton1Property()) ||
+                                down(now.getXButton2Property()));
         const bool inside = beyond_ || (p.getX() >= 0 && p.getY() >= 0 && p.getX() < pointer_->width() && p.getY() < pointer_->height());
         if (now.getXProperty() != before.getXProperty() || now.getYProperty() != before.getYProperty())
         {

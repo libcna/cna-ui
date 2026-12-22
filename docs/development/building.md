@@ -22,6 +22,21 @@ The first build with the adapter also builds CNA and takes a while.
 CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11 xvfb-run -a build/tests/cnaui_render_tests
 ```
 
+## Windows
+
+What a stage looks like as a native window, where it is and which window has the keyboard cannot be seen in the tests above.
+`tools/run_in_window.sh` runs a program in a private X server, plays a script of user input and takes pictures:
+
+```
+printf 'mousemove 400 404\nclick 1\nsleep 1\ntree\nshot\n' | tools/run_in_window.sh build/shots/dialog build/examples/stages
+printf 'key Tab\ntype abc\nshot\n' | tools/run_in_window.sh --weston build/shots/typed build/examples/stages
+```
+
+The first form has no window manager: windows are where the program puts them, which is right for checking places and sizes, but
+nothing hands the keyboard from one window to another. The second form runs the program under Weston, a real window manager, for
+everything about focus; there the place of the pointer does not reach the program, so the script has to use the keyboard. The
+comment at the top of the script lists its commands. Never try such things on the desktop that somebody is working on.
+
 ## Examples
 
 The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `blending-gestures`, `sounds`, `ported-contacts` (a JavaFX application and its port, see [porting.md](porting.md)), `embedded-game`. CNA chooses the renderer; set

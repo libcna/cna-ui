@@ -55,6 +55,7 @@ namespace cnaui::cna
         detail::UiHost* pointer_ = &host_; ///< never nullptr
         bool routed_ = false;
         bool beyond_ = false;
+        bool engaged_ = false; ///< a button went down in a window without the focus and is still down
         Microsoft::Xna::Framework::GameWindow& window_;
         std::size_t dropToken_ = 0;
         std::vector<std::string> dropped_;
