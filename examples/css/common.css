@@ -1,0 +1,8 @@
+/* Selectors: type, class, id, state, child and descendant. */
+.card { -fx-padding: 14; -fx-spacing: 10; -fx-background-radius: 8; -fx-border-radius: 8; }
+#title { -fx-font-size: 22px; -fx-font-weight: bold; }
+.card > Label { -fx-font-style: italic; }
+.pill { -fx-background-radius: 20; -fx-padding: 6 18; }
+.pill:hover { -fx-scale-x: 1.06; -fx-scale-y: 1.06; }
+.danger { -fx-base: #b33a3a; -fx-text-fill: white; }
+.card CheckBox:selected { -fx-font-weight: bold; }
