@@ -5,6 +5,7 @@
 
 #include <format>
 
+#include "CNAUI/beans/property/SimpleStringProperty.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
@@ -480,4 +481,69 @@ TEST_F(KeyStates, DefaultAndCancelButtons)
     EXPECT_EQ(keys(*area, {k(KeyCode::ENTER), k(KeyCode::ESCAPE), ctrl(KeyCode::ENTER)}), "||cancel fired;|");
     EXPECT_EQ(area->getText(), "\narea"); // Enter was a new line
     EXPECT_EQ(keys(*other, {k(KeyCode::ENTER), k(KeyCode::ESCAPE), k(KeyCode::SPACE), Key{KeyCode::O, false, false, "alt"}}), "|other fired;|cancel fired;|other fired;|other fired;");
+}
+
+// The keyboard in a table whose rows or cells are selected, from the log of KeyLab4.java in JavaFX 21.
+namespace
+{
+    struct Line
+    {
+        cnaui::beans::property::SimpleStringProperty a, b, c;
+        Line(std::string x, std::string y, std::string z) : a(std::move(x)), b(std::move(y)), c(std::move(z)) {}
+    };
+    using LinePtr = std::shared_ptr<Line>;
+    std::shared_ptr<TableView<LinePtr>> lines(bool cells, bool multiple)
+    {
+        auto table = std::make_shared<TableView<LinePtr>>(
+            FXCollections::observableArrayList<LinePtr>(std::make_shared<Line>("a0", "b0", "c0"), std::make_shared<Line>("a1", "b1", "c1"), std::make_shared<Line>("a2", "b2", "c2"),
+                                                        std::make_shared<Line>("a3", "b3", "c3")));
+        auto a = std::make_shared<TableColumn<LinePtr, std::string>>("A"), b = std::make_shared<TableColumn<LinePtr, std::string>>("B"), c = std::make_shared<TableColumn<LinePtr, std::string>>("C");
+        a->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->a; });
+        b->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->b; });
+        c->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->c; });
+        table->getColumns().addAll(a, b, c);
+        table->getSelectionModel()->setCellSelectionEnabled(cells);
+        table->getSelectionModel()->setSelectionMode(multiple ? SelectionMode::MULTIPLE : SelectionMode::SINGLE);
+        table->setPrefHeight(150);
+        return table;
+    }
+    std::string tableState(TableView<LinePtr>& table)
+    {
+        std::string text;
+        for (const auto& p : table.getSelectionModel()->getSelectedCells())
+            text += std::to_string(p.getRow()) + (p.getTableColumn() ? p.getTableColumn()->getText() : std::string()) + " ";
+        if (!text.empty())
+            text.pop_back();
+        const auto f = table.getFocusModel()->getFocusedCell();
+        text += " at " + std::to_string(f.getRow()) + (f.getTableColumn() ? f.getTableColumn()->getText() : std::string());
+        if (const auto editing = table.getEditingCell(); editing.getRow() >= 0)
+            text += " editing " + std::to_string(editing.getRow()) + editing.getTableColumn()->getText();
+        return text;
+    }
+}
+
+TEST_F(KeyStates, TableRows)
+{
+    auto table = lines(false, true);
+    show(std::make_shared<VBox>(table), 300, 200);
+    EXPECT_EQ(after(*table,
+                    {k(KeyCode::DOWN), k(KeyCode::DOWN), shift(KeyCode::DOWN), ctrl(KeyCode::DOWN), k(KeyCode::SPACE), ctrl(KeyCode::A), k(KeyCode::HOME), shift(KeyCode::END), k(KeyCode::UP), k(KeyCode::RIGHT),
+                     k(KeyCode::LEFT), k(KeyCode::PAGE_DOWN), k(KeyCode::PAGE_UP), k(KeyCode::END), ctrl(KeyCode::UP), ctrl(KeyCode::SPACE)},
+                    [&] { return tableState(*table); }),
+              "1 at 1\n2 at 2\n2 3 at 3\n2 3 at 3\n2 3 at 3\n0 1 2 3 at 3\n0 at 0\n0 1 2 3 at 3\n2 at 2\n2 at 2\n2 at 2\n3 at 3\n0 at 0\n3 at 3\n3 at 2\n2 3 at 2\n");
+}
+
+// Cells: not as in JavaFX. There no cell has the focus at first and the first Down selects all cells of the first row,
+// and Shift with an arrow key switches the cells along the way on and off (0B 1B, then 0B 1B 1C, then 0B 0C 1B 1C,
+// then 0C 1B 1C). Here the first cell has the focus and Shift selects the rectangle between where it began and where
+// the focus is.
+TEST_F(KeyStates, TableCells)
+{
+    auto table = lines(true, true);
+    show(std::make_shared<VBox>(table), 300, 200);
+    EXPECT_EQ(after(*table,
+                    {k(KeyCode::DOWN), k(KeyCode::RIGHT), k(KeyCode::RIGHT), k(KeyCode::RIGHT), k(KeyCode::LEFT), shift(KeyCode::DOWN), shift(KeyCode::RIGHT), ctrl(KeyCode::RIGHT), ctrl(KeyCode::SPACE),
+                     k(KeyCode::HOME), k(KeyCode::END)},
+                    [&] { return tableState(*table); }),
+              "1A at 1A\n1B at 1B\n1C at 1C\n1C at 1C\n1B at 1B\n1B 2B at 2B\n1B 1C 2B 2C at 2C\n1B 1C 2B 2C at 2C\n1B 1C 2B at 2C\n0C at 0C\n3C at 3C\n");
 }

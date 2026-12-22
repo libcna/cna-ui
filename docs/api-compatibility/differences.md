@@ -201,6 +201,9 @@ page describes what is different although the name is the same.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
   width is taken before a condensed or extended one.
+- **Selecting cells of a table with the keyboard.** The first cell has the focus at first, and Shift with an arrow key selects the
+  rectangle between the cell where it began and the focused one. JavaFX begins without a focused cell, selects all cells of the first
+  row with the first Down, and switches cells on and off along the way of the focus. Selecting rows is as in JavaFX.
 - **Cells that are edited with a combo box or a choice box.** The box has the focus while the cell is edited, so that the keyboard
   chooses in it. In JavaFX the table keeps the focus, and the arrow keys move its selection.
 - **Accessibility.** `setAccessibleText()`, `setAccessibleHelp()`, `setAccessibleRole()` and `setAccessibleRoleDescription()` keep
