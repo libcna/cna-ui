@@ -103,6 +103,17 @@ namespace cnaui::application
         while (runtime.frame())
             ;
         application->stop();
+        // What the application has built goes before the application itself: while nodes are destroyed, listeners
+        // may still run that refer to it, as a lambda with `this` does.
+        // The last one first: popups come after their owners, and hiding a window may take others with it.
+        for (auto& windows = stage::Window::getWindows(); !windows.isEmpty();)
+        {
+            auto* window = windows.getLast();
+            window->hide();
+            if (!windows.isEmpty() && windows.getLast() == window)
+                break; // it refuses to go
+        }
+        primaryStage.setScene(nullptr);
         return 0;
     }
 }

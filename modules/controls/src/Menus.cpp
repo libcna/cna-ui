@@ -83,8 +83,8 @@ namespace cnaui::scene::control
     }
     RadioMenuItem::~RadioMenuItem()
     {
-        if (joinedGroup_)
-            joinedGroup_->remove(*this);
+        if (const auto group = std::exchange(joinedGroup_, nullptr)) // see ~ToggleButton
+            group->remove(*this);
     }
     void RadioMenuItem::fire()
     {

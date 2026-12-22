@@ -6,6 +6,8 @@
 #include "CNAUI/application/HostServices.hpp"
 #include "CNAUI/application/Application.hpp"
 #include "CNAUI/detail/Toolkit.hpp"
+#include "CNAUI/scene/control/ToggleButton.hpp"
+#include "CNAUI/scene/control/ToggleGroup.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 
 using cnaui::application::Application;
@@ -114,6 +116,35 @@ TEST(ApplicationTest, ShowAndWaitRunsNestedFrames)
     framesToRun = 1000;
     run<Dialogs>();
     EXPECT_EQ(journal, "init start later close closed 42 stop");
+}
+
+TEST(ApplicationTest, ScenesGoBeforeTheApplication)
+{
+    using namespace cnaui::scene::control;
+    struct Tools : App
+    {
+        void start(Stage& stage) override
+        {
+            App::start(stage);
+            const auto group = std::make_shared<ToggleGroup>();
+            auto button = std::make_shared<ToggleButton>("tool");
+            button->setToggleGroup(group);
+            button->setSelected(true);
+            // As a port of JavaFX code writes it: the listener refers to the application and keeps one toggle on.
+            group->selectedToggleProperty().addListener([this](const auto&, const auto& old, const auto& now) {
+                if (now == nullptr)
+                {
+                    old->setSelected(true);
+                    journal += " " + name;
+                }
+            });
+            stage.getScene()->setRoot(std::make_shared<cnaui::scene::layout::Pane>(button));
+        }
+        std::string name = "the application still lives when its toggle goes";
+    };
+    framesToRun = 3;
+    run<Tools>();
+    EXPECT_EQ(journal, "init start later stop the application still lives when its toggle goes");
 }
 
 TEST(HostServices, Addresses)

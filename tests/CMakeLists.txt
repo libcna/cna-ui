@@ -67,7 +67,8 @@ if(CNAUI_BUILD_CNA)
         target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_HAS_SDL3=1)
     endif()
     cna_deploy_runtime(cnaui_render_tests)
-    # Deterministic and without a display. Set CNA_GRAPHICS_RENDERER=OPENGLES3 to try a real GPU.
-    gtest_discover_tests(cnaui_render_tests DISCOVERY_MODE PRE_TEST
-        PROPERTIES ENVIRONMENT "CNA_GRAPHICS_RENDERER=SOFTWARE;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+    # Deterministic, without a display and without sound: support/RenderFixture.cpp sees to that before main(),
+    # because a list of variables does not survive gtest_discover_tests(). Set CNA_GRAPHICS_RENDERER=OPENGLES3 and
+    # the drivers of SDL yourself, under xvfb-run, to try a real GPU.
+    gtest_discover_tests(cnaui_render_tests DISCOVERY_MODE PRE_TEST)
 endif()

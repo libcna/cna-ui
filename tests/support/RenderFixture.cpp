@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include <cstdlib>
 #include <fstream>
+#include <string_view>
+#include <utility>
+
+namespace
+{
+    /// These tests must not touch the desktop or the loudspeakers of whoever runs them. Unless a real renderer is
+    /// asked for with CNA_GRAPHICS_RENDERER, as under `xvfb-run -a env CNA_GRAPHICS_RENDERER=OPENGLES3
+    /// SDL_VIDEODRIVER=x11`, everything goes to memory: this runs before main(), whatever the environment says.
+    const struct QuietEnvironment
+    {
+        QuietEnvironment()
+        {
+            const char* renderer = std::getenv("CNA_GRAPHICS_RENDERER");
+            if (renderer != nullptr && *renderer != 0 && std::string_view(renderer) != "SOFTWARE")
+                return;
+            for (const auto& [name, value] : {std::pair{"CNA_GRAPHICS_RENDERER", "SOFTWARE"}, std::pair{"SDL_VIDEODRIVER", "dummy"}, std::pair{"SDL_VIDEO_DRIVER", "dummy"},
+                                              std::pair{"SDL_AUDIODRIVER", "dummy"}, std::pair{"SDL_AUDIO_DRIVER", "dummy"}})
+                ::setenv(name, value, 1);
+        }
+    } quietEnvironment;
+}
 
 namespace cnaui::test
 {

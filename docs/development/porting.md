@@ -51,7 +51,8 @@ The compiler names the right one whenever the wrong one is written.
   the lambda exists, and two objects whose handlers refer to each other are never freed. In an application with one window
   that is of little consequence, but a window that is opened and closed many times must not leak: let one direction of such a
   pair be a plain pointer (`[table = table.get()]`), or make the controls members of a class and capture `this`. A node must not
-  capture a shared pointer to itself in its own handler. A `Task` is the exception: when it has finished it lets go of its handlers,
+  capture a shared pointer to itself in its own handler. Handlers and listeners may refer to the application with `this`: when it
+  ends, its scenes are destroyed first and the application itself last. A `Task` is the exception: when it has finished it lets go of its handlers,
   so `task->setOnSucceeded([=] { use(task->getValue()); })` is fine.
 - **Reflection.** `PropertyValueFactory`, FXML and controllers find members by name. C++ cannot, so the classes are described once:
   `reflect::TypeRegistry::add<Person>("Person").property("name", &Person::nameProperty);`. A lambda as cell value factory needs

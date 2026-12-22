@@ -140,8 +140,10 @@ namespace cnaui::scene::control
     }
     ToggleButton::~ToggleButton()
     {
-        if (joinedGroup_)
-            joinedGroup_->remove(*this);
+        // The group tells its listeners that nothing is selected any more. One of them may select this toggle
+        // again, as "one stays on" does; it must not come back into the group then.
+        if (const auto group = std::exchange(joinedGroup_, nullptr))
+            group->remove(*this);
     }
     void ToggleButton::fire()
     {
