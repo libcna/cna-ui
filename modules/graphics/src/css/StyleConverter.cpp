@@ -41,13 +41,24 @@ namespace cnaui::css
 
     namespace
     {
-        /// The CSS function derive(): lightens (> 0) or darkens (< 0) relative to the brightness.
+        /// The CSS function derive(): a lighter (> 0) or darker (< 0) color.
+        ///
+        /// The rule was found by measuring what JavaFX 21 gives for greys in steps of 5 % and for some colors
+        /// (DeriveLab2.java among the probes), not taken from its source: how much lighter depends on how light
+        /// the color already looks, in six bands; saturation and brightness move by the same share; a dark
+        /// color darkens less. tests/unit/CssTests.cpp has the measured table.
         Color derive(const Color& c, double amount)
         {
-            amount = std::clamp(amount, -1.0, 1.0);
+            // A color that lies on the edge of a band belongs to the lighter one: the greys of 20, 40 and 60 % do.
+            const double looks = 0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue() + 1e-9;
             if (amount < 0)
-                return Color::hsb(c.getHue(), c.getSaturation(), c.getBrightness() * (1 + amount), c.getOpacity());
-            return c.interpolate(Color(1, 1, 1, c.getOpacity()), amount);
+            {
+                const double share = std::max(-1.0, amount * (looks < 0.2 ? 0.6 : 1.0));
+                return Color::hsb(c.getHue(), c.getSaturation(), c.getBrightness() * (1 + share), c.getOpacity());
+            }
+            const double band = looks > 0.85 ? 1.6 : looks > 0.6 ? 1.0 : looks > 0.5 ? 0.9 : looks > 0.4 ? 0.8 : looks > 0.3 ? 0.7 : 0.6;
+            const double share = std::min(1.0, amount * band);
+            return Color::hsb(c.getHue(), c.getSaturation() * (1 - share), c.getBrightness() + (1 - c.getBrightness()) * share, c.getOpacity());
         }
 
         double luminance(const Color& c) { return 0.3 * c.getRed() + 0.59 * c.getGreen() + 0.11 * c.getBlue(); }

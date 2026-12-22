@@ -9,7 +9,10 @@ OpenJFX is licensed under the GPL version 2 with the Classpath Exception. CNAUI 
 - The names and signatures come from the public API documentation and from the public declarations in the released class files, listed by
   `javap`. `tools/api_compat.py` uses nothing else.
 - Behaviour comes from the documentation, from published books and from small programs that were run with JavaFX 21 and watched from
-  outside (sizes, order of events, notifications).
+  outside (sizes, order of events, notifications). Where a rule has numbers of its own, they were measured in this way and the tests
+  hold the measurements: the bounds of stroked shapes (`tests/unit/ShapeTests.cpp`), the sizes of a grid with shares
+  (`LayoutTests.cpp`), the bands of the CSS function `derive()` (`CssTests.cpp`, 27 colors with three amounts each), what keys and
+  the mouse do (`KeyTests.cpp`) and what lists, properties and animations report (`CollectionTests.cpp`, `AnimationTests.cpp`).
 - No OpenJFX source file was used, translated or adapted. That includes `modena.css`; the default style sheet and all icons are original.
 
 Contributions have to follow the same rules, see [CONTRIBUTING.md](../../CONTRIBUTING.md).

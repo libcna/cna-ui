@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: MIT
+// What a style sheet does to nodes, with the values that JavaFX 21 gives for the same sheet and the same nodes
+// (~/deps/cnaui-javafx-probes/CssLab.java).
+#include "UiFixture.hpp"
+
+#include <format>
+
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/scene/text/Text.hpp"
+
+using namespace cnaui::scene;
+using namespace cnaui::scene::control;
+using namespace cnaui::scene::layout;
+using cnaui::geometry::Insets;
+using cnaui::scene::paint::Color;
+
+namespace
+{
+    std::string color(const paint::Paint& paint)
+    {
+        const Color* c = paint.asColor();
+        if (c == nullptr)
+            return "no color";
+        std::string text = std::format("#{:02x}{:02x}{:02x}", std::lround(c->getRed() * 255), std::lround(c->getGreen() * 255), std::lround(c->getBlue() * 255));
+        return c->getOpacity() < 1 ? text + std::format("/{:.2f}", c->getOpacity()) : text;
+    }
+    std::string bg(const Region& region) { return region.getBackground().getFills().empty() ? "none" : color(region.getBackground().getFills().front().getFill()); }
+    std::string n(double value) { return std::format("{}", std::round(value * 100) / 100.0); }
+    template <typename T>
+    std::shared_ptr<T> styled(std::initializer_list<const char*> classes)
+    {
+        auto node = std::make_shared<T>();
+        for (const char* name : classes)
+            node->getStyleClass().add(name);
+        return node;
+    }
+}
+
+class Css : public cnaui::test::UiTest
+{
+};
+
+TEST_F(Css, LikeJavaFX)
+{
+    const std::string css = ".root { -my-color: #102030; -fx-font-size: 20px; }"
+                            ".box { -fx-background-color: red; -fx-padding: 1 2 3 4; }"
+                            ".box.special { -fx-background-color: green; }"
+                            "#one { -fx-background-color: blue; }"
+                            ".outer .box { -fx-padding: 5; }"
+                            ".outer > .box { -fx-padding: 6; }"
+                            "Pane.box { -fx-padding: 7; }"
+                            ".box:hover { -fx-background-color: yellow; }"
+                            ".box:custom { -fx-background-color: -my-color; }"
+                            ".later { -fx-background-color: #010101; }"
+                            ".earlier { -fx-background-color: #020202; }"
+                            ".label { -fx-text-fill: -my-color; }"
+                            ".derived { -fx-background-color: derive(#808080, 50%); }"
+                            ".ladder { -fx-background-color: ladder(#202020, white 49%, black 50%); }"
+                            ".em { -fx-padding: 0.5em; -fx-font-size: 2em; }"
+                            ".opacity { -fx-opacity: 0.25; -fx-rotate: 30; -fx-translate-x: 7; }"
+                            ".rect { -fx-fill: lime; -fx-stroke: navy; -fx-stroke-width: 3; }"
+                            ".important { -fx-background-color: purple !important; }"
+                            ".inner-text { -fx-font-weight: bold; }"
+                            ".parent-font { -fx-font-size: 30px; -fx-font-family: 'Monospaced'; }"
+                            ".radius { -fx-background-radius: 4 8; -fx-background-insets: 1 2; -fx-border-color: red blue; -fx-border-width: 1 2 3 4; }"
+                            ".filled { -fx-background-color: white, black; -fx-background-radius: 4 8, 2; -fx-background-insets: 1 2, 3; }"
+                            ".size { -fx-pref-width: 123; -fx-min-height: 45; -fx-max-width: 200; }"
+                            ".unknown-value { -fx-padding: none; -fx-background-color: notacolor; }"
+                            ".a .b .c { -fx-padding: 8; }"
+                            ".c { -fx-padding: 9; }"
+                            "* { -fx-opacity: 1; }";
+    auto plain = styled<Pane>({"box"}), special = styled<Pane>({"box", "special"}), one = styled<Pane>({"box", "special"}), inlined = styled<Pane>({"box"}), set = styled<Pane>({"box"});
+    one->setId("one");
+    inlined->setId("one");
+    inlined->setStyle("-fx-background-color: #abcdef; -fx-padding: 11;");
+    set->setPadding(Insets(13));
+    set->setBackground(Background(BackgroundFill(Color::WHITE)));
+    auto stack = styled<StackPane>({"box"});
+    auto inOuter = styled<Pane>({"box"}), deep = styled<Pane>({"box"});
+    auto outer = std::make_shared<VBox>(inOuter, std::make_shared<VBox>(deep));
+    outer->getStyleClass().add("outer");
+    auto custom = styled<Pane>({"box"});
+    custom->pseudoClassStateChanged(cnaui::css::PseudoClass::getPseudoClass("custom"), true);
+    auto order1 = styled<Pane>({"later", "earlier"}), order2 = styled<Pane>({"earlier", "later"});
+    auto label = std::make_shared<Label>("text");
+    auto derived = styled<Pane>({"derived"}), ladder = styled<Pane>({"ladder"});
+    auto em = std::make_shared<Label>("em");
+    em->getStyleClass().add("em");
+    auto opacity = styled<Pane>({"opacity"});
+    auto rect = std::make_shared<shape::Rectangle>(10, 10);
+    rect->getStyleClass().add("rect");
+    auto important = styled<Pane>({"important"});
+    important->setStyle("-fx-background-color: orange;");
+    auto text = std::make_shared<text::Text>("t");
+    text->getStyleClass().add("inner-text");
+    auto child = std::make_shared<Label>("child");
+    auto fontParent = std::make_shared<VBox>(child, text);
+    fontParent->getStyleClass().add("parent-font");
+    auto radius = styled<Pane>({"radius"}), filled = styled<Pane>({"filled"}), size = styled<Pane>({"size"}), unknown = styled<Pane>({"unknown-value"}), c = styled<Pane>({"c"});
+    auto b = std::make_shared<VBox>(c);
+    b->getStyleClass().add("b");
+    auto a = std::make_shared<VBox>(b);
+    a->getStyleClass().add("a");
+    auto root = std::make_shared<VBox>(plain, special, one, inlined, set, stack, outer, custom, order1, order2, label, derived, ladder, em, opacity, rect, important, fontParent, radius, size, unknown, a, filled);
+    show(root, 300, 600);
+    scene->getStylesheets().add("data:text/css," + css);
+    frame();
+    const auto padding = [](const Region& region) {
+        const Insets p = region.getPadding();
+        return n(p.getTop()) + "," + n(p.getRight()) + "," + n(p.getBottom()) + "," + n(p.getLeft());
+    };
+
+    EXPECT_EQ(bg(*plain) + " padding " + padding(*plain), "#ff0000 padding 7,7,7,7"); // Pane.box is more than .box
+    EXPECT_EQ(bg(*special), "#008000");
+    EXPECT_EQ(bg(*one), "#0000ff");
+    EXPECT_EQ(bg(*inlined) + " padding " + n(inlined->getPadding().getTop()), "#abcdef padding 11");
+    EXPECT_EQ(bg(*set) + " padding " + n(set->getPadding().getTop()), "#ff0000 padding 7"); // a sheet of the scene wins over what the program set
+    EXPECT_EQ(n(stack->getPadding().getTop()), "1");
+    EXPECT_EQ(n(inOuter->getPadding().getTop()), "6");
+    EXPECT_EQ(n(deep->getPadding().getTop()), "5");
+    EXPECT_EQ(bg(*custom), "#102030");
+    EXPECT_EQ(bg(*order1) + " " + bg(*order2), "#020202 #020202"); // the later rule, in whatever order the classes are
+    EXPECT_EQ(color(label->getTextFill()) + " font " + n(label->getFont().getSize()), "#102030 font 20");
+    EXPECT_EQ(bg(*derived), "#b9b9b9");
+    EXPECT_EQ(bg(*ladder), "#ffffff");
+    EXPECT_EQ("padding " + n(em->getPadding().getTop()) + " font " + n(em->getFont().getSize()), "padding 20 font 40"); // an em is the node's own font
+    EXPECT_EQ(n(opacity->getOpacity()) + " rotate " + n(opacity->getRotate()) + " translate " + n(opacity->getTranslateX()), "0.25 rotate 30 translate 7");
+    EXPECT_EQ(color(rect->getFill()) + " " + color(rect->getStroke()) + " " + n(rect->getStrokeWidth()), "#00ff00 #000080 3");
+    EXPECT_EQ(bg(*important), "#800080"); // !important wins over the style of the node
+    EXPECT_EQ("label " + n(child->getFont().getSize()) + ", text " + n(text->getFont().getSize()) + " " + text->getFont().getStyle(), "label 30, text 30 Bold");
+    EXPECT_TRUE(radius->getBackground().getFills().empty()); // a radius alone makes no background
+    ASSERT_FALSE(radius->getBorder().getStrokes().empty());
+    const auto& stroke = radius->getBorder().getStrokes().front();
+    EXPECT_EQ(color(stroke.getTopStroke()) + "," + color(stroke.getRightStroke()) + "," + color(stroke.getBottomStroke()) + " widths " + n(stroke.getWidths().getTop()) + "," + n(stroke.getWidths().getLeft()) + " insets " +
+                  n(radius->getInsets().getTop()) + "," + n(radius->getInsets().getLeft()),
+              "#ff0000,#0000ff,#ff0000 widths 1,4 insets 1,4");
+    ASSERT_EQ(filled->getBackground().getFills().size(), 2U);
+    const auto& first = filled->getBackground().getFills()[0];
+    const auto& second = filled->getBackground().getFills()[1];
+    EXPECT_EQ(bg(*filled) + " radius " + n(first.getRadii().getTopLeftHorizontalRadius()) + "," + n(first.getRadii().getTopRightHorizontalRadius()) + " insets " + n(first.getInsets().getTop()) + "," +
+                  n(first.getInsets().getRight()) + "; second " + color(second.getFill()) + " radius " + n(second.getRadii().getTopLeftHorizontalRadius()) + " insets " + n(second.getInsets().getTop()),
+              "#ffffff radius 4,8 insets 1,2; second #000000 radius 2 insets 3");
+    EXPECT_EQ(n(size->getPrefWidth()) + " " + n(size->getMinHeight()) + " " + n(size->getMaxWidth()), "123 45 200");
+    EXPECT_EQ(bg(*unknown) + " padding " + n(unknown->getPadding().getTop()), "none padding 0");
+    EXPECT_EQ(n(c->getPadding().getTop()), "8");
+
+    plain->getStyleClass().add("special");
+    plain->applyCss();
+    EXPECT_EQ(bg(*plain), "#008000");
+    inlined->setStyle("");
+    inlined->applyCss();
+    EXPECT_EQ(bg(*inlined) + " padding " + n(inlined->getPadding().getTop()), "#0000ff padding 7");
+    set->setBackground(Background());
+    set->applyCss();
+    EXPECT_EQ(bg(*set), "#ff0000");
+    root->setStyle("-my-color: #ff0000;");
+    root->applyCss();
+    EXPECT_EQ(color(label->getTextFill()) + " and " + bg(*custom), "#ff0000 and #ff0000");
+}
+
+// derive() for greys in steps of 5 % and for some colors: every number was measured in JavaFX 21 (DeriveLab2.java).
+TEST_F(Css, DeriveLikeJavaFX)
+{
+    struct Case
+    {
+        const char* color;
+        double lighter50[3], lighter10[3], darker50[3];
+    };
+    const Case cases[] = {
+        {"rgb(0,0,0)", {0.3000, 0.3000, 0.3000}, {0.0600, 0.0600, 0.0600}, {0.0000, 0.0000, 0.0000}},
+        {"rgb(13,13,13)", {0.3357, 0.3357, 0.3357}, {0.1079, 0.1079, 0.1079}, {0.0357, 0.0357, 0.0357}},
+        {"rgb(38,38,38)", {0.4043, 0.4043, 0.4043}, {0.2001, 0.2001, 0.2001}, {0.1043, 0.1043, 0.1043}},
+        {"rgb(51,51,51)", {0.4400, 0.4400, 0.4400}, {0.2480, 0.2480, 0.2480}, {0.1000, 0.1000, 0.1000}},
+        {"rgb(64,64,64)", {0.4757, 0.4757, 0.4757}, {0.2959, 0.2959, 0.2959}, {0.1255, 0.1255, 0.1255}},
+        {"rgb(77,77,77)", {0.5463, 0.5463, 0.5463}, {0.3508, 0.3508, 0.3508}, {0.1510, 0.1510, 0.1510}},
+        {"rgb(89,89,89)", {0.5769, 0.5769, 0.5769}, {0.3946, 0.3946, 0.3946}, {0.1745, 0.1745, 0.1745}},
+        {"rgb(102,102,102)", {0.6400, 0.6400, 0.6400}, {0.4480, 0.4480, 0.4480}, {0.2000, 0.2000, 0.2000}},
+        {"rgb(115,115,115)", {0.6706, 0.6706, 0.6706}, {0.4949, 0.4949, 0.4949}, {0.2255, 0.2255, 0.2255}},
+        {"rgb(128,128,128)", {0.7261, 0.7261, 0.7261}, {0.5468, 0.5468, 0.5468}, {0.2510, 0.2510, 0.2510}},
+        {"rgb(140,140,140)", {0.7520, 0.7520, 0.7520}, {0.5896, 0.5896, 0.5896}, {0.2745, 0.2745, 0.2745}},
+        {"rgb(153,153,153)", {0.8000, 0.8000, 0.8000}, {0.6400, 0.6400, 0.6400}, {0.3000, 0.3000, 0.3000}},
+        {"rgb(204,204,204)", {0.9000, 0.9000, 0.9000}, {0.8200, 0.8200, 0.8200}, {0.4000, 0.4000, 0.4000}},
+        {"rgb(217,217,217)", {0.9702, 0.9702, 0.9702}, {0.8748, 0.8748, 0.8748}, {0.4255, 0.4255, 0.4255}},
+        {"rgb(242,242,242)", {0.9898, 0.9898, 0.9898}, {0.9572, 0.9572, 0.9572}, {0.4745, 0.4745, 0.4745}},
+        {"rgb(255,255,255)", {1.0000, 1.0000, 1.0000}, {1.0000, 1.0000, 1.0000}, {0.5000, 0.5000, 0.5000}},
+        {"#0000ff", {0.3000, 0.3000, 1.0000}, {0.0600, 0.0600, 1.0000}, {0.0000, 0.0000, 0.7000}},
+        {"#00ff00", {0.4500, 1.0000, 0.4500}, {0.0900, 1.0000, 0.0900}, {0.0000, 0.5000, 0.0000}},
+        {"#ffff00", {1.0000, 1.0000, 0.8000}, {1.0000, 1.0000, 0.1600}, {0.5000, 0.5000, 0.0000}},
+        {"#000080", {0.1954, 0.1954, 0.6514}, {0.0319, 0.0319, 0.5318}, {0.0000, 0.0000, 0.3514}},
+        {"#804000", {0.6514, 0.4234, 0.1954}, {0.5318, 0.2819, 0.0319}, {0.2510, 0.1255, 0.0000}},
+        {"#408080", {0.4908, 0.7012, 0.7012}, {0.2926, 0.5418, 0.5418}, {0.1255, 0.2510, 0.2510}},
+        {"#202060", {0.3005, 0.3005, 0.5635}, {0.1545, 0.1545, 0.4139}, {0.0878, 0.0878, 0.2635}},
+        {"#e0e0ff", {0.9757, 0.9757, 1.0000}, {0.8979, 0.8979, 1.0000}, {0.4392, 0.4392, 0.5000}},
+        {"#ff8080", {1.0000, 0.7510, 0.7510}, {1.0000, 0.5518, 0.5518}, {0.5000, 0.2510, 0.2510}},
+        {"#102030", {0.2303, 0.3344, 0.4318}, {0.0885, 0.1652, 0.2369}, {0.0439, 0.0893, 0.1318}},
+        {"#f0f8ff", {0.9882, 0.9945, 1.0000}, {0.9506, 0.9769, 1.0000}, {0.4706, 0.4863, 0.5000}},
+    };
+    auto root = std::make_shared<VBox>();
+    std::vector<std::shared_ptr<Pane>> panes;
+    for (const Case& each : cases)
+        for (const char* percent : {"50%", "10%", "-50%"})
+        {
+            auto pane = std::make_shared<Pane>();
+            pane->setStyle(std::string("-fx-background-color: derive(") + each.color + ", " + percent + ");");
+            panes.push_back(pane);
+            root->getChildren().add(pane);
+        }
+    show(root, 100, 100);
+    frame();
+    std::size_t at = 0;
+    for (const Case& each : cases)
+        for (const auto* expected : {each.lighter50, each.lighter10, each.darker50})
+        {
+            const auto& fills = panes[at++]->getBackground().getFills();
+            ASSERT_FALSE(fills.empty()) << each.color;
+            const Color* c = fills.front().getFill().asColor();
+            ASSERT_NE(c, nullptr) << each.color;
+            // Four thousandths: JavaFX keeps the hue less exactly, which shows in the middle channel of #102030. A wrong
+            // band would be off by two hundredths and more.
+            EXPECT_NEAR(c->getRed(), expected[0], 0.004) << each.color << " " << at;
+            EXPECT_NEAR(c->getGreen(), expected[1], 0.004) << each.color << " " << at;
+            EXPECT_NEAR(c->getBlue(), expected[2], 0.004) << each.color << " " << at;
+        }
+}

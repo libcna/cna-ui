@@ -25,6 +25,7 @@ add_executable(cnaui_unit_tests
     unit/MnemonicTests.cpp
     unit/AccessibilityTests.cpp
     unit/KeyTests.cpp
+    unit/CssTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp
