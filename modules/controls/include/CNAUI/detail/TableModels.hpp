@@ -65,10 +65,13 @@ namespace cnaui::detail
         }
 
     protected:
-        explicit ErasedColumn(std::string text) : TableColumnBase(std::move(text))
+        explicit ErasedColumn(std::string text) : TableColumnBase(std::move(text)), view_(this, "tableView", nullptr)
         {
             columns_.subscribe([this] { this->structureChanged(); });
         }
+
+        void attached() override { view_.store(static_cast<typename Types::View*>(this->table())); }
+        css::StoredProperty<typename Types::View*> view_;
 
     private:
         collections::ObservableList<Ptr> columns_;
@@ -91,6 +94,10 @@ namespace cnaui::detail
             CellDataFeatures(View* view, const Self* column, Item value) : view_(view), column_(column), value_(std::move(value)) {}
             /// The item of the row.
             [[nodiscard]] const Item& getValue() const { return value_; }
+            [[nodiscard]] View* getTableView() const { return view_; }
+            [[nodiscard]] View* getTreeTableView() const { return view_; }
+            [[nodiscard]] const Self* getTableColumn() const { return column_; }
+            [[nodiscard]] const Self* getTreeTableColumn() const { return column_; }
 
         protected:
             View* view_;
@@ -122,10 +129,33 @@ namespace cnaui::detail
         };
         using ValueFactory = util::Callback<const CellDataFeatures&, CellValue<T>>;
         using CellFactory = util::Callback<Self&, std::shared_ptr<CellType>>;
+
+    private:
+        class DefaultCell final : public CellType
+        {
+        protected:
+            void updateItem(const T& item, bool empty) override
+            {
+                CellType::updateItem(item, empty);
+                this->showItem(item, empty);
+            }
+        };
+
+    public:
         [[nodiscard]] static const event::EventType<CellEditEvent>& editAnyEvent() { return EDIT_ANY; }
         [[nodiscard]] static const event::EventType<CellEditEvent>& editStartEvent() { return EDIT_START; }
         [[nodiscard]] static const event::EventType<CellEditEvent>& editCommitEvent() { return EDIT_COMMIT; }
         [[nodiscard]] static const event::EventType<CellEditEvent>& editCancelEvent() { return EDIT_CANCEL; }
+
+        /// By `<` if the values have it, and by their text otherwise.
+        static inline const util::Comparator<T> DEFAULT_COMPARATOR = [](const T& x, const T& y) {
+            if constexpr (requires { { x < y } -> std::convertible_to<bool>; })
+                return x < y ? -1 : y < x ? 1 : 0;
+            else
+                return itemText(x).compare(itemText(y));
+        };
+        /// Cells that show the value as text, or the value itself if it is a node.
+        static inline const CellFactory DEFAULT_CELL_FACTORY = [](Self&) -> std::shared_ptr<CellType> { return std::make_shared<DefaultCell>(); };
 
         /// Gives the value of a row in this column: a property of the item, an observable made for
         /// it, or just a value. A lambda that returns a property needs the return type `auto&`.
@@ -156,13 +186,7 @@ namespace cnaui::detail
 
         [[nodiscard]] int compareRows(const Item& a, const Item& b) const override
         {
-            const T x = getCellData(a), y = getCellData(b);
-            if (getComparator())
-                return getComparator().compare(x, y);
-            if constexpr (requires { { x < y } -> std::convertible_to<bool>; })
-                return x < y ? -1 : y < x ? 1 : 0;
-            else
-                return itemText(x).compare(itemText(y));
+            return getComparator() ? getComparator().compare(getCellData(a), getCellData(b)) : 0;
         }
         [[nodiscard]] std::shared_ptr<scene::control::CellBase> makeCell(TableControl& table, scene::control::CellBase& row) override
         {
@@ -183,8 +207,8 @@ namespace cnaui::detail
 
     protected:
         explicit TypedColumn(std::string text)
-            : Types::Column(std::move(text)), cellValueFactory_(this, "cellValueFactory", nullptr, [this] { refresh(); }), cellFactory_(this, "cellFactory", nullptr, [this] { refresh(); }),
-              comparator_(this, "comparator", nullptr, [this] { this->sortingChanged(); })
+            : Types::Column(std::move(text)), cellValueFactory_(this, "cellValueFactory", nullptr, [this] { refresh(); }), cellFactory_(this, "cellFactory", DEFAULT_CELL_FACTORY, [this] { refresh(); }),
+              comparator_(this, "comparator", DEFAULT_COMPARATOR, [this] { this->sortingChanged(); })
         {
             setOnEditCommit([this](CellEditEvent& event) { (void)getCellObservableValue(event.getRowValue()).setValue(event.getNewValue()); });
         }
@@ -192,15 +216,6 @@ namespace cnaui::detail
     private:
         static constexpr event::EventType<CellEditEvent> EDIT_ANY{event::Event::ANY, "TABLE_COLUMN_EDIT"}, EDIT_START{EDIT_ANY, "EDIT_START"}, EDIT_COMMIT{EDIT_ANY, "EDIT_COMMIT"},
             EDIT_CANCEL{EDIT_ANY, "EDIT_CANCEL"};
-        class DefaultCell final : public CellType
-        {
-        protected:
-            void updateItem(const T& item, bool empty) override
-            {
-                CellType::updateItem(item, empty);
-                this->showItem(item, empty);
-            }
-        };
         void refresh()
         {
             if (this->table() != nullptr)
@@ -250,7 +265,7 @@ namespace cnaui::detail
                     if (!this->isEditing())
                         this->updateItem(value, false);
                 });
-            if (const T value = value_.getValue(); other || !valuesEqual(value, this->getItem()))
+            if (const T value = value_.getValue(); other || this->isItemChanged(this->getItem(), value))
                 this->updateItem(value, !inside);
             const bool cells = view != nullptr && view->cellSelection();
             this->updateSelected(inside && cells && view->getSelectionModel()->isSelected(index, column));
@@ -302,6 +317,13 @@ namespace cnaui::detail
                 view->requestFocus();
         }
 
+        /// JavaFX: updateTableView(), updateTableRow() and updateTableColumn(). For skins that build their own rows.
+        /// @{
+        void updateTableView(View* view) { view_.store(view); }
+        void updateTableRow(Row* row) { row_.store(row); }
+        void updateTableColumn(ColumnPtr column) { tableColumn_.store(std::move(column)); }
+        /// @}
+
     protected:
         TableCellCore() : view_(this, "tableView", nullptr), row_(this, "tableRow", nullptr), tableColumn_(this, "tableColumn", nullptr) {}
         [[nodiscard]] scene::control::SkinPtr createDefaultSkin() override { return std::make_shared<TableCellSkin>(*this); }
@@ -338,7 +360,7 @@ namespace cnaui::detail
             auto* view = view_.get();
             const bool inside = view != nullptr && index >= 0 && index < view->rowCount();
             const Value value = inside ? Types::rowValue(view->rowItem(index)) : Value();
-            if (this->isEmpty() == inside || !valuesEqual(value, this->getItem()))
+            if (this->isEmpty() == inside || this->isItemChanged(this->getItem(), value))
                 this->updateItem(value, !inside);
             const bool rows = inside && !view->cellSelection();
             this->updateSelected(rows && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
@@ -421,6 +443,8 @@ namespace cnaui::detail
         /// The selected cells in the order of rows and columns. When rows are selected there is one
         /// position without column for each of them.
         [[nodiscard]] collections::ObservableList<Position>& getSelectedCells() { return positions_; }
+        [[nodiscard]] View* getTableView() const { return &view_; }
+        [[nodiscard]] View* getTreeTableView() const { return &view_; }
 
         using Base::isSelected;
         using Base::select;
@@ -628,6 +652,9 @@ namespace cnaui::detail
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getColumns() { return columns_; }
         /// The columns the rows are sorted by, the most important one first.
         [[nodiscard]] collections::ObservableList<ColumnPtr>& getSortOrder() { return sortOrder_; }
+        /// Sorts the items themselves; a list that cannot be changed is not sorted.
+        static inline const SortPolicy DEFAULT_SORT_POLICY = [](View& view) { return static_cast<TableViewCore&>(view).sortRows(); };
+
         CNAUI_PROPERTY(SelectionModelPtr, SelectionModel, selectionModel)
         CNAUI_PROPERTY(FocusModelPtr, FocusModel, focusModel)
         CNAUI_PROPERTY(RowFactory, RowFactory, rowFactory)
@@ -746,7 +773,7 @@ namespace cnaui::detail
     protected:
         TableViewCore()
             : selectionModel_(this, "selectionModel", nullptr, [this] { watchModels(); }), focusModel_(this, "focusModel", nullptr, [this] { watchModels(); }),
-              rowFactory_(this, "rowFactory", nullptr, [this] { this->refresh(); }), sortPolicy_(this, "sortPolicy", nullptr), comparator_(this, "comparator", nullptr), editingCell_(this, "editingCell", Position())
+              rowFactory_(this, "rowFactory", nullptr, [this] { this->refresh(); }), sortPolicy_(this, "sortPolicy", DEFAULT_SORT_POLICY), comparator_(this, "comparator", nullptr), editingCell_(this, "editingCell", Position())
         {
         }
         /// To be called by the constructor of the final class.

@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 235 |
-| Partially implemented | 214 |
-| Intentionally omitted | 178 |
-| Planned | 121 |
+| Implemented | 255 |
+| Partially implemented | 208 |
+| Intentionally omitted | 187 |
+| Planned | 98 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -268,7 +268,7 @@ Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by 
 | SortedList | Partially implemented | `sourceChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 | TransformationList | Partially implemented | `sourceChanged`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 
-## javafx.concurrent → cnaui::concurrent (5 of 6)
+## javafx.concurrent → cnaui::concurrent (6 of 6)
 
 | Class | Status | Details |
 |---|---|---|
@@ -276,17 +276,17 @@ Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by 
 | Service | Implemented |  |
 | Task | Implemented |  |
 | Worker | Implemented |  |
-| Worker.State | Planned |  |
-| WorkerStateEvent | Partially implemented | missing: `WORKER_STATE_CANCELLED`, `WORKER_STATE_READY`, `WORKER_STATE_RUNNING`, `WORKER_STATE_SCHEDULED`, `WORKER_STATE_SUCCEEDED` |
+| Worker.State | Implemented |  |
+| WorkerStateEvent | Implemented |  |
 
-## javafx.css → cnaui::css (11 of 42)
+## javafx.css → cnaui::css (12 of 42)
 
 | Class | Status | Details |
 |---|---|---|
 | CompoundSelector | Planned |  |
 | CssMetaData | Intentionally omitted | styleable properties register themselves with their node; see css::StyleableProperty |
 | CssParser | Partially implemented | missing: `errorsProperty` |
-| CssParser.ParseError | Planned |  |
+| CssParser.ParseError | Partially implemented | missing: `getMessage` |
 | CssParser.ParseError.InlineStyleParsingError | Planned |  |
 | CssParser.ParseError.PropertySetError | Planned |  |
 | CssParser.ParseError.StringParsingError | Planned |  |
@@ -489,19 +489,19 @@ Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by 
 | XYChart.Data | Implemented |  |
 | XYChart.Series | Partially implemented | missing: `chartProperty`, `nodeProperty` |
 
-## javafx.scene.control → cnaui::scene::control (101 of 124)
+## javafx.scene.control → cnaui::scene::control (113 of 124)
 
 | Class | Status | Details |
 |---|---|---|
-| Accordion | Partially implemented | missing: `getInitialFocusTraversable` |
+| Accordion | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | Alert | Implemented |  |
 | Alert.AlertType | Implemented |  |
 | Button | Implemented |  |
-| ButtonBar | Partially implemented | missing: `getInitialFocusTraversable` |
-| ButtonBar.ButtonData | Partially implemented | missing: `getTypeCode`, `isCancelButton`, `isDefaultButton` |
+| ButtonBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| ButtonBar.ButtonData | Implemented |  |
 | ButtonBase | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
 | ButtonType | Implemented |  |
-| Cell | Partially implemented | missing: `getInitialFocusTraversable`, `isItemChanged` |
+| Cell | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | CheckBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | CheckBoxTreeItem | Implemented |  |
 | CheckBoxTreeItem.TreeModificationEvent | Implemented |  |
@@ -509,112 +509,112 @@ Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by 
 | ChoiceBox | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ChoiceDialog | Implemented |  |
 | ColorPicker | Implemented |  |
-| ComboBox | Partially implemented | missing: `editorProperty`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ComboBox | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ConstrainedColumnResizeBase | Planned |  |
+| ConstrainedColumnResizeBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | ContentDisplay | Implemented |  |
-| ContextMenu | Partially implemented | missing: `createDefaultSkin` |
-| Control | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ContextMenu | Partially implemented | `createDefaultSkin`: the content of a popup is a node, which has the style and the skin |
+| Control | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | CustomMenuItem | Implemented |  |
 | DateCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| DatePicker | Partially implemented | missing: `chronologyProperty`, `editorProperty`, `getChronology`, `setChronology`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| DatePicker | Partially implemented | `chronologyProperty`, `getChronology`, `setChronology`: only the ISO calendar exists; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | Dialog | Implemented |  |
 | DialogEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | DialogPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | FocusModel | Implemented |  |
-| Hyperlink | Partially implemented | missing: `getInitialCursor`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| IndexRange | Partially implemented | missing: `VALUE_DELIMITER` |
+| Hyperlink | Partially implemented | `getInitialCursor`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| IndexRange | Implemented |  |
 | IndexedCell | Implemented |  |
-| Label | Partially implemented | missing: `getInitialFocusTraversable` |
-| Labeled | Partially implemented | missing: `getInitialAlignment`, `getLabelPadding`, `labelPaddingProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Label | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| Labeled | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet |
 | ListCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ListView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ListView.EditEvent | Implemented |  |
 | Menu | Implemented |  |
-| MenuBar | Partially implemented | missing: `getInitialFocusTraversable`, `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| MenuBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `isUseSystemMenuBar`, `setUseSystemMenuBar`, `useSystemMenuBarProperty`: CNA has no access to a menu bar of the system |
 | MenuButton | Partially implemented | `executeAccessibleAction`: CNA offers no accessibility interface |
-| MenuItem | Partially implemented | missing: `MENU_VALIDATION_EVENT`, `getOnMenuValidation`, `getParentPopup`, `getProperties`, `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `onMenuValidationProperty`, `parentPopupProperty`, `setOnMenuValidation`, `setParentMenu`, `setParentPopup`; `getCssMetaData`: not needed, properties register themselves |
+| MenuItem | Partially implemented | `getCssMetaData`: not needed, properties register themselves; `getPseudoClassStates`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs; `setParentMenu`, `setParentPopup`: deprecated in JavaFX, or meant for its skins only |
 | MultipleSelectionModel | Implemented |  |
 | OverrunStyle | Implemented |  |
 | Pagination | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| PopupControl | Planned |  |
-| PopupControl.CSSBridge | Planned |  |
-| ProgressBar | Partially implemented | missing: `getInitialFocusTraversable`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| ProgressIndicator | Partially implemented | missing: `getInitialFocusTraversable`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| RadioButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| PopupControl | Partially implemented | missing: `USE_COMPUTED_SIZE`, `USE_PREF_SIZE`, `bridge`, `getId`, `getMaxHeight`, `getMaxWidth`, `getMinHeight`, `getMinWidth`, `getPrefHeight`, `getPrefWidth`, `idProperty`, `maxHeight`, `maxHeightProperty`, `maxWidth`, `maxWidthProperty`, `minHeight`, `minHeightProperty`, `minWidth`, `minWidthProperty`, `prefHeight`, `prefHeightProperty`, `prefWidth`, `prefWidthProperty`, `pseudoClassStateChanged`, `setId`, `setMaxHeight`, `setMaxSize`, `setMaxWidth`, `setMinHeight`, `setMinSize`, `setMinWidth`, `setPrefHeight`, `setPrefSize`, `setPrefWidth`, `styleProperty`; `createDefaultSkin`, `getClassCssMetaData`, `getCssMetaData`, `getPseudoClassStates`, `getSkin`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSkin`, `setStyle`, `skinProperty`: the content of a popup is a node, which has the style and the skin |
+| PopupControl.CSSBridge | Intentionally omitted | the content of a popup is a node, which has the style and the skin |
+| ProgressBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ProgressIndicator | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| RadioButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | RadioMenuItem | Implemented |  |
-| ResizeFeaturesBase | Planned |  |
-| ScrollBar | Partially implemented | missing: `getInitialFocusTraversable`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| ScrollPane | Partially implemented | missing: `getInitialFocusTraversable`, `setViewportBounds`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ResizeFeaturesBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
+| ScrollBar | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| ScrollPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface; `setViewportBounds`: deprecated in JavaFX, or meant for its skins only |
 | ScrollPane.ScrollBarPolicy | Implemented |  |
 | ScrollToEvent | Implemented |  |
 | SelectionMode | Implemented |  |
 | SelectionModel | Implemented |  |
-| Separator | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Separator | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | SeparatorMenuItem | Implemented |  |
 | SingleSelectionModel | Implemented |  |
-| Skin | Partially implemented | missing: `getSkinnable` |
-| SkinBase | Partially implemented | missing: `snapPosition`, `snapSize`, `snapSpace`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| Skinnable | Planned |  |
+| Skin | Partially implemented | `getSkinnable`: controls are the only owners of skins; SkinBase has getSkinnable() |
+| SkinBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `snapPosition`, `snapSize`, `snapSpace`: deprecated in JavaFX, or meant for its skins only |
+| Skinnable | Intentionally omitted | controls are the only owners of skins; SkinBase has getSkinnable() |
 | Slider | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Implemented |  |
-| Spinner | Partially implemented | missing: `STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL`, `STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL`, `STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL`, `STYLE_CLASS_SPLIT_ARROWS_VERTICAL`, `editorProperty`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Spinner | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SpinnerValueFactory | Implemented |  |
-| SpinnerValueFactory.DoubleSpinnerValueFactory | Planned |  |
-| SpinnerValueFactory.IntegerSpinnerValueFactory | Planned |  |
-| SpinnerValueFactory.ListSpinnerValueFactory | Planned |  |
+| SpinnerValueFactory.DoubleSpinnerValueFactory | Implemented |  |
+| SpinnerValueFactory.IntegerSpinnerValueFactory | Implemented |  |
+| SpinnerValueFactory.ListSpinnerValueFactory | Implemented |  |
 | SplitMenuButton | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| SplitPane | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| SplitPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | SplitPane.Divider | Implemented |  |
-| Tab | Partially implemented | missing: `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TabPane | Partially implemented | missing: `STYLE_CLASS_FLOATING`, `getTabDragPolicy`, `isRotateGraphic`, `rotateGraphicProperty`, `setRotateGraphic`, `setTabDragPolicy`, `tabDragPolicyProperty`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
+| Tab | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
+| TabPane | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TabPane.TabClosingPolicy | Implemented |  |
-| TabPane.TabDragPolicy | Planned |  |
-| TableCell | Partially implemented | missing: `updateTableColumn`, `updateTableRow`, `updateTableView`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableColumn | Partially implemented | missing: `DEFAULT_CELL_FACTORY`, `getColumns`, `getSortType`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSortType`, `sortTypeProperty`, `tableViewProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TableColumn.CellDataFeatures | Planned |  |
-| TableColumn.CellEditEvent | Planned |  |
+| TabPane.TabDragPolicy | Implemented |  |
+| TableCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
+| TableColumn.CellDataFeatures | Implemented |  |
+| TableColumn.CellEditEvent | Implemented |  |
 | TableColumn.SortType | Planned |  |
-| TableColumnBase | Partially implemented | missing: `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `getPseudoClassStates`, `getSortNode`, `parentColumnProperty`, `setComparator`, `setSortNode`, `sortNodeProperty` |
-| TableFocusModel | Planned |  |
+| TableColumnBase | Partially implemented | `DEFAULT_COMPARATOR`, `comparatorProperty`, `getCellData`, `getCellObservableValue`, `getColumns`, `getComparator`, `setComparator`: the typed members are in TableColumn and TreeTableColumn; `getPseudoClassStates`: style sheets see the nodes that show it: headers, menu items and tabs |
+| TableFocusModel | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | TablePosition | Implemented |  |
-| TablePositionBase | Planned |  |
+| TablePositionBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | TableRow | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableSelectionModel | Planned |  |
-| TableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TableView.ResizeFeatures | Planned |  |
+| TableSelectionModel | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
+| TableView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableView.ResizeFeatures | Implemented |  |
 | TableView.TableViewFocusModel | Implemented |  |
-| TableView.TableViewSelectionModel | Partially implemented | missing: `getTableModel`, `getTableView` |
+| TableView.TableViewSelectionModel | Partially implemented | `getTableModel`: the items are getTableView()->getItems() |
 | TextArea | Partially implemented | missing: `DEFAULT_PREF_ROW_COUNT`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | TextField | Partially implemented | missing: `getCharacters`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| TextFormatter | Partially implemented | missing: `IDENTITY_STRING_CONVERTER` |
-| TextFormatter.Change | Planned |  |
-| TextInputControl | Partially implemented | missing: `getContent`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| TextInputControl.Content | Planned |  |
+| TextFormatter | Implemented |  |
+| TextFormatter.Change | Implemented |  |
+| TextInputControl | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getContent`: the text belongs to the control: textProperty() |
+| TextInputControl.Content | Intentionally omitted | the text belongs to the control: textProperty() |
 | TextInputDialog | Implemented |  |
 | TitledPane | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| Toggle | Partially implemented | missing: `getProperties`, `getUserData`, `setUserData`, `toggleGroupProperty` |
-| ToggleButton | Partially implemented | missing: `getInitialAlignment`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Toggle | Implemented |  |
+| ToggleButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ToggleGroup | Implemented |  |
-| ToolBar | Partially implemented | missing: `getInitialFocusTraversable`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
-| Tooltip | Partially implemented | missing: `createDefaultSkin`, `getStyleableParent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ToolBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
+| Tooltip | Partially implemented | `createDefaultSkin`, `getClassCssMetaData`, `getCssMetaData`: the content of a popup is a node, which has the style and the skin; `getStyleableParent`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeItem | Implemented |  |
-| TreeItem.TreeModificationEvent | Partially implemented | missing: `getNewValue`, `wasPermutated` |
+| TreeItem.TreeModificationEvent | Implemented |  |
 | TreeSortMode | Implemented |  |
-| TreeTableCell | Partially implemented | missing: `getTreeTableRow`, `updateTableColumn`, `updateTableRow`, `updateTreeTableColumn`, `updateTreeTableRow`, `updateTreeTableView`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableColumn | Partially implemented | missing: `DEFAULT_CELL_FACTORY`, `getColumns`, `getSortType`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSortType`, `sortTypeProperty`, `treeTableViewProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TreeTableColumn.CellDataFeatures | Planned |  |
-| TreeTableColumn.CellEditEvent | Planned |  |
+| TreeTableCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableColumn | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: style sheets see the nodes that show it: headers, menu items and tabs |
+| TreeTableColumn.CellDataFeatures | Implemented |  |
+| TreeTableColumn.CellEditEvent | Implemented |  |
 | TreeTableColumn.SortType | Planned |  |
 | TreeTablePosition | Implemented |  |
-| TreeTableRow | Partially implemented | missing: `disclosureNodeProperty`, `getDisclosureNode`, `setDisclosureNode`, `updateTreeItem`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableView | Partially implemented | missing: `DEFAULT_SORT_POLICY`, `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`, `getNodeLevel`; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TreeTableView.EditEvent | Planned |  |
-| TreeTableView.ResizeFeatures | Planned |  |
+| TreeTableRow | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableView | Partially implemented | `editAnyEvent`, `editCancelEvent`, `editCommitEvent`, `editStartEvent`: the events of editing are sent to the column: TreeTableColumn::CellEditEvent; `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableView.EditEvent | Intentionally omitted | the events of editing are sent to the column: TreeTableColumn::CellEditEvent |
+| TreeTableView.ResizeFeatures | Implemented |  |
 | TreeTableView.TreeTableViewFocusModel | Implemented |  |
-| TreeTableView.TreeTableViewSelectionModel | Partially implemented | missing: `getTreeTableView` |
+| TreeTableView.TreeTableViewSelectionModel | Implemented |  |
 | TreeView | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeView.EditEvent | Implemented |  |
 
@@ -798,16 +798,16 @@ Of the members of the classes that exist in CNAUI, 5383 of 6502 (82 %) exist by 
 | Background | Partially implemented | missing: `getOutsets`, `isFillPercentageBased`; `getClassCssMetaData`: not needed, properties register themselves |
 | BackgroundFill | Implemented |  |
 | BackgroundImage | Implemented |  |
-| BackgroundPosition | Partially implemented | missing: `DEFAULT`, `getHorizontalSide`, `getVerticalSide` |
+| BackgroundPosition | Partially implemented | missing: `getHorizontalSide`, `getVerticalSide` |
 | BackgroundRepeat | Implemented |  |
 | BackgroundSize | Implemented |  |
 | Border | Partially implemented | missing: `getImages`, `getOutsets`; `getClassCssMetaData`: not needed, properties register themselves |
 | BorderImage | Planned |  |
 | BorderPane | Implemented |  |
 | BorderRepeat | Planned |  |
-| BorderStroke | Partially implemented | missing: `MEDIUM`, `THICK`, `THIN` |
+| BorderStroke | Implemented |  |
 | BorderStrokeStyle | Partially implemented | missing: `getDashArray`, `getDashOffset`, `getLineCap`, `getLineJoin`, `getMiterLimit`, `getType` |
-| BorderWidths | Partially implemented | missing: `AUTO`, `DEFAULT`, `FULL`, `isBottomAsPercentage`, `isLeftAsPercentage`, `isRightAsPercentage`, `isTopAsPercentage` |
+| BorderWidths | Partially implemented | missing: `AUTO`, `FULL`, `isBottomAsPercentage`, `isLeftAsPercentage`, `isRightAsPercentage`, `isTopAsPercentage` |
 | ColumnConstraints | Implemented |  |
 | ConstraintsBase | Partially implemented | missing: `CONSTRAIN_TO_PREF`, `requestLayout` |
 | CornerRadii | Implemented |  |

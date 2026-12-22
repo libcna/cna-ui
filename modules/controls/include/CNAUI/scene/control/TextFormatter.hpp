@@ -9,6 +9,7 @@
 #include "CNAUI/css/StyleableProperty.hpp"
 #include "CNAUI/scene/control/IndexRange.hpp"
 #include "CNAUI/util/StringConverter.hpp"
+#include "CNAUI/util/converter/DefaultStringConverter.hpp"
 
 namespace cnaui::scene::control
 {
@@ -62,6 +63,8 @@ namespace cnaui::scene::control
         };
         /// Returns the change it was given, or nullptr to refuse it.
         using Filter = std::function<Change*(Change&)>;
+        /// Takes the text itself as the value.
+        static inline const std::shared_ptr<util::StringConverter<std::string>> IDENTITY_STRING_CONVERTER = std::make_shared<util::converter::DefaultStringConverter>();
 
         virtual ~TextFormatterBase() = default;
         TextFormatterBase(const TextFormatterBase&) = delete;

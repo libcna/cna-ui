@@ -9,11 +9,21 @@
 
 namespace cnaui::scene::control
 {
+    class IntegerSpinnerValueFactory;
+    class DoubleSpinnerValueFactory;
+    template <typename T>
+    class ListSpinnerValueFactory;
+
     /// The values of a Spinner and what the arrows do.
     template <typename T>
     class SpinnerValueFactory
     {
     public:
+        /// The names that these classes have in JavaFX: `SpinnerValueFactory<int>::IntegerSpinnerValueFactory`.
+        using IntegerSpinnerValueFactory = control::IntegerSpinnerValueFactory;
+        using DoubleSpinnerValueFactory = control::DoubleSpinnerValueFactory;
+        using ListSpinnerValueFactory = control::ListSpinnerValueFactory<T>;
+
         SpinnerValueFactory() : value_(this, "value", T(), [this] { valueChanged(); }), converter_(this, "converter", detail::defaultConverter<T>()), wrapAround_(this, "wrapAround", false) {}
         virtual ~SpinnerValueFactory() = default;
         SpinnerValueFactory(const SpinnerValueFactory&) = delete;

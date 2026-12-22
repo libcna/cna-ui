@@ -31,6 +31,8 @@ namespace cnaui::scene::control
         TableColumnBase& operator=(const TableColumnBase&) = delete;
         CNAUI_PROPERTY(std::string, Text, text)
         CNAUI_PROPERTY(NodePtr, Graphic, graphic)
+        /// Shown in the header instead of the arrow while the table is sorted by this column.
+        CNAUI_PROPERTY(NodePtr, SortNode, sortNode)
         CNAUI_PROPERTY(std::string, Id, id)
         CNAUI_PROPERTY(std::string, Style, style)
         CNAUI_PROPERTY(std::shared_ptr<ContextMenu>, ContextMenu, contextMenu)
@@ -52,6 +54,7 @@ namespace cnaui::scene::control
         [[nodiscard]] bool hasProperties() const { return !properties_.empty(); }
         /// The group of columns that this one belongs to, or nullptr.
         [[nodiscard]] TableColumnBase* getParentColumn() const { return parent_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<TableColumnBase*>& parentColumnProperty() { return parentColumn_; }
         /// Style classes for the header and the cells.
         [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
         void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, weak_from_this().lock()); }
@@ -76,18 +79,21 @@ namespace cnaui::scene::control
 
     protected:
         explicit TableColumnBase(std::string text);
+        /// The column has come into a table or has left it.
+        virtual void attached() {}
         void structureChanged();
         void sortingChanged();
         css::OwnedProperty<detail::TableSortType> sortType_;
 
     private:
         css::OwnedProperty<std::string> text_;
-        css::OwnedProperty<NodePtr> graphic_;
+        css::OwnedProperty<NodePtr> graphic_, sortNode_;
         css::OwnedProperty<std::string> id_, style_;
         css::OwnedProperty<std::shared_ptr<ContextMenu>> contextMenu_;
         css::OwnedProperty<bool> visible_, resizable_, reorderable_, sortable_, editable_;
         css::OwnedProperty<double> minWidth_, prefWidth_, maxWidth_;
         css::StoredProperty<double> width_;
+        css::StoredProperty<TableColumnBase*> parentColumn_;
         collections::ObservableList<std::string> styleClass_;
         css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
         std::map<std::string, std::any> properties_;

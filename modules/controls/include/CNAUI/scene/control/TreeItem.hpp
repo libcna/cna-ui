@@ -30,6 +30,10 @@ namespace cnaui::scene::control
             [[nodiscard]] const std::vector<Ptr>& getRemovedChildren() const { return removed_; }
             [[nodiscard]] int getAddedSize() const { return static_cast<int>(added_.size()); }
             [[nodiscard]] int getRemovedSize() const { return static_cast<int>(removed_.size()); }
+            /// The value that the item has now.
+            [[nodiscard]] const T& getNewValue() const { return item_->getValue(); }
+            /// Whether the children only have another order.
+            [[nodiscard]] bool wasPermutated() const { return &getEventType() == &CHILDREN && added_.empty() && removed_.empty(); }
             [[nodiscard]] bool wasAdded() const { return !added_.empty(); }
             [[nodiscard]] bool wasRemoved() const { return !removed_.empty(); }
             [[nodiscard]] bool wasExpanded() const { return &getEventType() == &EXPANDED; }

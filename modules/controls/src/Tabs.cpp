@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include <algorithm>
 #include <cmath>
+#include <numeric>
+#include <utility>
 
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
@@ -64,7 +66,8 @@ namespace cnaui::scene::control
                     label->getStyleClass().add("tab-label");
                     label->setMouseTransparent(true);
                     label->textProperty().bind(tab->textProperty());
-                    label->graphicProperty().bind(tab->graphicProperty());
+                    watches.emplace_back(tab->graphicProperty().subscribe([this] { showGraphic(); }));
+                    showGraphic();
                     disableProperty().bind(tab->disableProperty());
                     getChildren().setAll(label, close);
                     const auto update = [this] { requestLayout(); };
@@ -75,6 +78,7 @@ namespace cnaui::scene::control
                     addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent& event) {
                         auto& pane = row.pane_;
                         pane.requestFocus();
+                        held = row.along(event) - getLayoutX();
                         if (event.getButton() == MouseButton::PRIMARY)
                             pane.getSelectionModel()->select(tab);
                         else if (event.getButton() == MouseButton::MIDDLE && closes())
@@ -86,12 +90,24 @@ namespace cnaui::scene::control
                         tab->getContextMenu()->show(*this, event.getScreenX(), event.getScreenY());
                         event.consume();
                     });
+                    addEventHandler(MouseEvent::MOUSE_DRAGGED, [this](MouseEvent& event) {
+                        if (row.pane_.getTabDragPolicy() == TabPane::TabDragPolicy::REORDER && event.getButton() == MouseButton::PRIMARY)
+                            row.drag(*this, event);
+                    });
+                    addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent&) { row.drop(*this); });
                     close->addEventHandler(MouseEvent::MOUSE_PRESSED, [](MouseEvent& event) { event.consume(); });
                     close->addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent& event) {
                         event.consume();
                         if (event.getButton() == MouseButton::PRIMARY && close->isHover())
                             row.closeTab(TabPtr(tab));
                     });
+                }
+                void showGraphic()
+                {
+                    holder->getChildren().clear();
+                    if (tab->getGraphic())
+                        holder->getChildren().add(tab->getGraphic());
+                    label->setGraphic(tab->getGraphic() ? holder : nullptr);
                 }
                 [[nodiscard]] bool closes() const
                 {
@@ -121,6 +137,9 @@ namespace cnaui::scene::control
                 TabPtr tab;
                 std::shared_ptr<Label> label;
                 std::shared_ptr<layout::StackPane> close;
+                std::shared_ptr<layout::StackPane> holder = std::make_shared<layout::StackPane>(); ///< of the graphic
+                double held = 0; ///< where the pointer holds the tab
+                bool dragged = false;
                 std::vector<util::ScopedSubscription> watches;
             };
 
@@ -159,6 +178,8 @@ namespace cnaui::scene::control
                 {
                     node->pseudoClassStateChanged(pseudo("selected"), node->tab->isSelected());
                     showSide(*node, pane_.getSide());
+                    const auto side = pane_.getSide();
+                    node->holder->setRotate(pane_.isRotateGraphic() ? 0 : side == Side::LEFT ? 90 : side == Side::RIGHT ? -90 : 0);
                     node->requestLayout();
                 }
                 reveal_ = true;
@@ -206,6 +227,45 @@ namespace cnaui::scene::control
             }
 
         private:
+            [[nodiscard]] double along(const MouseEvent& event) const { return strip_->sceneToLocal({event.getSceneX(), event.getSceneY()}).getX(); }
+            /// The tab follows the pointer and changes places with the one whose middle it passes.
+            void drag(TabNode& node, const MouseEvent& event)
+            {
+                node.dragged = true;
+                node.setViewOrder(-1);
+                const double left = along(event) - node.held, right = left + node.getWidth();
+                node.setTranslateX(left - node.getLayoutX());
+                const int direction = pane_.getSide() == Side::LEFT ? -1 : 1;
+                for (const int step : {-1, 1})
+                    while (passes(pane_.getTabs().indexOf(node.tab), step, step * direction < 0 ? left : right, step * direction))
+                        swapTabs(pane_.getTabs().indexOf(node.tab), step);
+                node.setTranslateX(left - node.getLayoutX());
+            }
+            /// Whether the edge of the tab at @p index is behind the middle of its neighbour.
+            [[nodiscard]] bool passes(int index, int step, double edge, int direction) const
+            {
+                const int other = index + step;
+                if (other < 0 || other >= pane_.getTabs().size())
+                    return false;
+                const auto& neighbour = *nodes_[static_cast<std::size_t>(other)];
+                const double middle = neighbour.getLayoutX() + neighbour.getWidth() / 2;
+                return direction < 0 ? edge < middle : edge > middle;
+            }
+            void swapTabs(int index, int step)
+            {
+                std::vector<int> order(static_cast<std::size_t>(pane_.getTabs().size()));
+                std::iota(order.begin(), order.end(), 0);
+                std::swap(order[static_cast<std::size_t>(index)], order[static_cast<std::size_t>(index + step)]);
+                pane_.getTabs().permute(order);
+                layout();
+            }
+            static void drop(TabNode& node)
+            {
+                if (!std::exchange(node.dragged, false))
+                    return;
+                node.setTranslateX(0);
+                node.setViewOrder(0);
+            }
             [[nodiscard]] double tabsWidth() const
             {
                 double width = 0;
@@ -266,6 +326,7 @@ namespace cnaui::scene::control
                 keep(pane.getTabs().subscribe([this] { rebuild(); }));
                 registerChangeListener(pane.sideProperty(), [this] { update(); });
                 registerChangeListener(pane.tabClosingPolicyProperty(), [this] { update(); });
+                registerChangeListener(pane.rotateGraphicProperty(), [this] { update(); });
                 for (auto* property : {&pane.tabMinWidthProperty(), &pane.tabMaxWidthProperty(), &pane.tabMinHeightProperty(), &pane.tabMaxHeightProperty()})
                     registerChangeListener(*property, [this] { update(); });
                 consumeMouseEvents(false);
@@ -409,6 +470,7 @@ namespace cnaui::scene::control
                               selectionChanged();
                           }),
           side_(this, "side", Side::TOP, [this] { showSide(*this, getSide()); }), tabClosingPolicy_(this, "tabClosingPolicy", TabClosingPolicy::SELECTED_TAB),
+          tabDragPolicy_(this, "tabDragPolicy", TabDragPolicy::FIXED), rotateGraphic_(this, "rotateGraphic", false),
           tabMinWidth_(this, this, "tabMinWidth", "-fx-tab-min-width", 0), tabMaxWidth_(this, this, "tabMaxWidth", "-fx-tab-max-width", MAX_VALUE),
           tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE)
     {

@@ -10,6 +10,7 @@ namespace cnaui::scene::control
     class IndexRange
     {
     public:
+        static constexpr const char* VALUE_DELIMITER = ",";
         constexpr IndexRange() = default;
         constexpr IndexRange(int start, int end) : start_(start), end_(end) {}
         /// The range between two positions in any order.

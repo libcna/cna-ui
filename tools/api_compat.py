@@ -195,6 +195,8 @@ def note(statement, kind, scope, classes, functions, aliases):
             depth = max(0, depth - 1)
         elif depth == 0 and word == "(":
             break
+        elif depth == 0 and word == "," and name and kind == "class":
+            classes[scope][1].add(name)
         elif depth == 0 and re.match(r"[A-Za-z]\w*$", word):
             name = word
     if name is None:
@@ -238,14 +240,15 @@ def main():
         return result
 
     def resolve(name, scope):
-        name = name.removeprefix("::")
+        # Table classes name their bases through a type list.
+        name = name.removeprefix("::").replace("Types::Column", "cnaui::detail::ErasedColumn").removeprefix("cnaui::")
         while True:
             candidate = f"{scope}::{name}" if scope else name
             if candidate in classes or candidate in aliases:
                 return candidate
             for base in classes[scope][0] if scope in classes else []:  # nested classes are inherited too
                 inherited = resolve(f"{base}::{name}", scope.rpartition("::")[0])
-                if inherited in classes:
+                if inherited in classes or inherited in aliases:
                     return inherited
             if not scope:
                 return name
@@ -254,16 +257,23 @@ def main():
     def rule(key):
         return next(((status, reason) for status, pattern, reason in decided if pattern.match(key)), None)
 
+    def nested(name):
+        """The class itself, or the one that its outer class inherits under this name."""
+        outer, _, inner = name.rpartition("::")
+        if name in classes or name in aliases or outer not in classes:
+            return name
+        return resolve(inner, outer) if resolve(inner, outer).startswith("cnaui::") else name
+
     packages = collections.defaultdict(list)
     totals = collections.Counter()
     found = wanted = 0
     for name, (kind, java_members) in sorted(java.items()):
-        cpp = "cnaui::" + name.replace(".", "::")
+        cpp = nested("cnaui::" + name.replace(".", "::"))
         package = ".".join(p for p in name.split(".") if p[0].islower())
         known = cpp in classes or cpp in aliases
         verdict = rule(name)
         if known:
-            present = members(cpp) | functions.get(cpp.rsplit("::", 1)[0], set()) if kind == "enum" else members(cpp)
+            present = members(cpp).union(*(functions.get("::".join(cpp.split("::")[:i]), set()) for i in range(1, cpp.count("::") + 1))) if kind == "enum" else members(cpp)
             missing, notes = [], collections.OrderedDict()
             for member in sorted(java_members - present):
                 reason = rule(name + "#" + member)

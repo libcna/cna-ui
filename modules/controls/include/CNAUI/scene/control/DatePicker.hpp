@@ -22,6 +22,7 @@ namespace cnaui::scene::control
         CNAUI_BOOL_PROPERTY(ShowWeekNumbers, showWeekNumbers)
         CNAUI_PROPERTY(std::shared_ptr<util::StringConverter<LocalDate>>, Converter, converter)
         [[nodiscard]] const std::shared_ptr<TextField>& getEditor() const { return editor_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<std::shared_ptr<TextField>>& editorProperty() { return editorProperty_; }
         /// Takes the text of the editor over as the value; throws std::invalid_argument if it is not a date.
         void commitValue();
         void cancelEdit() { showInEditor(); }
@@ -35,6 +36,7 @@ namespace cnaui::scene::control
     private:
         void showInEditor();
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
+        css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
         css::OwnedProperty<DayCellFactory> dayCellFactory_;
         css::OwnedProperty<bool> showWeekNumbers_;
         css::OwnedProperty<std::shared_ptr<util::StringConverter<LocalDate>>> converter_;

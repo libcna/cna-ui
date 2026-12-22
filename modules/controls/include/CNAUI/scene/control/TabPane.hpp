@@ -19,6 +19,14 @@ namespace cnaui::scene::control
             ALL_TABS,
             UNAVAILABLE
         };
+        /// Whether the user can move the tabs with the mouse.
+        enum class TabDragPolicy
+        {
+            FIXED,
+            REORDER
+        };
+        /// A style class for tabs without a background, as for a pane inside of another one.
+        static constexpr const char* STYLE_CLASS_FLOATING = "floating";
         TabPane();
         template <typename... Tabs>
             requires(sizeof...(Tabs) > 0 && (std::is_convertible_v<Tabs, TabPtr> && ...))
@@ -32,6 +40,9 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(std::shared_ptr<SingleSelectionModel<TabPtr>>, SelectionModel, selectionModel)
         CNAUI_PROPERTY(geometry::Side, Side, side)
         CNAUI_PROPERTY(TabClosingPolicy, TabClosingPolicy, tabClosingPolicy)
+        CNAUI_PROPERTY(TabDragPolicy, TabDragPolicy, tabDragPolicy)
+        /// Whether the graphics turn with their tabs at the left and right side. Otherwise they stay upright.
+        CNAUI_BOOL_PROPERTY(RotateGraphic, rotateGraphic)
         CNAUI_PROPERTY(double, TabMinWidth, tabMinWidth)
         CNAUI_PROPERTY(double, TabMaxWidth, tabMaxWidth)
         CNAUI_PROPERTY(double, TabMinHeight, tabMinHeight)
@@ -49,6 +60,8 @@ namespace cnaui::scene::control
         css::OwnedProperty<std::shared_ptr<SingleSelectionModel<TabPtr>>> selectionModel_;
         css::OwnedProperty<geometry::Side> side_;
         css::OwnedProperty<TabClosingPolicy> tabClosingPolicy_;
+        css::OwnedProperty<TabDragPolicy> tabDragPolicy_;
+        css::OwnedProperty<bool> rotateGraphic_;
         css::StyleableProperty<double> tabMinWidth_, tabMaxWidth_, tabMinHeight_, tabMaxHeight_;
     };
 }

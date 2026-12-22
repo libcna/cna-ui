@@ -22,6 +22,12 @@ namespace cnaui::scene::control
     {
     public:
         using FactoryPtr = std::shared_ptr<SpinnerValueFactory<T>>;
+        /// Style classes for other places of the arrows. Without one they are at the right, one above the other.
+        static constexpr const char* STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL = "arrows-on-right-horizontal";
+        static constexpr const char* STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL = "arrows-on-left-vertical";
+        static constexpr const char* STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL = "arrows-on-left-horizontal";
+        static constexpr const char* STYLE_CLASS_SPLIT_ARROWS_VERTICAL = "split-arrows-vertical";
+        static constexpr const char* STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL = "split-arrows-horizontal";
         Spinner() : Spinner(FactoryPtr()) {}
         explicit Spinner(FactoryPtr factory)
             : valueFactory_(this, "valueFactory", nullptr, [this] { watchFactory(); }), value_(this, "value", T()), editable_(this, "editable", false),
@@ -50,6 +56,7 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(util::Duration, InitialDelay, initialDelay)
         CNAUI_PROPERTY(util::Duration, RepeatDelay, repeatDelay)
         [[nodiscard]] const std::shared_ptr<TextField>& getEditor() const { return editor_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<std::shared_ptr<TextField>>& editorProperty() { return editorProperty_; }
         [[nodiscard]] beans::property::Property<std::string>& promptTextProperty() { return editor_->promptTextProperty(); }
         [[nodiscard]] const std::string& getPromptText() const { return editor_->getPromptText(); }
         void setPromptText(const std::string& text) { editor_->setPromptText(text); }
@@ -111,6 +118,7 @@ namespace cnaui::scene::control
             editor_->setText(factory && factory->getConverter() ? factory->getConverter()->toString(factory->getValue()) : std::string());
         }
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
+        css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
         css::OwnedProperty<FactoryPtr> valueFactory_;
         css::StoredProperty<T> value_;
         css::OwnedProperty<bool> editable_;
@@ -139,28 +147,68 @@ namespace cnaui::scene::control
                         return;
                     event.consume();
                 }));
+                this->keep(spinner.getStyleClass().subscribe([&spinner] { spinner.requestLayout(); }));
                 this->registerChangeListener(spinner.getEditor()->focusedProperty(), [&spinner] {
                     if (!spinner.getEditor()->isFocused())
                         spinner.commitQuietly();
                 });
             }
             using SkinBase<Spinner<T>>::getSkinnable;
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + getSkinnable().getEditor()->prefWidth(-1) + arrowWidth() + right; }
-            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + getSkinnable().getEditor()->prefHeight(-1) + bottom; }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrowWidth() + 20 + right; }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + getSkinnable().getEditor()->prefWidth(-1) + arrowWidth() * columns() + right; }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + getSkinnable().getEditor()->prefHeight(-1) + (place() == Place::SPLIT_VERTICAL ? 2 * arrowHeight() : 0) + bottom; }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrowWidth() * columns() + 20 + right; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return this->control().prefWidth(-1); }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
-            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + getSkinnable().getEditor()->getBaselineOffset(); }
+            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + (place() == Place::SPLIT_VERTICAL ? arrowHeight() : 0) + getSkinnable().getEditor()->getBaselineOffset(); }
             void layoutChildren(double x, double y, double w, double h) override
             {
-                const double aw = arrowWidth(), half = std::ceil(h / 2);
-                getSkinnable().getEditor()->resizeRelocate(x, y, std::max(0.0, w - aw), h);
-                up_->resizeRelocate(x + w - aw, y, aw, half);
-                down_->resizeRelocate(x + w - aw, y + half, aw, h - half);
+                const double aw = arrowWidth(), half = std::ceil(h / 2), rest = std::max(0.0, w - aw * columns());
+                const auto show = [&](double left, double upX, double downX) {
+                    getSkinnable().getEditor()->resizeRelocate(x + left, y, rest, h);
+                    up_->resizeRelocate(x + upX, y, aw, h);
+                    down_->resizeRelocate(x + downX, y, aw, h);
+                };
+                switch (place())
+                {
+                case Place::RIGHT_VERTICAL:
+                case Place::LEFT_VERTICAL:
+                {
+                    const bool left = place() == Place::LEFT_VERTICAL;
+                    getSkinnable().getEditor()->resizeRelocate(left ? x + aw : x, y, rest, h);
+                    up_->resizeRelocate(left ? x : x + w - aw, y, aw, half);
+                    down_->resizeRelocate(left ? x : x + w - aw, y + half, aw, h - half);
+                    break;
+                }
+                case Place::RIGHT_HORIZONTAL: show(0, w - aw, w - 2 * aw); break;
+                case Place::LEFT_HORIZONTAL: show(2 * aw, aw, 0); break;
+                case Place::SPLIT_HORIZONTAL: show(aw, w - aw, 0); break;
+                case Place::SPLIT_VERTICAL:
+                    const double ah = std::min(arrowHeight(), h / 3);
+                    up_->resizeRelocate(x, y, w, ah);
+                    getSkinnable().getEditor()->resizeRelocate(x, y + ah, w, h - 2 * ah);
+                    down_->resizeRelocate(x, y + h - ah, w, ah);
+                }
             }
 
         private:
+            enum class Place { RIGHT_VERTICAL, LEFT_VERTICAL, RIGHT_HORIZONTAL, LEFT_HORIZONTAL, SPLIT_VERTICAL, SPLIT_HORIZONTAL };
+            [[nodiscard]] Place place() const
+            {
+                const auto& classes = getSkinnable().getStyleClass();
+                return classes.contains(Spinner<T>::STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL) ? Place::LEFT_VERTICAL
+                    : classes.contains(Spinner<T>::STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL) ? Place::RIGHT_HORIZONTAL
+                    : classes.contains(Spinner<T>::STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL) ? Place::LEFT_HORIZONTAL
+                    : classes.contains(Spinner<T>::STYLE_CLASS_SPLIT_ARROWS_VERTICAL) ? Place::SPLIT_VERTICAL
+                    : classes.contains(Spinner<T>::STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL) ? Place::SPLIT_HORIZONTAL : Place::RIGHT_VERTICAL;
+            }
+            /// How many arrows are beside the text.
+            [[nodiscard]] int columns() const
+            {
+                const auto at = place();
+                return at == Place::SPLIT_VERTICAL ? 0 : at == Place::RIGHT_VERTICAL || at == Place::LEFT_VERTICAL ? 1 : 2;
+            }
+            [[nodiscard]] double arrowHeight() const { return std::ceil(std::max(up_->prefHeight(-1), down_->prefHeight(-1))); }
             [[nodiscard]] double arrowWidth() const { return std::ceil(std::max(up_->prefWidth(-1), down_->prefWidth(-1))); }
             std::shared_ptr<layout::StackPane> arrow(const std::string& name, int step)
             {

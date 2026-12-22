@@ -2,6 +2,7 @@
 // The expected rows were observed in JavaFX 21.
 #include "UiFixture.hpp"
 
+#include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/TreeTableView.hpp"
 #include "CNAUI/scene/control/TreeView.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
@@ -156,6 +157,17 @@ TEST_F(Trees, TreeTable)
             texts.push_back(cell->getText());
     EXPECT_NE(std::ranges::find(texts, "0b"), texts.end());
     EXPECT_EQ(texts.size(), 10U);
+
+    std::vector<std::shared_ptr<Label>> signs;
+    table->setRowFactory([&](auto&) {
+        auto row = std::make_shared<TreeTableRow<std::string>>();
+        signs.push_back(std::make_shared<Label>("+"));
+        row->setDisclosureNode(signs.back());
+        return row;
+    });
+    frame();
+    EXPECT_EQ(table->lookup(".tree-disclosure-node"), nullptr);
+    EXPECT_TRUE(std::ranges::any_of(signs, [&](const auto& sign) { return sign->getScene() == table->getScene() && sign->isVisible(); }));
 }
 
 TEST(TreeItems, ParentProperty)

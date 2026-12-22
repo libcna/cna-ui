@@ -5,6 +5,7 @@
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
@@ -279,4 +280,39 @@ TEST_F(Tables, ManyRowsAndPlaceholder)
     table->getItems().clear();
     frame();
     EXPECT_TRUE(table->lookup(".placeholder")->isVisible());
+}
+
+TEST_F(Tables, SortNodesAndDefaults)
+{
+    EXPECT_TRUE(table->getSortPolicy());
+    EXPECT_TRUE(name->getComparator());
+    EXPECT_EQ(name->tableViewProperty().getValue(), table.get());
+    auto sign = std::make_shared<shape::Rectangle>(7, 7);
+    name->setSortNode(sign);
+    table->getSortOrder().add(name);
+    frame();
+    EXPECT_EQ(order(), "abc");
+    EXPECT_TRUE(sign->isVisible());
+    EXPECT_EQ(sign->getScene(), table->getScene());
+    table->getSortOrder().clear();
+    frame();
+    EXPECT_FALSE(sign->isVisible());
+    name->setSortNode(nullptr);
+    frame();
+    EXPECT_EQ(sign->getScene(), nullptr);
+
+    auto group = std::make_shared<Names>("Group");
+    table->getColumns().remove(upper);
+    EXPECT_EQ(upper->getTableView(), nullptr);
+    group->getColumns().add(upper);
+    table->getColumns().add(group);
+    EXPECT_EQ(upper->parentColumnProperty().getValue(), group.get());
+    int seen = 0;
+    upper->setCellValueFactory([&](auto& data) {
+        seen += data.getTableView() == table.get() && data.getTableColumn() == upper.get();
+        return data.getValue()->name.get();
+    });
+    frame();
+    EXPECT_GT(seen, 0);
+    upper->setCellValueFactory(nullptr);
 }

@@ -261,3 +261,72 @@ TEST_F(Panes, TabIsDisabledWithItsPane)
     tab->setDisable(true);
     EXPECT_TRUE(tab->isDisabled());
 }
+
+TEST_F(Panes, TabsAreDragged)
+{
+    auto a = std::make_shared<Tab>("aaaa", box()), b = std::make_shared<Tab>("bbbb", box()), c = std::make_shared<Tab>("cccc", box());
+    auto pane = std::make_shared<TabPane>(a, b, c);
+    show(sized(pane, 400, 200));
+    const auto order = [&] {
+        std::string text;
+        for (const auto& tab : pane->getTabs())
+            text += tab->getText().substr(0, 1);
+        return text;
+    };
+    const auto middle = [&](int i) {
+        const auto box = pane->lookupAll(".tab").at(static_cast<std::size_t>(i))->localToScreen(pane->lookupAll(".tab").at(static_cast<std::size_t>(i))->getLayoutBounds());
+        return Point2D(box.getCenterX(), box.getCenterY());
+    };
+    const auto from = middle(0), to = middle(2);
+    drag(from, to);
+    EXPECT_EQ(order(), "abc"); // fixed by default
+    pane->setTabDragPolicy(TabPane::TabDragPolicy::REORDER);
+    press(from);
+    for (double x = from.getX(); x <= to.getX(); x += 5)
+        host.mouseMoved({x, from.getY()});
+    EXPECT_EQ(order(), "bca");
+    release(to);
+    frame();
+    EXPECT_TRUE(a->isSelected());
+    EXPECT_EQ(pane->getSelectionModel()->getSelectedIndex(), 2);
+    EXPECT_EQ(pane->lookupAll(".tab").at(2)->getTranslateX(), 0);
+    pane->setSide(cnaui::geometry::Side::LEFT);
+    frame();
+    EXPECT_GT(middle(2).getY(), middle(0).getY());
+    drag(middle(2), middle(0));
+    EXPECT_EQ(order(), "abc");
+}
+
+TEST_F(Panes, GraphicsOfTabsStayUpright)
+{
+    auto tab = std::make_shared<Tab>("t", box());
+    auto graphic = std::make_shared<Region>();
+    graphic->setPrefSize(20, 10);
+    graphic->setMaxSize(20, 10);
+    tab->setGraphic(graphic);
+    auto pane = std::make_shared<TabPane>(tab);
+    show(sized(pane, 400, 200));
+    const auto wide = [&] {
+        const auto box = graphic->localToScene(graphic->getLayoutBounds());
+        return box.getWidth() > box.getHeight();
+    };
+    EXPECT_TRUE(wide());
+    pane->setSide(cnaui::geometry::Side::RIGHT);
+    frame();
+    EXPECT_TRUE(wide());
+    pane->setRotateGraphic(true);
+    frame();
+    EXPECT_FALSE(wide());
+}
+
+TEST_F(Panes, LabelPaddingComesFromStyles)
+{
+    auto label = std::make_shared<Label>("text");
+    show(std::make_shared<Pane>(label));
+    const double w = label->getWidth(), h = label->getHeight();
+    label->setStyle("-fx-label-padding: 1 2 3 4");
+    frame();
+    EXPECT_NEAR(label->getWidth(), w + 6, 1e-6);
+    EXPECT_NEAR(label->getHeight(), h + 4, 1e-6);
+    EXPECT_EQ(label->getLabelPadding(), cnaui::geometry::Insets(1, 2, 3, 4));
+}

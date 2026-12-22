@@ -21,6 +21,11 @@ namespace cnaui::scene::control
         [[nodiscard]] virtual beans::property::Property<bool>& selectedProperty() = 0;
         [[nodiscard]] virtual const std::shared_ptr<ToggleGroup>& getToggleGroup() const = 0;
         virtual void setToggleGroup(std::shared_ptr<ToggleGroup> group) = 0;
+        [[nodiscard]] virtual beans::property::Property<std::shared_ptr<ToggleGroup>>& toggleGroupProperty() = 0;
+        /// What the toggle stands for, for example: `group->getSelectedToggle()->getUserData()`.
+        [[nodiscard]] virtual const std::any& getUserData() const = 0;
+        virtual void setUserData(std::any data) = 0;
+        [[nodiscard]] virtual std::map<std::string, std::any>& getProperties() = 0;
     };
 
     /// Lets at most one of its toggles be selected. Toggles join with setToggleGroup().

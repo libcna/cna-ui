@@ -16,11 +16,11 @@ namespace cnaui::scene::control
     // ---- TableColumnBase ----------------------------------------------------------------------
 
     TableColumnBase::TableColumnBase(std::string text)
-        : sortType_(this, "sortType", TableSortType::ASCENDING, [this] { sortingChanged(); }), text_(this, "text", std::move(text)), graphic_(this, "graphic", nullptr), id_(this, "id", ""),
+        : sortType_(this, "sortType", TableSortType::ASCENDING, [this] { sortingChanged(); }), text_(this, "text", std::move(text)), graphic_(this, "graphic", nullptr), sortNode_(this, "sortNode", nullptr), id_(this, "id", ""),
           style_(this, "style", ""), contextMenu_(this, "contextMenu", nullptr), visible_(this, "visible", true, [this] { structureChanged(); }), resizable_(this, "resizable", true),
           reorderable_(this, "reorderable", true), sortable_(this, "sortable", true), editable_(this, "editable", true), minWidth_(this, "minWidth", 10, [this] { storeWidth(limitWidth(getWidth())); }),
           prefWidth_(this, "prefWidth", DEFAULT_WIDTH, [this] { storeWidth(limitWidth(getPrefWidth())); }), maxWidth_(this, "maxWidth", 5000, [this] { storeWidth(limitWidth(getWidth())); }),
-          width_(this, "width", DEFAULT_WIDTH)
+          width_(this, "width", DEFAULT_WIDTH), parentColumn_(this, "parentColumn", nullptr)
     {
         styleClass_.add("table-column");
     }
@@ -28,6 +28,8 @@ namespace cnaui::scene::control
     {
         table_ = table;
         parent_ = parent;
+        parentColumn_.store(parent);
+        attached();
     }
     void TableColumnBase::storeWidth(double width)
     {
@@ -302,6 +304,8 @@ namespace cnaui::detail
             styleProperty().bind(column_->styleProperty());
             idProperty().bind(column_->idProperty());
             label_->setMaxSize(1e9, 1e9);
+            sign_ = arrow_;
+            sortNode_ = column_->sortNodeProperty().subscribe([this] { showSorting(place_, count_); });
             arrow_->setVisible(false);
             order_->setVisible(false);
             getChildren().addAll(label_, arrow_, order_);
@@ -313,8 +317,18 @@ namespace cnaui::detail
         /// @p place counts from 0; -1 if the table is not sorted by this column.
         void showSorting(int place, int count)
         {
-            arrow_->setVisible(place >= 0);
-            arrow_->setRotate(column_->sortDirection() == TableSortType::ASCENDING ? 180 : 0);
+            place_ = place;
+            count_ = count;
+            NodePtr sign = column_->getSortNode() ? column_->getSortNode() : std::static_pointer_cast<Node>(arrow_);
+            if (sign != sign_)
+            {
+                getChildren().remove(sign_);
+                sign_ = std::move(sign);
+                getChildren().add(1, sign_);
+            }
+            sign_->setVisible(place >= 0);
+            if (sign_ == arrow_)
+                arrow_->setRotate(column_->sortDirection() == TableSortType::ASCENDING ? 180 : 0);
             order_->setVisible(place >= 0 && count > 1);
             order_->setText(place >= 0 ? std::to_string(place + 1) : "");
             requestLayout();
@@ -333,8 +347,8 @@ namespace cnaui::detail
             label_->resizeRelocate(x, y, w - sort, h);
             if (sort <= 0)
                 return;
-            const double aw = arrow_->prefWidth(-1), ah = arrow_->prefHeight(-1);
-            arrow_->resizeRelocate(std::round(x + w - sort + 2), std::round(y + (h - ah) / 2), aw, ah);
+            const double aw = sign_->prefWidth(-1), ah = sign_->prefHeight(-1);
+            sign_->resizeRelocate(std::round(x + w - sort + 2), std::round(y + (h - ah) / 2), aw, ah);
             if (order_->isVisible())
                 order_->resizeRelocate(std::round(x + w - sort + 4 + aw), y, order_->prefWidth(-1), h);
         }
@@ -342,14 +356,17 @@ namespace cnaui::detail
     private:
         [[nodiscard]] double sortWidth() const
         {
-            if (!arrow_->isVisible())
+            if (!sign_->isVisible())
                 return 0;
-            return arrow_->prefWidth(-1) + 6 + (order_->isVisible() ? std::ceil(order_->prefWidth(-1)) + 2 : 0);
+            return sign_->prefWidth(-1) + 6 + (order_->isVisible() ? std::ceil(order_->prefWidth(-1)) + 2 : 0);
         }
         TableColumnPtr column_;
         bool leaf_;
         std::shared_ptr<Label> label_;
         std::shared_ptr<Region> arrow_;
+        util::ScopedSubscription sortNode_;
+        int place_ = -1, count_ = 0;
+        NodePtr sign_; ///< the arrow or the sort node of the column
         std::shared_ptr<Label> order_;
     };
 
@@ -931,7 +948,7 @@ namespace cnaui::detail
             {
                 const bool branched = tree != nullptr && i < table_->leaves().size() && table_->leaves()[i].get() == tree && index >= 0 && index < table_->rowCount();
                 const auto branch = branched ? table_->branch(index) : TableControl::Branch{};
-                skin->setBranch(table_, branched ? &branch : nullptr);
+                skin->setBranch(table_, branched ? &branch : nullptr, branched ? table_->disclosureNode(getSkinnable()) : nullptr);
             }
         }
     }
@@ -966,12 +983,13 @@ namespace cnaui::detail
         }));
     }
     double TableCellSkin::before() const { return arrow_ ? level_ * indent_.get() + arrow_->prefWidth(-1) : 0; }
-    void TableCellSkin::setBranch(TableControl* table, const TableControl::Branch* branch)
+    void TableCellSkin::setBranch(TableControl* table, const TableControl::Branch* branch, const NodePtr& own)
     {
         table_ = table;
-        if ((branch != nullptr) != (arrow_ != nullptr))
+        if ((branch != nullptr) != (arrow_ != nullptr) || own != own_)
         {
-            arrow_ = branch != nullptr ? makeDisclosureNode() : nullptr;
+            own_ = own;
+            arrow_ = branch == nullptr ? nullptr : own ? own : makeDisclosureNode();
             extraChildren_.clear();
             if (arrow_)
                 extraChildren_.push_back(arrow_);

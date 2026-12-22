@@ -43,6 +43,7 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(int, VisibleRowCount, visibleRowCount)
         /// The text field of an editable combo box.
         [[nodiscard]] const std::shared_ptr<TextField>& getEditor() const { return editor_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<std::shared_ptr<TextField>>& editorProperty() { return editorProperty_; }
         /// Takes the text of the editor over as the value; throws std::invalid_argument if the converter cannot read it.
         void commitValue()
         {
@@ -133,6 +134,7 @@ namespace cnaui::scene::control
         css::OwnedProperty<NodePtr> placeholder_;
         css::OwnedProperty<int> visibleRowCount_;
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
+        css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
         int size_ = 0;
         util::ScopedSubscription selection_, changes_;
     };

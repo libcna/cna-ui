@@ -228,6 +228,8 @@ namespace cnaui::scene::control
 .tab-content-area { -fx-background-color: -fx-background; }
 .tab-close-button { -fx-background-color: -fx-mark-color; -fx-shape: "M0,1 L1,0 L4,3 L7,0 L8,1 L5,4 L8,7 L7,8 L4,5 L1,8 L0,7 L3,4 z"; -fx-padding: 4; -fx-max-width: 8; -fx-max-height: 8; }
 .tab-close-button:hover { -fx-background-color: #d0393b; }
+.tab-pane.floating > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
+.tab-pane.floating > .tab-content-area { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
 .tab-down-button { -fx-padding: 0 6 0 6; }
 .tab-down-button > .arrow { -fx-max-width: 8; -fx-max-height: 4; }
 
@@ -275,6 +277,14 @@ namespace cnaui::scene::control
 .spinner > .decrement-arrow-button { -fx-background-insets: 0 1 1 0, 1 1 1 1; -fx-background-radius: 0 0 3 0; }
 .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button:hover { -fx-color: -fx-hover-base; }
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed { -fx-color: -fx-pressed-base; }
+.spinner.arrows-on-left-vertical > .increment-arrow-button { -fx-background-insets: 1 0 0 1, 1 1 0 1; -fx-background-radius: 3 0 0 0; }
+.spinner.arrows-on-left-vertical > .decrement-arrow-button { -fx-background-insets: 0 0 1 1, 1 1 1 1; -fx-background-radius: 0 0 0 3; }
+.spinner.arrows-on-right-horizontal > .increment-arrow-button, .spinner.split-arrows-horizontal > .increment-arrow-button { -fx-background-insets: 1 1 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
+.spinner.arrows-on-right-horizontal > .decrement-arrow-button, .spinner.arrows-on-left-horizontal > .increment-arrow-button { -fx-background-insets: 1 0 1 0, 1 0 1 1; -fx-background-radius: 0; }
+.spinner.arrows-on-left-horizontal > .decrement-arrow-button, .spinner.split-arrows-horizontal > .decrement-arrow-button { -fx-background-insets: 1 0 1 1, 1 1 1 1; -fx-background-radius: 3 0 0 3; }
+.spinner.split-arrows-vertical > .increment-arrow-button { -fx-background-insets: 1 1 0 1, 1 1 1 1; -fx-background-radius: 3 3 0 0; }
+.spinner.split-arrows-vertical > .decrement-arrow-button { -fx-background-insets: 0 1 1 1, 1 1 1 1; -fx-background-radius: 0 0 3 3; }
+.spinner.split-arrows-vertical > .text-field { -fx-alignment: center; }
 .increment-arrow-button > .increment-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,4 L4,0 L8,4 z"; -fx-padding: 2 4 2 4; }
 .decrement-arrow-button > .decrement-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 

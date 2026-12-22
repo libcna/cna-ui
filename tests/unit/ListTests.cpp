@@ -377,3 +377,29 @@ TEST(ChoiceBoxes, ShowingEvents)
     box.hide();
     EXPECT_EQ(log, "showing shown hiding hidden ");
 }
+
+TEST_F(Lists, SpinnerArrowPlaces)
+{
+    using S = Spinner<int>;
+    auto spinner = std::make_shared<S>(0, 10, 5);
+    show(std::make_shared<VBox>(spinner));
+    const auto places = [&](const char* name) {
+        spinner->getStyleClass().setAll("spinner", name);
+        frame();
+        const auto at = [&](const char* part) { return spinner->lookup(part)->getBoundsInParent(); };
+        const auto up = at(".increment-arrow-button"), down = at(".decrement-arrow-button"), text = at(".text-field");
+        std::string order = up.getMaxX() <= text.getMinX() ? "<" : up.getMinX() >= text.getMaxX() ? ">" : "|";
+        order += down.getMaxX() <= text.getMinX() ? "<" : down.getMinX() >= text.getMaxX() ? ">" : "|";
+        return order + (up.getMaxY() <= down.getMinY() ? "v" : up.getMinX() >= down.getMaxX() ? "h" : "?");
+    };
+    EXPECT_EQ(places("x"), ">>v");
+    EXPECT_EQ(places(S::STYLE_CLASS_ARROWS_ON_RIGHT_HORIZONTAL), ">>h");
+    EXPECT_EQ(places(S::STYLE_CLASS_ARROWS_ON_LEFT_VERTICAL), "<<v");
+    EXPECT_EQ(places(S::STYLE_CLASS_ARROWS_ON_LEFT_HORIZONTAL), "<<h");
+    EXPECT_EQ(places(S::STYLE_CLASS_SPLIT_ARROWS_HORIZONTAL), "><h");
+    const double before = spinner->getHeight();
+    EXPECT_EQ(places(S::STYLE_CLASS_SPLIT_ARROWS_VERTICAL), "||v");
+    EXPECT_GT(spinner->getHeight(), before);
+    click(*spinner->lookup(".increment-arrow-button"));
+    EXPECT_EQ(spinner->getValue(), 6);
+}

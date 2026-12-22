@@ -56,6 +56,8 @@ namespace cnaui::scene::control
         void showValue(const T& value, bool empty) { updateItem(value, empty); }
 
     protected:
+        /// Whether the cell must be updated for the new item. Equal items are the same by default.
+        [[nodiscard]] virtual bool isItemChanged(const T& oldItem, const T& newItem) const { return !detail::valuesEqual(oldItem, newItem); }
         virtual void updateItem(const T& item, bool empty)
         {
             setItem(item);

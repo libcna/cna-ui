@@ -22,6 +22,7 @@ namespace cnaui::detail
     public:
         ColumnResizeFeatures(TableControl& table, TableColumnPtr column, double delta) : table_(&table), column_(std::move(column)), delta_(delta) {}
         [[nodiscard]] TableControl* getTable() const { return table_; }
+        [[nodiscard]] TableControl* getTableControl() const { return table_; }
         [[nodiscard]] const TableColumnPtr& getColumn() const { return column_; }
         [[nodiscard]] double getDelta() const { return delta_; }
         /// The width that the columns can fill.
@@ -113,6 +114,8 @@ namespace cnaui::detail
         [[nodiscard]] virtual const Column* branchColumn() const { return nullptr; }
         [[nodiscard]] virtual Branch branch(int) const { return {}; }
         virtual void toggleBranch(int) {}
+        /// What a row shows instead of the arrow, if anything.
+        [[nodiscard]] virtual scene::NodePtr disclosureNode(const scene::control::CellBase&) const { return nullptr; }
         /// Handles the left and right key when rows are selected.
         virtual bool branchKey(const scene::input::KeyEvent&, RowBehavior&) { return false; }
         /// @}
@@ -199,7 +202,7 @@ namespace cnaui::detail
     {
     public:
         explicit TableCellSkin(scene::control::CellBase& cell);
-        void setBranch(TableControl* table, const TableControl::Branch* branch);
+        void setBranch(TableControl* table, const TableControl::Branch* branch, const scene::NodePtr& own);
         [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computeMinWidth(h, t, r, b, l) + before(); }
         [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computePrefWidth(h, t, r, b, l) + before(); }
         void layoutChildren(double x, double y, double w, double h) override;
@@ -207,7 +210,7 @@ namespace cnaui::detail
     private:
         [[nodiscard]] double before() const;
         TableControl* table_ = nullptr;
-        scene::NodePtr arrow_;
+        scene::NodePtr arrow_, own_;
         int level_ = 0;
         css::StyleableProperty<double> indent_;
     };

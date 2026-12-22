@@ -35,6 +35,8 @@ namespace cnaui::scene::control
         CNAUI_PROPERTY(double, LineSpacing, lineSpacing)
         CNAUI_PROPERTY(ContentDisplay, ContentDisplay, contentDisplay)
         CNAUI_PROPERTY(double, GraphicTextGap, graphicTextGap)
+        /// Around text and graphic, inside of the padding. Only style sheets set it, with -fx-label-padding.
+        CNAUI_READ_ONLY_PROPERTY(geometry::Insets, LabelPadding, labelPadding)
         /// Whether an underscore marks the following character as the mnemonic of the control.
         CNAUI_BOOL_PROPERTY(MnemonicParsing, mnemonicParsing)
         /// Whether the text is shortened at the moment.
@@ -65,6 +67,7 @@ namespace cnaui::scene::control
         css::StyleableProperty<double> lineSpacing_;
         css::StyleableProperty<ContentDisplay> contentDisplay_;
         css::StyleableProperty<double> graphicTextGap_;
+        css::StyleableProperty<geometry::Insets> labelPadding_;
         css::OwnedProperty<bool> mnemonicParsing_;
         ReadOnlyFlag textTruncated_;
     };

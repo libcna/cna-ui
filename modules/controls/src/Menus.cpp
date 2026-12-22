@@ -43,7 +43,7 @@ namespace cnaui::scene::control
     MenuItem::MenuItem(const std::string& text, NodePtr graphic)
         : text_(this, "text", text), graphic_(this, "graphic", std::move(graphic)), id_(this, "id", ""), style_(this, "style", ""), disable_(this, "disable", false), visible_(this, "visible", true),
           mnemonicParsing_(this, "mnemonicParsing", true), accelerator_(this, "accelerator", input::KeyCombination()), userData_(this, "userData", std::any()), styleClass_{"menu-item"},
-          parentMenu_(this, "parentMenu", nullptr)
+          parentMenu_(this, "parentMenu", nullptr), parentPopup_(this, "parentPopup", nullptr)
     {
     }
     void MenuItem::fire()
@@ -125,6 +125,8 @@ namespace cnaui::scene::control
     {
         if (showing == isShowing())
             return;
+        if (showing)
+            fireEvent(event::Event(MENU_VALIDATION_EVENT));
         fireEvent(event::Event(showing ? ON_SHOWING : ON_HIDING));
         showing_.store(showing);
         fireEvent(event::Event(showing ? ON_SHOWN : ON_HIDDEN));
@@ -456,9 +458,28 @@ namespace cnaui::scene::control
         box_->owner = this;
         box_->setItems(items_);
         setAutoHide(true);
+        items_.addListener([this](collections::ObservableList<MenuItemPtr>::Change& change) {
+            while (change.next())
+            {
+                for (const auto& item : change.getRemoved())
+                    if (item->getParentPopup() == this)
+                        item->parentPopup_.store(nullptr);
+                for (const auto& item : change.getAddedSubList())
+                    item->parentPopup_.store(this);
+            }
+        });
     }
-    ContextMenu::~ContextMenu() { ContextMenu::hide(); }
-    void ContextMenu::showItemsOf(collections::ObservableList<MenuItemPtr>& items) { box_->setItems(items); }
+    ContextMenu::~ContextMenu()
+    {
+        ContextMenu::hide();
+        for (const auto& item : items_)
+            if (item->getParentPopup() == this)
+                item->parentPopup_.store(nullptr);
+    }
+    void ContextMenu::showItemsOf(collections::ObservableList<MenuItemPtr>& items)
+    {
+        box_->setItems(items);
+    }
     void ContextMenu::setSideways(std::function<void(int)> action) { box_->sideways = std::move(action); }
     void ContextMenu::selectFirst() { box_->selectFirst(); }
     void ContextMenu::hide()
@@ -642,7 +663,11 @@ namespace cnaui::scene::control
                     }));
                     if (!item->getAccelerator().isNull())
                         add(item->getAccelerator(), [weak = std::weak_ptr(item)] {
-                            if (const auto chosen = weak.lock(); chosen && !chosen->isDisable())
+                            const auto chosen = weak.lock();
+                            if (!chosen)
+                                return;
+                            chosen->fireEvent(event::Event(MenuItem::MENU_VALIDATION_EVENT));
+                            if (!chosen->isDisable())
                                 chosen->fire();
                         });
                     if (auto* sub = dynamic_cast<Menu*>(item.get()))

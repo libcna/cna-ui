@@ -449,7 +449,7 @@ namespace cnaui::scene::control
         updateTreeItem(item);
         if (item)
         {
-            if (const T value = item->getValue(); other || this->isEmpty() || !detail::valuesEqual(value, this->getItem()) || (item->getGraphic() && item->getGraphic() != this->getGraphic()))
+            if (const T value = item->getValue(); other || this->isEmpty() || this->isItemChanged(this->getItem(), value) || (item->getGraphic() && item->getGraphic() != this->getGraphic()))
                 this->updateItem(value, false);
         }
         else

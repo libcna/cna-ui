@@ -9,6 +9,18 @@ Intentionally omitted | beans\.binding\.When\..*|beans\.binding\.(NumberBinding|
 Intentionally omitted | beans\.binding\.Bindings#unbindContent.* | ends with the subscription that the binding function returns
 Intentionally omitted | collections\.ObservableList#(filtered|sorted) | these lists share their source; use std::make_shared<FilteredList<T>>(source, predicate)
 Intentionally omitted | .*#(invalidated|changed|onChanged|call|sourceChanged) | listeners and callbacks are functions; refresh() replaces sourceChanged()
+Intentionally omitted | scene\.control\.(TableColumn|TreeTableColumn|TableColumnBase|MenuItem|Tab|Tooltip)#(getPseudoClassStates|getStyleableNode|getStyleableParent|getTypeSelector) | style sheets see the nodes that show it: headers, menu items and tabs
+Intentionally omitted | scene\.control\.TableColumnBase#.* | the typed members are in TableColumn and TreeTableColumn
+Intentionally omitted | scene\.control\.(TablePositionBase|TableSelectionModel|TableFocusModel|ResizeFeaturesBase|ConstrainedColumnResizeBase) | use the classes of TableView and TreeTableView; a function is a resize policy
+Intentionally omitted | scene\.control\.TableView\.TableViewSelectionModel#getTableModel | the items are getTableView()->getItems()
+Intentionally omitted | scene\.control\.TreeTableView(\.EditEvent|#edit.*Event) | the events of editing are sent to the column: TreeTableColumn::CellEditEvent
+Intentionally omitted | scene\.control\..*#(getInitialFocusTraversable|getInitialCursor|getInitialAlignment) | initial values are set by the constructors and the user agent style sheet
+Unsupported | scene\.control\.MenuBar#.*[uU]seSystemMenuBar.* | CNA has no access to a menu bar of the system
+Unsupported | scene\.control\.DatePicker#.*[cC]hronology.* | only the ISO calendar exists
+Intentionally omitted | scene\.control\.TextInputControl(\.Content|#getContent) | the text belongs to the control: textProperty()
+Intentionally omitted | scene\.control\.(PopupControl|ContextMenu|Tooltip)(\.CSSBridge|#.*[sS]kin.*|#.*Style.*|#.*(Pseudo|TypeSelector|CssMetaData).*) | the content of a popup is a node, which has the style and the skin
+Intentionally omitted | scene\.control\.(Skinnable|Skin#getSkinnable) | controls are the only owners of skins; SkinBase has getSkinnable()
+Intentionally omitted | scene\.control\.(SkinBase#snap(Position|Size|Space)|ScrollPane#setViewportBounds|MenuItem#setParent(Menu|Popup)) | deprecated in JavaFX, or meant for its skins only
 Intentionally omitted | css\.converter\..* | conversions are functions of css::StyleConverter
 Intentionally omitted | (beans|collections)\..*(Adapter|JavaBean).* | builds on Java reflection
 Intentionally omitted | beans\.property\.adapter\..* | builds on Java reflection

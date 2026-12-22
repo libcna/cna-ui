@@ -34,7 +34,8 @@ namespace cnaui::scene::control
           ellipsisString_(this, this, "ellipsisString", "-fx-ellipsis-string", "...", [this] { requestLayout(); }), wrapText_(this, this, "wrapText", "-fx-wrap-text", false, [this] { requestLayout(); }),
           underline_(this, this, "underline", "-fx-underline", false), lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { requestLayout(); }),
           contentDisplay_(this, this, "contentDisplay", "-fx-content-display", ContentDisplay::LEFT, [this] { requestLayout(); }),
-          graphicTextGap_(this, this, "graphicTextGap", "-fx-graphic-text-gap", 4.0, [this] { requestLayout(); }), mnemonicParsing_(this, "mnemonicParsing", false, [this] { requestLayout(); }),
+          graphicTextGap_(this, this, "graphicTextGap", "-fx-graphic-text-gap", 4.0, [this] { requestLayout(); }),
+          labelPadding_(this, this, "labelPadding", "-fx-label-padding", geometry::Insets(), [this] { requestLayout(); }), mnemonicParsing_(this, "mnemonicParsing", false, [this] { requestLayout(); }),
           textTruncated_(this, "textTruncated", false)
     {
     }
@@ -180,7 +181,7 @@ namespace cnaui::scene::control::skin
             const double g = graphic->prefWidth(-1);
             width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + textWidth : std::max(g, textWidth);
         }
-        return left + width + right;
+        return left + l.getLabelPadding().getLeft() + width + l.getLabelPadding().getRight() + right;
     }
 
     double LabeledSkin::computePrefHeight(double width, double top, double right, double bottom, double left) const
@@ -188,7 +189,7 @@ namespace cnaui::scene::control::skin
         const auto& l = getSkinnable();
         const auto text = displayedText();
         const auto graphic = shownGraphic();
-        double available = width < 0 ? 0 : std::max(1.0, width - left - right);
+        double available = width < 0 ? 0 : std::max(1.0, width - left - right - l.getLabelPadding().getLeft() - l.getLabelPadding().getRight());
         if (graphic && isHorizontal() && available > 0)
             available = std::max(1.0, available - graphic->prefWidth(-1) - l.getGraphicTextGap());
         const double textHeight = text.empty() ? (graphic ? 0 : TextLayout::lineHeight(l.getFont())) : TextLayout(text, l.getFont(), textOptions(available)).height();
@@ -199,7 +200,7 @@ namespace cnaui::scene::control::skin
             const auto display = l.getContentDisplay();
             height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + textHeight : std::max(g, textHeight);
         }
-        return top + height + bottom;
+        return top + l.getLabelPadding().getTop() + height + l.getLabelPadding().getBottom() + bottom;
     }
 
     double LabeledSkin::computeMinWidth(double, double, double right, double, double left) const
@@ -217,7 +218,7 @@ namespace cnaui::scene::control::skin
             const double g = graphic->minWidth(-1);
             width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + width : std::max(g, width);
         }
-        return left + width + right;
+        return left + l.getLabelPadding().getLeft() + width + l.getLabelPadding().getRight() + right;
     }
 
     double LabeledSkin::computeMinHeight(double, double top, double, double bottom, double) const
@@ -231,7 +232,7 @@ namespace cnaui::scene::control::skin
             const auto display = l.getContentDisplay();
             height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + height : std::max(g, height);
         }
-        return top + height + bottom;
+        return top + l.getLabelPadding().getTop() + height + l.getLabelPadding().getBottom() + bottom;
     }
 
     double LabeledSkin::computeMaxWidth(double, double, double, double, double) const { return getSkinnable().prefWidth(-1); }
@@ -254,12 +255,17 @@ namespace cnaui::scene::control::skin
         (void)right;
         (void)bottom;
         (void)left;
-        return top + offset;
+        return top + l.getLabelPadding().getTop() + offset;
     }
 
     void LabeledSkin::layoutLabelInArea(double x, double y, double w, double h)
     {
         auto& l = getSkinnable();
+        const auto& pad = l.getLabelPadding();
+        x += pad.getLeft();
+        y += pad.getTop();
+        w = std::max(0.0, w - pad.getLeft() - pad.getRight());
+        h = std::max(0.0, h - pad.getTop() - pad.getBottom());
         const auto graphic = shownGraphic();
         const std::string full = displayedText();
         const auto display = l.getContentDisplay();

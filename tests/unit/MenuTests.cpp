@@ -197,3 +197,33 @@ TEST_F(Menus, ProgressAndSeparatorSizes)
     EXPECT_EQ(line->getHeight(), 3);
     EXPECT_EQ(line->getWidth(), 400);
 }
+
+TEST_F(Menus, ValidationBeforeAccelerators)
+{
+    int done = 0, asked = 0;
+    auto paste = std::make_shared<MenuItem>("Paste");
+    paste->setAccelerator(input::KeyCombination(KeyCode::V, input::KeyCombination::CONTROL_DOWN));
+    paste->setOnAction([&] { ++done; });
+    paste->setDisable(true);
+    auto edit = std::make_shared<Menu>("Edit", nullptr, paste);
+    edit->setOnMenuValidation([&] {
+        ++asked;
+        paste->setDisable(false);
+    });
+    show(std::make_shared<VBox>(std::make_shared<MenuBar>(edit)));
+    type(KeyCode::V, {.control = true});
+    EXPECT_EQ(asked, 1);
+    EXPECT_EQ(done, 1);
+
+    auto item = std::make_shared<RadioMenuItem>("x");
+    {
+        ContextMenu menu(item);
+        EXPECT_EQ(item->getParentPopup(), &menu);
+    }
+    EXPECT_EQ(item->getParentPopup(), nullptr);
+    auto group = std::make_shared<ToggleGroup>();
+    item->setToggleGroup(group);
+    item->setUserData(std::string("value"));
+    item->setSelected(true);
+    EXPECT_EQ(std::any_cast<std::string>(group->getSelectedToggle()->getUserData()), "value");
+}

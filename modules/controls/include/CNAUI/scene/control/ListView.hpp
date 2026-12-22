@@ -344,7 +344,7 @@ namespace cnaui::scene::control
         auto* view = getListView();
         const bool inside = view != nullptr && index >= 0 && index < view->getItems().size();
         const T item = inside ? view->getItems().get(index) : T();
-        if (this->isEmpty() == inside || !inside || !detail::valuesEqual(item, this->getItem()))
+        if (this->isEmpty() == inside || !inside || this->isItemChanged(this->getItem(), item))
             this->updateItem(item, !inside);
         this->updateSelected(inside && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
         this->showFocused(inside && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index));

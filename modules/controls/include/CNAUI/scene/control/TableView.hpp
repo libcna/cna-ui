@@ -54,6 +54,7 @@ namespace cnaui::scene::control
     {
     public:
         [[nodiscard]] TableView<S>* getTableView() const { return static_cast<TableView<S>*>(this->table()); }
+        [[nodiscard]] beans::property::ReadOnlyProperty<TableView<S>*>& tableViewProperty() { return this->view_; }
 
     protected:
         using detail::ErasedColumn<detail::TableTypes<S>>::ErasedColumn;

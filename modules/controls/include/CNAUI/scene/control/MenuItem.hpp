@@ -16,6 +16,9 @@ namespace cnaui::scene::control
     class MenuItem : public event::EventTarget, public std::enable_shared_from_this<MenuItem>
     {
     public:
+        /// Sent to an item, and from there to its menus, before an accelerator is used, and to a menu before it opens: the chance
+        /// to enable or disable items.
+        static const event::EventType<event::Event> MENU_VALIDATION_EVENT;
         explicit MenuItem(const std::string& text = {}, NodePtr graphic = nullptr);
         virtual ~MenuItem() = default;
         MenuItem(const MenuItem&) = delete;
@@ -34,6 +37,13 @@ namespace cnaui::scene::control
         [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
         [[nodiscard]] const collections::ObservableList<std::string>& getStyleClass() const { return styleClass_; }
         CNAUI_READ_ONLY_PROPERTY(Menu*, ParentMenu, parentMenu)
+        /// The popup that the item was added to, or that shows its menu.
+        CNAUI_READ_ONLY_PROPERTY(ContextMenu*, ParentPopup, parentPopup)
+        [[nodiscard]] beans::property::Property<event::EventHandler<event::Event>>& onMenuValidationProperty() { return eventHandlerProperty(MENU_VALIDATION_EVENT, "onMenuValidation"); }
+        [[nodiscard]] event::EventHandler<event::Event> getOnMenuValidation() const { return getEventHandler(MENU_VALIDATION_EVENT); }
+        void setOnMenuValidation(event::EventHandler<event::Event> handler) { onMenuValidationProperty().set(std::move(handler)); }
+        /// Data of the application or of extensions.
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() { return properties_; }
         /// Does what choosing the item does.
         virtual void fire();
         void buildEventDispatchChain(event::EventDispatchChain& chain) override;
@@ -49,7 +59,10 @@ namespace cnaui::scene::control
         css::OwnedProperty<std::any> userData_;
         collections::ObservableList<std::string> styleClass_;
         css::StoredProperty<Menu*> parentMenu_;
+        css::StoredProperty<ContextMenu*> parentPopup_;
+        std::map<std::string, std::any> properties_;
     };
+    inline constexpr event::EventType<event::Event> MenuItem::MENU_VALIDATION_EVENT{event::Event::ANY, "MENU_VALIDATION_EVENT"};
 
     /// An item that is checked or not.
     class CheckMenuItem : public MenuItem
@@ -74,7 +87,10 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::Property<bool>& selectedProperty() override { return selected_; }
         [[nodiscard]] const std::shared_ptr<ToggleGroup>& getToggleGroup() const override { return toggleGroup_.get(); }
         void setToggleGroup(std::shared_ptr<ToggleGroup> group) override { toggleGroup_.set(std::move(group)); }
-        [[nodiscard]] beans::property::Property<std::shared_ptr<ToggleGroup>>& toggleGroupProperty() { return toggleGroup_; }
+        [[nodiscard]] beans::property::Property<std::shared_ptr<ToggleGroup>>& toggleGroupProperty() override { return toggleGroup_; }
+        [[nodiscard]] const std::any& getUserData() const override { return MenuItem::getUserData(); }
+        void setUserData(std::any data) override { MenuItem::setUserData(std::move(data)); }
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() override { return MenuItem::getProperties(); }
         void fire() override;
 
     private:

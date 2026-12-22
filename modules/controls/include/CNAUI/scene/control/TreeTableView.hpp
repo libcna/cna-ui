@@ -58,6 +58,7 @@ namespace cnaui::scene::control
     {
     public:
         [[nodiscard]] TreeTableView<S>* getTreeTableView() const { return static_cast<TreeTableView<S>*>(this->table()); }
+        [[nodiscard]] beans::property::ReadOnlyProperty<TreeTableView<S>*>& treeTableViewProperty() { return this->view_; }
 
     protected:
         using detail::ErasedColumn<detail::TreeTableTypes<S>>::ErasedColumn;
@@ -80,6 +81,10 @@ namespace cnaui::scene::control
         [[nodiscard]] TreeTableView<S>* getTreeTableView() const { return this->view_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeTableView<S>*>& treeTableViewProperty() { return this->view_; }
         [[nodiscard]] TreeTableRow<S>* getTableRow() const { return this->row_.get(); }
+        [[nodiscard]] TreeTableRow<S>* getTreeTableRow() const { return this->row_.get(); }
+        void updateTreeTableView(TreeTableView<S>* view) { this->updateTableView(view); }
+        void updateTreeTableRow(TreeTableRow<S>* row) { this->updateTableRow(row); }
+        void updateTreeTableColumn(std::shared_ptr<TreeTableColumn<S, T>> column) { this->updateTableColumn(std::move(column)); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeTableRow<S>*>& tableRowProperty() { return this->row_; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TreeTableCell"; }
     };
@@ -89,8 +94,11 @@ namespace cnaui::scene::control
     class TreeTableRow : public detail::TableRowCore<detail::TreeTableTypes<S>>
     {
     public:
-        TreeTableRow() : treeItem_(this, "treeItem", nullptr) { this->getStyleClass().add("tree-table-row-cell"); }
+        TreeTableRow() : treeItem_(this, "treeItem", nullptr), disclosureNode_(this, "disclosureNode", nullptr, [this] { updateIndex(this->getIndex()); }) { this->getStyleClass().add("tree-table-row-cell"); }
         CNAUI_READ_ONLY_PROPERTY(std::shared_ptr<TreeItem<S>>, TreeItem, treeItem)
+        /// Shown instead of the arrow of a branch.
+        CNAUI_PROPERTY(NodePtr, DisclosureNode, disclosureNode)
+        void updateTreeItem(std::shared_ptr<TreeItem<S>> item) { treeItem_.store(std::move(item)); }
         [[nodiscard]] TreeTableView<S>* getTreeTableView() const { return this->view_.get(); }
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeTableView<S>*>& treeTableViewProperty() { return this->view_; }
         void updateTreeTableView(TreeTableView<S>* view) { this->updateOwner(view); }
@@ -103,6 +111,7 @@ namespace cnaui::scene::control
 
     private:
         css::StoredProperty<std::shared_ptr<TreeItem<S>>> treeItem_;
+        css::OwnedProperty<NodePtr> disclosureNode_;
     };
 
     /// A tree whose items have values in several columns.
@@ -134,12 +143,17 @@ namespace cnaui::scene::control
         CNAUI_READ_ONLY_PROPERTY(int, ExpandedItemCount, expandedItemCount)
         [[nodiscard]] int getRow(const ItemPtr& item) const { return rows_.indexOf(item.get()); }
         [[nodiscard]] ItemPtr getTreeItem(int row) const { return rows_.get(row); }
-        [[nodiscard]] int getTreeItemLevel(const ItemPtr& item) const
+        /// JavaFX has both names.
+        [[nodiscard]] static int getNodeLevel(const ItemPtr& item)
         {
             int level = -1;
             for (auto at = item; at; at = at->getParent())
                 ++level;
             return level;
+        }
+        [[nodiscard]] int getTreeItemLevel(const ItemPtr& item) const
+        {
+            return getNodeLevel(item);
         }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "TreeTableView"; }
 
@@ -157,6 +171,11 @@ namespace cnaui::scene::control
         {
             const auto item = rows_.get(row);
             return {rows_.level(row) - (isShowRoot() ? 0 : 1), !item || item->isLeaf(), item && item->isExpanded()};
+        }
+        [[nodiscard]] NodePtr disclosureNode(const CellBase& row) const override
+        {
+            const auto* own = dynamic_cast<const TreeTableRow<S>*>(&row);
+            return own != nullptr ? own->getDisclosureNode() : nullptr;
         }
         void toggleBranch(int row) override
         {

@@ -17,7 +17,10 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::Property<bool>& selectedProperty() override { return selected_; }
         [[nodiscard]] const std::shared_ptr<ToggleGroup>& getToggleGroup() const override { return toggleGroup_.get(); }
         void setToggleGroup(std::shared_ptr<ToggleGroup> group) override { toggleGroup_.set(std::move(group)); }
-        [[nodiscard]] beans::property::Property<std::shared_ptr<ToggleGroup>>& toggleGroupProperty() { return toggleGroup_; }
+        [[nodiscard]] beans::property::Property<std::shared_ptr<ToggleGroup>>& toggleGroupProperty() override { return toggleGroup_; }
+        [[nodiscard]] const std::any& getUserData() const override { return ButtonBase::getUserData(); }
+        void setUserData(std::any data) override { ButtonBase::setUserData(std::move(data)); }
+        [[nodiscard]] std::map<std::string, std::any>& getProperties() override { return ButtonBase::getProperties(); }
         void fire() override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ToggleButton"; }
 
