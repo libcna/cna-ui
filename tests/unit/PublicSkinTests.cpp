@@ -350,6 +350,8 @@ TEST_F(PublicSkins, RowsOfTreeTablesHaveTheIndent)
 
 #include "CNAUI/scene/control/Accordion.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/DatePicker.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
@@ -388,6 +390,13 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
         EXPECT_NEAR(each->prefWidth(-1), 247.21, 0.01);
         EXPECT_EQ(each->prefHeight(-1), 400);
     }
+    const auto date = std::make_shared<DatePicker>();
+    const auto combo = std::make_shared<ComboBox<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("One", "Two", "Three"));
+    combo->setValue("One");
+    show(std::make_shared<cnaui::scene::layout::VBox>(date, combo, titled, accordion), 600, 400);
+    frame();
+    EXPECT_NEAR(date->prefWidth(-1), 197.25, 2);
+    EXPECT_NEAR(combo->prefWidth(-1), 86, 3);
     EXPECT_EQ(titled->prefHeight(-1), 41);
     EXPECT_EQ(accordion->prefHeight(-1), 24);
 }

@@ -258,9 +258,10 @@ namespace cnaui::scene::control
 .combo-box-base:showing, .choice-box:showing { -fx-color: -fx-pressed-base; }
 .combo-box-base:focused, .choice-box:focused, .combo-box-base:editable:focus-within { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
 .combo-box-base:disabled, .choice-box:disabled, .spinner:disabled { -fx-opacity: 0.45; }
-.combo-box-base > .arrow-button, .choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0.667em; }
+.combo-box-base > .arrow-button { -fx-padding: 0.5em 0.667em 0.5em 0.833em; }
+.choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0.667em; }
 .combo-box-base:editable > .arrow-button { -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 0 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
-.combo-box-base > .list-cell { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-background-color: transparent; -fx-background: -fx-color; -fx-text-fill: -fx-text-base-color; }
+.combo-box-base > .list-cell { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-background-color: transparent; -fx-background: -fx-color; -fx-text-fill: -fx-text-base-color; }
 .combo-box-base > .text-field { -fx-background-color: -fx-control-inner-background; -fx-background-insets: 1 0 1 1; -fx-background-radius: 3 0 0 3; }
 .choice-box { -fx-padding: 0 0 0 0.667em; }
 .choice-box > .label { -fx-padding: 0.333em 0 0.333em 0; -fx-text-fill: -fx-text-base-color; }
