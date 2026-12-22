@@ -136,7 +136,7 @@ namespace cnaui::scene::transform
         }
         [[nodiscard]] event::EventHandler<TransformChangedEvent> getOnTransformChanged() const { return getEventHandler(TransformChangedEvent::TRANSFORM_CHANGED); }
         void setOnTransformChanged(event::EventHandler<TransformChangedEvent> handler) { onTransformChangedProperty().set(std::move(handler)); }
-        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, nullptr); }
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.prepend(*this, nullptr); }
 
     protected:
         virtual void transformChanged()

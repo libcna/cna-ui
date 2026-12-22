@@ -14,10 +14,12 @@
 #include "CNAUI/detail/StyleMap.hpp"
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/event/EventTarget.hpp"
+#include "CNAUI/scene/CacheHint.hpp"
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/effect/Effect.hpp"
 #include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/input/InputEvents.hpp"
+#include "CNAUI/scene/input/InputMethodRequests.hpp"
 #include "CNAUI/scene/transform/Transform.hpp"
 
 namespace cnaui::detail
@@ -122,6 +124,10 @@ namespace cnaui::scene
         CNAUI_PROPERTY(NodePtr, Clip, clip)
         /// Siblings with a higher view order are painted first, that is behind.
         CNAUI_PROPERTY(double, ViewOrder, viewOrder)
+        /// Asks to keep a picture of the node. Changes nothing here: CNAUI always keeps the pictures of
+        /// letters, shapes and layers, and draws the rest faster than a picture of it.
+        CNAUI_BOOL_PROPERTY(Cache, cache)
+        CNAUI_PROPERTY(CacheHint, CacheHint, cacheHint)
         /// @}
 
         /// @name Position and transformation
@@ -137,6 +143,9 @@ namespace cnaui::scene
         [[nodiscard]] collections::ObservableList<std::shared_ptr<transform::Transform>>& getTransforms() { return transforms_; }
         [[nodiscard]] const transform::Matrix& getLocalToParentTransform() const;
         [[nodiscard]] transform::Matrix getLocalToSceneTransform() const;
+        [[nodiscard]] beans::property::ReadOnlyProperty<transform::Matrix>& localToParentTransformProperty() const;
+        /// Also changes with every ancestor.
+        [[nodiscard]] beans::property::ReadOnlyProperty<transform::Matrix>& localToSceneTransformProperty() const;
 
         [[nodiscard]] Point2D localToParent(Point2D p) const { return getLocalToParentTransform().transform(p); }
         [[nodiscard]] Point2D parentToLocal(Point2D p) const;
@@ -148,6 +157,8 @@ namespace cnaui::scene
         [[nodiscard]] Point2D localToScreen(Point2D p) const;
         [[nodiscard]] Bounds localToScreen(const Bounds& b) const;
         [[nodiscard]] Point2D screenToLocal(Point2D p) const;
+        /// The part of the screen that the bounds cover, in square pixels; whatever is hidden counts too.
+        [[nodiscard]] double computeAreaInScreen() const;
         /// Whether an area in local coordinates touches the node.
         [[nodiscard]] bool intersects(const Bounds& local) const { return getBoundsInLocal().intersects(local); }
         [[nodiscard]] bool intersects(double x, double y, double width, double height) const { return intersects(Bounds(x, y, width, height)); }
@@ -205,6 +216,11 @@ namespace cnaui::scene
         /// Whether Tab and arrow keys stop here.
         CNAUI_BOOL_PROPERTY(FocusTraversable, focusTraversable)
         virtual void requestFocus();
+        /// Makes a node that takes text by itself work with input methods.
+        CNAUI_PROPERTY(std::shared_ptr<input::InputMethodRequests>, InputMethodRequests, inputMethodRequests)
+        using EventTarget::eventDispatcherProperty;
+        using EventTarget::getEventDispatcher;
+        using EventTarget::setEventDispatcher;
 
         CNAUI_ON_EVENT(MouseClicked, input::MouseEvent, MOUSE_CLICKED)
         CNAUI_ON_EVENT(MousePressed, input::MouseEvent, MOUSE_PRESSED)
@@ -224,6 +240,8 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(MouseDragOver, input::MouseDragEvent, MOUSE_DRAG_OVER)
         CNAUI_ON_EVENT(MouseDragReleased, input::MouseDragEvent, MOUSE_DRAG_RELEASED)
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
+        CNAUI_ON_EVENT(ScrollStarted, input::ScrollEvent, SCROLL_STARTED)
+        CNAUI_ON_EVENT(ScrollFinished, input::ScrollEvent, SCROLL_FINISHED)
         CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
         CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)
@@ -265,7 +283,7 @@ namespace cnaui::scene
         [[nodiscard]] virtual bool blocksMouse() const { return true; }
         /// @internal Text input wants an on-screen keyboard and composition here; the box of the
         /// caret in local coordinates.
-        [[nodiscard]] virtual std::optional<Bounds> textInputArea() const { return std::nullopt; }
+        [[nodiscard]] virtual std::optional<Bounds> textInputArea() const;
 
     protected:
         Node();
@@ -294,6 +312,13 @@ namespace cnaui::scene
 
         void dispatchCapturingEvent(event::Event& event) override;
         void dispatchBubblingEvent(event::Event& event) override;
+        /// For nodes that set their state themselves; the scene sets it as well.
+        /// @{
+        void setDisabled(bool value) { setStateFlag(disabled_, value, "disabled"); }
+        void setHover(bool value) { setStateFlag(hover_, value, "hover"); }
+        void setPressed(bool value) { setStateFlag(pressed_, value, "pressed"); }
+        void setFocused(bool value) { setStateFlag(focused_, value, "focused"); }
+        /// @}
         /// Called after the node has moved to another scene (or to none).
         virtual void sceneChanged(Scene* oldScene) { (void)oldScene; }
         virtual void setSceneInternal(Scene* scene);
@@ -329,6 +354,23 @@ namespace cnaui::scene
             mutable Bounds value_;
             mutable bool valid_ = false;
         };
+        /// A matrix that is computed when somebody asks. Made when somebody asks for the property.
+        class MatrixProperty final : public beans::property::ReadOnlyProperty<transform::Matrix>
+        {
+        public:
+            using Compute = transform::Matrix (*)(const Node&);
+            MatrixProperty(const Node& owner, std::string_view name, Compute compute) : owner_(owner), name_(name), compute_(compute) {}
+            [[nodiscard]] const transform::Matrix& getValue() const override { return value_ = compute_(owner_); }
+            [[nodiscard]] const void* getBean() const override { return &owner_; }
+            [[nodiscard]] std::string_view getName() const override { return name_; }
+            void notify() { fireValueChangedEvent(); }
+
+        private:
+            const Node& owner_;
+            std::string_view name_;
+            Compute compute_;
+            mutable transform::Matrix value_;
+        };
         template <typename T>
         class Internal final : public css::OwnedProperty<T>
         {
@@ -343,6 +385,8 @@ namespace cnaui::scene
         virtual void mnemonicFired();
         void setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass);
         void boundsInParentChanged();
+        void matrixChanged();
+        void sceneMatrixChanged();
 
         // Style state comes first: the properties below register with it.
         std::vector<int> pseudoClasses_;
@@ -393,6 +437,10 @@ namespace cnaui::scene
         Internal<bool> hover_, pressed_, focused_, focusVisible_, focusWithin_;
         css::StyleableProperty<bool> focusTraversable_;
         mutable std::optional<transform::Matrix> localToParent_;
+        css::OwnedProperty<bool> cache_{this, "cache", false};
+        css::OwnedProperty<CacheHint> cacheHint_{this, "cacheHint", CacheHint::DEFAULT};
+        css::OwnedProperty<std::shared_ptr<input::InputMethodRequests>> inputMethodRequests_{this, "inputMethodRequests", nullptr};
+        mutable std::unique_ptr<MatrixProperty> localToParentTransform_, localToSceneTransform_;
         std::vector<Node*> clipping_; ///< the nodes that use this one as clip
     };
 }

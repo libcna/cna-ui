@@ -23,7 +23,7 @@ namespace cnaui::scene::control
     ButtonBase::ButtonBase(const std::string& text, NodePtr graphic)
         : Labeled(text, std::move(graphic)), armed_(this, "armed", false, [this] { pseudoClassStateChanged(pseudo("armed"), isArmed()); })
     {
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
         setMnemonicParsing(true);
     }
     void ButtonBase::arm() { armed_.store(true); }
@@ -44,7 +44,7 @@ namespace cnaui::scene::control
           })
     {
         getStyleClass().add("button");
-        setAlignment(geometry::Pos::CENTER);
+        css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
     }
     Button::~Button() = default;
 
@@ -132,7 +132,7 @@ namespace cnaui::scene::control
           })
     {
         getStyleClass().add("toggle-button");
-        setAlignment(geometry::Pos::CENTER);
+        css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
     }
     ToggleButton::~ToggleButton()
     {
@@ -181,7 +181,7 @@ namespace cnaui::scene::control
     RadioButton::RadioButton(const std::string& text) : ToggleButton(text)
     {
         getStyleClass().setAll("radio-button");
-        setAlignment(geometry::Pos::CENTER_LEFT);
+        css::setInitial(alignmentProperty(), geometry::Pos::CENTER_LEFT);
     }
     void RadioButton::fire()
     {
@@ -235,7 +235,7 @@ namespace cnaui::scene::control
         : ButtonBase(text, std::move(graphic)), visited_(this, "visited", false, [this] { pseudoClassStateChanged(pseudo("visited"), isVisited()); })
     {
         getStyleClass().add("hyperlink");
-        setCursor(Cursor::HAND);
+        css::setInitial(cursorProperty(), Cursor::HAND);
         setMnemonicParsing(false);
     }
     void Hyperlink::fire()

@@ -32,7 +32,7 @@ namespace cnaui::concurrent
         CNAUI_READ_ONLY_PROPERTY(std::string, Title, title)
         /// Ends the work; false if it has ended already.
         virtual bool cancel() = 0;
-        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, nullptr); }
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.prepend(*this, nullptr); }
 
         CNAUI_ON_EVENT(Scheduled, WorkerStateEvent, WORKER_STATE_SCHEDULED)
         CNAUI_ON_EVENT(Running, WorkerStateEvent, WORKER_STATE_RUNNING)

@@ -30,12 +30,20 @@ Intentionally omitted | beans\.property\..*PropertyBase | property classes are c
 Intentionally omitted | beans\.binding\..*Expression | the methods are part of beans::value::ObservableValue
 Intentionally omitted | beans\.value\.(Observable|Writable)(Boolean|Double|Float|Integer|Long|Number|Object|String|List|Map|Set)?Value | one template, beans::value::ObservableValue
 Intentionally omitted | print\..* | outside the scope of a user interface inside a game library
-Unsupported | scene\.(PerspectiveCamera|ParallelCamera|Camera|LightBase|PointLight|AmbientLight|DirectionalLight|SpotLight|SubScene|SceneAntialiasing|DepthTest) | 3D scenes; the game draws 3D with CNA
+Unsupported | scene\.(PerspectiveCamera|ParallelCamera|Camera|LightBase|PointLight|AmbientLight|DirectionalLight|SpotLight|SubScene|DepthTest) | 3D scenes; the game draws 3D with CNA
 Unsupported | scene\.shape\.(Box|Cylinder|Sphere|Mesh.*|TriangleMesh.*|ObservableFaceArray|Shape3D|CullFace|DrawMode|VertexFormat)|scene\.paint\.(Material|PhongMaterial) | 3D scenes; the game draws 3D with CNA
 Unsupported | scene\.robot\..* | needs control over the whole desktop
 Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
-Unsupported | application\.(ConditionalFeature|Preloader.*) | features are fixed at build time and an application starts at once
+Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members
+Unsupported | application\.Platform#startup | CNAUI starts with Application::launch() or inside a game
+Unsupported | stage\.Window#.*[rR]enderScale.* | the scale is that of the desktop or the game; see getOutputScaleX()
+Intentionally omitted | stage\.(Window|PopupWindow)#(setScene|show) | public in Stage; the scene of a popup is fixed
+Intentionally omitted | event\.Event#(NULL_SOURCE_TARGET|consumed|eventType|target) | a source or target may be nullptr, and the fields are private
+Intentionally omitted | event\.EventType#ROOT | the same as Event::ANY
+Intentionally omitted | css\.Styleable#.* | only nodes are styleable, and Node has these members
+Intentionally omitted | scene\.Node#(getStyleableParent|getInitialCursor|getInitialFocusTraversable) | the parent is getParent(); constructors set initial values with css::setInitial()
+Intentionally omitted | scene\.Parent#updateBounds | bounds are computed when somebody asks
 Intentionally omitted | .*#(getClassCssMetaData|getCssMetaData|getControlCssMetaData) | not needed, properties register themselves
 Intentionally omitted | beans\.binding\..*Binding#.* | not subclassable; create bindings with Bindings::createXxxBinding
 Intentionally omitted | beans\.binding\.Bindings#(and|or|not) | C++ keywords, therefore and_, or_ and not_

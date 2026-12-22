@@ -53,7 +53,7 @@ namespace cnaui::scene::control
     }
     void MenuItem::buildEventDispatchChain(event::EventDispatchChain& chain)
     {
-        chain.append(*this, *this, weak_from_this().lock());
+        chain.prepend(*this, weak_from_this().lock());
         if (auto* parent = getParentMenu())
             parent->buildEventDispatchChain(chain);
     }
@@ -229,7 +229,7 @@ namespace cnaui::scene::control
         Box()
         {
             getStyleClass().add("context-menu");
-            setFocusTraversable(true);
+            css::setInitial(focusTraversableProperty(), true);
             addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
                 if (event.isAltDown() ? mnemonicPressed(event) : keyPressed(event.getCode()))
                     event.consume();

@@ -8,6 +8,9 @@
 
 #include "CNAUI/detail/UiHost.hpp"
 #include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/text/Text.hpp"
+#include "CNAUI/stage/Screen.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/stage/PopupWindow.hpp"
 #include "CNAUI/stage/Stage.hpp"
@@ -99,6 +102,7 @@ namespace cnaui::stage
         {
             const auto frame = detail::UiHost::frameInsets(*this);
             scene->initializeSize();
+            scene->setPositionInternal(frame.getLeft(), frame.getTop());
             scene->resize(std::max(0.0, getWidth() - frame.getLeft() - frame.getRight()), std::max(0.0, getHeight() - frame.getTop() - frame.getBottom()));
             scene->setWindowFocused(isFocused());
             host_->requestFrame();
@@ -164,6 +168,7 @@ namespace cnaui::stage
             const auto frame = detail::UiHost::frameInsets(*this);
             const double extraW = frame.getLeft() + frame.getRight(), extraH = frame.getTop() + frame.getBottom();
             attachedScene_->initializeSize();
+            attachedScene_->setPositionInternal(frame.getLeft(), frame.getTop());
             const auto [outerWidth, outerHeight] = limitSize(explicitWidth_ ? getWidth() : attachedScene_->getWidth() + extraW, explicitHeight_ ? getHeight() : attachedScene_->getHeight() + extraH);
             const double w = std::max(0.0, outerWidth - extraW), h = std::max(0.0, outerHeight - extraH);
             resizing_ = true;
@@ -226,7 +231,7 @@ namespace cnaui::stage
           fullScreen_(this, "fullScreen", false,
                       [this] {
                           if (host() != nullptr && host()->mainWindow() == this)
-                              host()->platform().setFullScreen(isFullScreen());
+                              enterFullScreen();
                       }),
           iconified_(this, "iconified", false,
                      [this] {
@@ -240,8 +245,56 @@ namespace cnaui::stage
                      }),
           minWidth_(this, "minWidth", 0.0, [this] { sizeRequested(); }), minHeight_(this, "minHeight", 0.0, [this] { sizeRequested(); }),
           maxWidth_(this, "maxWidth", std::numeric_limits<double>::max(), [this] { sizeRequested(); }), maxHeight_(this, "maxHeight", std::numeric_limits<double>::max(), [this] { sizeRequested(); }),
-          fullScreenExitKey_(this, "fullScreenExitKeyCombination", {}), style_(style)
+          fullScreenExitKey_(this, "fullScreenExitKeyCombination", {}), fullScreenExitHint_(this, "fullScreenExitHint", std::nullopt),
+          alwaysOnTop_(this, "alwaysOnTop", false,
+                       [this] {
+                           if (host() != nullptr)
+                               host()->raise(*this);
+                       }),
+          style_(style)
     {
+        icons_.subscribe([this] {
+            if (host() != nullptr)
+                host()->requestFrame();
+        });
+    }
+
+    void Stage::enterFullScreen()
+    {
+        exitHintEnd_ = {};
+        exitHintPlace_ = {};
+        exitHint_.reset();
+        if (!host()->platform().setFullScreen(isFullScreen()) || !isFullScreen())
+            return;
+        const auto keys = getFullScreenExitKeyCombination();
+        std::string hint = getFullScreenExitHint().value_or("");
+        if (!getFullScreenExitHint() && keys != scene::input::KeyCombination::NO_MATCH)
+            hint = "Press " + (keys.isNull() ? "Esc" : keys.getDisplayText()) + " to exit full-screen mode.";
+        if (hint.empty())
+            return;
+        const auto text = std::make_shared<scene::text::Text>(hint);
+        text->setFont(scene::text::Font(18));
+        text->setFill(scene::paint::Color::WHITE);
+        const auto box = std::make_shared<scene::layout::StackPane>(text);
+        box->setPadding(geometry::Insets(14, 24, 14, 24));
+        box->setBackground(scene::layout::Background(scene::layout::BackgroundFill(scene::paint::Color(0, 0, 0, 0.7), scene::layout::CornerRadii(6), {})));
+        box->setMouseTransparent(true);
+        const auto popup = std::make_shared<Popup>();
+        popup->getContent().add(box);
+        exitHint_ = popup;
+        popup->show(*this, 0, 0);
+        // The window gets its new size in one of the next frames.
+        const auto place = [this, raw = popup.get()](const auto&, double, double) {
+            raw->setX(std::round((getWidth() - raw->getWidth()) / 2));
+            raw->setY(std::round(getHeight() / 8));
+        };
+        popup->widthProperty().addListener(place);
+        exitHintPlace_ = widthProperty().addListener(place);
+        place(*this, 0, 0);
+        exitHintEnd_ = detail::UiThread::instance().schedule(std::chrono::seconds(4), [this] {
+            exitHintPlace_ = {};
+            exitHint_.reset();
+        });
     }
 
     std::pair<double, double> Stage::limitSize(double width, double height) const
@@ -263,6 +316,11 @@ namespace cnaui::stage
 
     Stage::~Stage() { Stage::hide(); }
 
+    void Stage::makePrimary(detail::UiHost& host)
+    {
+        primaryHost_ = &host;
+        host.announce();
+    }
     void Stage::requireHidden() const
     {
         if (isShowing())
@@ -295,7 +353,7 @@ namespace cnaui::stage
             platform.setTitle(getTitle());
             platform.setResizable(isResizable());
             if (isFullScreen())
-                platform.setFullScreen(true);
+                enterFullScreen();
             return;
         }
         auto* host = owner_ != nullptr && owner_->host() != nullptr ? owner_->host() : detail::UiHost::current();
@@ -380,6 +438,46 @@ namespace cnaui::stage
         placing_ = false;
     }
 
+    namespace
+    {
+        /// The primary screen first, as everywhere the only one.
+        collections::ObservableList<Screen>& allScreens()
+        {
+            static auto& all = *new collections::ObservableList<Screen>();
+            return all;
+        }
+    }
+    void Screen::update()
+    {
+        const auto* host = detail::UiHost::currentOrNext();
+        std::pair<double, double> size;
+        if (host != nullptr)
+        {
+            const Window* main = host->mainWindow();
+            size = host->width() > 0 ? std::pair(host->width(), host->height()) : main != nullptr ? std::pair(main->getWidth(), main->getHeight()) : host->platform().monitorSize();
+        }
+        const Screen now({0, 0, size.first, size.second}, host != nullptr ? host->scale() : 1);
+        if (allScreens().isEmpty())
+            allScreens().add(now);
+        else if (!(allScreens().get(0) == now))
+            allScreens().set(0, now);
+    }
+    Screen Screen::getPrimary()
+    {
+        update();
+        return allScreens().get(0);
+    }
+    collections::ObservableList<Screen>& Screen::getScreens()
+    {
+        update();
+        return allScreens();
+    }
+    std::vector<Screen> Screen::getScreensForRectangle(double x, double y, double width, double height)
+    {
+        const Screen screen = getPrimary();
+        return screen.getBounds().intersects(geometry::Rectangle2D(x, y, width, height)) ? std::vector{screen} : std::vector<Screen>();
+    }
+
     PopupWindow::~PopupWindow() { PopupWindow::hide(); }
 
     void PopupWindow::show(Window& owner, double screenX, double screenY)
@@ -389,7 +487,7 @@ namespace cnaui::stage
             throw std::logic_error("Popup.show: the owner window is not showing");
         if (!isShowing())
         {
-            owner_ = &owner;
+            ownerWindow_.store(&owner);
             // A popup looks like the scene it belongs to.
             if (const auto own = getScene(), from = owner.getScene(); own && from)
                 for (int i = 0; i < from->getStylesheets().size(); ++i)
@@ -415,7 +513,7 @@ namespace cnaui::stage
     {
         if (owner.getScene() == nullptr || owner.getScene()->getWindow() == nullptr)
             throw std::logic_error("Popup.show: the owner node is not in a window");
-        ownerNode_ = owner.weak_from_this();
+        ownerNode_.store(owner.weak_from_this());
         show(*owner.getScene()->getWindow(), screenX, screenY);
     }
 
@@ -423,9 +521,9 @@ namespace cnaui::stage
     {
         for (auto* child : std::vector<PopupWindow*>(children_))
             child->hide();
-        if (auto* parent = dynamic_cast<PopupWindow*>(owner_))
+        if (auto* parent = dynamic_cast<PopupWindow*>(getOwnerWindow()))
             std::erase(parent->children_, this);
-        owner_ = nullptr;
+        ownerWindow_.store(nullptr);
         Window::hide();
     }
 

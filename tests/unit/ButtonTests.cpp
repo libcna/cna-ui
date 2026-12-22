@@ -186,3 +186,18 @@ TEST_F(Buttons, HandlerIsAProperty)
     b.fire();
     EXPECT_EQ(fired, 1);
 }
+
+TEST_F(Buttons, DefaultsGiveWayToStyleSheets)
+{
+    auto button = std::make_shared<Button>("Text");
+    show(std::make_shared<VBox>(button));
+    EXPECT_EQ(button->getAlignment(), cnaui::geometry::Pos::CENTER);
+    scene->getStylesheets().add("data:text/css,.button { -fx-alignment: center-left; -fx-focus-traversable: false; }");
+    frame();
+    EXPECT_EQ(button->getAlignment(), cnaui::geometry::Pos::CENTER_LEFT);
+    EXPECT_FALSE(button->isFocusTraversable());
+    scene->getStylesheets().clear();
+    frame();
+    EXPECT_EQ(button->getAlignment(), cnaui::geometry::Pos::CENTER);
+    EXPECT_TRUE(button->isFocusTraversable());
+}

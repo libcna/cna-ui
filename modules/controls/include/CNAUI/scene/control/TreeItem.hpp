@@ -111,7 +111,7 @@ namespace cnaui::scene::control
         void buildEventDispatchChain(event::EventDispatchChain& chain) override
         {
             for (TreeItem* item = this; item != nullptr; item = item->parent_.get())
-                chain.append(*item, *item, item->weak_from_this().lock());
+                chain.prepend(*item, item->weak_from_this().lock());
         }
 
     private:

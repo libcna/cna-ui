@@ -50,8 +50,8 @@ namespace cnaui::scene::control
           displayCaret_(this, this, "displayCaret", "-fx-display-caret", true, [this] { requestLayout(); })
     {
         getStyleClass().add("text-input");
-        setFocusTraversable(true);
-        setCursor(Cursor::TEXT);
+        css::setInitial(focusTraversableProperty(), true);
+        css::setInitial(cursorProperty(), Cursor::TEXT);
     }
 
     TextInputControl::~TextInputControl()

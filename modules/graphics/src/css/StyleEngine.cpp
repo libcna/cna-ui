@@ -11,6 +11,7 @@
 
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::detail
 {
@@ -107,7 +108,7 @@ namespace cnaui::detail
         /// Loads a style sheet once for all scenes. Problems are reported on stderr, as JavaFX does.
         void load(const std::string& source, StyleOrigin origin, std::vector<SheetPtr>& into, int depth = 0)
         {
-            static std::map<std::string, SheetPtr> loaded;
+            static std::map<std::pair<std::string, StyleOrigin>, SheetPtr> loaded;
             constexpr std::string_view dataPrefix = "data:text/css,";
             SheetPtr sheet;
             std::string path = source;
@@ -116,7 +117,7 @@ namespace cnaui::detail
                 path.erase(0, 7);
             else if (path.starts_with("file:"))
                 path.erase(0, 5);
-            if (const auto it = loaded.find(source); it != loaded.end())
+            if (const auto it = loaded.find({source, origin}); it != loaded.end())
                 sheet = it->second;
             else
             {
@@ -147,7 +148,7 @@ namespace cnaui::detail
                         std::fprintf(stderr, "CNAUI CSS: %s\n", error.what());
                     }
                 sheet = index(parsed, origin);
-                loaded[source] = sheet;
+                loaded[{source, origin}] = sheet;
             }
             if (depth < 8)
                 for (const auto& import : sheet->sheet->imports())
@@ -160,6 +161,19 @@ namespace cnaui::detail
             static std::vector<SheetPtr> sheets;
             return sheets;
         }
+
+        /// The sheet instead of them, and how often it was changed.
+        struct Replacement
+        {
+            std::string source;
+            std::size_t revision = 0;
+        };
+        Replacement& replacement()
+        {
+            static Replacement value;
+            return value;
+        }
+        bool isBuiltIn(const std::string& source) { return source.empty() || source == "MODENA" || source == "CASPIAN"; }
 
         bool matchesCompound(const css::SimpleSelector& s, const Node& node)
         {
@@ -204,10 +218,16 @@ namespace cnaui::detail
 
     const std::vector<SheetPtr>& StyleEngine::sceneSheets()
     {
-        if (!sheetsValid_ || userAgentCount_ != userAgentSheets().size())
+        if (!sheetsValid_ || userAgentCount_ != userAgentSheets().size() || userAgentRevision_ != replacement().revision)
         {
-            sheets_ = userAgentSheets();
-            userAgentCount_ = sheets_.size();
+            const std::string& base = isBuiltIn(scene_.getUserAgentStylesheet()) ? replacement().source : scene_.getUserAgentStylesheet();
+            sheets_.clear();
+            if (isBuiltIn(base))
+                sheets_ = userAgentSheets();
+            else
+                load(base, StyleOrigin::USER_AGENT, sheets_);
+            userAgentCount_ = userAgentSheets().size();
+            userAgentRevision_ = replacement().revision;
             for (const auto& source : scene_.getStylesheets())
                 load(source, StyleOrigin::AUTHOR, sheets_);
             sheetsValid_ = true;
@@ -236,8 +256,11 @@ namespace cnaui::detail
         std::vector<SheetPtr> result = sceneSheets();
         std::vector<const Parent*> parents;
         for (const Node* at = &node; at != nullptr; at = at->getParent())
-            if (const auto* parent = dynamic_cast<const Parent*>(at); parent != nullptr && !parent->getStylesheets().isEmpty())
+            if (const auto* parent = dynamic_cast<const Parent*>(at); parent != nullptr && (!parent->getStylesheets().isEmpty() || !parent->getUserAgentStylesheet().empty()))
                 parents.push_back(parent);
+        for (const Parent* parent : parents)
+            if (const auto own = parent->getUserAgentStylesheet(); !own.empty())
+                load(own, StyleOrigin::USER_AGENT, result);
         for (auto it = parents.rbegin(); it != parents.rend(); ++it)
             for (const auto& source : (*it)->getStylesheets())
                 load(source, StyleOrigin::AUTHOR, result);
@@ -501,6 +524,11 @@ namespace cnaui::detail
     void StyleEngine::applyPending()
     {
         const auto root = scene_.getRoot();
+        if (root && userAgentRevision_ != replacement().revision)
+        {
+            (void)sceneSheets();
+            root->reapplyCss();
+        }
         if (!root || (!root->cssDirty_ && !root->cssDirtyBelow_))
             return;
         parentSheets_ = scene_.hasParentStylesheets();
@@ -519,6 +547,18 @@ namespace cnaui::detail
 }
 
 void cnaui::detail::addUserAgentStylesheet(std::string_view text) { StyleEngine::addUserAgentStylesheet(text); }
+void cnaui::detail::setUserAgentStylesheet(const std::string& source)
+{
+    auto& current = replacement();
+    if (current.source == source)
+        return;
+    current.source = source;
+    ++current.revision;
+    for (stage::Window* window : stage::Window::getWindows())
+        if (window->getScene())
+            window->getScene()->requestFrame();
+}
+const std::string& cnaui::detail::getUserAgentStylesheet() { return replacement().source; }
 
 namespace cnaui::css
 {

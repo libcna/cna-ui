@@ -85,7 +85,7 @@ namespace cnaui::scene::control
         CNAUI_DIALOG_EVENT(Hidden, DIALOG_HIDDEN)
         CNAUI_DIALOG_EVENT(CloseRequest, DIALOG_CLOSE_REQUEST)
 #undef CNAUI_DIALOG_EVENT
-        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, nullptr); }
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.prepend(*this, nullptr); }
 
         /// @internal A button was used, or the dialog closed without one.
         void finish(const std::optional<ButtonType>& button);

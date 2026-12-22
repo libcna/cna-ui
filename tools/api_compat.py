@@ -184,6 +184,8 @@ def note(statement, kind, scope, classes, functions, aliases):
             aliases[scope + "::" + statement[1]] = "".join(statement[3:]).removeprefix("typename")
         elif kind == "class":
             classes[scope][1].add(statement[-1])
+        elif "::" in statement:  # using event::Event;
+            aliases.setdefault(scope + "::" + statement[-1], "".join(statement[1:]))
         return
     depth, name = 0, None
     for i, word in enumerate(statement):

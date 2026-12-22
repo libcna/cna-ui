@@ -5,11 +5,13 @@
 #include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::input;
 using cnaui::scene::layout::HBox;
+using cnaui::scene::layout::Pane;
 using cnaui::scene::shape::Rectangle;
 
 class Drag : public cnaui::test::UiTest
@@ -248,4 +250,52 @@ TEST_F(Drag, ClipboardFormats)
     clipboard.setBackend({});
     clipboard.clear();
     EXPECT_TRUE(clipboard.getContentTypes().empty());
+}
+
+TEST_F(Drag, DetailsOfTheInput)
+{
+    using namespace cnaui::scene::input;
+    auto pane = std::make_shared<Pane>();
+    auto box = std::make_shared<cnaui::scene::shape::Rectangle>(20, 10, 50, 50);
+    pane->getChildren().add(box);
+    show(pane);
+    std::string seen;
+    pane->setOnMousePressed([&](MouseEvent& e) {
+        const auto pick = e.getPickResult();
+        seen += pick.getIntersectedNode() == box.get() ? "box " : pick.getIntersectedNode() == pane.get() ? "root " : "none ";
+        seen += std::to_string(static_cast<int>(pick.getIntersectedPoint().getX())) + (e.isBackButtonDown() ? " back " : " ") + (e.isForwardButtonDown() ? "forward " : "");
+    });
+    click(Point2D(25, 20), MouseButton::BACK);
+    click(Point2D(5, 5), MouseButton::FORWARD);
+    EXPECT_EQ(seen, "box 25 back root 5 forward ");
+
+    pane->setOnScroll([&](ScrollEvent& e) {
+        EXPECT_EQ(e.getTextDeltaY(), -3);
+        EXPECT_EQ(e.getTextDeltaYUnits(), ScrollEvent::VerticalTextScrollUnits::LINES);
+        EXPECT_EQ(e.getTotalDeltaY(), 0);
+        EXPECT_FALSE(e.isDirect());
+        seen = "scrolled";
+    });
+    host.scrolled(Point2D(5, 5), 0, -40);
+    EXPECT_EQ(seen, "scrolled");
+    EXPECT_EQ(DataFormat::lookupMimeType("text/html"), DataFormat::HTML);
+    EXPECT_FALSE(DataFormat::lookupMimeType("text/unheard-of").has_value());
+    EXPECT_EQ(ClipboardContent().putFilesByPath({"/a", "/b"}).getFiles().size(), 2U);
+}
+
+TEST_F(Drag, TextOfInputMethods)
+{
+    class Requests final : public cnaui::scene::input::InputMethodRequests
+    {
+        Point2D getTextLocation(int) override { return {30, 40}; }
+        int getLocationOffset(int, int) override { return 0; }
+        void cancelLatestCommittedText() override {}
+        std::string getSelectedText() override { return {}; }
+    };
+    auto pane = std::make_shared<Pane>();
+    pane->setTranslateX(10);
+    show(pane);
+    EXPECT_FALSE(pane->textInputArea().has_value());
+    pane->setInputMethodRequests(std::make_shared<Requests>());
+    EXPECT_EQ(pane->textInputArea()->getMinX(), 20);
 }

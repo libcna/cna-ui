@@ -83,7 +83,10 @@ namespace cnaui::stage
         void centerOnScreen();
         /// Brings the window above the others, which gives it the focus.
         void requestFocus();
-        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, nullptr); }
+        using EventTarget::eventDispatcherProperty;
+        using EventTarget::getEventDispatcher;
+        using EventTarget::setEventDispatcher;
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.prepend(*this, nullptr); }
 
         /// @internal
         [[nodiscard]] detail::UiHost* host() const { return host_; }

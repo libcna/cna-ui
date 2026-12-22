@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -122,6 +123,16 @@ namespace cnaui::css
             saved_.reset();
         }
 
+        /// Changes the initial value, as the constructor of a derived class does. Unlike setValue() this
+        /// does not keep style sheets away.
+        void setInitial(const T& value)
+        {
+            initial_ = value;
+            if (origin_ != StyleOrigin::USER_AGENT)
+                return;
+            this->storeValue(value);
+        }
+
         [[nodiscard]] NameId cssName() const override { return cssName_; }
 
         void applyStyle(const StyleLookup& styles) override
@@ -174,4 +185,11 @@ namespace cnaui::css
         Reader reader_;
         std::optional<T> saved_;
     };
+
+    /// setInitial() for a property that is only known as Property.
+    template <typename T>
+    void setInitial(beans::property::Property<T>& property, const std::type_identity_t<T>& value)
+    {
+        dynamic_cast<StyleableProperty<T>&>(property).setInitial(value);
+    }
 }

@@ -112,9 +112,9 @@ namespace cnaui::scene::layout
           columnHalignment_(this, this, "columnHalignment", "-fx-column-halignment", HPos::LEFT, [this] { requestLayout(); }),
           rowValignment_(this, this, "rowValignment", "-fx-row-valignment", VPos::CENTER, [this] { requestLayout(); })
     {
-        setOrientation(orientation);
-        setHgap(hgap);
-        setVgap(vgap);
+        css::setInitial(orientationProperty(), orientation);
+        css::setInitial(hgapProperty(), hgap);
+        css::setInitial(vgapProperty(), vgap);
     }
     void FlowPane::setMargin(NodeRef child, std::optional<Insets> margin) { detail_layout::setConstraint(*child, flowMargin, toAny(margin)); }
     std::optional<Insets> FlowPane::getMargin(NodeRef child) { return detail_layout::constraint<Insets>(*child, flowMargin); }
@@ -240,9 +240,9 @@ namespace cnaui::scene::layout
           alignment_(this, this, "alignment", "-fx-alignment", Pos::TOP_LEFT, [this] { requestLayout(); }),
           tileAlignment_(this, this, "tileAlignment", "-fx-tile-alignment", Pos::CENTER, [this] { requestLayout(); })
     {
-        setOrientation(orientation);
-        setHgap(hgap);
-        setVgap(vgap);
+        css::setInitial(orientationProperty(), orientation);
+        css::setInitial(hgapProperty(), hgap);
+        css::setInitial(vgapProperty(), vgap);
     }
     void TilePane::setAlignment(NodeRef child, std::optional<Pos> alignment) { detail_layout::setConstraint(*child, tileAlignmentKey, toAny(alignment)); }
     std::optional<Pos> TilePane::getAlignment(NodeRef child) { return detail_layout::constraint<Pos>(*child, tileAlignmentKey); }

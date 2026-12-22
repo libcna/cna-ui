@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "CNAUI/detail/render/DrawList.hpp"
@@ -35,8 +36,15 @@ namespace cnaui::detail
             (void)height;
         }
         virtual void setResizable(bool resizable) { (void)resizable; }
-        virtual void setFullScreen(bool fullScreen) { (void)fullScreen; }
+        /// Returns whether the platform does that.
+        virtual bool setFullScreen(bool fullScreen)
+        {
+            (void)fullScreen;
+            return false;
+        }
         virtual void setIconified(bool iconified) { (void)iconified; }
+        /// The size of the monitor, while there is no window yet.
+        [[nodiscard]] virtual std::pair<double, double> monitorSize() const { return {0, 0}; }
         virtual void setCursor(scene::Cursor cursor) { (void)cursor; }
         /// Text input is wanted at @p area (host coordinates), or not at all.
         virtual void setTextInput(const std::optional<geometry::Bounds>& area) { (void)area; }
@@ -57,7 +65,7 @@ namespace cnaui::detail
         UiHost(const UiHost&) = delete;
         UiHost& operator=(const UiHost&) = delete;
 
-        [[nodiscard]] HostPlatform& platform() { return platform_; }
+        [[nodiscard]] HostPlatform& platform() const { return platform_; }
         /// @param scale device pixels per unit.
         void resize(double width, double height, double scale = 1.0);
         [[nodiscard]] double width() const { return width_; }
@@ -110,6 +118,9 @@ namespace cnaui::detail
         void requestFrame() { dirty_ = true; }
         /// The host whose window has the focus, or the one created last; nullptr without any.
         [[nodiscard]] static UiHost* current();
+        /// The same, or a host whose first window is still to come.
+        [[nodiscard]] static UiHost* currentOrNext();
+        void announce();
         /// @}
         /// The frame around stages other than the main one.
         [[nodiscard]] static geometry::Insets frameInsets(const stage::Window& window);
@@ -124,6 +135,7 @@ namespace cnaui::detail
         void updateFocus();
         void moveFocusOfMouse(stage::Window* window);
         void paintFrame(class Painter& painter, const stage::Window& window) const;
+        void keepOnTop();
         [[nodiscard]] bool isAlive(const stage::Window* window) const;
 
         void showMnemonics(bool shown);

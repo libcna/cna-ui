@@ -37,7 +37,7 @@ namespace cnaui::scene::control
               armed_(this, "armed", false, [this] { this->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("armed"), isArmed()); })
         {
             this->getStyleClass().setAll("combo-box-base");
-            this->setFocusTraversable(true);
+            css::setInitial(this->focusTraversableProperty(), true);
         }
         CNAUI_PROPERTY(T, Value, value)
         CNAUI_BOOL_PROPERTY(Editable, editable)

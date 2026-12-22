@@ -9,6 +9,8 @@
 #include "InputPump.hpp"
 #include "Microsoft/Xna/Framework/Game.hpp"
 #include "Microsoft/Xna/Framework/GameWindow.hpp"
+#include "Microsoft/Xna/Framework/Graphics/DisplayMode.hpp"
+#include "Microsoft/Xna/Framework/Graphics/GraphicsAdapter.hpp"
 #include "Microsoft/Xna/Framework/GraphicsDeviceManager.hpp"
 
 namespace cnaui::cna
@@ -129,8 +131,17 @@ namespace cnaui::cna
         private:
             void setTitle(const std::string& title) override { game_.getWindowProperty().setTitleProperty(title); }
             void setContentSize(double width, double height) override { game_.setSize(static_cast<int>(std::ceil(width)), static_cast<int>(std::ceil(height))); }
+            [[nodiscard]] std::pair<double, double> monitorSize() const override
+            {
+                const auto mode = Microsoft::Xna::Framework::Graphics::GraphicsAdapter::getDefaultAdapterProperty().getCurrentDisplayModeProperty();
+                return {mode.getWidthProperty(), mode.getHeightProperty()};
+            }
             void setResizable(bool resizable) override { game_.getWindowProperty().setAllowUserResizingProperty(resizable); }
-            void setFullScreen(bool fullScreen) override { game_.setFullScreen(fullScreen); }
+            bool setFullScreen(bool fullScreen) override
+            {
+                game_.setFullScreen(fullScreen);
+                return true;
+            }
             void setIconified(bool iconified) override { iconified ? game_.getWindowProperty().MinimizeEXT() : game_.getWindowProperty().RestoreEXT(); }
             bool runNestedFrame() override { return runner_ && runner_(); }
 

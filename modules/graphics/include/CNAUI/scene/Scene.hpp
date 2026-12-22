@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "CNAUI/scene/SceneAntialiasing.hpp"
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
@@ -40,12 +41,19 @@ namespace cnaui::scene
         CNAUI_PROPERTY(std::shared_ptr<Parent>, Root, root)
         CNAUI_PROPERTY(paint::Paint, Fill, fill)
         CNAUI_PROPERTY(Cursor, Cursor, cursor)
+        /// Where the scene begins in its window: below the title bar of a stage inside the primary one.
+        CNAUI_READ_ONLY_PROPERTY(double, X, x)
+        CNAUI_READ_ONLY_PROPERTY(double, Y, y)
         CNAUI_READ_ONLY_PROPERTY(double, Width, width)
         CNAUI_READ_ONLY_PROPERTY(double, Height, height)
         CNAUI_READ_ONLY_PROPERTY(stage::Window*, Window, window)
         CNAUI_READ_ONLY_PROPERTY(Node*, FocusOwner, focusOwner)
         /// See Parent::getStylesheets().
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
+        /// Replaces the default style sheet of the application for this scene; empty: it does not.
+        CNAUI_PROPERTY(std::string, UserAgentStylesheet, userAgentStylesheet)
+        [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return SceneAntialiasing::DISABLED; }
+        [[nodiscard]] bool isDepthBuffer() const { return false; }
         /// Actions for keys that no node consumed.
         [[nodiscard]] std::map<input::KeyCombination, std::function<void()>>& getAccelerators() { return accelerators_; }
         using MnemonicPtr = std::shared_ptr<input::Mnemonic>;
@@ -83,6 +91,8 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(MouseDragOver, input::MouseDragEvent, MOUSE_DRAG_OVER)
         CNAUI_ON_EVENT(MouseDragReleased, input::MouseDragEvent, MOUSE_DRAG_RELEASED)
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
+        CNAUI_ON_EVENT(ScrollStarted, input::ScrollEvent, SCROLL_STARTED)
+        CNAUI_ON_EVENT(ScrollFinished, input::ScrollEvent, SCROLL_FINISHED)
         CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
         CNAUI_ON_EVENT(InputMethodTextChanged, input::InputMethodEvent, INPUT_METHOD_TEXT_CHANGED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
@@ -107,6 +117,9 @@ namespace cnaui::scene
         void startFullDrag();
 
         void buildEventDispatchChain(event::EventDispatchChain& chain) override;
+        using EventTarget::eventDispatcherProperty;
+        using EventTarget::getEventDispatcher;
+        using EventTarget::setEventDispatcher;
         [[nodiscard]] geometry::Point2D sceneToScreen(geometry::Point2D p) const;
 
         /// Moves the focus from @p from (or the focus owner). False when there is nowhere to go.
@@ -144,7 +157,9 @@ namespace cnaui::scene
         bool textComposed(const std::string& text, int caret);
         /// Whether a point is on a node, that is not on the empty background.
         [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
-        /// The same including containers without a background.
+        /// @internal The innermost node at a point that is not disabled.
+        [[nodiscard]] Node* pickNode(geometry::Point2D p) const { return pick(p); }
+        /// The same as isOverNode() including containers without a background.
         [[nodiscard]] bool isOverAnyNode(geometry::Point2D p) const { return pick(p) != nullptr; }
         [[nodiscard]] bool isMouseButtonDown() const { return buttons_.any(); }
         [[nodiscard]] Cursor currentCursor() const;
@@ -163,6 +178,11 @@ namespace cnaui::scene
         void forget(Node& node);
         void setMnemonicsShown(bool shown);
         [[nodiscard]] bool hasParentStylesheets() const;
+        void setPositionInternal(double x, double y)
+        {
+            x_.store(x);
+            y_.store(y);
+        }
         void setWindowInternal(stage::Window* window) { window_.store(window); }
         input::Dragboard& beginDrag(const std::shared_ptr<event::EventTarget>& source, std::optional<std::set<input::TransferMode>> modes);
         /// @internal The gesture that a handler of the last mouse event has begun, once.
@@ -182,6 +202,7 @@ namespace cnaui::scene
         using WeakNode = std::weak_ptr<Node>;
 
         void rootChanged();
+        void stylesheetsChanged();
         [[nodiscard]] Node* pick(geometry::Point2D p) const;
         [[nodiscard]] static std::vector<Node*> chainOf(Node* node);
         void updateHover(geometry::Point2D p, const Modifiers& modifiers);
@@ -199,6 +220,8 @@ namespace cnaui::scene
         std::shared_ptr<Parent> attachedRoot_;
         css::OwnedProperty<paint::Paint> fill_;
         css::OwnedProperty<Cursor> cursor_;
+        Internal<double> x_{this, "x", 0.0}, y_{this, "y", 0.0};
+        css::OwnedProperty<std::string> userAgentStylesheet_{this, "userAgentStylesheet", "", [this] { stylesheetsChanged(); }};
         Internal<double> width_, height_;
         Internal<stage::Window*> window_;
         Internal<Node*> focusOwner_;

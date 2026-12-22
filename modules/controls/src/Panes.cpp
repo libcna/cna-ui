@@ -470,7 +470,7 @@ namespace cnaui::scene::control
           animated_(this, this, "animated", "-fx-animated", true), collapsible_(this, this, "collapsible", "-fx-collapsible", true)
     {
         getStyleClass().setAll("titled-pane");
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
         pseudoClassStateChanged(pseudo("expanded"), true);
     }
     std::optional<Orientation> TitledPane::getContentBias() const { return getContent() ? getContent()->getContentBias() : std::nullopt; }

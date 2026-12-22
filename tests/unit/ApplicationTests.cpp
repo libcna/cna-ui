@@ -3,6 +3,7 @@
 
 #include <thread>
 
+#include "CNAUI/application/HostServices.hpp"
 #include "CNAUI/application/Application.hpp"
 #include "CNAUI/detail/Toolkit.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
@@ -113,4 +114,30 @@ TEST(ApplicationTest, ShowAndWaitRunsNestedFrames)
     framesToRun = 1000;
     run<Dialogs>();
     EXPECT_EQ(journal, "init start later close closed 42 stop");
+}
+
+TEST(HostServices, Addresses)
+{
+    const cnaui::application::HostServices services;
+    EXPECT_TRUE(services.getDocumentBase().starts_with("file:///"));
+    EXPECT_TRUE(services.getCodeBase().ends_with("/"));
+    const std::string base = "http://example.com/a/b/c.html?q#f";
+    EXPECT_EQ(services.resolveURI(base, "d.html"), "http://example.com/a/b/d.html");
+    EXPECT_EQ(services.resolveURI(base, "../d.html?x=1"), "http://example.com/a/d.html?x=1");
+    EXPECT_EQ(services.resolveURI(base, "/d/./e/"), "http://example.com/d/e/");
+    EXPECT_EQ(services.resolveURI(base, ".."), "http://example.com/a/");
+    EXPECT_EQ(services.resolveURI(base, "#top"), "http://example.com/a/b/c.html#top");
+    EXPECT_EQ(services.resolveURI(base, "mailto:someone"), "mailto:someone");
+    EXPECT_EQ(services.resolveURI("http://example.com", "x"), "http://example.com/x");
+    EXPECT_EQ(services.resolveURI("file:/home/x/", "y z"), "file:/home/x/y z");
+}
+
+TEST(PlatformTest, Features)
+{
+    using cnaui::application::ConditionalFeature;
+    EXPECT_TRUE(Platform::isSupported(ConditionalFeature::FXML));
+    EXPECT_FALSE(Platform::isSupported(ConditionalFeature::WEB));
+    EXPECT_FALSE(Platform::canStartNestedEventLoop());
+    EXPECT_FALSE(Platform::isKeyLocked(cnaui::scene::input::KeyCode::CAPS).has_value());
+    EXPECT_THROW((void)Platform::isKeyLocked(cnaui::scene::input::KeyCode::A), std::invalid_argument);
 }

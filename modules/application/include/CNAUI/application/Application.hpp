@@ -8,7 +8,9 @@
 #include <string>
 #include <vector>
 
+#include "CNAUI/application/HostServices.hpp"
 #include "CNAUI/application/Platform.hpp"
+#include "CNAUI/detail/UserAgentStyles.hpp"
 #include "CNAUI/stage/Stage.hpp"
 
 namespace cnaui::application
@@ -47,6 +49,17 @@ namespace cnaui::application
         virtual void stop() {}
         [[nodiscard]] const Parameters& getParameters() const { return parameters_; }
 
+        [[nodiscard]] const HostServices& getHostServices() const { return hostServices_; }
+
+        /// The default style sheet of all scenes: a file, or the built-in one if it is empty or one of
+        /// JavaFX's names. CNAUI has one look of its own, so both names mean the same.
+        /// @{
+        static constexpr const char* STYLESHEET_CASPIAN = "CASPIAN";
+        static constexpr const char* STYLESHEET_MODENA = "MODENA";
+        [[nodiscard]] static const std::string& getUserAgentStylesheet() { return cnaui::detail::getUserAgentStylesheet(); }
+        static void setUserAgentStylesheet(const std::string& url) { cnaui::detail::setUserAgentStylesheet(url); }
+        /// @}
+
         /// Runs the application and returns when it has ended; see Platform::setImplicitExit().
         template <std::derived_from<Application> App>
         static int launch(int argc = 0, char** argv = nullptr)
@@ -60,5 +73,6 @@ namespace cnaui::application
     private:
         static int run(const std::function<std::unique_ptr<Application>()>& create, int argc, char** argv);
         Parameters parameters_;
+        HostServices hostServices_;
     };
 }

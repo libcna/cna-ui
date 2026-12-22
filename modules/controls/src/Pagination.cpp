@@ -149,7 +149,7 @@ namespace cnaui::scene::control
           pageFactory_(this, "pageFactory", nullptr)
     {
         getStyleClass().setAll("pagination");
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
     }
     SkinPtr Pagination::createDefaultSkin() { return std::make_shared<PaginationSkin>(*this); }
 }

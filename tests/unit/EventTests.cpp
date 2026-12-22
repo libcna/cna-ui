@@ -24,7 +24,7 @@ namespace
         explicit Target(std::shared_ptr<Target> parent = nullptr) : parent_(std::move(parent)) {}
         void buildEventDispatchChain(EventDispatchChain& chain) override
         {
-            chain.append(*this, *this, shared_from_this());
+            chain.prepend(*this, shared_from_this());
             if (parent_)
                 parent_->buildEventDispatchChain(chain);
         }
@@ -94,4 +94,56 @@ TEST(Events, TypeHierarchy)
     EXPECT_FALSE(ActionEvent::ACTION.isA(PressEvent::ANY));
     EXPECT_EQ(&ActionEvent::ANY, &ActionEvent::ACTION);
     EXPECT_EQ(ActionEvent::ACTION.getName(), "ACTION");
+}
+
+TEST(Events, DispatchersOfTheApplication)
+{
+    struct Open : Target
+    {
+        using Target::Target;
+        using EventTarget::getEventDispatcher;
+        using EventTarget::setEventDispatcher;
+    };
+    auto parent = std::make_shared<Target>();
+    auto child = std::make_shared<Open>(parent);
+    std::string log;
+    child->addEventHandler(PressEvent::PRESSED, [&] { log += "handler "; });
+    parent->addEventFilter(PressEvent::PRESSED, [&] { log += "filter "; });
+    parent->addEventHandler(PressEvent::PRESSED, [&] { log += "outer "; });
+    bool stop = false;
+    child->setEventDispatcher([&, original = child->getEventDispatcher()](Event& event, cnaui::event::EventDispatchChain& tail) -> Event* {
+        log += "before ";
+        EXPECT_EQ(event.getSource(), child.get());
+        Event* const result = original->dispatchEvent(event, tail);
+        log += "after ";
+        return stop ? nullptr : result;
+    });
+    child->fireEvent(PressEvent());
+    EXPECT_EQ(log, "filter before handler after outer ");
+    log.clear();
+    stop = true; // the parent does not see it bubble
+    child->fireEvent(PressEvent());
+    EXPECT_EQ(log, "filter before handler after ");
+
+    class Innermost final : public cnaui::event::EventDispatcher
+    {
+    public:
+        explicit Innermost(std::string& log) : log_(log) {}
+        Event* dispatchEvent(Event& event, cnaui::event::EventDispatchChain& tail) override
+        {
+            log_ += "inner ";
+            return tail.dispatchEvent(event);
+        }
+
+    private:
+        std::string& log_;
+    };
+    log.clear();
+    stop = false;
+    cnaui::event::EventDispatchChain chain;
+    child->buildEventDispatchChain(chain);
+    chain.append(std::make_shared<Innermost>(log));
+    PressEvent event;
+    EXPECT_EQ(chain.dispatchEvent(event), &event);
+    EXPECT_EQ(log, "filter before inner handler after outer ");
 }

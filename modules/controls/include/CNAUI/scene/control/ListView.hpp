@@ -77,7 +77,7 @@ namespace cnaui::scene::control
               fixedCellSize_(this, this, "fixedCellSize", "-fx-fixed-cell-size", layout::Region::USE_COMPUTED_SIZE), editable_(this, "editable", false), editingIndex_(this, "editingIndex", -1)
         {
             this->getStyleClass().setAll("list-view");
-            this->setFocusTraversable(true);
+            css::setInitial(this->focusTraversableProperty(), true);
             showOrientation();
             setItems(std::move(items));
             // By default a committed value goes into the list.

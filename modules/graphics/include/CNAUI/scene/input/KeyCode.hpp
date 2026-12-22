@@ -9,7 +9,7 @@ namespace cnaui::scene::input
     /// Keys by position-independent meaning, with JavaFX's names.
     enum class KeyCode
     {
-#define CNAUI_KEY(key, name) key,
+#define CNAUI_KEY(key, name, code) key,
 #include "CNAUI/scene/input/KeyCodes.inc"
 #undef CNAUI_KEY
     };
@@ -18,6 +18,11 @@ namespace cnaui::scene::input
     [[nodiscard]] std::string_view getName(KeyCode code);
     /// Enumerator name, such as "PAGE_UP".
     [[nodiscard]] std::string_view toString(KeyCode code);
+    /// The number of the key in Java, and the character with that number.
+    /// @{
+    [[nodiscard]] int getCode(KeyCode code);
+    [[nodiscard]] std::string getChar(KeyCode code);
+    /// @}
     /// Inverse of getName(); UNDEFINED for unknown names.
     [[nodiscard]] KeyCode getKeyCode(std::string_view name);
     [[nodiscard]] constexpr bool isArrowKey(KeyCode code) 

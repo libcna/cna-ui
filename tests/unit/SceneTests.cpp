@@ -329,3 +329,20 @@ TEST_F(HostTest, SecondaryStageIsModalAndMovable)
     dialog.close();
     EXPECT_TRUE(stage.isFocused());
 }
+
+TEST(Nodes, TransformProperties)
+{
+    auto outer = std::make_shared<Pane>(), inner = std::make_shared<Pane>();
+    outer->getChildren().add(inner);
+    int local = 0, whole = 0;
+    inner->localToParentTransformProperty().addListener([&](const beans::Observable&) { ++local; });
+    inner->localToSceneTransformProperty().addListener([&](const beans::Observable&) { ++whole; });
+    outer->setTranslateX(5);
+    EXPECT_EQ(local, 0);
+    EXPECT_EQ(whole, 1);
+    inner->setTranslateX(7);
+    EXPECT_EQ(local, 1);
+    EXPECT_EQ(whole, 2);
+    EXPECT_EQ(inner->localToSceneTransformProperty().get().getTx(), 12);
+    EXPECT_EQ(inner->localToParentTransformProperty().get().getTx(), 7);
+}

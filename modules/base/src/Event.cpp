@@ -47,24 +47,58 @@ namespace cnaui::event
         }
     }
 
-    void EventDispatchChain::append(EventTarget& source, EventDispatcher& dispatcher, std::shared_ptr<void> owner)
+    Event* EventDispatcher::dispatchEvent(Event& event, EventDispatchChain& tail)
     {
-        elements_.push_back({&source, &dispatcher, std::move(owner)});
+        dispatchCapturingEvent(event);
+        if (event.isConsumed() || tail.dispatchEvent(event) == nullptr)
+            return nullptr;
+        dispatchBubblingEvent(event);
+        return event.isConsumed() ? nullptr : &event;
     }
 
-    void EventDispatchChain::dispatch(EventTarget& target, Event& event) const
+    EventDispatchChain& EventDispatchChain::prepend(EventTarget& source, std::shared_ptr<void> owner)
     {
-        event.target_ = &target;
+        elements_.push_back({&source, source.getEventDispatcher(), std::move(owner)});
+        return *this;
+    }
+    EventDispatchChain& EventDispatchChain::prepend(std::shared_ptr<EventDispatcher> dispatcher)
+    {
+        elements_.push_back({nullptr, std::move(dispatcher), nullptr});
+        return *this;
+    }
+    EventDispatchChain& EventDispatchChain::append(std::shared_ptr<EventDispatcher> dispatcher)
+    {
+        elements_.insert(elements_.begin(), {nullptr, std::move(dispatcher), nullptr});
+        return *this;
+    }
+
+    Event* EventDispatchChain::dispatchEvent(Event& event)
+    {
+        if (elements_.empty())
+            return &event;
+        // The rest of the chain is what the element passes the event to; afterwards it is whole again.
+        struct Taken
+        {
+            EventDispatchChain& chain;
+            Event& event;
+            EventTarget* outer;
+            Element element;
+            ~Taken()
+            {
+                event.source_ = outer;
+                chain.elements_.push_back(std::move(element));
+            }
+        } const taken{*this, event, event.source_, std::move(elements_.back())};
+        elements_.pop_back();
+        if (taken.element.source != nullptr)
+            event.source_ = taken.element.source;
+        return taken.element.dispatcher ? taken.element.dispatcher->dispatchEvent(event, *this) : dispatchEvent(event);
+    }
+
+    void EventDispatchChain::dispatch(EventTarget& target, Event& event)
+    {
+        event.target_ = event.source_ = &target;
         event.consumed_ = false;
-        for (auto it = elements_.rbegin(); it != elements_.rend() && !event.consumed_; ++it)
-        {
-            event.source_ = it->source;
-            it->dispatcher->dispatchCapturingEvent(event);
-        }
-        for (auto it = elements_.begin(); it != elements_.end() && !event.consumed_; ++it)
-        {
-            event.source_ = it->source;
-            it->dispatcher->dispatchBubblingEvent(event);
-        }
+        dispatchEvent(event);
     }
 }

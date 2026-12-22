@@ -3,6 +3,10 @@
 
 #include <any>
 #include <functional>
+#include <optional>
+
+#include "CNAUI/application/ConditionalFeature.hpp"
+#include "CNAUI/scene/input/KeyCode.hpp"
 
 namespace cnaui::application
 {
@@ -24,5 +28,12 @@ namespace cnaui::application
         static std::any enterNestedEventLoop(const void* key);
         static void exitNestedEventLoop(const void* key, std::any value = {});
         [[nodiscard]] static bool isNestedLoopRunning();
+        /// Whether enterNestedEventLoop() may be called now.
+        [[nodiscard]] static bool canStartNestedEventLoop();
+        [[nodiscard]] static bool isSupported(ConditionalFeature feature);
+        /// Whether Caps Lock or Num Lock is on. Always empty: CNA does not tell.
+        [[nodiscard]] static std::optional<bool> isKeyLocked(scene::input::KeyCode keyCode);
+        /// Has all scenes laid out and painted again even if nothing changed.
+        static void requestNextPulse();
     };
 }

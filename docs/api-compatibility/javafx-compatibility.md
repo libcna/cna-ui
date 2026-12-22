@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 255 |
-| Partially implemented | 208 |
+| Implemented | 277 |
+| Partially implemented | 200 |
 | Intentionally omitted | 187 |
-| Planned | 98 |
-| Unsupported | 36 |
+| Planned | 86 |
+| Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by name.
+Of the members of the classes that exist in CNAUI, 5747 of 6735 (85 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -39,21 +39,21 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | Transition | Partially implemented | missing: `getCachedInterpolator` |
 | TranslateTransition | Partially implemented | missing: `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty` |
 
-## javafx.application → cnaui::application (3 of 11)
+## javafx.application → cnaui::application (5 of 11)
 
 | Class | Status | Details |
 |---|---|---|
-| Application | Partially implemented | missing: `STYLESHEET_CASPIAN`, `STYLESHEET_MODENA`, `getHostServices`, `getUserAgentStylesheet`, `notifyPreloader`, `setUserAgentStylesheet` |
+| Application | Partially implemented | `notifyPreloader`: an application starts at once |
 | Application.Parameters | Implemented |  |
-| ConditionalFeature | Unsupported | features are fixed at build time and an application starts at once |
-| HostServices | Planned |  |
-| Platform | Partially implemented | missing: `canStartNestedEventLoop`, `isKeyLocked`, `isSupported`, `requestNextPulse`, `startup`; `accessibilityActiveProperty`, `isAccessibilityActive`: CNA offers no accessibility interface |
-| Preloader | Unsupported | features are fixed at build time and an application starts at once |
-| Preloader.ErrorNotification | Unsupported | features are fixed at build time and an application starts at once |
-| Preloader.PreloaderNotification | Unsupported | features are fixed at build time and an application starts at once |
-| Preloader.ProgressNotification | Unsupported | features are fixed at build time and an application starts at once |
-| Preloader.StateChangeNotification | Unsupported | features are fixed at build time and an application starts at once |
-| Preloader.StateChangeNotification.Type | Unsupported | features are fixed at build time and an application starts at once |
+| ConditionalFeature | Implemented |  |
+| HostServices | Implemented |  |
+| Platform | Partially implemented | `accessibilityActiveProperty`, `isAccessibilityActive`: CNA offers no accessibility interface; `startup`: CNAUI starts with Application::launch() or inside a game |
+| Preloader | Unsupported | an application starts at once |
+| Preloader.ErrorNotification | Unsupported | an application starts at once |
+| Preloader.PreloaderNotification | Unsupported | an application starts at once |
+| Preloader.ProgressNotification | Unsupported | an application starts at once |
+| Preloader.StateChangeNotification | Unsupported | an application starts at once |
+| Preloader.StateChangeNotification.Type | Unsupported | an application starts at once |
 
 ## javafx.beans → cnaui::beans (2 of 6)
 
@@ -314,7 +314,7 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | StyleConverter | Partially implemented | missing: `cacheValue`, `clearCache`, `getBooleanConverter`, `getCachedValue`, `getColorConverter`, `getDurationConverter`, `getEffectConverter`, `getEnumConverter`, `getFontConverter`, `getInsetsConverter`, `getPaintConverter`, `getSizeConverter`, `getStringConverter`, `getUrlConverter`; `readBinary`, `writeBinary`: style sheets are always read as text |
 | StyleConverter.StringStore | Planned |  |
 | StyleOrigin | Implemented |  |
-| Styleable | Partially implemented | missing: `getId`, `getPseudoClassStates`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`; `getCssMetaData`: not needed, properties register themselves |
+| Styleable | Partially implemented | `getCssMetaData`, `getId`, `getPseudoClassStates`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: only nodes are styleable, and Node has these members |
 | StyleableBooleanProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | StyleableDoubleProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
 | StyleableFloatProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
@@ -367,12 +367,12 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | ActionEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
-| Event | Partially implemented | missing: `NULL_SOURCE_TARGET`, `consumed`, `eventType`, `target`; `copyFor`: one event object travels along the whole chain |
-| EventDispatchChain | Partially implemented | missing: `dispatchEvent`, `prepend` |
-| EventDispatcher | Partially implemented | missing: `dispatchEvent` |
+| Event | Partially implemented | `NULL_SOURCE_TARGET`, `consumed`, `eventType`, `target`: a source or target may be nullptr, and the fields are private; `copyFor`: one event object travels along the whole chain |
+| EventDispatchChain | Implemented |  |
+| EventDispatcher | Implemented |  |
 | EventHandler | Implemented |  |
 | EventTarget | Implemented |  |
-| EventType | Partially implemented | missing: `ROOT` |
+| EventType | Partially implemented | `ROOT`: the same as Event::ANY |
 | WeakEventHandler | Intentionally omitted | listeners end with their util::ScopedSubscription; there is no garbage collector |
 
 ## javafx.fxml → cnaui::fxml (3 of 7)
@@ -428,7 +428,7 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (6 of 24)
+## javafx.scene → cnaui::scene (8 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -437,7 +437,7 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | AccessibleAttribute.ToggleState | Unsupported | CNA offers no accessibility interface |
 | AccessibleRole | Unsupported | CNA offers no accessibility interface |
 | AmbientLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| CacheHint | Planned |  |
+| CacheHint | Implemented |  |
 | Camera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Cursor | Partially implemented | missing: `cursor` |
 | DepthTest | Unsupported | 3D scenes; the game draws 3D with CNA |
@@ -445,13 +445,13 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Planned |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getStyleableParent`, `inputMethodRequestsProperty`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `blendModeProperty`, `effectiveNodeOrientationProperty`, `getBlendMode`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setBlendMode`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial(); `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Parent | Partially implemented | missing: `requestParentLayout`, `setNeedsLayout`, `updateBounds`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Parent | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getAntiAliasing`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getUserAgentStylesheet`, `getX`, `getY`, `isDepthBuffer`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `setEventDispatcher`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setUserAgentStylesheet`, `userAgentStylesheetProperty`, `xProperty`, `yProperty`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
-| SceneAntialiasing | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| SceneAntialiasing | Implemented |  |
 | SnapshotParameters | Partially implemented | missing: `isDepthBuffer`, `setDepthBuffer`; `getCamera`, `setCamera`: two dimensions only |
 | SnapshotResult | Planned |  |
 | SpotLight | Unsupported | 3D scenes; the game draws 3D with CNA |
@@ -751,38 +751,38 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | WritableImage | Implemented |  |
 | WritablePixelFormat | Planned |  |
 
-## javafx.scene.input → cnaui::scene::input (20 of 34)
+## javafx.scene.input → cnaui::scene::input (26 of 34)
 
 | Class | Status | Details |
 |---|---|---|
 | Clipboard | Implemented |  |
-| ClipboardContent | Partially implemented | missing: `putFilesByPath` |
-| ContextMenuEvent | Partially implemented | missing: `getEventType`, `getPickResult`; `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
-| DataFormat | Partially implemented | missing: `lookupMimeType` |
-| DragEvent | Partially implemented | missing: `getEventType`, `getPickResult`; `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| ClipboardContent | Implemented |  |
+| ContextMenuEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| DataFormat | Implemented |  |
+| DragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
 | Dragboard | Implemented |  |
-| GestureEvent | Planned |  |
-| InputEvent | Partially implemented | missing: `getEventType` |
-| InputMethodEvent | Partially implemented | missing: `getEventType`; `copyFor`: one event object travels along the whole chain |
+| GestureEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| InputEvent | Implemented |  |
+| InputMethodEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | InputMethodHighlight | Planned |  |
-| InputMethodRequests | Planned |  |
+| InputMethodRequests | Implemented |  |
 | InputMethodTextRun | Planned |  |
-| KeyCharacterCombination | Planned |  |
-| KeyCode | Partially implemented | missing: `getChar`, `getCode` |
+| KeyCharacterCombination | Implemented |  |
+| KeyCode | Implemented |  |
 | KeyCodeCombination | Implemented |  |
 | KeyCombination | Implemented |  |
-| KeyCombination.Modifier | Partially implemented | missing: `getKey`, `getValue` |
+| KeyCombination.Modifier | Implemented |  |
 | KeyCombination.ModifierValue | Implemented |  |
-| KeyEvent | Partially implemented | missing: `CHAR_UNDEFINED`, `getEventType`; `copyFor`: one event object travels along the whole chain |
+| KeyEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | Mnemonic | Implemented |  |
 | MouseButton | Implemented |  |
-| MouseDragEvent | Partially implemented | missing: `getEventType`; `copyFor`: one event object travels along the whole chain |
-| MouseEvent | Partially implemented | missing: `getEventType`, `getPickResult`, `isBackButtonDown`, `isForwardButtonDown`, `isSynthesized`; `copyFor`, `copyForMouseDragEvent`: one event object travels along the whole chain; `getZ`: two dimensions only |
-| PickResult | Planned |  |
+| MouseDragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
+| MouseEvent | Partially implemented | `copyFor`, `copyForMouseDragEvent`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| PickResult | Implemented |  |
 | RotateEvent | Planned |  |
-| ScrollEvent | Partially implemented | missing: `SCROLL_FINISHED`, `SCROLL_STARTED`, `getEventType`, `getMultiplierX`, `getTextDeltaX`, `getTextDeltaXUnits`, `getTextDeltaY`, `getTextDeltaYUnits`, `getTotalDeltaX`, `getTotalDeltaY`; `copyFor`: one event object travels along the whole chain; `getTouchCount`: touch gestures are not handled yet |
-| ScrollEvent.HorizontalTextScrollUnits | Planned |  |
-| ScrollEvent.VerticalTextScrollUnits | Planned |  |
+| ScrollEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
+| ScrollEvent.HorizontalTextScrollUnits | Implemented |  |
+| ScrollEvent.VerticalTextScrollUnits | Implemented |  |
 | SwipeEvent | Planned |  |
 | TouchEvent | Planned |  |
 | TouchPoint | Planned |  |
@@ -816,7 +816,7 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | HBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | Pane | Implemented |  |
 | Priority | Partially implemented | missing: `max`, `min` |
-| Region | Partially implemented | missing: `cacheShapeProperty`, `getOpaqueInsets`, `getUserAgentStylesheet`, `insetsProperty`, `isCacheShape`, `opaqueInsetsProperty`, `setCacheShape`, `setHeight`, `setOpaqueInsets`, `setWidth`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Region | Partially implemented | missing: `cacheShapeProperty`, `getOpaqueInsets`, `insetsProperty`, `isCacheShape`, `opaqueInsetsProperty`, `setCacheShape`, `setHeight`, `setOpaqueInsets`, `setWidth`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RowConstraints | Implemented |  |
 | StackPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TilePane | Partially implemented | missing: `tileHeightProperty`, `tileWidthProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
@@ -912,21 +912,21 @@ Of the members of the classes that exist in CNAUI, 5546 of 6634 (83 %) exist by 
 | TransformChangedEvent | Implemented |  |
 | Translate | Partially implemented | `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
 
-## javafx.stage → cnaui::stage (8 of 12)
+## javafx.stage → cnaui::stage (12 of 12)
 
 | Class | Status | Details |
 |---|---|---|
-| DirectoryChooser | Planned |  |
-| FileChooser | Planned |  |
-| FileChooser.ExtensionFilter | Planned |  |
+| DirectoryChooser | Implemented |  |
+| FileChooser | Implemented |  |
+| FileChooser.ExtensionFilter | Implemented |  |
 | Modality | Implemented |  |
 | Popup | Implemented |  |
-| PopupWindow | Partially implemented | missing: `ownerNodeProperty`, `ownerWindowProperty`, `setScene` |
+| PopupWindow | Partially implemented | `setScene`: public in Stage; the scene of a popup is fixed |
 | PopupWindow.AnchorLocation | Implemented |  |
-| Screen | Planned |  |
-| Stage | Partially implemented | missing: `alwaysOnTopProperty`, `fullScreenExitHintProperty`, `getFullScreenExitHint`, `getIcons`, `isAlwaysOnTop`, `setAlwaysOnTop`, `setFullScreenExitHint` |
-| StageStyle | Partially implemented | missing: `UNIFIED` |
-| Window | Partially implemented | missing: `eventDispatcherProperty`, `forceIntegerRenderScaleProperty`, `getEventDispatcher`, `getRenderScaleX`, `getRenderScaleY`, `isForceIntegerRenderScale`, `renderScaleXProperty`, `renderScaleYProperty`, `setEventDispatcher`, `setForceIntegerRenderScale`, `setRenderScaleX`, `setRenderScaleY`, `setScene`, `show` |
+| Screen | Implemented |  |
+| Stage | Implemented |  |
+| StageStyle | Implemented |  |
+| Window | Partially implemented | `forceIntegerRenderScaleProperty`, `getRenderScaleX`, `getRenderScaleY`, `isForceIntegerRenderScale`, `renderScaleXProperty`, `renderScaleYProperty`, `setForceIntegerRenderScale`, `setRenderScaleX`, `setRenderScaleY`: the scale is that of the desktop or the game; see getOutputScaleX(); `setScene`, `show`: public in Stage; the scene of a popup is fixed |
 | WindowEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 
 ## javafx.util → cnaui::util (5 of 8)

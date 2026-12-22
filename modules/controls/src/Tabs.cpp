@@ -457,7 +457,7 @@ namespace cnaui::scene::control
         watchPane_ = tabPane_.subscribe([this](TabPane*) { updateDisabled(); });
     }
     void Tab::updateDisabled() { disabled_.store(isDisable() || (getTabPane() != nullptr && getTabPane()->isDisabled())); }
-    void Tab::buildEventDispatchChain(event::EventDispatchChain& chain) { chain.append(*this, *this, weak_from_this().lock()); }
+    void Tab::buildEventDispatchChain(event::EventDispatchChain& chain) { chain.prepend(*this, weak_from_this().lock()); }
 
     // ---- TabPane ------------------------------------------------------------------------------
 
@@ -475,7 +475,7 @@ namespace cnaui::scene::control
           tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE)
     {
         getStyleClass().setAll("tab-pane");
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
         showSide(*this, Side::TOP);
         setSelectionModel(std::make_shared<TabSelectionModel>(*this));
         disabledProperty().addListener([this](const auto&, bool, bool) {

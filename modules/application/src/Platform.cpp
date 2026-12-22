@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/stage/Window.hpp"
 #include "Runtime.hpp"
 
 namespace cnaui::application
@@ -53,4 +54,33 @@ namespace cnaui::application
         it->second = std::move(value);
     }
     bool Platform::isNestedLoopRunning() { return !nestedLoops().empty(); }
+    bool Platform::canStartNestedEventLoop() { return isFxApplicationThread() && Runtime::instance().frame != nullptr; }
+
+    bool Platform::isSupported(ConditionalFeature feature)
+    {
+        switch (feature)
+        {
+        case ConditionalFeature::GRAPHICS:
+        case ConditionalFeature::CONTROLS:
+        case ConditionalFeature::FXML:
+        case ConditionalFeature::EFFECT:
+        case ConditionalFeature::SHAPE_CLIP:
+        case ConditionalFeature::INPUT_METHOD:
+        case ConditionalFeature::INPUT_POINTER: return true;
+        default: return false;
+        }
+    }
+    std::optional<bool> Platform::isKeyLocked(scene::input::KeyCode keyCode)
+    {
+        using scene::input::KeyCode;
+        if (keyCode != KeyCode::CAPS && keyCode != KeyCode::NUM_LOCK)
+            throw std::invalid_argument("Platform.isKeyLocked: only for CAPS and NUM_LOCK");
+        return std::nullopt;
+    }
+    void Platform::requestNextPulse()
+    {
+        for (stage::Window* window : stage::Window::getWindows())
+            if (const auto scene = window->getScene())
+                scene->requestFrame();
+    }
 }

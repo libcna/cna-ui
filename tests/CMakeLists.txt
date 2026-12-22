@@ -27,7 +27,7 @@ add_executable(cnaui_unit_tests
     unit/DragTests.cpp
     unit/EffectTests.cpp
     unit/EventTests.cpp
-    unit/FxmlTests.cpp
+    unit/FileChooserTests.cpp unit/FxmlTests.cpp
     unit/PickerTests.cpp
     unit/ImageTests.cpp
     unit/LayoutTests.cpp

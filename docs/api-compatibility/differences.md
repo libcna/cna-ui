@@ -22,14 +22,20 @@ page describes what is different although the name is the same.
 
 - **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units.
 - **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
+  An `EventDispatcher` returns the event or `nullptr`; `setEventDispatcher()` also takes a function.
 - **`addEventHandler`** returns a `Subscription`, which takes the place of the handler object when it is removed.
 - **Windows.** All stages of an application share one native window. The primary stage fills it. Other stages are drawn inside with a
-  title bar of their own. “Screen” coordinates are relative to the content of the native window.
+  title bar of their own. “Screen” coordinates are relative to the content of the native window, and `Screen` describes that area.
+  Only before the primary stage is shown, `Screen::getPrimary()` is the monitor.
+- **File dialogs.** `FileChooser` and `DirectoryChooser` show a dialog of CNAUI, not the one of the system. Files are
+  `std::filesystem::path`s, and an empty `std::optional` or `std::vector` stands for `null`. Inside a game use the variants with a callback,
+  because the others throw as `showAndWait()` does.
 - **`showAndWait()`** throws in a scene embedded in a game.
 - **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread.
 - **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
   the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
-  a control says so. There are no transitions and no `@import`.
+  a control says so. There are no transitions. `Application.STYLESHEET_CASPIAN` and `STYLESHEET_MODENA` both
+  mean the look of CNAUI.
 - **No value.** Items of `ListView<T>`, `ComboBox<T>` and others are values, not references. Where JavaFX has `null` (no selected
   item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
   value too, such as the number 0, ask `getSelectedIndex()` or `isEmpty()`.
@@ -80,7 +86,12 @@ page describes what is different although the name is the same.
 - **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; there is no
   variant with a callback. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes, and byte-indexed formats are missing.
 - **Windows.** The size limits of the primary stage hold only for sizes set by the application, because CNA has none for native windows.
-  `requestFocus()` also raises a window. `alwaysOnTop`, `icons`, `fullScreenExitHint` and render scales are missing.
+  `requestFocus()` also raises a window. `alwaysOnTop` and `icons` work for the stages inside the native window only. The render scale
+  cannot be changed.
+- **Input.** A wheel sends `SCROLL` only; `SCROLL_STARTED` and `SCROLL_FINISHED` exist for handlers but are never sent. The result of
+  `getPickResult()` is computed when it is asked for. The methods of `KeyCode` are free functions: `getCode(code)`, `getName(code)`. CNA does
+  not tell whether Caps Lock is on, so `Platform::isKeyLocked()` is always empty. Of `InputMethodRequests` only `getTextLocation()` is used.
+- **`cache` and `cacheHint`** of a node have no effect, because pictures of letters, shapes and layers are always kept.
 - **Charts.** `Number` is `double`: a `LineChart<Number, Number>` becomes a `LineChart<double, double>` with two `NumberAxis`. Series and
   data are shared pointers. Changes appear at once; `animated` has no effect. The bubble radius is an extra value of type `double` or `int`.
   Points outside a fixed range are cut off at the edge of the plot. Automatic ranges follow the same steps as in JavaFX, but the height of

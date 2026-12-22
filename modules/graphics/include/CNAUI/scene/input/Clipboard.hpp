@@ -33,6 +33,7 @@ namespace cnaui::scene::input
         ClipboardContent& putUrl(std::string url) { return put(DataFormat::URL, std::move(url)); }
         ClipboardContent& putImage(ImagePtr image) { return put(DataFormat::IMAGE, std::move(image)); }
         ClipboardContent& putFiles(Files files) { return put(DataFormat::FILES, std::move(files)); }
+        ClipboardContent& putFilesByPath(const std::vector<std::string>& paths) { return putFiles(Files(paths.begin(), paths.end())); }
 
         [[nodiscard]] bool has(const DataFormat& format) const { return data_.contains(format); }
         template <typename T>

@@ -178,6 +178,8 @@ namespace cnaui::cna
         button(MouseButton::PRIMARY, 0, before.getLeftButtonProperty(), now.getLeftButtonProperty());
         button(MouseButton::MIDDLE, 1, before.getMiddleButtonProperty(), now.getMiddleButtonProperty());
         button(MouseButton::SECONDARY, 2, before.getRightButtonProperty(), now.getRightButtonProperty());
+        button(MouseButton::BACK, 3, before.getXButton1Property(), now.getXButton1Property());
+        button(MouseButton::FORWARD, 4, before.getXButton2Property(), now.getXButton2Property());
         const double wheelY = (now.getScrollWheelValueProperty() - before.getScrollWheelValueProperty()) / 120.0;
         const double wheelX = (now.getHorizontalScrollWheelValueEXTProperty() - before.getHorizontalScrollWheelValueEXTProperty()) / 120.0;
         if ((wheelX != 0 || wheelY != 0) && inside)

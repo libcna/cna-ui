@@ -187,7 +187,7 @@ namespace cnaui::detail
           placeholder_(this, "placeholder", nullptr), tableMenuButtonVisible_(this, "tableMenuButtonVisible", false),
           fixedCellSize_(this, this, "fixedCellSize", "-fx-fixed-cell-size", Region::USE_COMPUTED_SIZE), editable_(this, "editable", false)
     {
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
         pseudoClassStateChanged(pseudo("unconstrained-resize"), true);
     }
     TableControl::~TableControl()

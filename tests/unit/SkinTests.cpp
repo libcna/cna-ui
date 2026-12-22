@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "UiFixture.hpp"
 
+#include "CNAUI/detail/UserAgentStyles.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/scene/SnapshotParameters.hpp"
 #include "CNAUI/scene/control/Button.hpp"
@@ -173,4 +174,55 @@ TEST_F(Skins, LayoutPulseListeners)
     scene->removePreLayoutPulseListener(before);
     frame();
     EXPECT_EQ(log, "before after after ");
+}
+
+TEST(KeyCombinations, Characters)
+{
+    using cnaui::scene::input::KeyCharacterCombination;
+    const KeyCharacterCombination plus("+", KeyCombination::SHORTCUT_DOWN);
+    EXPECT_EQ(plus.getCharacter(), "+");
+    EXPECT_EQ(plus.getName(), "Ctrl+'+'");
+    EXPECT_EQ(plus.getDisplayText(), "Ctrl++");
+    EXPECT_EQ(KeyCombination::valueOf("Ctrl+'+'"), KeyCombination(plus));
+    cnaui::scene::input::Modifiers control;
+    control.control = true;
+    EXPECT_TRUE(plus.match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::PLUS, control)));
+    EXPECT_FALSE(plus.match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::PLUS, {})));
+    EXPECT_TRUE(KeyCharacterCombination("x").match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::X, {})));
+    EXPECT_THROW(KeyCharacterCombination("\xC3\xA9"), std::invalid_argument);
+    EXPECT_EQ(KeyCombination::SHIFT_ANY.getKey(), KeyCode::SHIFT);
+    EXPECT_EQ(KeyCombination::SHIFT_ANY.getValue(), KeyCombination::ModifierValue::ANY);
+    EXPECT_EQ(getCode(KeyCode::ENTER), 10);
+    EXPECT_EQ(getChar(KeyCode::A), "A");
+}
+
+TEST_F(Skins, UserAgentStylesheets)
+{
+    class Styled : public cnaui::scene::layout::Region
+    {
+    public:
+        [[nodiscard]] std::string getUserAgentStylesheet() const override { return "data:text/css,.own { -fx-opacity: 0.5; -fx-rotate: 5; }"; }
+    };
+    auto root = std::make_shared<VBox>();
+    auto own = std::make_shared<Styled>();
+    own->getStyleClass().add("own");
+    root->getChildren().add(own);
+    show(root);
+    EXPECT_EQ(own->getOpacity(), 0.5);
+    scene->getStylesheets().add("data:text/css,.own { -fx-opacity: 0.7; }"); // an author's rule is stronger
+    frame();
+    EXPECT_EQ(own->getOpacity(), 0.7);
+    EXPECT_EQ(own->getRotate(), 5);
+
+    scene->getStylesheets().clear();
+    cnaui::detail::setUserAgentStylesheet("data:text/css,.root { -fx-scale-x: 3; }");
+    frame();
+    EXPECT_EQ(root->getScaleX(), 3);
+    scene->setUserAgentStylesheet("data:text/css,.root { -fx-scale-x: 4; }");
+    frame();
+    EXPECT_EQ(root->getScaleX(), 4);
+    scene->setUserAgentStylesheet("");
+    cnaui::detail::setUserAgentStylesheet("MODENA");
+    frame();
+    EXPECT_EQ(root->getScaleX(), 1);
 }

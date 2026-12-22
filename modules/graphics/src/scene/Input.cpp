@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: MIT
 #include <algorithm>
 #include <cctype>
+#include <functional>
+#include <map>
+#include <mutex>
 #include <stdexcept>
 
 #include "CNAUI/scene/Node.hpp"
+#include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
 
@@ -14,9 +18,10 @@ namespace cnaui::scene::input
         struct KeyNames
         {
             std::string_view enumerator, name;
+            int code;
         };
         constexpr KeyNames keyNames[] = {
-#define CNAUI_KEY(key, name) {#key, name},
+#define CNAUI_KEY(key, name, code) {#key, name, code},
 #include "CNAUI/scene/input/KeyCodes.inc"
 #undef CNAUI_KEY
         };
@@ -27,8 +32,38 @@ namespace cnaui::scene::input
         }
     }
 
+    namespace
+    {
+        constexpr std::pair<std::string_view, KeyCode> symbols[] = {
+            {"+", KeyCode::PLUS}, {"-", KeyCode::MINUS}, {",", KeyCode::COMMA}, {".", KeyCode::PERIOD}, {"/", KeyCode::SLASH}, {";", KeyCode::SEMICOLON}, {"=", KeyCode::EQUALS},
+            {"[", KeyCode::OPEN_BRACKET}, {"]", KeyCode::CLOSE_BRACKET}, {"\\", KeyCode::BACK_SLASH}, {"`", KeyCode::BACK_QUOTE}, {"'", KeyCode::QUOTE}, {" ", KeyCode::SPACE}};
+
+        /// The key that types a character.
+        KeyCode keyOf(std::string_view character)
+        {
+            for (const auto& [symbol, code] : symbols)
+                if (symbol == character)
+                    return code;
+            const auto code = character.size() == 1 ? getKeyCode(character) : KeyCode::UNDEFINED;
+            return isLetterKey(code) || isDigitKey(code) ? code : KeyCode::UNDEFINED;
+        }
+    }
+
     std::string_view getName(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].name; }
     std::string_view toString(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].enumerator; }
+    int getCode(KeyCode code) { return keyNames[static_cast<std::size_t>(code)].code; }
+    std::string getChar(KeyCode code)
+    {
+        const int c = getCode(code) & 0xFFFF; // a UTF-16 unit
+        std::string result;
+        if (c < 0x80)
+            result += static_cast<char>(c);
+        else if (c < 0x800)
+            (result += static_cast<char>(0xC0 | (c >> 6))) += static_cast<char>(0x80 | (c & 0x3F));
+        else
+            ((result += static_cast<char>(0xE0 | (c >> 12))) += static_cast<char>(0x80 | ((c >> 6) & 0x3F))) += static_cast<char>(0x80 | (c & 0x3F));
+        return result;
+    }
     KeyCode getKeyCode(std::string_view name)
     {
         for (std::size_t i = 0; i < std::size(keyNames); ++i)
@@ -45,15 +80,19 @@ namespace cnaui::scene::input
 
     void KeyCombination::require(Modifier modifier)
     {
-        const bool any = modifier >= Modifier::SHORTCUT_ANY;
-        const auto value = any ? ModifierValue::ANY : ModifierValue::DOWN;
-        switch (any ? static_cast<Modifier>(static_cast<int>(modifier) - static_cast<int>(Modifier::SHORTCUT_ANY)) : modifier)
+        switch (modifier.getKey())
         {
-        case Modifier::SHIFT_DOWN: shift_ = value; break;
-        case Modifier::ALT_DOWN: alt_ = value; break;
-        case Modifier::META_DOWN: meta_ = value; break;
-        default: control_ = value; break; // the shortcut key is Control
+        case KeyCode::SHIFT: shift_ = modifier.getValue(); break;
+        case KeyCode::ALT: alt_ = modifier.getValue(); break;
+        case KeyCode::META: meta_ = modifier.getValue(); break;
+        default: control_ = modifier.getValue(); break; // the shortcut key is Control
         }
+    }
+
+    KeyCombination::KeyCombination(std::string_view character) : code_(keyOf(character)), character_(character)
+    {
+        if (code_ == KeyCode::UNDEFINED)
+            throw std::invalid_argument("No key has the character '" + std::string(character) + "'");
     }
 
     KeyCombination KeyCombination::valueOf(std::string_view text)
@@ -62,7 +101,7 @@ namespace cnaui::scene::input
         std::string_view rest = text;
         for (;;)
         {
-            const auto plus = rest.find('+', 1); // "Ctrl++" ends with the key '+'
+            const auto plus = rest.starts_with('\'') ? std::string_view::npos : rest.find('+', 1); // "Ctrl++" ends with the key '+'
             std::string_view token = rest.substr(0, plus);
             while (!token.empty() && token.front() == ' ')
                 token.remove_prefix(1);
@@ -70,12 +109,16 @@ namespace cnaui::scene::input
                 token.remove_suffix(1);
             if (plus == std::string_view::npos)
             {
-                static constexpr std::pair<std::string_view, KeyCode> symbols[] = {
-                    {"+", KeyCode::PLUS}, {"-", KeyCode::MINUS}, {",", KeyCode::COMMA}, {".", KeyCode::PERIOD}, {"/", KeyCode::SLASH}, {";", KeyCode::SEMICOLON}, {"=", KeyCode::EQUALS}, {"Escape", KeyCode::ESCAPE}};
-                result.code_ = getKeyCode(token);
-                for (const auto& [symbol, code] : symbols)
-                    if (same(symbol, token))
-                        result.code_ = code;
+                if (token.size() > 2 && token.front() == '\'' && token.back() == '\'')
+                {
+                    const KeyCombination key(token.substr(1, token.size() - 2));
+                    result.code_ = key.code_;
+                    result.character_ = key.character_;
+                    return result;
+                }
+                result.code_ = same(token, "Escape") ? KeyCode::ESCAPE : getKeyCode(token);
+                if (result.code_ == KeyCode::UNDEFINED)
+                    result.code_ = keyOf(token);
                 for (std::size_t i = 0; i < std::size(keyNames) && result.code_ == KeyCode::UNDEFINED; ++i)
                     if (same(keyNames[i].enumerator, token))
                         result.code_ = static_cast<KeyCode>(i);
@@ -84,15 +127,15 @@ namespace cnaui::scene::input
                 return result;
             }
             if (same(token, "shift"))
-                result.require(Modifier::SHIFT_DOWN);
+                result.require(SHIFT_DOWN);
             else if (same(token, "ctrl") || same(token, "control"))
-                result.require(Modifier::CONTROL_DOWN);
+                result.require(CONTROL_DOWN);
             else if (same(token, "alt"))
-                result.require(Modifier::ALT_DOWN);
+                result.require(ALT_DOWN);
             else if (same(token, "meta") || same(token, "cmd"))
-                result.require(Modifier::META_DOWN);
+                result.require(META_DOWN);
             else if (same(token, "shortcut"))
-                result.require(Modifier::SHORTCUT_DOWN);
+                result.require(SHORTCUT_DOWN);
             else
                 throw std::invalid_argument("Unknown modifier in combination: '" + std::string(text) + "'");
             rest.remove_prefix(plus + 1);
@@ -119,11 +162,60 @@ namespace cnaui::scene::input
             result += "Shift+";
         if (meta_ == ModifierValue::DOWN)
             result += "Meta+";
-        static constexpr std::pair<KeyCode, std::string_view> symbols[] = {{KeyCode::PLUS, "+"}, {KeyCode::MINUS, "-"}, {KeyCode::COMMA, ","}, {KeyCode::PERIOD, "."}, {KeyCode::SLASH, "/"}, {KeyCode::EQUALS, "="}};
-        for (const auto& [code, symbol] : symbols)
-            if (code == code_)
+        if (!character_.empty())
+            return result + character_;
+        for (const auto& [symbol, code] : symbols)
+            if (code == code_ && code != KeyCode::SPACE)
                 return result + std::string(symbol);
         return result + std::string(input::getName(code_));
+    }
+
+    std::string KeyCombination::getName() const
+    {
+        std::string text = getDisplayText();
+        if (!character_.empty())
+            text.replace(text.size() - character_.size(), character_.size(), "'" + character_ + "'");
+        return text;
+    }
+
+    namespace
+    {
+        struct KnownFormats
+        {
+            std::mutex mutex;
+            std::map<std::string, DataFormat, std::less<>> byName;
+        };
+        KnownFormats& knownFormats()
+        {
+            static auto& known = *new KnownFormats; // formats may be created while the program ends
+            return known;
+        }
+    }
+    void DataFormat::remember() const
+    {
+        auto& known = knownFormats();
+        const std::lock_guard lock(known.mutex);
+        for (const auto& name : identifiers_)
+            known.byName.try_emplace(name, *this);
+    }
+    std::optional<DataFormat> DataFormat::lookupMimeType(std::string_view mimeType)
+    {
+        auto& known = knownFormats();
+        const std::lock_guard lock(known.mutex);
+        const auto it = known.byName.find(mimeType);
+        return it == known.byName.end() ? std::nullopt : std::optional(it->second);
+    }
+
+    PickResult PointerEvent::getPickResult() const
+    {
+        const auto at = [this](event::EventTarget* target) -> const Scene* {
+            if (const auto* node = dynamic_cast<Node*>(target))
+                return node->getScene();
+            return dynamic_cast<Scene*>(target);
+        };
+        const Scene* scene = at(getTarget());
+        Node* node = scene != nullptr ? scene->pickNode(scene_) : nullptr;
+        return {node, node != nullptr ? node->sceneToLocal(scene_) : scene_};
     }
 
     Clipboard& Clipboard::getSystemClipboard()

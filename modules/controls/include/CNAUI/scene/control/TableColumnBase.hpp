@@ -57,7 +57,7 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::ReadOnlyProperty<TableColumnBase*>& parentColumnProperty() { return parentColumn_; }
         /// Style classes for the header and the cells.
         [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return styleClass_; }
-        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.append(*this, *this, weak_from_this().lock()); }
+        void buildEventDispatchChain(event::EventDispatchChain& chain) override { chain.prepend(*this, weak_from_this().lock()); }
 
         /// @internal
         /// @{

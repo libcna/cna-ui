@@ -15,18 +15,20 @@ namespace cnaui::scene::input
     {
     public:
         enum class ModifierValue { UP, DOWN, ANY };
-        /// `ANY`: it does not matter whether the key is held.
-        enum class Modifier { SHORTCUT_DOWN, CONTROL_DOWN, SHIFT_DOWN, ALT_DOWN, META_DOWN, SHORTCUT_ANY, CONTROL_ANY, SHIFT_ANY, ALT_ANY, META_ANY };
-        static constexpr Modifier SHORTCUT_DOWN = Modifier::SHORTCUT_DOWN;
-        static constexpr Modifier CONTROL_DOWN = Modifier::CONTROL_DOWN;
-        static constexpr Modifier SHIFT_DOWN = Modifier::SHIFT_DOWN;
-        static constexpr Modifier ALT_DOWN = Modifier::ALT_DOWN;
-        static constexpr Modifier META_DOWN = Modifier::META_DOWN;
-        static constexpr Modifier SHORTCUT_ANY = Modifier::SHORTCUT_ANY;
-        static constexpr Modifier CONTROL_ANY = Modifier::CONTROL_ANY;
-        static constexpr Modifier SHIFT_ANY = Modifier::SHIFT_ANY;
-        static constexpr Modifier ALT_ANY = Modifier::ALT_ANY;
-        static constexpr Modifier META_ANY = Modifier::META_ANY;
+        /// A key and whether it has to be held. `ANY`: it does not matter.
+        class Modifier
+        {
+        public:
+            constexpr Modifier(KeyCode key, ModifierValue value) : key_(key), value_(value) {}
+            [[nodiscard]] constexpr KeyCode getKey() const { return key_; }
+            [[nodiscard]] constexpr ModifierValue getValue() const { return value_; }
+            friend constexpr bool operator==(const Modifier&, const Modifier&) = default;
+
+        private:
+            KeyCode key_;
+            ModifierValue value_;
+        };
+        static const Modifier SHORTCUT_DOWN, CONTROL_DOWN, SHIFT_DOWN, ALT_DOWN, META_DOWN, SHORTCUT_ANY, CONTROL_ANY, SHIFT_ANY, ALT_ANY, META_ANY;
 
         /// Matches no key. Unlike an empty combination it is never replaced by a default.
         static const KeyCombination NO_MATCH;
@@ -37,7 +39,7 @@ namespace cnaui::scene::input
         {
             (require(down), ...);
         }
-        /// Parses "Ctrl+Shift+S", "Shortcut+Plus" and the like. Throws std::invalid_argument.
+        /// Parses "Ctrl+Shift+S", "Shortcut+Plus", "Ctrl+'+'" and the like. Throws std::invalid_argument.
         [[nodiscard]] static KeyCombination valueOf(std::string_view text);
         [[nodiscard]] static KeyCombination keyCombination(std::string_view text) { return valueOf(text); }
 
@@ -50,11 +52,17 @@ namespace cnaui::scene::input
         /// The shortcut key is Control.
         [[nodiscard]] ModifierValue getShortcut() const { return control_; }
         /// "Ctrl+S": a text for valueOf().
-        [[nodiscard]] std::string getName() const { return getDisplayText(); }
+        [[nodiscard]] std::string getName() const;
         [[nodiscard]] bool isNull() const { return code_ == KeyCode::UNDEFINED; }
         /// "Ctrl+S": what menus show.
         [[nodiscard]] std::string getDisplayText() const;
         friend auto operator<=>(const KeyCombination&, const KeyCombination&) = default;
+
+    protected:
+        /// The key that types a character. Throws std::invalid_argument if there is none.
+        explicit KeyCombination(std::string_view character);
+        void require(Modifier modifier);
+        [[nodiscard]] const std::string& character() const { return character_; }
 
     private:
         [[nodiscard]] static KeyCombination never()
@@ -63,10 +71,33 @@ namespace cnaui::scene::input
             result.shift_ = result.control_ = result.alt_ = result.meta_ = ModifierValue::DOWN;
             return result;
         }
-        void require(Modifier modifier);
         KeyCode code_ = KeyCode::UNDEFINED;
         ModifierValue shift_ = ModifierValue::UP, control_ = ModifierValue::UP, alt_ = ModifierValue::UP, meta_ = ModifierValue::UP;
+        std::string character_; ///< if the key was given by what it types
     };
+    inline constexpr KeyCombination::Modifier KeyCombination::SHORTCUT_DOWN{KeyCode::SHORTCUT, ModifierValue::DOWN};
+    inline constexpr KeyCombination::Modifier KeyCombination::CONTROL_DOWN{KeyCode::CONTROL, ModifierValue::DOWN};
+    inline constexpr KeyCombination::Modifier KeyCombination::SHIFT_DOWN{KeyCode::SHIFT, ModifierValue::DOWN};
+    inline constexpr KeyCombination::Modifier KeyCombination::ALT_DOWN{KeyCode::ALT, ModifierValue::DOWN};
+    inline constexpr KeyCombination::Modifier KeyCombination::META_DOWN{KeyCode::META, ModifierValue::DOWN};
+    inline constexpr KeyCombination::Modifier KeyCombination::SHORTCUT_ANY{KeyCode::SHORTCUT, ModifierValue::ANY};
+    inline constexpr KeyCombination::Modifier KeyCombination::CONTROL_ANY{KeyCode::CONTROL, ModifierValue::ANY};
+    inline constexpr KeyCombination::Modifier KeyCombination::SHIFT_ANY{KeyCode::SHIFT, ModifierValue::ANY};
+    inline constexpr KeyCombination::Modifier KeyCombination::ALT_ANY{KeyCode::ALT, ModifierValue::ANY};
+    inline constexpr KeyCombination::Modifier KeyCombination::META_ANY{KeyCode::META, ModifierValue::ANY};
     inline const KeyCombination KeyCombination::NO_MATCH = KeyCombination::never();
     using KeyCodeCombination = KeyCombination;
+
+    /// Names the key by the character it types without modifiers, as "Ctrl+'+'" does. The keys are
+    /// those of an US keyboard. Can be stored as KeyCombination.
+    class KeyCharacterCombination : public KeyCombination
+    {
+    public:
+        template <typename... Down>
+        explicit KeyCharacterCombination(std::string_view character, Down... down) : KeyCombination(character)
+        {
+            (require(down), ...);
+        }
+        [[nodiscard]] const std::string& getCharacter() const { return character(); }
+    };
 }

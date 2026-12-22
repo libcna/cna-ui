@@ -87,7 +87,7 @@ namespace cnaui::scene::control
               expandedItemCount_(this, "expandedItemCount", 0)
         {
             this->getStyleClass().setAll("tree-view");
-            this->setFocusTraversable(true);
+            css::setInitial(this->focusTraversableProperty(), true);
             setOnEditCommit([](EditEvent& event) {
                 if (event.getTreeItem())
                     event.getTreeItem()->setValue(event.getNewValue());

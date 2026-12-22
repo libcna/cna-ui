@@ -7,6 +7,7 @@
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/geometry/Point2D.hpp"
 #include "CNAUI/scene/input/KeyCode.hpp"
+#include "CNAUI/scene/input/PickResult.hpp"
 
 namespace cnaui::scene
 {
@@ -62,6 +63,8 @@ namespace cnaui::scene::input
         [[nodiscard]] double getSceneY() const { return scene_.getY(); }
         [[nodiscard]] double getScreenX() const { return screen_.getX(); }
         [[nodiscard]] double getScreenY() const { return screen_.getY(); }
+        /// What is at this place now.
+        [[nodiscard]] PickResult getPickResult() const;
 
     protected:
         PointerEvent(const event::EventTypeBase& type, const Modifiers& modifiers, geometry::Point2D scene, geometry::Point2D screen)
@@ -94,8 +97,8 @@ namespace cnaui::scene::input
 
         struct Buttons
         {
-            bool primary = false, middle = false, secondary = false;
-            [[nodiscard]] bool any() const { return primary || middle || secondary; }
+            bool primary = false, middle = false, secondary = false, back = false, forward = false;
+            [[nodiscard]] bool any() const { return primary || middle || secondary || back || forward; }
         };
         MouseEvent(const EventType<MouseEvent>& type, geometry::Point2D scene, geometry::Point2D screen, MouseButton button, int clickCount, const Modifiers& modifiers,
                    const Buttons& down, bool stillSincePress)
@@ -108,6 +111,10 @@ namespace cnaui::scene::input
         [[nodiscard]] bool isPrimaryButtonDown() const { return down_.primary; }
         [[nodiscard]] bool isMiddleButtonDown() const { return down_.middle; }
         [[nodiscard]] bool isSecondaryButtonDown() const { return down_.secondary; }
+        [[nodiscard]] bool isBackButtonDown() const { return down_.back; }
+        [[nodiscard]] bool isForwardButtonDown() const { return down_.forward; }
+        /// Whether the event was made from a touch.
+        [[nodiscard]] bool isSynthesized() const { return false; }
         /// Whether the mouse stayed in place (within a few pixels) since the button was pressed.
         [[nodiscard]] bool isStillSincePress() const { return still_; }
         /// Whether this gesture asks for a context menu.
@@ -132,23 +139,69 @@ namespace cnaui::scene::input
         bool dragDetect_ = false;
     };
 
-    class ScrollEvent : public PointerEvent
+    /// Base class of events that may come from fingers.
+    class GestureEvent : public PointerEvent
+    {
+    public:
+        static const EventType<GestureEvent> ANY;
+        /// Whether the user touches the place of the event itself, as on a touch screen.
+        [[nodiscard]] bool isDirect() const { return direct_; }
+        /// Whether the fingers have left already.
+        [[nodiscard]] bool isInertia() const { return inertia_; }
+
+    protected:
+        GestureEvent(const event::EventTypeBase& type, const Modifiers& modifiers, geometry::Point2D scene, geometry::Point2D screen, bool direct = false, bool inertia = false)
+            : PointerEvent(type, modifiers, scene, screen), direct_(direct), inertia_(inertia)
+        {
+        }
+
+    private:
+        bool direct_, inertia_;
+    };
+
+    class ScrollEvent : public GestureEvent
     {
     public:
         static const EventType<ScrollEvent> ANY;
         static const EventType<ScrollEvent> SCROLL;
+        /// Around the SCROLL events of a gesture; a wheel does not send them.
+        static const EventType<ScrollEvent> SCROLL_STARTED;
+        static const EventType<ScrollEvent> SCROLL_FINISHED;
+        enum class HorizontalTextScrollUnits { NONE, CHARACTERS };
+        enum class VerticalTextScrollUnits { NONE, LINES, PAGES };
+
+        /// One movement of a wheel.
         ScrollEvent(geometry::Point2D scene, geometry::Point2D screen, double deltaX, double deltaY, const Modifiers& modifiers)
-            : PointerEvent(SCROLL, modifiers, scene, screen), deltaX_(deltaX), deltaY_(deltaY)
+            : GestureEvent(SCROLL, modifiers, scene, screen), deltaX_(deltaX), deltaY_(deltaY)
+        {
+        }
+        /// Part of a gesture.
+        ScrollEvent(const EventType<ScrollEvent>& type, geometry::Point2D scene, geometry::Point2D screen, double deltaX, double deltaY, double totalDeltaX, double totalDeltaY, int touchCount,
+                    const Modifiers& modifiers, bool direct, bool inertia)
+            : GestureEvent(type, modifiers, scene, screen, direct, inertia), deltaX_(deltaX), deltaY_(deltaY), totalX_(totalDeltaX), totalY_(totalDeltaY), touchCount_(touchCount), wheel_(false)
         {
         }
         /// Pixels to scroll by: 40 for one notch, positive when turned away from the user.
         [[nodiscard]] double getDeltaX() const { return deltaX_; }
         [[nodiscard]] double getDeltaY() const { return deltaY_; }
+        /// Pixels for one notch.
+        [[nodiscard]] double getMultiplierX() const { return NOTCH; }
         [[nodiscard]] double getMultiplierY() const { return NOTCH; }
+        /// Since the gesture began; 0 for a wheel.
+        [[nodiscard]] double getTotalDeltaX() const { return totalX_; }
+        [[nodiscard]] double getTotalDeltaY() const { return totalY_; }
+        /// The same as text: three characters or lines for a notch. In units of NONE without a wheel.
+        [[nodiscard]] double getTextDeltaX() const { return wheel_ ? deltaX_ / NOTCH * 3 : 0; }
+        [[nodiscard]] double getTextDeltaY() const { return wheel_ ? deltaY_ / NOTCH * 3 : 0; }
+        [[nodiscard]] HorizontalTextScrollUnits getTextDeltaXUnits() const { return wheel_ ? HorizontalTextScrollUnits::CHARACTERS : HorizontalTextScrollUnits::NONE; }
+        [[nodiscard]] VerticalTextScrollUnits getTextDeltaYUnits() const { return wheel_ ? VerticalTextScrollUnits::LINES : VerticalTextScrollUnits::NONE; }
+        [[nodiscard]] int getTouchCount() const { return touchCount_; }
         static constexpr double NOTCH = 40.0;
 
     private:
-        double deltaX_, deltaY_;
+        double deltaX_, deltaY_, totalX_ = 0, totalY_ = 0;
+        int touchCount_ = 0;
+        bool wheel_ = true;
     };
 
     class ContextMenuEvent : public PointerEvent
@@ -174,6 +227,8 @@ namespace cnaui::scene::input
         static const EventType<KeyEvent> KEY_RELEASED;
         /// Text was typed; getCharacter() has it and getCode() is UNDEFINED.
         static const EventType<KeyEvent> KEY_TYPED;
+        /// What getCharacter() returns for the other types.
+        static constexpr const char* CHAR_UNDEFINED = "";
         KeyEvent(const EventType<KeyEvent>& type, std::string character, KeyCode code, const Modifiers& modifiers)
             : InputEvent(type, modifiers), character_(std::move(character)), code_(code)
         {
@@ -219,7 +274,10 @@ namespace cnaui::scene::input
     inline constexpr EventType<MouseEvent> MouseEvent::MOUSE_ENTERED{MouseEvent::MOUSE_ENTERED_TARGET, "MOUSE_ENTERED"};
     inline constexpr EventType<MouseEvent> MouseEvent::MOUSE_EXITED_TARGET{MouseEvent::ANY, "MOUSE_EXITED_TARGET"};
     inline constexpr EventType<MouseEvent> MouseEvent::MOUSE_EXITED{MouseEvent::MOUSE_EXITED_TARGET, "MOUSE_EXITED"};
-    inline constexpr EventType<ScrollEvent> ScrollEvent::ANY{InputEvent::ANY, "SCROLL_ANY"};
+    inline constexpr EventType<GestureEvent> GestureEvent::ANY{InputEvent::ANY, "GESTURE"};
+    inline constexpr EventType<ScrollEvent> ScrollEvent::ANY{GestureEvent::ANY, "ANY_SCROLL"};
+    inline constexpr EventType<ScrollEvent> ScrollEvent::SCROLL_STARTED{ScrollEvent::ANY, "SCROLL_STARTED"};
+    inline constexpr EventType<ScrollEvent> ScrollEvent::SCROLL_FINISHED{ScrollEvent::ANY, "SCROLL_FINISHED"};
     inline constexpr EventType<ScrollEvent> ScrollEvent::SCROLL{ScrollEvent::ANY, "SCROLL"};
     inline constexpr EventType<ContextMenuEvent> ContextMenuEvent::ANY{InputEvent::ANY, "CONTEXTMENUREQUESTED_ANY"};
     inline constexpr EventType<ContextMenuEvent> ContextMenuEvent::CONTEXT_MENU_REQUESTED{ContextMenuEvent::ANY, "CONTEXTMENUREQUESTED"};

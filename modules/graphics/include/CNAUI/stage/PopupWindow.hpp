@@ -40,8 +40,10 @@ namespace cnaui::stage
         [[nodiscard]] beans::property::Property<event::EventHandler<event::Event>>& onAutoHideProperty() { return eventHandlerProperty(AUTO_HIDE, "onAutoHide"); }
         [[nodiscard]] event::EventHandler<event::Event> getOnAutoHide() const { return getEventHandler(AUTO_HIDE); }
         void setOnAutoHide(event::EventHandler<event::Event> handler) { onAutoHideProperty().set(std::move(handler)); }
-        [[nodiscard]] Window* getOwnerWindow() const { return owner_; }
-        [[nodiscard]] scene::Node* getOwnerNode() const { return ownerNode_.lock().get(); }
+        CNAUI_READ_ONLY_PROPERTY(Window*, OwnerWindow, ownerWindow)
+        [[nodiscard]] scene::Node* getOwnerNode() const { return ownerNode_.get(); }
+        /// nullptr when the node does not exist any more.
+        [[nodiscard]] beans::property::ReadOnlyProperty<scene::Node*>& ownerNodeProperty() { return ownerNode_; }
 
         /// @internal
         void autoHidden();
@@ -58,8 +60,26 @@ namespace cnaui::stage
         css::OwnedProperty<AnchorLocation> anchorLocation_;
         css::OwnedProperty<double> anchorX_, anchorY_;
         bool placing_ = false;
-        Window* owner_ = nullptr;
-        std::weak_ptr<scene::Node> ownerNode_;
+        class OwnerNode final : public beans::property::ReadOnlyProperty<scene::Node*>
+        {
+        public:
+            explicit OwnerNode(const PopupWindow& popup) : popup_(popup) {}
+            [[nodiscard]] scene::Node* const& getValue() const override { return value_ = node_.lock().get(); }
+            [[nodiscard]] const void* getBean() const override { return &popup_; }
+            [[nodiscard]] std::string_view getName() const override { return "ownerNode"; }
+            void store(std::weak_ptr<scene::Node> node)
+            {
+                node_ = std::move(node);
+                fireValueChangedEvent();
+            }
+
+        private:
+            const PopupWindow& popup_;
+            std::weak_ptr<scene::Node> node_;
+            mutable scene::Node* value_ = nullptr;
+        };
+        css::StoredProperty<Window*> ownerWindow_{this, "ownerWindow", nullptr};
+        OwnerNode ownerNode_{*this};
         std::vector<PopupWindow*> children_;
     };
 

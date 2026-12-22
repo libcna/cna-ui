@@ -6,7 +6,9 @@
 
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/scene/image/Image.hpp"
 #include "CNAUI/stage/PopupWindow.hpp"
+#include "CNAUI/stage/Screen.hpp"
 #include "CNAUI/stage/Stage.hpp"
 #include "DragGesture.hpp"
 
@@ -27,6 +29,7 @@ namespace cnaui::detail
             static std::vector<UiHost*> all;
             return all;
         }
+        UiHost* announced = nullptr;
         geometry::Bounds closeButton(const geometry::Bounds& outer) { return {outer.getMaxX() - titleBar, outer.getMinY(), titleBar, titleBar}; }
     }
 
@@ -38,14 +41,18 @@ namespace cnaui::detail
         for (Window* window : all)
             window->host_ = nullptr;
         std::erase(hosts(), this);
+        if (announced == this)
+            announced = nullptr;
     }
 
     UiHost* UiHost::current() { return hosts().empty() ? nullptr : hosts().back(); }
+    UiHost* UiHost::currentOrNext() { return hosts().empty() ? announced : hosts().back(); }
+    void UiHost::announce() { announced = this; }
 
     geometry::Insets UiHost::frameInsets(const Window& window)
     {
         const auto* stage = dynamic_cast<const Stage*>(&window);
-        const bool framed = stage != nullptr && !stage->isPrimary() && (stage->getStyle() == stage::StageStyle::DECORATED || stage->getStyle() == stage::StageStyle::UTILITY);
+        const bool framed = stage != nullptr && !stage->isPrimary() && (stage->getStyle() == stage::StageStyle::DECORATED || stage->getStyle() == stage::StageStyle::UTILITY || stage->getStyle() == stage::StageStyle::UNIFIED);
         return framed ? geometry::Insets(titleBar, border, border, border) : geometry::Insets();
     }
 
@@ -83,6 +90,7 @@ namespace cnaui::detail
         dirty_ = true;
         for (Window* window : windows())
             window->setOutputScale(scale);
+        stage::Screen::update();
         if (main_ != nullptr)
             main_->contentResized(width, height);
         for (Window* window : std::vector<Window*>(layers_))
@@ -105,6 +113,8 @@ namespace cnaui::detail
         }
         else
             layers_.push_back(&window);
+        keepOnTop();
+        stage::Screen::update();
         dirty_ = true;
         updateFocus();
     }
@@ -128,12 +138,26 @@ namespace cnaui::detail
         updateFocus();
     }
 
+    void UiHost::keepOnTop()
+    {
+        const auto onTop = [](Window* window) {
+            while (auto* popup = dynamic_cast<PopupWindow*>(window))
+                window = popup->getOwnerWindow();
+            const auto* stage = dynamic_cast<const Stage*>(window);
+            return stage != nullptr && stage->isAlwaysOnTop();
+        };
+        // A modal stage and what is above it stay above even those.
+        const auto end = std::ranges::find(layers_, static_cast<Window*>(modalStage()));
+        std::stable_partition(layers_.begin(), end, [&](Window* window) { return !onTop(window); });
+    }
+
     void UiHost::raise(Window& window)
     {
         const auto it = std::ranges::find(layers_, &window);
-        if (it == layers_.end() || it + 1 == layers_.end())
+        if (it == layers_.end())
             return;
         std::rotate(it, it + 1, layers_.end());
+        keepOnTop();
         dirty_ = true;
         updateFocus();
     }
@@ -144,6 +168,7 @@ namespace cnaui::detail
         if (it == layers_.end())
             return;
         std::rotate(layers_.begin(), it, it + 1);
+        keepOnTop();
         dirty_ = true;
         updateFocus();
     }
@@ -298,6 +323,9 @@ namespace cnaui::detail
         painter.fillRoundRect(outer, corners, Color::web(active ? "#46505c" : "#7b848e"));
         painter.fillRect({outer.getMinX() + 1, outer.getMinY() + titleBar, outer.getWidth() - 2, outer.getHeight() - titleBar - 1}, Color::WHITE);
         const scene::text::Font font = scene::text::Font::font("System", scene::text::FontWeight::BOLD, 13);
+        if (!stage->getIcons().isEmpty())
+            if (const auto& icon = stage->getIcons().get(0); icon && icon->texture())
+                painter.drawImage(icon->texture(), {0, 0, icon->getWidth(), icon->getHeight()}, {outer.getMinX() + 8, outer.getMinY() + (titleBar - 16) / 2, 16, 16});
         const std::string title = truncateText(stage->getTitle(), font, outer.getWidth() - 2 * titleBar, "...", Truncate::End, false);
         const TextLayout text(title, font);
         text.paint(painter, std::round(outer.getMinX() + (outer.getWidth() - text.width()) / 2), std::round(outer.getMinY() + (titleBar - text.height()) / 2), Color::WHITE);

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 
+#include "CNAUI/stage/Screen.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/stage/PopupWindow.hpp"
@@ -164,4 +165,114 @@ TEST_F(Windows, PopupAnchor)
     popup.setOnAutoHide([&](cnaui::event::Event&) { ++hidden; });
     click({390, 290});
     EXPECT_EQ(hidden, 1);
+}
+
+TEST_F(Windows, AlwaysOnTop)
+{
+    show(std::make_shared<Pane>());
+    Stage top, other;
+    top.setScene(content(100, 50));
+    top.setAlwaysOnTop(true);
+    top.show();
+    other.setScene(content(100, 50));
+    other.show();
+    EXPECT_EQ(host.layers(), (std::vector<Window*>{&other, &top}));
+    other.toFront();
+    EXPECT_EQ(host.layers(), (std::vector<Window*>{&other, &top}));
+    top.setAlwaysOnTop(false);
+    other.toFront();
+    EXPECT_EQ(host.layers(), (std::vector<Window*>{&top, &other}));
+    other.hide();
+    other.initModality(cnaui::stage::Modality::APPLICATION_MODAL);
+    top.setAlwaysOnTop(true);
+    other.show(); // a dialog must be reachable
+    EXPECT_EQ(host.layers(), (std::vector<Window*>{&top, &other}));
+}
+
+TEST_F(Windows, PlaceOfTheScene)
+{
+    show(std::make_shared<Pane>());
+    EXPECT_EQ(scene->getY(), 0);
+    Stage other(cnaui::stage::StageStyle::UNIFIED);
+    other.setScene(content(100, 50));
+    other.show();
+    EXPECT_GT(other.getScene()->getY(), 0);
+    EXPECT_EQ(other.getScene()->getY() + 50 + other.getScene()->getX(), other.getHeight());
+}
+
+TEST_F(Windows, ScreenIsTheContentOfTheWindow)
+{
+    using cnaui::stage::Screen;
+    show(std::make_shared<Pane>(), 400, 300);
+    EXPECT_EQ(Screen::getPrimary().getBounds(), cnaui::geometry::Rectangle2D(0, 0, 400, 300));
+    int changes = 0;
+    auto watch = Screen::getScreens().subscribe([&] { ++changes; });
+    host.resize(500, 300, 2);
+    EXPECT_EQ(changes, 1);
+    EXPECT_EQ(Screen::getPrimary().getVisualBounds().getWidth(), 500);
+    EXPECT_EQ(Screen::getPrimary().getOutputScaleX(), 2);
+    EXPECT_EQ(Screen::getScreensForRectangle(10, 10, 5, 5).size(), 1U);
+    EXPECT_TRUE(Screen::getScreensForRectangle(900, 10, 5, 5).empty());
+    watch.unsubscribe();
+}
+
+TEST_F(Windows, OwnersOfPopups)
+{
+    auto root = std::make_shared<Pane>();
+    auto node = std::make_shared<cnaui::scene::shape::Rectangle>(10, 10);
+    root->getChildren().add(node);
+    show(root);
+    Popup popup;
+    popup.getContent().add(std::make_shared<cnaui::scene::shape::Rectangle>(5, 5));
+    int changes = 0;
+    popup.ownerWindowProperty().addListener([&](const cnaui::beans::Observable&) { ++changes; (void)popup.getOwnerWindow(); });
+    popup.show(*node, 0, 0);
+    EXPECT_EQ(popup.ownerWindowProperty().get(), &stage);
+    EXPECT_EQ(popup.ownerNodeProperty().get(), node.get());
+    EXPECT_EQ(changes, 1);
+    root->getChildren().clear();
+    node.reset();
+    EXPECT_EQ(popup.getOwnerNode(), nullptr);
+}
+
+namespace
+{
+    class FullScreenPlatform final : public cnaui::detail::HostPlatform
+    {
+    public:
+        bool setFullScreen(bool) override { return true; }
+    };
+}
+
+TEST(FullScreen, Hint)
+{
+    cnaui::detail::UiThread::instance().attach();
+    {
+        FullScreenPlatform platform;
+        cnaui::detail::UiHost host(platform);
+        Stage stage;
+        stage.makePrimary(host);
+        stage.setScene(std::make_shared<Scene>(std::make_shared<Pane>(), 400, 300));
+        stage.show();
+        host.resize(400, 300);
+        stage.setFullScreen(true);
+        host.resize(800, 600);
+        host.pulse();
+        ASSERT_EQ(host.layers().size(), 1U);
+        const auto* hint = host.layers().front();
+        EXPECT_NEAR(hint->getX() + hint->getWidth() / 2, 400, 1);
+        cnaui::detail::UiThread::instance().pump(cnaui::detail::UiThread::Clock::now() + std::chrono::seconds(5));
+        EXPECT_TRUE(host.layers().empty());
+        stage.setFullScreen(false);
+        stage.setFullScreenExitHint("");
+        stage.setFullScreen(true);
+        EXPECT_TRUE(host.layers().empty());
+        stage.setFullScreenExitHint("Leave with Esc");
+        stage.setFullScreen(false);
+        stage.setFullScreen(true);
+        EXPECT_EQ(host.layers().size(), 1U);
+        stage.setFullScreen(false);
+        EXPECT_TRUE(host.layers().empty());
+    }
+    cnaui::detail::UiThread::instance().detach();
 }

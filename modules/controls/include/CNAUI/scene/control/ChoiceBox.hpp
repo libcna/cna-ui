@@ -35,7 +35,7 @@ namespace cnaui::scene::control
               showing_(this, "showing", false, [this] { this->pseudoClassStateChanged(css::PseudoClass::getPseudoClass("showing"), isShowing()); })
         {
             this->getStyleClass().setAll("choice-box");
-            this->setFocusTraversable(true);
+            css::setInitial(this->focusTraversableProperty(), true);
             setSelectionModel(std::make_shared<Selection>(*this));
             setItems(std::move(items));
         }

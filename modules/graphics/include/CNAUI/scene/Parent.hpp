@@ -20,6 +20,9 @@ namespace cnaui::scene
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
         [[nodiscard]] const collections::ObservableList<std::string>& getStylesheets() const { return stylesheets_; }
 
+        /// A style sheet with the default look of this kind of node, below all others; empty: none.
+        [[nodiscard]] virtual std::string getUserAgentStylesheet() const { return {}; }
+
         /// Asks for a new layout of this node and its ancestors before the next frame.
         virtual void requestLayout();
         CNAUI_READ_ONLY_BOOL_PROPERTY(NeedsLayout, needsLayout)
@@ -47,6 +50,13 @@ namespace cnaui::scene
         /// The children that take part in the layout.
         [[nodiscard]] std::vector<Node*> getManagedChildren() const;
 
+        /// Asks for a new layout of the parent only.
+        void requestParentLayout()
+        {
+            if (auto* parent = getParent(); parent != nullptr && !parent->isPerformingLayout())
+                parent->requestLayout();
+        }
+        void setNeedsLayout(bool value) { needsLayout_.set(value); }
         /// Places the children. The base class gives resizable ones their preferred size.
         virtual void layoutChildren();
         [[nodiscard]] virtual double computeMinWidth(double height) const { return prefWidth(height); }

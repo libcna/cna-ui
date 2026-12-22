@@ -34,12 +34,15 @@ namespace cnaui::scene
           height_(this, "height", std::max(0.0, height)), window_(this, "window", nullptr), focusOwner_(this, "focusOwner", nullptr), requestedWidth_(width),
           requestedHeight_(height)
     {
-        stylesheets_.subscribe([this] {
-            styleEngine_->sheetsChanged();
-            if (attachedRoot_)
-                attachedRoot_->reapplyCss();
-        });
+        stylesheets_.subscribe([this] { stylesheetsChanged(); });
         rootChanged();
+    }
+
+    void Scene::stylesheetsChanged()
+    {
+        styleEngine_->sheetsChanged();
+        if (attachedRoot_)
+            attachedRoot_->reapplyCss();
     }
 
     Scene::~Scene()
@@ -78,7 +81,7 @@ namespace cnaui::scene
 
     void Scene::buildEventDispatchChain(event::EventDispatchChain& chain)
     {
-        chain.append(*this, *this, weak_from_this().lock());
+        chain.prepend(*this, weak_from_this().lock());
         if (auto* window = getWindow())
             window->buildEventDispatchChain(chain);
     }
@@ -94,7 +97,7 @@ namespace cnaui::scene
     bool Scene::hasParentStylesheets() const
     {
         const auto any = [](const auto& self, const Node& node) -> bool {
-            if (const auto* parent = dynamic_cast<const Parent*>(&node); parent != nullptr && !parent->getStylesheets().isEmpty())
+            if (const auto* parent = dynamic_cast<const Parent*>(&node); parent != nullptr && (!parent->getStylesheets().isEmpty() || !parent->getUserAgentStylesheet().empty()))
                 return true;
             return std::ranges::any_of(node.childNodes(), [&](const NodePtr& child) { return self(self, *child); });
         };
@@ -352,6 +355,10 @@ namespace cnaui::scene
             buttons_.secondary = down;
         else if (button == MouseButton::MIDDLE)
             buttons_.middle = down;
+        else if (button == MouseButton::BACK)
+            buttons_.back = down;
+        else if (button == MouseButton::FORWARD)
+            buttons_.forward = down;
     }
 
     bool Scene::mousePressed(Point2D p, MouseButton button, const Modifiers& modifiers)

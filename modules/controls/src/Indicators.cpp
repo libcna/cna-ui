@@ -481,7 +481,7 @@ namespace cnaui::scene::control
           snapToTicks_(this, this, "snapToTicks", "-fx-snap-to-ticks", false), blockIncrement_(this, this, "blockIncrement", "-fx-block-increment", 10), labelFormatter_(this, "labelFormatter", nullptr)
     {
         getStyleClass().setAll("slider");
-        setFocusTraversable(true);
+        css::setInitial(focusTraversableProperty(), true);
         showOrientation(*this, Orientation::HORIZONTAL);
         limit();
     }

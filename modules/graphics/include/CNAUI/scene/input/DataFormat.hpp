@@ -2,7 +2,9 @@
 #pragma once
 
 #include <compare>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace cnaui::scene::input
@@ -16,7 +18,10 @@ namespace cnaui::scene::input
             requires(sizeof...(Id) >= 1 && (std::convertible_to<Id, std::string> && ...))
         explicit DataFormat(Id... identifiers) : identifiers_{std::string(std::move(identifiers))...}
         {
+            remember();
         }
+        /// The format with this identifier, if one was created.
+        [[nodiscard]] static std::optional<DataFormat> lookupMimeType(std::string_view mimeType);
         [[nodiscard]] const std::vector<std::string>& getIdentifiers() const { return identifiers_; }
         [[nodiscard]] std::string toString() const { return "[" + identifiers_.front() + "]"; }
         friend bool operator==(const DataFormat&, const DataFormat&) = default;
@@ -30,6 +35,7 @@ namespace cnaui::scene::input
         static const DataFormat FILES;      ///< std::vector<std::filesystem::path>
 
     private:
+        void remember() const;
         std::vector<std::string> identifiers_;
     };
 

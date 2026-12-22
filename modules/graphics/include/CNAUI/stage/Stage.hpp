@@ -2,13 +2,15 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::stage
 {
-    enum class StageStyle { DECORATED, UNDECORATED, TRANSPARENT, UTILITY };
+    class PopupWindow;
+    enum class StageStyle { DECORATED, UNDECORATED, TRANSPARENT, UTILITY, UNIFIED };
     enum class Modality { NONE, WINDOW_MODAL, APPLICATION_MODAL };
 
     /// A top-level window.
@@ -48,6 +50,17 @@ namespace cnaui::stage
         /// The keys that end the full screen mode; Escape unless set. KeyCombination::NO_MATCH: none.
         CNAUI_PROPERTY(scene::input::KeyCombination, FullScreenExitKeyCombination, fullScreenExitKey)
 
+        /// Shown for some seconds when the primary stage becomes full screen. Unset: how to leave that
+        /// mode; empty: nothing.
+        CNAUI_PROPERTY(std::optional<std::string>, FullScreenExitHint, fullScreenExitHint)
+        /// Keeps the stage above the others. The primary one is always below them, and its native
+        /// window cannot be kept above those of other applications.
+        CNAUI_BOOL_PROPERTY(AlwaysOnTop, alwaysOnTop)
+        /// The first one is shown in the title bar, except for the primary stage: CNA has no icons for
+        /// native windows.
+        [[nodiscard]] collections::ObservableList<std::shared_ptr<scene::image::Image>>& getIcons() { return icons_; }
+        [[nodiscard]] const collections::ObservableList<std::shared_ptr<scene::image::Image>>& getIcons() const { return icons_; }
+
         void initStyle(StageStyle style);
         [[nodiscard]] StageStyle getStyle() const { return style_; }
         void initModality(Modality modality);
@@ -56,7 +69,7 @@ namespace cnaui::stage
         [[nodiscard]] Window* getOwner() const { return owner_; }
 
         /// @internal The stage given to Application::start().
-        void makePrimary(detail::UiHost& host) { primaryHost_ = &host; }
+        void makePrimary(detail::UiHost& host);
         [[nodiscard]] bool isPrimary() const { return primaryHost_ != nullptr; }
 
     protected:
@@ -65,10 +78,16 @@ namespace cnaui::stage
     private:
         void requireHidden() const;
         void maximize();
+        void enterFullScreen();
         css::OwnedProperty<std::string> title_;
         css::OwnedProperty<bool> resizable_, fullScreen_, iconified_, maximized_;
         css::OwnedProperty<double> minWidth_, minHeight_, maxWidth_, maxHeight_;
         css::OwnedProperty<scene::input::KeyCombination> fullScreenExitKey_;
+        css::OwnedProperty<std::optional<std::string>> fullScreenExitHint_;
+        css::OwnedProperty<bool> alwaysOnTop_;
+        collections::ObservableList<std::shared_ptr<scene::image::Image>> icons_;
+        std::shared_ptr<PopupWindow> exitHint_;
+        util::ScopedSubscription exitHintEnd_, exitHintPlace_;
         geometry::Bounds restored_; ///< where a maximized stage goes back to
         StageStyle style_;
         Modality modality_ = Modality::NONE;

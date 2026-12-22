@@ -326,6 +326,14 @@ namespace cnaui::scene::control
 .dialog-pane > .header-panel { -fx-background-color: -fx-box-border, linear-gradient(-fx-control-inner-background, derive(-fx-control-inner-background, -4%)); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0.833em; }
 .dialog-pane > .header-panel > .label { -fx-font-size: 1.167em; -fx-alignment: center-left; }
 .dialog-pane > .header-panel > .graphic-container { -fx-padding: 0 0 0 0.833em; -fx-min-height: 4em; }
+.file-dialog .places { -fx-min-width: 9em; -fx-pref-width: 9em; }
+.file-dialog .places > .button { -fx-background-color: transparent; -fx-alignment: center-left; -fx-padding: 0.35em 0.6em; }
+.file-dialog .places > .button:hover { -fx-background-color: -fx-box-border, -fx-hover-base; -fx-background-insets: 0, 1; }
+.file-dialog .up-icon { -fx-shape: "M 5 0 L 10 6 L 7 6 L 7 11 L 3 11 L 3 6 L 0 6 Z"; -fx-background-color: -fx-mark-color; -fx-min-width: 10; -fx-max-width: 10; -fx-min-height: 11; -fx-max-height: 11; }
+.file-cell .icon { -fx-shape: "M 0 0 L 8 0 L 11 3 L 11 14 L 0 14 Z"; -fx-background-color: -fx-text-background-color, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-min-width: 11; -fx-max-width: 11; -fx-min-height: 14; -fx-max-height: 14; }
+.file-cell .icon:directory { -fx-shape: "M 0 0 L 6 0 L 8 2 L 15 2 L 15 12 L 0 12 Z"; -fx-background-color: #d9a441; -fx-background-insets: 0; -fx-min-width: 15; -fx-max-width: 15; -fx-min-height: 12; -fx-max-height: 12; }
+.file-cell .label { -fx-text-fill: -fx-text-background-color; }
+.file-cell .size { -fx-opacity: 0.7; }
 .dialog-pane > .button-bar { -fx-padding: 0.833em; }
 .dialog-pane > .button-bar > .details-button { -fx-padding: 0.25em 0.333em 0.25em 0; }
 .alert > .header-panel > .graphic-container > .alert-icon { -fx-min-width: 48; -fx-min-height: 48; -fx-max-width: 48; -fx-max-height: 48; -fx-background-radius: 24; }

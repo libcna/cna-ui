@@ -108,7 +108,64 @@ namespace cnaui::scene
         });
     }
 
-    Node::~Node() = default;
+    namespace
+    {
+        int sceneMatrixProperties = 0; ///< how many localToSceneTransform properties there are
+    }
+
+    Node::~Node()
+    {
+        if (localToSceneTransform_)
+            --sceneMatrixProperties;
+    }
+
+    beans::property::ReadOnlyProperty<Matrix>& Node::localToParentTransformProperty() const
+    {
+        if (!localToParentTransform_)
+            localToParentTransform_ = std::make_unique<MatrixProperty>(*this, "localToParentTransform", [](const Node& node) { return node.getLocalToParentTransform(); });
+        return *localToParentTransform_;
+    }
+    beans::property::ReadOnlyProperty<Matrix>& Node::localToSceneTransformProperty() const
+    {
+        if (!localToSceneTransform_)
+        {
+            localToSceneTransform_ = std::make_unique<MatrixProperty>(*this, "localToSceneTransform", [](const Node& node) { return node.getLocalToSceneTransform(); });
+            ++sceneMatrixProperties;
+        }
+        return *localToSceneTransform_;
+    }
+    void Node::matrixChanged()
+    {
+        localToParent_.reset();
+        if (localToParentTransform_)
+            localToParentTransform_->notify();
+        if (sceneMatrixProperties > 0)
+            sceneMatrixChanged();
+    }
+    void Node::sceneMatrixChanged()
+    {
+        if (localToSceneTransform_)
+            localToSceneTransform_->notify();
+        for (const auto& child : std::vector<NodePtr>(childNodes()))
+            child->sceneMatrixChanged();
+    }
+
+    double Node::computeAreaInScreen() const
+    {
+        const Bounds& b = getBoundsInLocal();
+        const auto* window = getScene() != nullptr ? getScene()->getWindow() : nullptr;
+        if (window == nullptr || b.isEmpty())
+            return 0;
+        return b.getWidth() * b.getHeight() * std::abs(getLocalToSceneTransform().determinant()) * window->getOutputScaleX() * window->getOutputScaleY();
+    }
+
+    std::optional<Node::Bounds> Node::textInputArea() const
+    {
+        if (!getInputMethodRequests())
+            return std::nullopt;
+        const auto p = screenToLocal(getInputMethodRequests()->getTextLocation(0));
+        return Bounds(p.getX(), p.getY(), 1, 1);
+    }
 
     void Node::ClipProperty::release()
     {
@@ -309,7 +366,7 @@ namespace cnaui::scene
                 parent->boundsInParentChanged();
                 if (sized)
                 {
-                    parent->localToParent_.reset();
+                    parent->matrixChanged();
                     parent->layoutBounds_.notify();
                     if (auto* outer = parent->getParent(); outer != nullptr && parent->isManaged() && !outer->performingLayout_ && !parent->performingLayout_)
                         outer->childLayoutBoundsChanged();
@@ -328,7 +385,7 @@ namespace cnaui::scene
         const bool hadLayout = layoutBoundsToo && layoutBounds_.clear();
         boundsInLocal_.clear();
         if (layoutBoundsToo && (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0))
-            localToParent_.reset(); // the pivot moved
+            matrixChanged(); // the pivot moved
         boundsInParentChanged();
         if (hadLayout)
             layoutBounds_.notify();
@@ -340,7 +397,7 @@ namespace cnaui::scene
 
     void Node::transformChanged()
     {
-        localToParent_.reset();
+        matrixChanged();
         boundsInParentChanged();
     }
 
@@ -412,13 +469,15 @@ namespace cnaui::scene
             old->forget(*this);
         cssDirty_ = cssDeep_ = true;
         scene_.store(scene);
+        if (localToSceneTransform_)
+            localToSceneTransform_->notify();
         sceneChanged(old);
     }
 
     void Node::buildEventDispatchChain(event::EventDispatchChain& chain)
     {
         for (Node* node = this; node != nullptr; node = node->getParent())
-            chain.append(*node, *node, node->weak_from_this().lock());
+            chain.prepend(*node, node->weak_from_this().lock());
         if (auto* scene = getScene())
             scene->buildEventDispatchChain(chain);
     }
