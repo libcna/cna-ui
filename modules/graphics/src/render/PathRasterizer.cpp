@@ -130,15 +130,19 @@ namespace cnaui::detail
                 dash *= scale;
             for (const auto& line : applyDashes(lines, dashes, style.dashOffset * scale))
             {
-                if (line.points.empty())
+                // Without points that are the same: FreeType writes out of bounds when an open line has no length.
+                std::vector<FT_Vector> points;
+                for (const auto& point : line.points)
+                    if (const FT_Vector p = convert(point); points.empty() || p.x != points.back().x || p.y != points.back().y)
+                        points.push_back(p);
+                if (points.empty() || (points.size() == 1 && cap == FT_STROKER_LINECAP_BUTT))
                     continue;
-                FT_Vector first = convert(line.points.front());
-                FT_Stroker_BeginSubPath(stroker, &first, !line.closed);
-                for (std::size_t i = 1; i < line.points.size(); ++i)
-                {
-                    FT_Vector p = convert(line.points[i]);
-                    FT_Stroker_LineTo(stroker, &p);
-                }
+                const bool dot = points.size() == 1;
+                if (dot)
+                    points.push_back({points.front().x + 1, points.front().y});
+                FT_Stroker_BeginSubPath(stroker, points.data(), dot || !line.closed);
+                for (std::size_t i = 1; i < points.size(); ++i)
+                    FT_Stroker_LineTo(stroker, &points[i]);
                 FT_Stroker_EndSubPath(stroker);
             }
             FT_UInt points = 0, contours = 0;

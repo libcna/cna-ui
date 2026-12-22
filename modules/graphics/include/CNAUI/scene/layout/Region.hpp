@@ -61,6 +61,12 @@ namespace cnaui::scene::layout
         void setMaxSize(double width, double height);
         /// Padding plus the space taken by the border.
         [[nodiscard]] geometry::Insets getInsets() const { return getPadding() + getBorder().getInsets(); }
+        [[nodiscard]] beans::property::ReadOnlyProperty<geometry::Insets>& insetsProperty();
+        /// Hints without an effect, kept for compatibility.
+        /// @{
+        CNAUI_PROPERTY(std::optional<geometry::Insets>, OpaqueInsets, opaqueInsets)
+        CNAUI_BOOL_PROPERTY(CacheShape, cacheShape)
+        /// @}
 
         [[nodiscard]] bool isResizable() const override { return true; }
         void resize(double width, double height) override;
@@ -127,7 +133,9 @@ namespace cnaui::scene::layout
         [[nodiscard]] double innerWidth() const { return getWidth() - snappedLeftInset() - snappedRightInset(); }
         [[nodiscard]] double innerHeight() const { return getHeight() - snappedTopInset() - snappedBottomInset(); }
 
-        void sizeChanged() { requestLayout(); }
+        void sizeChanged();
+        void setWidth(double width) { resize(width, getHeight()); }
+        void setHeight(double height) { resize(getWidth(), height); }
 
     private:
         class SizeProperty final : public css::OwnedProperty<double>
@@ -145,7 +153,9 @@ namespace cnaui::scene::layout
         css::StyleableProperty<double> minWidth_, minHeight_, prefWidth_, prefHeight_, maxWidth_, maxHeight_;
         css::StyleableProperty<bool> snapToPixel_;
         css::StyleableProperty<std::shared_ptr<shape::Shape>> shape_;
-        css::StyleableProperty<bool> scaleShape_, centerShape_;
+        css::StyleableProperty<bool> scaleShape_, centerShape_, cacheShape_;
+        css::OwnedProperty<std::optional<geometry::Insets>> opaqueInsets_{this, "opaqueInsets", std::nullopt};
+        std::unique_ptr<css::StoredProperty<geometry::Insets>> insets_; ///< made when asked for
         util::ScopedSubscription shapeWatch_;
         detail::Path2D outline_;
     };

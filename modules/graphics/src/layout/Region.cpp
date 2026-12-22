@@ -14,6 +14,7 @@ namespace cnaui::scene::layout
 {
     using css::CssValue;
     using css::StyleOrigin;
+    using geometry::Bounds;
     using geometry::HPos;
     using geometry::Insets;
     using geometry::VPos;
@@ -29,19 +30,81 @@ namespace cnaui::scene::layout
         return c;
     }
 
+    namespace
+    {
+        std::array<double, 4> sides(const Insets& i) { return {i.getTop(), i.getRight(), i.getBottom(), i.getLeft()}; }
+        Insets insetsOf(const std::array<double, 4>& s) { return {s[0], s[1], s[2], s[3]}; }
+        void widen(std::array<double, 4>& all, const std::array<double, 4>& one)
+        {
+            for (std::size_t i = 0; i < 4; ++i)
+                all[i] = std::max(all[i], one[i]);
+        }
+        /// Which part of the width of a line is outside of its insets.
+        double outerPart(const BorderStrokeStyle& style)
+        {
+            return style.getType() == shape::StrokeType::INSIDE ? 0 : style.getType() == shape::StrokeType::OUTSIDE ? 1 : 0.5;
+        }
+    }
+
+    Insets Background::getOutsets() const
+    {
+        std::array<double, 4> result{};
+        for (const auto& fill : fills_)
+            widen(result, sides(Insets(-fill.insets.getTop(), -fill.insets.getRight(), -fill.insets.getBottom(), -fill.insets.getLeft())));
+        return insetsOf(result);
+    }
+    bool Background::isFillPercentageBased() const
+    {
+        return std::ranges::any_of(fills_, [](const BackgroundFill& fill) { return fill.radii.isTopLeftHorizontalRadiusAsPercentage(); });
+    }
+
+    detail::StrokeStyle BorderStrokeStyle::line(double width) const
+    {
+        detail::StrokeStyle result;
+        result.width = width;
+        result.cap = cap_;
+        result.join = join_;
+        result.miterLimit = miterLimit_;
+        result.dashOffset = -dashOffset_; // moves the dashes forward, unlike that of a shape
+        result.dashes = dashes_;
+        if (kind_ == Kind::Relative)
+            for (double& dash : result.dashes)
+                dash = std::max(0.01, dash * width); // a dot needs a direction
+        return result;
+    }
+
     Insets Border::getInsets() const
     {
-        double top = 0, right = 0, bottom = 0, left = 0;
+        std::array<double, 4> result{};
         for (const auto& s : strokes_)
         {
-            if (s.style == BorderStrokeStyle::NONE)
-                continue;
-            top = std::max(top, s.insets.getTop() + s.widths.getTop());
-            right = std::max(right, s.insets.getRight() + s.widths.getRight());
-            bottom = std::max(bottom, s.insets.getBottom() + s.widths.getBottom());
-            left = std::max(left, s.insets.getLeft() + s.widths.getLeft());
+            const auto insets = sides(s.insets), widths = sides(s.widths.insets());
+            for (std::size_t i = 0; i < 4; ++i)
+                if (!s.styles[i].isNone())
+                    result[i] = std::max(result[i], insets[i] + widths[i] * (1 - outerPart(s.styles[i])));
         }
-        return {top, right, bottom, left};
+        for (const auto& image : images_)
+        {
+            const auto insets = sides(image.insets), widths = sides(image.widths.insets());
+            for (std::size_t i = 0; i < 4; ++i)
+                result[i] = std::max(result[i], insets[i] + std::max(0.0, widths[i]));
+        }
+        return insetsOf(result);
+    }
+    Insets Border::getOutsets() const
+    {
+        std::array<double, 4> result{};
+        for (const auto& s : strokes_)
+        {
+            const auto insets = sides(s.insets), widths = sides(s.widths.insets());
+            for (std::size_t i = 0; i < 4; ++i)
+                if (!s.styles[i].isNone())
+                    result[i] = std::max(result[i], widths[i] * outerPart(s.styles[i]) - insets[i]);
+        }
+        for (const auto& image : images_)
+            for (std::size_t i = 0; i < 4; ++i)
+                result[i] = std::max(result[i], -sides(image.insets)[i]);
+        return insetsOf(result);
     }
 
     // ---- CSS ----------------------------------------------------------------------------------
@@ -89,6 +152,40 @@ namespace cnaui::scene::layout
             return CornerRadii(a, b, c, d, percent);
         }
 
+        using ImagePtr = std::shared_ptr<image::Image>;
+        std::optional<ImagePtr> toImage(const CssValue& v)
+        {
+            if (v.kind != CssValue::Kind::Url && v.kind != CssValue::Kind::String)
+                return std::nullopt;
+            static std::map<std::string, std::weak_ptr<image::Image>> loaded;
+            auto& entry = loaded[v.text];
+            auto image = entry.lock();
+            if (!image)
+                entry = image = std::make_shared<image::Image>(v.text);
+            return image;
+        }
+
+        std::optional<BorderWidths> toWidths(const CssValue& value, const css::Units& units)
+        {
+            std::vector<std::pair<double, bool>> n;
+            for (const auto* part : value.parts())
+            {
+                bool percent = false;
+                if (part->isIdentifier("fill"))
+                    continue;
+                if (part->isIdentifier("auto"))
+                    n.emplace_back(BorderWidths::AUTO, false);
+                else if (const auto size = css::toSize(*part, units, &percent))
+                    n.emplace_back(*size, percent);
+                else
+                    return std::nullopt;
+            }
+            if (n.empty() || n.size() > 4)
+                return std::nullopt;
+            const auto a = n[0], b = n.size() > 1 ? n[1] : a, c = n.size() > 2 ? n[2] : a, d = n.size() > 3 ? n[3] : b;
+            return BorderWidths(a.first, b.first, c.first, d.first, a.second, b.second, c.second, d.second);
+        }
+
         using BackgroundRead = std::optional<std::pair<Background, StyleOrigin>>;
         BackgroundRead readBackground(const css::StyleLookup& styles, const Background&)
         {
@@ -99,16 +196,7 @@ namespace cnaui::scene::layout
             const auto& units = styles.units();
             std::optional<StyleOrigin> origin;
             const auto paints = readLayers<paint::Paint>(styles, colorName, origin, [&](const CssValue& v) { return css::toPaint(v, units); });
-            const auto images = readLayers<std::shared_ptr<image::Image>>(styles, imageName, origin, [&](const CssValue& v) -> std::optional<std::shared_ptr<image::Image>> {
-                if (v.kind != CssValue::Kind::Url && v.kind != CssValue::Kind::String)
-                    return std::nullopt;
-                static std::map<std::string, std::weak_ptr<image::Image>> loaded;
-                auto& entry = loaded[v.text];
-                auto image = entry.lock();
-                if (!image)
-                    entry = image = std::make_shared<image::Image>(v.text);
-                return image;
-            });
+            const auto images = readLayers<ImagePtr>(styles, imageName, origin, toImage);
             if (!origin)
                 return std::nullopt;
             const auto radii = readLayers<CornerRadii>(styles, radiusName, origin, [&](const CssValue& v) { return toRadii(v, units); });
@@ -135,21 +223,41 @@ namespace cnaui::scene::layout
                 });
                 const auto positions = readLayers<BackgroundPosition>(styles, positionName, origin, [&](const CssValue& v) -> std::optional<BackgroundPosition> {
                     BackgroundPosition result = BackgroundPosition::CENTER;
-                    int count = 0;
-                    for (const auto* part : v.parts())
+                    const auto parts = v.parts();
+                    bool vertical = false; // which one a size without a side belongs to
+                    for (std::size_t i = 0; i < parts.size(); ++i)
                     {
+                        const auto* part = parts[i];
+                        // With more than two parts a size is the distance from the side before it.
                         bool percent = false;
+                        const auto distance = parts.size() > 2 && i + 1 < parts.size() ? css::toSize(*parts[i + 1], units, &percent) : std::nullopt;
                         if (part->isIdentifier("left") || part->isIdentifier("right"))
-                            result.x = part->text == "right" ? 1 : 0;
+                        {
+                            const bool right = part->isIdentifier("right");
+                            result.x = distance ? *distance : right ? 1 : 0;
+                            result.xAsPercentage = !distance || percent;
+                            result.horizontalSide = distance && right ? geometry::Side::RIGHT : geometry::Side::LEFT;
+                            i += distance ? 1 : 0;
+                            vertical = true;
+                        }
                         else if (part->isIdentifier("top") || part->isIdentifier("bottom"))
-                            result.y = part->text == "bottom" ? 1 : 0;
+                        {
+                            const bool bottom = part->isIdentifier("bottom");
+                            result.y = distance ? *distance : bottom ? 1 : 0;
+                            result.yAsPercentage = !distance || percent;
+                            result.verticalSide = distance && bottom ? geometry::Side::BOTTOM : geometry::Side::TOP;
+                            i += distance ? 1 : 0;
+                        }
                         else if (part->isIdentifier("center"))
-                            ;
+                            vertical = true;
                         else if (const auto size = css::toSize(*part, units, &percent))
-                            (count == 0 ? result.x : result.y) = *size, (count == 0 ? result.xAsPercentage : result.yAsPercentage) = percent;
+                        {
+                            (vertical ? result.y : result.x) = *size;
+                            (vertical ? result.yAsPercentage : result.xAsPercentage) = percent;
+                            vertical = true;
+                        }
                         else
                             return std::nullopt;
-                        ++count;
                     }
                     return result;
                 });
@@ -181,10 +289,70 @@ namespace cnaui::scene::layout
             return std::pair(Background(std::move(fills), std::move(pictures)), *origin);
         }
 
+        /// Up to four styles, such as `solid none` or `segments(4, 2) phase 1 centered line-join round line-cap butt`.
+        std::optional<std::array<BorderStrokeStyle, 4>> toStrokeStyles(const CssValue& value, const css::Units& units)
+        {
+            std::vector<BorderStrokeStyle> n;
+            const auto parts = value.parts();
+            for (std::size_t i = 0; i < parts.size(); ++i)
+            {
+                static const std::pair<std::string_view, const BorderStrokeStyle&> names[] = {
+                    {"none", BorderStrokeStyle::NONE}, {"hidden", BorderStrokeStyle::NONE}, {"solid", BorderStrokeStyle::SOLID}, {"dashed", BorderStrokeStyle::DASHED}, {"dotted", BorderStrokeStyle::DOTTED}};
+                const CssValue& part = *parts[i];
+                const auto known = std::ranges::find_if(names, [&](const auto& name) { return part.isIdentifier(name.first); });
+                if (known != std::end(names))
+                {
+                    n.push_back(known->second);
+                    continue;
+                }
+                std::vector<double> dashes;
+                if (part.kind == CssValue::Kind::Function && part.text == "segments")
+                {
+                    for (const auto& argument : part.items)
+                        if (const auto size = css::toSize(argument, units))
+                            dashes.push_back(*size);
+                    n.emplace_back(shape::StrokeType::INSIDE, shape::StrokeLineJoin::MITER, shape::StrokeLineCap::BUTT, 10, 0, dashes);
+                    continue;
+                }
+                if (n.empty())
+                    return std::nullopt;
+                // Details of the style before.
+                auto& s = n.back();
+                auto type = s.getType();
+                auto join = s.getLineJoin();
+                auto cap = s.getLineCap();
+                double miter = s.getMiterLimit(), offset = s.getDashOffset();
+                const CssValue* next = i + 1 < parts.size() ? parts[i + 1] : nullptr;
+                if (const auto placed = css::StyleConverter<shape::StrokeType>::convert(part, units))
+                    type = *placed;
+                else if (part.isIdentifier("phase") && next != nullptr)
+                    offset = css::toSize(*next, units).value_or(0), ++i;
+                else if (part.isIdentifier("line-cap") && next != nullptr)
+                    cap = css::StyleConverter<shape::StrokeLineCap>::convert(*next, units).value_or(cap), ++i;
+                else if (part.isIdentifier("line-join") && next != nullptr)
+                {
+                    join = css::StyleConverter<shape::StrokeLineJoin>::convert(*next, units).value_or(join), ++i;
+                    if (join == shape::StrokeLineJoin::MITER && i + 1 < parts.size())
+                        if (const auto limit = css::toSize(*parts[i + 1], units))
+                            miter = *limit, ++i;
+                }
+                else
+                    return std::nullopt;
+                if (!s.isNone())
+                    s = s.with(type, join, cap, miter, offset);
+            }
+            if (n.empty() || n.size() > 4)
+                return std::nullopt;
+            const auto &a = n[0], &b = n.size() > 1 ? n[1] : a, &c = n.size() > 2 ? n[2] : a, &d = n.size() > 3 ? n[3] : b;
+            return std::array{a, b, c, d};
+        }
+
         std::optional<std::pair<Border, StyleOrigin>> readBorder(const css::StyleLookup& styles, const Border&)
         {
             static const css::NameId colorName = css::nameId("-fx-border-color"), widthName = css::nameId("-fx-border-width"), radiusName = css::nameId("-fx-border-radius"),
-                                     insetsName = css::nameId("-fx-border-insets"), styleName = css::nameId("-fx-border-style");
+                                     insetsName = css::nameId("-fx-border-insets"), styleName = css::nameId("-fx-border-style"), imageName = css::nameId("-fx-border-image-source"),
+                                     imageSliceName = css::nameId("-fx-border-image-slice"), imageWidthName = css::nameId("-fx-border-image-width"),
+                                     imageInsetsName = css::nameId("-fx-border-image-insets"), imageRepeatName = css::nameId("-fx-border-image-repeat");
             const auto& units = styles.units();
             std::optional<StyleOrigin> origin;
             using Sides = std::array<paint::Paint, 4>;
@@ -198,24 +366,51 @@ namespace cnaui::scene::layout
                 const auto& right = p.size() > 1 ? p[1] : p[0];
                 return Sides{p[0], right, p.size() > 2 ? p[2] : p[0], p.size() > 3 ? p[3] : right};
             });
+            const auto images = readLayers<ImagePtr>(styles, imageName, origin, toImage);
             if (!origin)
                 return std::nullopt;
-            const auto widths = readLayers<Insets>(styles, widthName, origin, [&](const CssValue& v) { return css::StyleConverter<Insets>::convert(v, units); });
+            const auto widthsOf = [&](css::NameId name) { return readLayers<BorderWidths>(styles, name, origin, [&](const CssValue& v) { return toWidths(v, units); }); };
+            const auto insetsOf = [&](css::NameId name) { return readLayers<Insets>(styles, name, origin, [&](const CssValue& v) { return css::StyleConverter<Insets>::convert(v, units); }); };
+            const auto widths = widthsOf(widthName);
             const auto radii = readLayers<CornerRadii>(styles, radiusName, origin, [&](const CssValue& v) { return toRadii(v, units); });
-            const auto insets = readLayers<Insets>(styles, insetsName, origin, [&](const CssValue& v) { return css::StyleConverter<Insets>::convert(v, units); });
-            const auto lines = readLayers<BorderStrokeStyle>(styles, styleName, origin, [](const CssValue& v) {
-                static constexpr std::pair<std::string_view, BorderStrokeStyle> names[] = {{"none", BorderStrokeStyle::NONE}, {"solid", BorderStrokeStyle::SOLID},
-                                                                                           {"dashed", BorderStrokeStyle::DASHED}, {"dotted", BorderStrokeStyle::DOTTED}};
-                return css::toEnum<BorderStrokeStyle>(*v.parts().front(), names);
-            });
+            const auto insets = insetsOf(insetsName);
+            using Styles = std::array<BorderStrokeStyle, 4>;
+            const auto lines = readLayers<Styles>(styles, styleName, origin, [&](const CssValue& v) { return toStrokeStyles(v, units); });
+            const auto& solid = BorderStrokeStyle::SOLID;
             std::vector<BorderStroke> strokes;
             for (std::size_t i = 0; i < paints.size(); ++i)
+                strokes.emplace_back(paints[i], layer(lines, i, Styles{solid, solid, solid, solid}), layer(radii, i, CornerRadii()), layer(widths, i, BorderWidths::DEFAULT), layer(insets, i, Insets()));
+            std::vector<BorderImage> pictures;
+            if (!images.empty())
             {
-                const Insets w = layer(widths, i, Insets(1));
-                strokes.emplace_back(paints[i], layer(lines, i, BorderStrokeStyle::SOLID), layer(radii, i, CornerRadii()),
-                                     BorderWidths(w.getTop(), w.getRight(), w.getBottom(), w.getLeft()), layer(insets, i, Insets()));
+                using Repeat = std::pair<BorderRepeat, BorderRepeat>;
+                const auto repeats = readLayers<Repeat>(styles, imageRepeatName, origin, [](const CssValue& v) -> std::optional<Repeat> {
+                    static constexpr std::pair<std::string_view, BorderRepeat> names[] = {{"stretch", BorderRepeat::STRETCH}, {"no-repeat", BorderRepeat::STRETCH}, {"repeat", BorderRepeat::REPEAT},
+                                                                                          {"round", BorderRepeat::ROUND}, {"space", BorderRepeat::SPACE}};
+                    if (v.isIdentifier("repeat-x"))
+                        return Repeat(BorderRepeat::REPEAT, BorderRepeat::STRETCH);
+                    if (v.isIdentifier("repeat-y"))
+                        return Repeat(BorderRepeat::STRETCH, BorderRepeat::REPEAT);
+                    const auto parts = v.parts();
+                    const auto x = css::toEnum<BorderRepeat>(*parts.front(), names), y = css::toEnum<BorderRepeat>(*parts.back(), names);
+                    return x && y ? std::optional(Repeat(*x, *y)) : std::nullopt;
+                });
+                using Slice = std::pair<BorderWidths, bool>;
+                const auto slices = readLayers<Slice>(styles, imageSliceName, origin, [&](const CssValue& v) -> std::optional<Slice> {
+                    const auto parts = v.parts();
+                    const auto sizes = toWidths(v, units);
+                    return sizes ? std::optional(Slice(*sizes, std::ranges::any_of(parts, [](const CssValue* part) { return part->isIdentifier("fill"); }))) : std::nullopt;
+                });
+                const auto imageWidths = widthsOf(imageWidthName);
+                const auto imageInsets = insetsOf(imageInsetsName);
+                for (std::size_t i = 0; i < images.size(); ++i)
+                {
+                    const auto [x, y] = layer(repeats, i, Repeat(BorderRepeat::STRETCH, BorderRepeat::STRETCH));
+                    const auto [slice, fill] = layer(slices, i, Slice(BorderWidths::FULL, false));
+                    pictures.emplace_back(images[i], layer(imageWidths, i, BorderWidths::DEFAULT), layer(imageInsets, i, Insets()), slice, fill, x, y);
+                }
             }
-            return std::pair(Border(std::move(strokes)), *origin);
+            return std::pair(Border(std::move(strokes), std::move(pictures)), *origin);
         }
     }
 
@@ -261,9 +456,22 @@ namespace cnaui::scene::layout
           snapToPixel_(this, this, "snapToPixel", "-fx-snap-to-pixel", true, [this] { requestLayout(); }),
           shape_(this, this, "shape", "-fx-shape", nullptr, css::StyleableProperty<std::shared_ptr<shape::Shape>>::Reader(readShape), [this] { shapeSet(); }),
           scaleShape_(this, this, "scaleShape", "-fx-scale-shape", true, [this] { requestRepaint(); }),
-          centerShape_(this, this, "centerShape", "-fx-position-shape", true, [this] { requestRepaint(); })
+          centerShape_(this, this, "centerShape", "-fx-position-shape", true, [this] { requestRepaint(); }), cacheShape_(this, this, "cacheShape", "-fx-cache-shape", true)
     {
         setPickOnBounds(true);
+    }
+
+    void Region::sizeChanged()
+    {
+        if (insets_)
+            insets_->store(getInsets());
+        requestLayout();
+    }
+    beans::property::ReadOnlyProperty<Insets>& Region::insetsProperty()
+    {
+        if (!insets_)
+            insets_ = std::make_unique<css::StoredProperty<Insets>>(this, "insets", getInsets());
+        return *insets_;
     }
 
     void Region::shapeSet()
@@ -475,17 +683,9 @@ namespace cnaui::scene::layout
 
     Node::Bounds Region::computeContentBounds() const
     {
-        double top = 0, right = 0, bottom = 0, left = 0;
-        const auto extend = [&](const Insets& i) {
-            top = std::max(top, -i.getTop());
-            right = std::max(right, -i.getRight());
-            bottom = std::max(bottom, -i.getBottom());
-            left = std::max(left, -i.getLeft());
-        };
-        for (const auto& fill : getBackground().getFills())
-            extend(fill.insets);
-        for (const auto& stroke : getBorder().getStrokes())
-            extend(stroke.insets);
+        const Insets background = getBackground().getOutsets(), border = getBorder().getOutsets();
+        const double top = std::max(background.getTop(), border.getTop()), right = std::max(background.getRight(), border.getRight()), bottom = std::max(background.getBottom(), border.getBottom()),
+                     left = std::max(background.getLeft(), border.getLeft());
         return Bounds(-left, -top, getWidth() + left + right, getHeight() + top + bottom).united(childBounds());
     }
 
@@ -519,7 +719,7 @@ namespace cnaui::scene::layout
     std::optional<double> Region::shadowCorner() const
     {
         // Of the outermost visible fill, if it has the size of the region and hides all that is below.
-        if (getShape() || !getBorder().getStrokes().empty())
+        if (getShape() || !getBorder().isEmpty())
             return std::nullopt;
         for (const auto& fill : getBackground().getFills())
             if (fill.fill.isVisible())
@@ -536,13 +736,40 @@ namespace cnaui::scene::layout
     bool Region::paintsOverlapping() const
     {
         const auto own = std::ranges::count_if(getBackground().getFills(), [](const auto& fill) { return fill.fill.isVisible(); }) + std::ssize(getBackground().getImages()) +
-                         std::ssize(getBorder().getStrokes());
+                         std::ssize(getBorder().getStrokes()) + std::ssize(getBorder().getImages());
         const bool children = std::ranges::any_of(childNodes(), [](const NodePtr& child) { return child->isVisible(); });
         return own > 1 || (own == 1 && children) || Parent::paintsOverlapping();
     }
 
     namespace
     {
+        /// Where the copies of an image start. @param adjusted their size, which ROUND changes.
+        std::vector<double> places(double area, double size, double start, BackgroundRepeat repeat, double& adjusted)
+        {
+            adjusted = size;
+            if (repeat == BackgroundRepeat::NO_REPEAT)
+                return {start};
+            double step = size, first = start - std::ceil(start / size) * size;
+            if (repeat == BackgroundRepeat::ROUND)
+            {
+                adjusted = step = area / std::max(1.0, std::round(area / size));
+                first = 0;
+            }
+            else if (repeat == BackgroundRepeat::SPACE)
+            {
+                const double count = std::floor(area / size + 1e-9);
+                if (count < 2)
+                    return {start};
+                step = size + (area - count * size) / (count - 1);
+                first = 0;
+            }
+            std::vector<double> result;
+            for (double at = first; at < area - 1e-6 && result.size() < 4096; at += step)
+                if (repeat != BackgroundRepeat::SPACE || at + size <= area + 1e-6)
+                    result.push_back(at);
+            return result;
+        }
+
         void paintImage(detail::Painter& painter, const BackgroundImage& b, double width, double height)
         {
             if (!b.image || b.image->isError() || width <= 0 || height <= 0)
@@ -569,39 +796,139 @@ namespace cnaui::scene::layout
             }
             if (w <= 0 || h <= 0)
                 return;
-            const auto places = [](double area, double size, double position, bool percent, BackgroundRepeat repeat, double& adjusted) {
-                std::vector<double> result;
-                adjusted = size;
-                const double start = percent ? (area - size) * position : position;
-                if (repeat == BackgroundRepeat::NO_REPEAT)
-                    return std::vector<double>{start};
-                double step = size, first = start - std::ceil(start / size) * size;
-                if (repeat == BackgroundRepeat::ROUND)
-                {
-                    adjusted = step = area / std::max(1.0, std::round(area / size));
-                    first = 0;
-                }
-                else if (repeat == BackgroundRepeat::SPACE)
-                {
-                    const double count = std::floor(area / size);
-                    if (count < 2)
-                        return std::vector<double>{start};
-                    step = size + (area - count * size) / (count - 1);
-                    first = 0;
-                }
-                for (double at = first; at < area - 1e-6 && result.size() < 4096; at += step)
-                    if (repeat != BackgroundRepeat::SPACE || at + size <= area + 1e-6)
-                        result.push_back(at);
-                return result;
-            };
             double tileW = w, tileH = h;
-            const auto xs = places(width, w, b.position.x, b.position.xAsPercentage, b.repeatX, tileW);
-            const auto ys = places(height, h, b.position.y, b.position.yAsPercentage, b.repeatY, tileH);
+            const auto start = [](double free, double position, bool percent, bool fromEnd) {
+                const double distance = percent ? free * position : position;
+                return fromEnd ? free - distance : distance;
+            };
+            const auto& at = b.position;
+            const auto xs = places(width, w, start(width - w, at.x, at.xAsPercentage, at.horizontalSide == geometry::Side::RIGHT), b.repeatX, tileW);
+            const auto ys = places(height, h, start(height - h, at.y, at.yAsPercentage, at.verticalSide == geometry::Side::BOTTOM), b.repeatY, tileH);
             const detail::Painter::Scope scope(painter);
             painter.clip(geometry::Bounds(0, 0, width, height));
             for (const double y : ys)
                 for (const double x : xs)
                     painter.drawImage(b.image->texture(), {0, 0, iw, ih}, {x, y, tileW, tileH});
+        }
+    }
+
+    namespace
+    {
+        void paintBorderImage(detail::Painter& painter, const BorderImage& b, double width, double height)
+        {
+            if (!b.image || b.image->isError())
+                return;
+            const Bounds area = Bounds::ofCorners(b.insets.getLeft(), b.insets.getTop(), width - b.insets.getRight(), height - b.insets.getBottom());
+            const double iw = b.image->getWidth(), ih = b.image->getHeight();
+            if (area.getWidth() <= 0 || area.getHeight() <= 0 || iw <= 0 || ih <= 0)
+                return;
+            auto slices = sides(b.slices.insets(iw, ih)), widths = sides(b.widths.insets(width, height));
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                slices[i] = std::clamp(slices[i], 0.0, i % 2 == 0 ? ih : iw);
+                if (widths[i] < 0)
+                    widths[i] = slices[i];
+            }
+            // Columns and rows of the image and of the border.
+            const std::array<double, 4> sx{0, slices[3], iw - slices[1], iw}, sy{0, slices[0], ih - slices[2], ih};
+            const std::array<double, 4> tx{area.getMinX(), area.getMinX() + widths[3], area.getMaxX() - widths[1], area.getMaxX()},
+                ty{area.getMinY(), area.getMinY() + widths[0], area.getMaxY() - widths[2], area.getMaxY()};
+            const auto tiles = [](double size, double tile, BorderRepeat repeat, double& adjusted) -> std::vector<double> {
+                if (repeat == BorderRepeat::STRETCH || tile <= 0)
+                {
+                    adjusted = size;
+                    return {0};
+                }
+                return places(size, tile, (size - tile) / 2, repeat == BorderRepeat::REPEAT ? BackgroundRepeat::REPEAT : repeat == BorderRepeat::SPACE ? BackgroundRepeat::SPACE : BackgroundRepeat::ROUND,
+                              adjusted);
+            };
+            for (std::size_t row = 0; row < 3; ++row)
+                for (std::size_t column = 0; column < 3; ++column)
+                {
+                    const Bounds from = Bounds::ofCorners(sx[column], sy[row], sx[column + 1], sy[row + 1]), to = Bounds::ofCorners(tx[column], ty[row], tx[column + 1], ty[row + 1]);
+                    if ((row == 1 && column == 1 && !b.filled) || sx[column + 1] <= sx[column] || sy[row + 1] <= sy[row] || tx[column + 1] <= tx[column] || ty[row + 1] <= ty[row])
+                        continue;
+                    // The parts on the sides are scaled like the slice next to them.
+                    const std::size_t side = row == 2 ? 2 : 0, other = column == 2 ? 1 : 3;
+                    const double scaleX = slices[side] > 0 && widths[side] > 0 ? widths[side] / slices[side] : 1, scaleY = slices[other] > 0 && widths[other] > 0 ? widths[other] / slices[other] : 1;
+                    double w = to.getWidth(), h = to.getHeight();
+                    const auto xs = tiles(w, from.getWidth() * scaleX, column == 1 ? b.repeatX : BorderRepeat::STRETCH, w);
+                    const auto ys = tiles(h, from.getHeight() * scaleY, row == 1 ? b.repeatY : BorderRepeat::STRETCH, h);
+                    const detail::Painter::Scope scope(painter);
+                    painter.clip(to);
+                    for (const double y : ys)
+                        for (const double x : xs)
+                            painter.drawImage(b.image->texture(), from, {to.getMinX() + x, to.getMinY() + y, w, h});
+                }
+        }
+
+        void paintStroke(detail::Painter& painter, const BorderStroke& stroke, double width, double height)
+        {
+            auto widths = sides(stroke.widths.insets(width, height)), insets = sides(stroke.insets);
+            std::array<double, 4> out{};
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                if (stroke.styles[i].isNone())
+                    widths[i] = 0;
+                out[i] = widths[i] * outerPart(stroke.styles[i]);
+                insets[i] -= out[i];
+            }
+            const Bounds area = Bounds::ofCorners(insets[3], insets[0], width - insets[1], height - insets[2]);
+            if (area.getWidth() <= 0 || area.getHeight() <= 0)
+                return;
+            const auto corners = stroke.radii.corners(width, height).grown(out[0], out[1], out[2], out[3]);
+            const auto paintSides = [&](std::size_t side, bool all) {
+                const auto line = stroke.styles[side].line(widths[side]);
+                if (line.dashes.empty())
+                {
+                    painter.fillFrame(area, corners, insetsOf(widths), stroke.paints[side]);
+                    return;
+                }
+                const Bounds middle = Bounds::ofCorners(area.getMinX() + widths[3] / 2, area.getMinY() + widths[0] / 2, area.getMaxX() - widths[1] / 2, area.getMaxY() - widths[2] / 2);
+                detail::Path2D path;
+                if (all)
+                    path.addRoundRect(middle, std::max(0.0, corners.rx[0] - line.width / 2), std::max(0.0, corners.ry[0] - line.width / 2));
+                else
+                    // One side with half of the curve at both of its ends.
+                    for (const std::size_t corner : {side, (side + 1) % 4})
+                    {
+                        const double rx = std::max(0.0, corners.rx[corner] - line.width / 2), ry = std::max(0.0, corners.ry[corner] - line.width / 2);
+                        const bool right = corner == 1 || corner == 2, bottom = corner >= 2, first = corner == side;
+                        const double x = right ? middle.getMaxX() - rx : middle.getMinX() + rx, y = bottom ? middle.getMaxY() - ry : middle.getMinY() + ry;
+                        if (rx > 0 && ry > 0)
+                            path.addArc(x, y, rx, ry, (first ? 135 : 90) - 90.0 * static_cast<double>(side), -45, first);
+                        else
+                            first ? path.moveTo(x, y) : path.lineTo(x, y);
+                    }
+                painter.stroke(path, line, stroke.paints[side], area);
+            };
+            const bool sameWidth = widths[0] == widths[1] && widths[1] == widths[2] && widths[2] == widths[3];
+            if (stroke.isStrokeUniform() && (sameWidth || stroke.styles[0].getDashArray().empty()))
+            {
+                if (!stroke.styles[0].isNone())
+                    paintSides(0, true);
+                return;
+            }
+            // Each side is clipped by the lines from the outer to the inner corners of the border.
+            const double w = area.getWidth(), h = area.getHeight();
+            const std::array<Node::Point2D, 4> outer{{{area.getMinX(), area.getMinY()}, {area.getMaxX(), area.getMinY()}, {area.getMaxX(), area.getMaxY()}, {area.getMinX(), area.getMaxY()}}};
+            const std::array<Node::Point2D, 4> inwards{{{widths[3], widths[0]}, {-widths[1], widths[0]}, {-widths[1], -widths[2]}, {widths[3], -widths[2]}}};
+            for (std::size_t side = 0; side < 4; ++side)
+            {
+                if (!stroke.paints[side].isVisible() || widths[side] <= 0)
+                    continue;
+                const std::size_t next = (side + 1) % 4;
+                const bool flat = side % 2 == 0;
+                const double beside = widths[(side + 3) % 4] + widths[next], reach = std::min((flat ? h : w) / 2 / widths[side], beside > 0 ? (flat ? w : h) / beside : 1e9);
+                const Node::Point2D corner[] = {outer[side], outer[next], outer[next] + inwards[next] * reach, outer[side] + inwards[side] * reach};
+                const detail::Painter::Scope scope(painter);
+                detail::Path2D clip;
+                clip.moveTo(corner[0].getX(), corner[0].getY());
+                for (std::size_t k = 1; k < 4; ++k)
+                    clip.lineTo(corner[k].getX(), corner[k].getY());
+                painter.clip(clip);
+                paintSides(side, false);
+            }
         }
     }
 
@@ -630,58 +957,19 @@ namespace cnaui::scene::layout
             paintImage(painter, image, w, h);
         for (const auto& stroke : getBorder().getStrokes())
         {
-            if (stroke.style == BorderStrokeStyle::NONE)
+            if (outline_.empty())
+            {
+                paintStroke(painter, stroke, w, h);
+                continue;
+            }
+            if (stroke.styles[0].isNone()) // with a shape there is one color, style and width all around
                 continue;
             const auto& i = stroke.insets;
             const Bounds area = Bounds::ofCorners(i.getLeft(), i.getTop(), w - i.getRight(), h - i.getBottom());
-            const auto corners = stroke.radii.corners(w, h);
-            const auto& p = stroke.paints;
-            if (!outline_.empty()) // one color and width all around
-            {
-                detail::StrokeStyle line;
-                line.width = stroke.widths.getTop();
-                painter.stroke(placedOutline(area), line, p[0], area);
-                continue;
-            }
-            const bool same = p[0] == p[1] && p[1] == p[2] && p[2] == p[3];
-            const auto& widths = stroke.widths;
-            if (stroke.style == BorderStrokeStyle::SOLID && same)
-            {
-                painter.fillFrame(area, corners, widths.insets(), p[0]);
-                continue;
-            }
-            if (stroke.style == BorderStrokeStyle::SOLID)
-            {
-                // Each side is the frame clipped to a trapezoid, so that sides meet at the corners.
-                const double x0 = area.getMinX(), y0 = area.getMinY(), x1 = area.getMaxX(), y1 = area.getMaxY(), m = std::min(area.getWidth(), area.getHeight()) / 2;
-                const Node::Point2D trapezoids[4][4] = {{{x0, y0}, {x1, y0}, {x1 - m, y0 + m}, {x0 + m, y0 + m}},
-                                                        {{x1, y0}, {x1, y1}, {x1 - m, y1 - m}, {x1 - m, y0 + m}},
-                                                        {{x1, y1}, {x0, y1}, {x0 + m, y1 - m}, {x1 - m, y1 - m}},
-                                                        {{x0, y1}, {x0, y0}, {x0 + m, y0 + m}, {x0 + m, y1 - m}}};
-                const double sizes[] = {widths.getTop(), widths.getRight(), widths.getBottom(), widths.getLeft()};
-                for (std::size_t side = 0; side < 4; ++side)
-                {
-                    if (!p[side].isVisible() || sizes[side] <= 0)
-                        continue;
-                    const detail::Painter::Scope scope(painter);
-                    detail::Path2D clip;
-                    clip.moveTo(trapezoids[side][0].getX(), trapezoids[side][0].getY());
-                    for (std::size_t k = 1; k < 4; ++k)
-                        clip.lineTo(trapezoids[side][k].getX(), trapezoids[side][k].getY());
-                    painter.clip(clip);
-                    painter.fillFrame(area, corners, widths.insets(), p[side]);
-                }
-                continue;
-            }
-            detail::StrokeStyle line;
-            line.width = std::max({widths.getTop(), widths.getRight(), widths.getBottom(), widths.getLeft()});
-            const bool dotted = stroke.style == BorderStrokeStyle::DOTTED;
-            line.cap = dotted ? shape::StrokeLineCap::ROUND : shape::StrokeLineCap::BUTT;
-            line.dashes = dotted ? std::vector<double>{0.01, 2 * line.width} : std::vector<double>{2 * line.width, 1.4 * line.width};
-            detail::Path2D path;
-            path.addRoundRect(area.expanded(-line.width / 2), std::max(0.0, corners.rx[0] - line.width / 2), std::max(0.0, corners.ry[0] - line.width / 2));
-            painter.stroke(path, line, p[0], area);
+            painter.stroke(placedOutline(area), stroke.styles[0].line(stroke.widths.insets(w, h).getTop()), stroke.paints[0], area);
         }
+        for (const auto& image : getBorder().getImages())
+            paintBorderImage(painter, image, w, h);
     }
 
     void Region::paint(detail::Painter& painter) const
