@@ -14,5 +14,10 @@ namespace cnaui::scene::control::skin
             : cnaui::detail::PublicSkin<TreeTableRow<T>>(control, [&control] { return std::make_shared<cnaui::detail::TableRowSkin>(control, control.getTreeTableView()); })
         {
         }
+        /// How much further right each level begins; -fx-indent in CSS. @{
+        [[nodiscard]] css::StyleableProperty<double>& indentProperty() const { return static_cast<cnaui::detail::TableRowSkin&>(this->parts()).indent; }
+        [[nodiscard]] double getIndent() const { return indentProperty().get(); }
+        void setIndent(double value) { indentProperty().set(value); }
+        /// @}
     };
 }

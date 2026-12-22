@@ -43,11 +43,12 @@ Unsupported | scene\.robot\..* | needs control over the whole desktop
 Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members
+Intentionally omitted | fxml\.FXMLLoader#([gs]et(Default)?ClassLoader|[gs]etBuilderFactory|[gs]etCharset|[gs]etLoadListener|loadType) | serve Java classes and tools; documents are UTF-8 and the TypeRegistry makes the objects
 Intentionally omitted | css\.StyleConverter#(get.*Converter|cacheValue|clearCache|getCachedValue) | the converter of a type is the specialization css::StyleConverter<T>; values are not cached
 Intentionally omitted | css\.(Selector|SimpleSelector|Rule|Stylesheet|Declaration)#(applies|createMatch|createSelector|[gs]etOrdinal|getRule|stateMatches|getStyleClassSet|getNodeOrientation|[gs]etOrigin|getStylesheet|getUrl|getFontFaces) | matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong
 Intentionally omitted | css\.CssParser#errorsProperty | every parse returns its own errors
 Intentionally omitted | fxml\.FXMLLoader#[A-Z_]+ | constants of the parser
-Intentionally omitted | scene\.control\.skin\..*#(updateChildren|updateItemCount|createCell|updateCell|getVisibleLeafColumns|graphicProperty|cellSizeProperty|getCellSize|getConverter) | protected or internal in JavaFX, for its own skins; the control has the converter
+Intentionally omitted | scene\.control\.skin\..*#(updateChildren|updateItemCount|createCell|updateCell|getVisibleLeafColumns|graphicProperty|getTableColumn|getInsertionPoint|(get|update|add|remove|invalidate)(RangeShape|UnderlineShape|HighlightFill|Highlight|Metrics)|scrollCharacterToVisible|maskText|moveCaret|cellSizeProperty|getCellSize|getConverter) | protected or internal in JavaFX, for its own skins; the control has the converter
 Intentionally omitted | scene\.control\.skin\.VirtualFlow#(addAllToPile|getAvailableCell|getPrivateCell|getCells|rebuildCells|requestCellLayout|resizeCell|setCellIndex|getCellIndex) | protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones
 Unsupported | scene\.control\.skin\.MenuBarSkin#setDefaultSystemMenuBar | CNA has no access to a menu bar of the system
 Intentionally omitted | scene\.shape\.Shape#union | C++ keyword, therefore union_

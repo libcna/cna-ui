@@ -924,7 +924,7 @@ namespace cnaui::detail
 
     // ---- Rows and cells -----------------------------------------------------------------------
 
-    TableRowSkin::TableRowSkin(CellBase& row, TableControl* table) : SkinBase(row)
+    TableRowSkin::TableRowSkin(CellBase& row, TableControl* table) : SkinBase(row), indent(&row, &row, "indent", "-fx-indent", 13.0, [this] { update(); })
     {
         consumeMouseEvents(false);
         setTable(table);
@@ -961,7 +961,7 @@ namespace cnaui::detail
             {
                 const bool branched = tree != nullptr && i < table_->leaves().size() && table_->leaves()[i].get() == tree && index >= 0 && index < table_->rowCount();
                 const auto branch = branched ? table_->branch(index) : TableControl::Branch{};
-                skin->setBranch(table_, branched ? &branch : nullptr, branched ? table_->disclosureNode(getSkinnable()) : nullptr);
+                skin->setBranch(table_, branched ? &branch : nullptr, branched ? table_->disclosureNode(getSkinnable()) : nullptr, indent.get());
             }
         }
     }
@@ -984,7 +984,7 @@ namespace cnaui::detail
             cells_[i]->resizeRelocate(x + xs[i], y, xs[i + 1] - xs[i], h);
     }
 
-    TableCellSkin::TableCellSkin(CellBase& cell) : LabeledSkin(cell), indent_(&cell, &cell, "indent", "-fx-indent", 13.0, [&cell] { cell.requestLayout(); })
+    TableCellSkin::TableCellSkin(CellBase& cell) : LabeledSkin(cell)
     {
         consumeMouseEvents(false);
         keep(cell.addEventFilter(MouseEvent::MOUSE_PRESSED, [this](MouseEvent& event) {
@@ -995,10 +995,11 @@ namespace cnaui::detail
             table_->toggleBranch(static_cast<CellBase&>(control()).getIndex());
         }));
     }
-    double TableCellSkin::before() const { return arrow_ ? level_ * indent_.get() + arrow_->prefWidth(-1) : 0; }
-    void TableCellSkin::setBranch(TableControl* table, const TableControl::Branch* branch, const NodePtr& own)
+    double TableCellSkin::before() const { return arrow_ ? level_ * indent_ + arrow_->prefWidth(-1) : 0; }
+    void TableCellSkin::setBranch(TableControl* table, const TableControl::Branch* branch, const NodePtr& own, double indent)
     {
         table_ = table;
+        indent_ = indent;
         if ((branch != nullptr) != (arrow_ != nullptr) || own != own_)
         {
             own_ = own;

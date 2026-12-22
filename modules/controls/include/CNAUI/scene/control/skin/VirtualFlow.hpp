@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <algorithm>
 #include <functional>
 #include <map>
 
@@ -43,6 +44,15 @@ namespace cnaui::scene::control::skin
         void scrollTo(int index);
         /// Scrolls until the cell is the first one.
         void scrollToTop(int index);
+        /// Scrolls until the cell is the last one.
+        void scrollToBottom(int index);
+        /// How far the cells are scrolled, from 0 to 1. @{
+        [[nodiscard]] beans::property::Property<double>& positionProperty() { return lengthBar_->valueProperty(); }
+        [[nodiscard]] double getPosition() const { return lengthBar_->getValue(); }
+        void setPosition(double value) { lengthBar_->setValue(std::clamp(value, 0.0, 1.0)); }
+        /// @}
+        /// Whether the cells can be moved by dragging them with the mouse; false by default.
+        CNAUI_BOOL_PROPERTY(Pannable, pannable)
         /// Scrolls by a distance and returns whether there was anything to scroll.
         bool scrollPixels(double delta);
         [[nodiscard]] const std::vector<CellPtr>& cells() const { return visible_; }
@@ -86,7 +96,8 @@ namespace cnaui::scene::control::skin
         css::OwnedProperty<bool> vertical_;
         css::OwnedProperty<double> fixedCellSize_;
         css::OwnedProperty<std::function<CellPtr()>> cellFactory_;
-        css::OwnedProperty<bool> fillWithEmptyCells_;
+        css::OwnedProperty<bool> fillWithEmptyCells_, pannable_{this, "pannable", false};
+        geometry::Point2D dragged_;
         std::shared_ptr<layout::Region> clip_;
         /// Leaves the places of its children to the flow.
         class Sheet final : public layout::Region

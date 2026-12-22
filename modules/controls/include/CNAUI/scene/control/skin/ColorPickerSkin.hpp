@@ -11,5 +11,13 @@ namespace cnaui::scene::control::skin
     {
     public:
         explicit ColorPickerSkin(ColorPicker& control);
+        /// What the popup shows.
+        [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() const;
+        /// What the control shows while it is not editable.
+        [[nodiscard]] NodePtr getDisplayNode() const;
+        /// The editor of an editable control, else nothing.
+        [[nodiscard]] std::shared_ptr<TextField> getEditor() const;
+        void show() { getSkinnable().show(); }
+        void hide() { getSkinnable().hide(); }
     };
 }

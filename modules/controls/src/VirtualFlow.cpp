@@ -81,6 +81,15 @@ namespace cnaui::scene::control::skin
             const double offset = breadthOffset();
             isVertical() ? sheet_->setLayoutX(-offset) : sheet_->setLayoutY(-offset);
         });
+        addEventFilter(input::MouseEvent::MOUSE_PRESSED, [this](input::MouseEvent& event) { dragged_ = {event.getSceneX(), event.getSceneY()}; });
+        addEventFilter(input::MouseEvent::MOUSE_DRAGGED, [this](input::MouseEvent& event) {
+            if (!isPannable() || !event.isPrimaryButtonDown())
+                return;
+            const geometry::Point2D now(event.getSceneX(), event.getSceneY());
+            const auto by = now.subtract(dragged_);
+            dragged_ = now;
+            scrollPixels(-(isVertical() ? by.getY() : by.getX() * detail::directionOf(*this)));
+        });
         addEventHandler(input::ScrollEvent::SCROLL, [this](input::ScrollEvent& event) {
             double along = event.getDeltaY();
             const double across = event.getDeltaX() * detail::directionOf(*this); // the scene has seen to Shift
@@ -95,6 +104,15 @@ namespace cnaui::scene::control::skin
         });
     }
 
+    void VirtualFlow::scrollToBottom(int index)
+    {
+        if (index < 0 || index >= getCellCount())
+            return;
+        // The space before it is filled by the layout.
+        first_ = index;
+        offset_ = sizeOf(*probe(index), measure_) - length_;
+        requestLayout();
+    }
     double VirtualFlow::breadthOffset() const { return breadthBar_->isVisible() ? std::round(breadthBar_->getValue()) : 0; }
 
     VirtualFlow::CellPtr VirtualFlow::getVisibleCell(int index) const

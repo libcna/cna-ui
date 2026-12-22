@@ -15,6 +15,8 @@
 #include "CNAUI/scene/control/skin/TableCellSkin.hpp"
 #include "CNAUI/scene/control/skin/TableRowSkin.hpp"
 #include "CNAUI/scene/control/skin/TableViewSkin.hpp"
+#include "CNAUI/scene/control/skin/TextAreaSkin.hpp"
+#include "CNAUI/scene/control/skin/VirtualFlow.hpp"
 #include "CNAUI/scene/control/skin/TextFieldSkin.hpp"
 #include "CNAUI/scene/control/skin/TooltipSkin.hpp"
 #include "CNAUI/scene/control/skin/TreeTableCellSkin.hpp"
@@ -259,4 +261,89 @@ TEST_F(PublicSkins, MenuBarsPlaceTheirMenus)
     frame();
     EXPECT_GT(titles()[0], 200);
     EXPECT_NEAR(titles()[1] - titles()[0], before[1] - before[0] + 10, 0.01);
+}
+
+TEST_F(PublicSkins, TextSkinsTellWhereCharactersAre)
+{
+    auto field = std::make_shared<TextField>("hello");
+    auto area = std::make_shared<TextArea>("one\ntwo");
+    show(std::make_shared<VBox>(field, area), 400, 300);
+    const auto one = std::dynamic_pointer_cast<skin::TextFieldSkin>(field->getSkin());
+    const auto box = one->getCharacterBounds(2);
+    EXPECT_GT(box.getWidth(), 1);
+    const auto hit = one->getIndex(box.getMinX() + 1, box.getMinY() + 2);
+    EXPECT_EQ(hit.getCharIndex(), 2);
+    EXPECT_TRUE(hit.isLeading());
+    one->positionCaret(hit, false);
+    EXPECT_EQ(field->getCaretPosition(), 2);
+    one->positionCaret(one->getIndex(box.getMaxX() + 1, box.getMinY() + 2), true);
+    EXPECT_EQ(field->getSelectedText(), "l");
+    one->deleteChar(false);
+    EXPECT_EQ(field->getText(), "helo");
+    const auto two = std::dynamic_pointer_cast<skin::TextAreaSkin>(area->getSkin());
+    EXPECT_GT(two->getCharacterBounds(4).getMinY(), two->getCharacterBounds(0).getMinY());
+    area->positionCaret(5);
+    frame();
+    EXPECT_NEAR(two->getCaretBounds().getMinX(), two->getCharacterBounds(5).getMinX(), 0.01);
+    EXPECT_NEAR(two->getMenuPosition().getY(), two->getCaretBounds().getMaxY(), 0.01);
+}
+
+TEST_F(PublicSkins, FlowsScrollToAPositionAndByDragging)
+{
+    auto flow = std::make_shared<skin::VirtualFlow>();
+    flow->setCellFactory([] { return std::make_shared<ListCell<std::string>>(); });
+    flow->setFixedCellSize(20);
+    flow->setCellCount(100);
+    flow->setPrefHeight(100);
+    show(std::make_shared<VBox>(flow), 200, 200);
+    frame();
+    EXPECT_EQ(flow->getPosition(), 0);
+    flow->scrollToBottom(50);
+    frame();
+    EXPECT_EQ(flow->getLastVisibleCellWithinViewport()->getIndex(), 50);
+    EXPECT_EQ(flow->getFirstVisibleCellWithinViewport()->getIndex(), 46);
+    flow->setPosition(1);
+    frame();
+    EXPECT_EQ(flow->getLastVisibleCell()->getIndex(), 99);
+    flow->scrollToTop(10);
+    frame();
+    drag({50, 90}, {50, 50});
+    frame();
+    EXPECT_EQ(flow->getFirstVisibleCell()->getIndex(), 10); // not pannable
+    flow->setPannable(true);
+    drag({50, 90}, {50, 50});
+    frame();
+    EXPECT_EQ(flow->getFirstVisibleCell()->getIndex(), 12);
+}
+
+TEST_F(PublicSkins, RowsOfTreeTablesHaveTheIndent)
+{
+    using S = std::string;
+    auto root = std::make_shared<TreeItem<S>>("root");
+    root->getChildren().add(std::make_shared<TreeItem<S>>("leaf"));
+    root->setExpanded(true);
+    auto table = std::make_shared<TreeTableView<S>>(root);
+    auto column = std::make_shared<TreeTableColumn<S, S>>("Name");
+    column->setCellValueFactory([](auto& data) { return data.getValue()->getValue(); });
+    column->setPrefWidth(200);
+    table->getColumns().add(column);
+    table->setStyle("-fx-font-size: 10;");
+    show(std::make_shared<VBox>(table), 300, 200);
+    const auto textAt = [&] {
+        double x = 0;
+        const std::function<void(const Node&)> visit = [&](const Node& node) {
+            if (const auto* text = dynamic_cast<const text::Text*>(&node); text != nullptr && text->getText() == "leaf")
+                x = text->localToScene(text->getLayoutBounds()).getMinX();
+            if (const auto* parent = dynamic_cast<const Parent*>(&node))
+                for (const auto& child : parent->getChildrenUnmodifiable())
+                    visit(*child);
+        };
+        visit(*table);
+        return x;
+    };
+    const double before = textAt();
+    EXPECT_GT(before, 0);
+    scene->getStylesheets().add("data:text/css,.tree-table-row-cell{-fx-indent:40;}");
+    frame();
+    EXPECT_NEAR(textAt() - before, 30, 0.5); // 1em is 10
 }

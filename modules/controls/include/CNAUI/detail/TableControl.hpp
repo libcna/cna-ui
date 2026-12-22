@@ -193,6 +193,7 @@ namespace cnaui::detail
         [[nodiscard]] double computePrefHeight(double width, double top, double right, double bottom, double left) const override;
         [[nodiscard]] double computeMinHeight(double width, double top, double right, double bottom, double left) const override { return computePrefHeight(width, top, right, bottom, left); }
         void layoutChildren(double x, double y, double w, double h) override;
+        css::StyleableProperty<double> indent; ///< of the levels in a tree table
 
     private:
         TableControl* table_ = nullptr;
@@ -204,7 +205,8 @@ namespace cnaui::detail
     {
     public:
         explicit TableCellSkin(scene::control::CellBase& cell);
-        void setBranch(TableControl* table, const TableControl::Branch* branch, const scene::NodePtr& own);
+        /// @param indent how much further right each level begins
+        void setBranch(TableControl* table, const TableControl::Branch* branch, const scene::NodePtr& own, double indent);
         [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computeMinWidth(h, t, r, b, l) + before(); }
         [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computePrefWidth(h, t, r, b, l) + before(); }
         void layoutChildren(double x, double y, double w, double h) override;
@@ -214,7 +216,7 @@ namespace cnaui::detail
         TableControl* table_ = nullptr;
         scene::NodePtr arrow_, own_;
         int level_ = 0;
-        css::StyleableProperty<double> indent_;
+        double indent_ = 0;
     };
 
     /// The arrow of a branch, used by trees and tree tables.

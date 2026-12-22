@@ -255,6 +255,9 @@ namespace cnaui::scene::control
         showInEditor();
     }
     skin::DatePickerSkin::DatePickerSkin(DatePicker& control) : PublicSkin(control, [&control] { return std::make_shared<control::DatePickerSkin>(control); }) {}
+    std::shared_ptr<layout::Region> skin::DatePickerSkin::getPopupContent() const { return static_cast<control::DatePickerSkin&>(parts()).getPopupContent(); }
+    NodePtr skin::DatePickerSkin::getDisplayNode() const { return static_cast<control::DatePickerSkin&>(parts()).getDisplayNode(); }
+    std::shared_ptr<TextField> skin::DatePickerSkin::getEditor() const { return static_cast<control::DatePickerSkin&>(parts()).getEditor(); }
     SkinPtr DatePicker::createDefaultSkin() { return std::make_shared<skin::DatePickerSkin>(*this); }
 
     // ---- ColorPicker --------------------------------------------------------------------------
@@ -504,5 +507,8 @@ namespace cnaui::scene::control
         setValue(color);
     }
     skin::ColorPickerSkin::ColorPickerSkin(ColorPicker& control) : PublicSkin(control, [&control] { return std::make_shared<control::ColorPickerSkin>(control); }) {}
+    std::shared_ptr<layout::Region> skin::ColorPickerSkin::getPopupContent() const { return static_cast<control::ColorPickerSkin&>(parts()).getPopupContent(); }
+    NodePtr skin::ColorPickerSkin::getDisplayNode() const { return static_cast<control::ColorPickerSkin&>(parts()).getDisplayNode(); }
+    std::shared_ptr<TextField> skin::ColorPickerSkin::getEditor() const { return static_cast<control::ColorPickerSkin&>(parts()).getEditor(); }
     SkinPtr ColorPicker::createDefaultSkin() { return std::make_shared<skin::ColorPickerSkin>(*this); }
 }

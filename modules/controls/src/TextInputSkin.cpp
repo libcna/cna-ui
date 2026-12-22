@@ -119,6 +119,21 @@ namespace cnaui::scene::control
             const auto at = textOrigin();
             return fromShown(arranged().hitTest(p.getX() - at.getX(), p.getY() - at.getY()).insertion);
         }
+        [[nodiscard]] text::HitInfo hitAt(Point2D p) const
+        {
+            const auto at = textOrigin();
+            const auto hit = arranged().hitTest(p.getX() - at.getX(), p.getY() - at.getY());
+            return {fromShown(hit.index), fromShown(hit.insertion)};
+        }
+        /// Box of the character at a position of the text.
+        [[nodiscard]] Bounds characterBox(int index) const
+        {
+            const auto at = textOrigin();
+            const int start = toShown(index), end = index < control_.getLength() ? toShown(detail::nextGrapheme(control_.getText(), index)) : start;
+            const auto boxes = arranged().range(start, end);
+            const auto box = boxes.empty() ? arranged().caret(start) : boxes.front();
+            return {at.getX() + box.getMinX(), at.getY() + box.getMinY(), box.getWidth(), box.getHeight()};
+        }
         /// Box of the caret in this node.
         [[nodiscard]] Bounds caretBox() const
         {
@@ -232,6 +247,13 @@ namespace cnaui::scene::control
     class TextInputSkin : public SkinBase<TextInputControl>
     {
     public:
+        // For the public skins, in coordinates of the control.
+        [[nodiscard]] text::HitInfo hitAt(double x, double y) const { return view_->hitAt(view_->sceneToLocal(getSkinnable().localToScene(Point2D(x, y)))); }
+        [[nodiscard]] Bounds inControl(const Bounds& box) const { return getSkinnable().sceneToLocal(view_->localToScene(box)); }
+        [[nodiscard]] Bounds characterBounds(int index) const { return inControl(view_->characterBox(std::clamp(index, 0, getSkinnable().getLength()))); }
+        [[nodiscard]] Bounds caretBounds() const { return inControl(view_->caretBox()); }
+        void positionCaret(const text::HitInfo& hit, bool select) { select ? getSkinnable().selectPositionCaret(hit.getInsertionIndex()) : getSkinnable().positionCaret(hit.getInsertionIndex()); }
+
         explicit TextInputSkin(TextInputControl& control) : SkinBase(control), view_(std::make_shared<TextView>(control))
         {
             auto& c = control;
@@ -710,4 +732,31 @@ namespace cnaui::scene::control
     SkinPtr TextField::createDefaultSkin() { return std::make_shared<skin::TextFieldSkin>(*this); }
     skin::TextAreaSkin::TextAreaSkin(TextArea& control) : PublicSkin(control, [&control] { return std::make_shared<control::TextAreaSkin>(control); }) {}
     SkinPtr TextArea::createDefaultSkin() { return std::make_shared<skin::TextAreaSkin>(*this); }
+
+    text::HitInfo skin::TextFieldSkin::getIndex(double x, double y) const { return static_cast<TextInputSkin&>(parts()).hitAt(x, y); }
+    void skin::TextFieldSkin::positionCaret(const text::HitInfo& hit, bool select) { static_cast<TextInputSkin&>(parts()).positionCaret(hit, select); }
+    geometry::Rectangle2D skin::TextFieldSkin::getCharacterBounds(int index) const
+    {
+        const auto box = static_cast<TextInputSkin&>(parts()).characterBounds(index);
+        return {box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight()};
+    }
+    Point2D skin::TextFieldSkin::getMenuPosition() const
+    {
+        const auto box = static_cast<TextInputSkin&>(parts()).caretBounds();
+        return {box.getMinX(), box.getMaxY()};
+    }
+
+    text::HitInfo skin::TextAreaSkin::getIndex(double x, double y) const { return static_cast<TextInputSkin&>(parts()).hitAt(x, y); }
+    void skin::TextAreaSkin::positionCaret(const text::HitInfo& hit, bool select) { static_cast<TextInputSkin&>(parts()).positionCaret(hit, select); }
+    geometry::Rectangle2D skin::TextAreaSkin::getCharacterBounds(int index) const
+    {
+        const auto box = static_cast<TextInputSkin&>(parts()).characterBounds(index);
+        return {box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight()};
+    }
+    Point2D skin::TextAreaSkin::getMenuPosition() const
+    {
+        const auto box = static_cast<TextInputSkin&>(parts()).caretBounds();
+        return {box.getMinX(), box.getMaxY()};
+    }
+    Bounds skin::TextAreaSkin::getCaretBounds() const { return static_cast<TextInputSkin&>(parts()).caretBounds(); }
 }

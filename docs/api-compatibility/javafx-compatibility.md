@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 202 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6317 of 7099 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -379,7 +379,7 @@ Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | FXML | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
-| FXMLLoader | Partially implemented | missing: `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener`; `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`: constants of the parser |
+| FXMLLoader | Partially implemented | `ARRAY_COMPONENT_DELIMITER`, `BINDING_EXPRESSION_PREFIX`, `BINDING_EXPRESSION_SUFFIX`, `BI_DIRECTIONAL_BINDING_PREFIX`, `BI_DIRECTIONAL_BINDING_SUFFIX`, `CHANGE_EVENT_HANDLER_SUFFIX`, `COMPILE_PROCESSING_INSTRUCTION`, `CONTROLLER_KEYWORD`, `CONTROLLER_METHOD_PREFIX`, `CONTROLLER_SUFFIX`, `COPY_SOURCE_ATTRIBUTE`, `COPY_TAG`, `DEFAULT_CHARSET_NAME`, `DEFINE_TAG`, `ESCAPE_PREFIX`, `EVENT_HANDLER_PREFIX`, `EVENT_KEY`, `EXPRESSION_PREFIX`, `FX_CONSTANT_ATTRIBUTE`, `FX_CONTROLLER_ATTRIBUTE`, `FX_FACTORY_ATTRIBUTE`, `FX_ID_ATTRIBUTE`, `FX_NAMESPACE_PREFIX`, `FX_NAMESPACE_VERSION`, `FX_VALUE_ATTRIBUTE`, `IMPORT_PROCESSING_INSTRUCTION`, `INCLUDE_CHARSET_ATTRIBUTE`, `INCLUDE_RESOURCES_ATTRIBUTE`, `INCLUDE_SOURCE_ATTRIBUTE`, `INCLUDE_TAG`, `INITIALIZE_METHOD_NAME`, `JAVAFX_VERSION`, `LANGUAGE_PROCESSING_INSTRUCTION`, `LOCATION_KEY`, `NULL_KEYWORD`, `REFERENCE_SOURCE_ATTRIBUTE`, `REFERENCE_TAG`, `RELATIVE_PATH_PREFIX`, `RESOURCES_KEY`, `RESOURCE_KEY_PREFIX`, `ROOT_TAG`, `ROOT_TYPE_ATTRIBUTE`, `SCRIPT_CHARSET_ATTRIBUTE`, `SCRIPT_SOURCE_ATTRIBUTE`, `SCRIPT_TAG`: constants of the parser; `getBuilderFactory`, `getCharset`, `getClassLoader`, `getDefaultClassLoader`, `getLoadListener`, `loadType`, `setBuilderFactory`, `setCharset`, `setClassLoader`, `setDefaultClassLoader`, `setLoadListener`: serve Java classes and tools; documents are UTF-8 and the TypeRegistry makes the objects |
 | FXMLLoader.UnknownTypeElement.UnknownValueMap | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
 | Initializable | Implemented |  |
 | JavaFXBuilderFactory | Intentionally omitted | builds on Java annotations and reflection, or serves tools; the type registry has the members of controllers |
@@ -653,13 +653,13 @@ Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by 
 | CellSkinBase | Partially implemented | `cellSizeProperty`, `getCellSize`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | CheckBoxSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ChoiceBoxSkin | Implemented |  |
-| ColorPickerSkin | Partially implemented | missing: `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| ColorPickerSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxBaseSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | ComboBoxListViewSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxPopupControl | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ContextMenuSkin | Implemented |  |
 | DateCellSkin | Implemented |  |
-| DatePickerSkin | Partially implemented | missing: `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| DatePickerSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | HyperlinkSkin | Implemented |  |
 | LabelSkin | Implemented |  |
 | LabeledSkinBase | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -685,12 +685,12 @@ Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by 
 | TableCellSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | TableHeaderRow | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| TableRowSkin | Partially implemented | missing: `getTableColumn`; `createCell`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableRowSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableViewSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TextAreaSkin | Partially implemented | missing: `addHighlight`, `getCaretBounds`, `getCharacterBounds`, `getIndex`, `getInsertionPoint`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `positionCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| TextFieldSkin | Partially implemented | missing: `addHighlight`, `deleteChar`, `getCharacterBounds`, `getIndex`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `positionCaret`, `removeHighlight`, `replaceText`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextAreaSkin | Partially implemented | `addHighlight`, `getInsertionPoint`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFieldSkin | Partially implemented | `addHighlight`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `removeHighlight`: protected or internal in JavaFX, for its own skins; the control has the converter; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextInputControlSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.Direction | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.TextUnit | Intentionally omitted | the public skins derive from SkinBase directly |
@@ -700,11 +700,11 @@ Of the members of the classes that exist in CNAUI, 6288 of 7099 (88 %) exist by 
 | TooltipSkin | Implemented |  |
 | TreeCellSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableCellSkin | Implemented |  |
-| TreeTableRowSkin | Partially implemented | missing: `getIndent`, `getTableColumn`, `indentProperty`, `setIndent`; `createCell`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeTableViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | TreeViewSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | VirtualContainerBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| VirtualFlow | Partially implemented | missing: `getPosition`, `isPannable`, `pannableProperty`, `positionProperty`, `scrollToBottom`, `setPannable`, `setPosition`; `addAllToPile`, `getAvailableCell`, `getCellIndex`, `getCells`, `getPrivateCell`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `setCellIndex`: protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones |
+| VirtualFlow | Partially implemented | `addAllToPile`, `getAvailableCell`, `getCellIndex`, `getCells`, `getPrivateCell`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `setCellIndex`: protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones |
 
 ## javafx.scene.effect → cnaui::scene::effect (25 of 25)
 
