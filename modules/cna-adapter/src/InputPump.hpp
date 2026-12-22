@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "CNAUI/detail/UiHost.hpp"
+#include "Microsoft/Xna/Framework/GameWindow.hpp"
 #include "Microsoft/Xna/Framework/Input/Keyboard.hpp"
 #include "Microsoft/Xna/Framework/Input/Mouse.hpp"
 #include "Microsoft/Xna/Framework/Input/MouseState.hpp"
@@ -23,7 +24,7 @@ namespace cnaui::cna
     class InputPump
     {
     public:
-        explicit InputPump(detail::UiHost& host);
+        InputPump(detail::UiHost& host, Microsoft::Xna::Framework::GameWindow& window);
         ~InputPump();
         InputPump(const InputPump&) = delete;
         InputPump& operator=(const InputPump&) = delete;
@@ -39,6 +40,9 @@ namespace cnaui::cna
         void pollKeys(const scene::input::Modifiers& modifiers, const std::set<Keys>& down);
 
         detail::UiHost& host_;
+        Microsoft::Xna::Framework::GameWindow& window_;
+        std::size_t dropToken_ = 0;
+        std::vector<std::string> dropped_;
         std::size_t textToken_ = 0, editToken_ = 0, keyToken_ = 0, clickToken_ = 0;
         std::u16string typed_;
         std::optional<std::pair<std::string, int>> composed_;

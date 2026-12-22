@@ -79,8 +79,12 @@ namespace cnaui::cna
         }
     }
 
-    InputPump::InputPump(detail::UiHost& host) : host_(host)
+    InputPump::InputPump(detail::UiHost& host, Microsoft::Xna::Framework::GameWindow& window) : host_(host), window_(window)
     {
+        dropToken_ = window_.FileDropEXT.Add([this](void*, const Microsoft::Xna::Framework::FileDropEventArgsEXT& e) {
+            for (const auto& file : e.getFilesProperty())
+                dropped_.push_back(file);
+        });
         textToken_ = TextInputEXT::TextInput.Add([this](SharpRuntime::charcs c) { typed_ += static_cast<char16_t>(c); });
         editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int) { composed_ = std::pair(text, start); });
         keyToken_ = Keyboard::KeyDownEXT.Add([this](Keys key) { pressedSince_.push_back(key); });
@@ -94,6 +98,7 @@ namespace cnaui::cna
 
     InputPump::~InputPump()
     {
+        window_.FileDropEXT.Remove(dropToken_);
         TextInputEXT::TextInput.Remove(textToken_);
         TextInputEXT::TextEditing.Remove(editToken_);
         Keyboard::KeyDownEXT.Remove(keyToken_);
@@ -137,6 +142,9 @@ namespace cnaui::cna
             return;
         }
         const MouseState before = *std::exchange(mouse_, now);
+        // The window does not have to be the active one to receive a drop.
+        if (!dropped_.empty())
+            host_.filesDropped(p, std::exchange(dropped_, {}));
         if (!active_)
         {
             host_.mouseLeft();

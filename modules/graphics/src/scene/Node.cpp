@@ -405,29 +405,52 @@ namespace cnaui::scene
             scene->buildEventDispatchChain(chain);
     }
 
-    void Node::dispatchCapturingEvent(Event& event)
+    namespace
     {
-        // MOUSE_ENTERED is for the target alone; its ancestors see MOUSE_ENTERED_TARGET.
-        const auto& type = event.getEventType();
-        const bool entered = &type == &MouseEvent::MOUSE_ENTERED, exited = &type == &MouseEvent::MOUSE_EXITED;
-        if ((!entered && !exited) || event.getTarget() == this)
-            return EventTarget::dispatchCapturingEvent(event);
-        MouseEvent copy = static_cast<MouseEvent&>(event).withType(entered ? MouseEvent::MOUSE_ENTERED_TARGET : MouseEvent::MOUSE_EXITED_TARGET);
-        EventTarget::dispatchCapturingEvent(copy);
-        if (copy.isConsumed())
-            event.consume();
+        /// An event such as MOUSE_ENTERED is for the target alone; its ancestors see MOUSE_ENTERED_TARGET.
+        /// False if @p event has no such type.
+        template <typename F>
+        bool dispatchToAncestor(Event& event, const F& dispatch)
+        {
+            const auto as = [&]<typename E>(const event::EventType<E>& type, const event::EventType<E>& ancestors) {
+                if (&event.getEventType() != &type)
+                    return false;
+                E copy = static_cast<E&>(event).withType(ancestors);
+                dispatch(copy);
+                if (copy.isConsumed())
+                    event.consume();
+                return true;
+            };
+            using input::DragEvent;
+            using input::MouseDragEvent;
+            return as(MouseEvent::MOUSE_ENTERED, MouseEvent::MOUSE_ENTERED_TARGET) || as(MouseEvent::MOUSE_EXITED, MouseEvent::MOUSE_EXITED_TARGET) ||
+                   as(DragEvent::DRAG_ENTERED, DragEvent::DRAG_ENTERED_TARGET) || as(DragEvent::DRAG_EXITED, DragEvent::DRAG_EXITED_TARGET) ||
+                   as(MouseDragEvent::MOUSE_DRAG_ENTERED, MouseDragEvent::MOUSE_DRAG_ENTERED_TARGET) || as(MouseDragEvent::MOUSE_DRAG_EXITED, MouseDragEvent::MOUSE_DRAG_EXITED_TARGET);
+        }
     }
 
+    void Node::dispatchCapturingEvent(Event& event)
+    {
+        if (event.getTarget() == this || !dispatchToAncestor(event, [this](Event& e) { EventTarget::dispatchCapturingEvent(e); }))
+            EventTarget::dispatchCapturingEvent(event);
+    }
     void Node::dispatchBubblingEvent(Event& event)
     {
-        const auto& type = event.getEventType();
-        const bool entered = &type == &MouseEvent::MOUSE_ENTERED, exited = &type == &MouseEvent::MOUSE_EXITED;
-        if ((!entered && !exited) || event.getTarget() == this)
-            return EventTarget::dispatchBubblingEvent(event);
-        MouseEvent copy = static_cast<MouseEvent&>(event).withType(entered ? MouseEvent::MOUSE_ENTERED_TARGET : MouseEvent::MOUSE_EXITED_TARGET);
-        EventTarget::dispatchBubblingEvent(copy);
-        if (copy.isConsumed())
-            event.consume();
+        if (event.getTarget() == this || !dispatchToAncestor(event, [this](Event& e) { EventTarget::dispatchBubblingEvent(e); }))
+            EventTarget::dispatchBubblingEvent(event);
+    }
+
+    input::Dragboard& Node::beginDrag(std::set<input::TransferMode> modes)
+    {
+        if (getScene() == nullptr)
+            throw std::logic_error("A node without a scene cannot start a drag gesture");
+        return getScene()->beginDrag(shared_from_this(), std::move(modes));
+    }
+    void Node::startFullDrag()
+    {
+        if (getScene() == nullptr)
+            throw std::logic_error("A node without a scene cannot start a drag gesture");
+        getScene()->beginDrag(shared_from_this(), std::nullopt);
     }
 
     detail::Path2D Node::clipOutline() const

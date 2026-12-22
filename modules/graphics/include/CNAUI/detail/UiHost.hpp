@@ -9,6 +9,10 @@
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/input/InputEvents.hpp"
 
+namespace cnaui::scene
+{
+    class Scene;
+}
 namespace cnaui::stage
 {
     class PopupWindow;
@@ -88,6 +92,11 @@ namespace cnaui::detail
         /// Whether a node has the focus and uses the keyboard.
         [[nodiscard]] bool wantsKeyboard() const;
 
+        /// Files from another application, dropped on the window at once.
+        bool filesDropped(Point2D p, const std::vector<std::string>& files);
+        /// Whether a drag-and-drop gesture is going on.
+        [[nodiscard]] bool isDragging() const;
+
         /// The user wants to close the native window. False when the application refused.
         bool closeRequested();
 
@@ -116,7 +125,12 @@ namespace cnaui::detail
         void paintFrame(class Painter& painter, const stage::Window& window) const;
         [[nodiscard]] bool isAlive(const stage::Window* window) const;
 
+        void moveGesture(Point2D p, const Modifiers& modifiers);
+        void takeGesture(scene::Scene& scene);
+
         HostPlatform& platform_;
+        std::shared_ptr<class DragGesture> gesture_;
+        Point2D mouse_;
         stage::Window* main_ = nullptr;
         std::vector<stage::Window*> layers_;
         double width_ = 0, height_ = 0, scale_ = 1;

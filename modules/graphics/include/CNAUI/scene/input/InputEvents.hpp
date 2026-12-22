@@ -112,6 +112,10 @@ namespace cnaui::scene::input
         [[nodiscard]] bool isStillSincePress() const { return still_; }
         /// Whether this gesture asks for a context menu.
         [[nodiscard]] bool isPopupTrigger() const { return button_ == MouseButton::SECONDARY; }
+        /// Whether DRAG_DETECTED follows this event. A handler of MOUSE_PRESSED or MOUSE_DRAGGED may
+        /// change it; by default the mouse has to move a few pixels.
+        [[nodiscard]] bool isDragDetect() const { return dragDetect_; }
+        void setDragDetect(bool detect) { dragDetect_ = detect; }
         /// @internal The same event with another type.
         [[nodiscard]] MouseEvent withType(const EventType<MouseEvent>& type) const
         {
@@ -125,6 +129,7 @@ namespace cnaui::scene::input
         int clickCount_;
         Buttons down_;
         bool still_;
+        bool dragDetect_ = false;
     };
 
     class ScrollEvent : public PointerEvent

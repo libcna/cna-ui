@@ -69,6 +69,12 @@ page describes what is different although the name is the same.
   `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
   without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
+- **Drag and drop** works between the windows of one CNAUI host. Of other applications only files are received: they arrive as one
+  drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer
+  mode if the target did not call `setDropCompleted(true)`, as documented; JavaFX on Linux reports the accepted mode. `TransferMode` is a
+  class, so a `switch` uses `TransferMode::Copy` and so on. A `Dragboard` lives as long as its gesture.
+- **Clipboard.** Only plain text is exchanged with other applications. Every other format, own ones included, can be read back by the
+  same application. A `DataFormat` may be created twice.
 - **Menus.** A `MenuBar` is always in the window; there is no `useSystemMenuBar`.
 - **Effects, clips, opacity:** see [rendering](../architecture/rendering.md).
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.

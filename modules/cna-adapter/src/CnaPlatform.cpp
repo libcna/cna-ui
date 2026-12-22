@@ -43,6 +43,7 @@ namespace cnaui::cna
             case Cursor::HAND:
             case Cursor::OPEN_HAND:
             case Cursor::CLOSED_HAND: return MouseCursor::getHandProperty();
+            case Cursor::DISAPPEAR: return MouseCursor::getNoProperty();
             case Cursor::MOVE: return MouseCursor::getSizeAllProperty();
             default: return MouseCursor::getArrowProperty();
             }

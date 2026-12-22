@@ -10,6 +10,7 @@
 #include <stdexcept>
 
 #include "../css/StyleEngine.hpp"
+#include "DragGesture.hpp"
 #include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::scene
@@ -272,13 +273,10 @@ namespace cnaui::scene
             if (!target && !pressOnScene_)
                 return true;
             auto dragged = mouseEvent(MouseEvent::MOUSE_DRAGGED, p, lastButton_, modifiers);
+            dragged.setDragDetect(p.distance(pressPosition_) > dragSlop);
             send(target.get(), dragged);
-            if (!dragDetected_ && p.distance(pressPosition_) > dragSlop)
-            {
-                dragDetected_ = true;
-                auto detected = mouseEvent(MouseEvent::DRAG_DETECTED, pressPosition_, lastButton_, modifiers);
-                send(target.get(), detected);
-            }
+            if (dragged.isDragDetect())
+                detectDrag(target.get(), modifiers);
             return target != nullptr;
         }
         updateHover(p, modifiers);
@@ -288,6 +286,53 @@ namespace cnaui::scene
         send(target, moved);
         return over;
     }
+
+    void Scene::detectDrag(Node* target, const Modifiers& modifiers)
+    {
+        if (std::exchange(dragDetected_, true))
+            return;
+        auto detected = mouseEvent(MouseEvent::DRAG_DETECTED, pressPosition_, lastButton_, modifiers);
+        detecting_ = true;
+        try
+        {
+            send(target, detected);
+        }
+        catch (...)
+        {
+            detecting_ = false;
+            gesture_.reset();
+            throw;
+        }
+        detecting_ = false;
+        if (!gesture_ || gesture_->isFullDrag())
+            return;
+        if (gesture_->board()->getContentTypes().empty())
+        {
+            gesture_.reset();
+            return;
+        }
+        // From now on there are no mouse events. The source does not see the release of the button.
+        for (const auto& weak : std::vector<WeakNode>(pressedChain_))
+            if (const auto node = weak.lock())
+                node->setStateFlag(node->pressed_, false, "pressed");
+        buttons_ = {};
+        pressTarget_.reset();
+        pressedChain_.clear();
+        pressOnScene_ = false;
+        mouseLeft();
+    }
+
+    input::Dragboard& Scene::beginDrag(const std::shared_ptr<event::EventTarget>& source, std::optional<std::set<input::TransferMode>> modes)
+    {
+        if (!detecting_)
+            throw std::logic_error("A drag gesture can only be started in a handler of DRAG_DETECTED");
+        const bool full = !modes;
+        gesture_ = std::make_shared<detail::DragGesture>(source, shared_from_this(), full ? nullptr : std::make_unique<input::Dragboard>(std::move(*modes)));
+        static input::Dragboard none({});
+        return full ? none : *gesture_->board();
+    }
+    void Scene::startFullDrag() { beginDrag(shared_from_this(), std::nullopt); }
+    std::shared_ptr<detail::DragGesture> Scene::takeGesture() { return std::exchange(gesture_, nullptr); }
 
     void Scene::mouseLeft()
     {
@@ -340,6 +385,8 @@ namespace cnaui::scene
                     node->setStateFlag(node->pressed_, true, "pressed");
         auto pressed = mouseEvent(MouseEvent::MOUSE_PRESSED, p, button, modifiers);
         const bool consumed = send(target.get(), pressed);
+        if (pressed.isDragDetect())
+            detectDrag(target.get(), modifiers);
         if (button == MouseButton::SECONDARY && (!target || target->getScene() == this))
         {
             input::ContextMenuEvent request(p, sceneToScreen(p), false);

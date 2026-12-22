@@ -16,6 +16,7 @@
 #include "CNAUI/event/EventTarget.hpp"
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/effect/Effect.hpp"
+#include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/input/InputEvents.hpp"
 #include "CNAUI/scene/transform/Transform.hpp"
 
@@ -184,12 +185,38 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(MouseEntered, input::MouseEvent, MOUSE_ENTERED)
         CNAUI_ON_EVENT(MouseExited, input::MouseEvent, MOUSE_EXITED)
         CNAUI_ON_EVENT(DragDetected, input::MouseEvent, DRAG_DETECTED)
+        CNAUI_ON_EVENT(DragEntered, input::DragEvent, DRAG_ENTERED)
+        CNAUI_ON_EVENT(DragExited, input::DragEvent, DRAG_EXITED)
+        CNAUI_ON_EVENT(DragOver, input::DragEvent, DRAG_OVER)
+        CNAUI_ON_EVENT(DragDropped, input::DragEvent, DRAG_DROPPED)
+        CNAUI_ON_EVENT(DragDone, input::DragEvent, DRAG_DONE)
+        CNAUI_ON_EVENT(MouseDragEntered, input::MouseDragEvent, MOUSE_DRAG_ENTERED)
+        CNAUI_ON_EVENT(MouseDragExited, input::MouseDragEvent, MOUSE_DRAG_EXITED)
+        CNAUI_ON_EVENT(MouseDragOver, input::MouseDragEvent, MOUSE_DRAG_OVER)
+        CNAUI_ON_EVENT(MouseDragReleased, input::MouseDragEvent, MOUSE_DRAG_RELEASED)
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
         CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
         CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)
         CNAUI_ON_EVENT(KeyTyped, input::KeyEvent, KEY_TYPED)
         CNAUI_ON_EVENT(InputMethodTextChanged, input::InputMethodEvent, INPUT_METHOD_TEXT_CHANGED)
+
+        /// Begins a drag-and-drop gesture. Only for handlers of DRAG_DETECTED, which must put
+        /// something on the dragboard; otherwise the gesture does not begin.
+        template <typename... Mode>
+            requires(std::convertible_to<Mode, input::TransferMode> && ...)
+        input::Dragboard& startDragAndDrop(Mode... modes)
+        {
+            return beginDrag({input::TransferMode(modes)...});
+        }
+        template <std::size_t N>
+        input::Dragboard& startDragAndDrop(const std::array<input::TransferMode, N>& modes)
+        {
+            return beginDrag({modes.begin(), modes.end()});
+        }
+        /// Sends MouseDragEvents to the nodes below the pointer until the button is released. Only for
+        /// handlers of DRAG_DETECTED.
+        void startFullDrag();
         /// @}
 
         void buildEventDispatchChain(event::EventDispatchChain& chain) override;
@@ -277,6 +304,7 @@ namespace cnaui::scene
         };
         [[nodiscard]] Bounds computeBoundsInLocal() const;
         [[nodiscard]] Bounds computeBoundsInParent() const;
+        input::Dragboard& beginDrag(std::set<input::TransferMode> modes);
         void setStateFlag(Internal<bool>& property, bool value, std::string_view pseudoClass);
         void boundsInParentChanged();
 

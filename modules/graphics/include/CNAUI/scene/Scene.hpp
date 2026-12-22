@@ -16,6 +16,7 @@ namespace cnaui::stage
 }
 namespace cnaui::detail
 {
+    class DragGesture;
     class StyleEngine;
     class UiHost;
 }
@@ -57,10 +58,41 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(MouseReleased, input::MouseEvent, MOUSE_RELEASED)
         CNAUI_ON_EVENT(MouseMoved, input::MouseEvent, MOUSE_MOVED)
         CNAUI_ON_EVENT(MouseDragged, input::MouseEvent, MOUSE_DRAGGED)
+        CNAUI_ON_EVENT(MouseEntered, input::MouseEvent, MOUSE_ENTERED)
+        CNAUI_ON_EVENT(MouseExited, input::MouseEvent, MOUSE_EXITED)
+        CNAUI_ON_EVENT(DragDetected, input::MouseEvent, DRAG_DETECTED)
+        CNAUI_ON_EVENT(DragEntered, input::DragEvent, DRAG_ENTERED)
+        CNAUI_ON_EVENT(DragExited, input::DragEvent, DRAG_EXITED)
+        CNAUI_ON_EVENT(DragOver, input::DragEvent, DRAG_OVER)
+        CNAUI_ON_EVENT(DragDropped, input::DragEvent, DRAG_DROPPED)
+        CNAUI_ON_EVENT(DragDone, input::DragEvent, DRAG_DONE)
+        CNAUI_ON_EVENT(MouseDragEntered, input::MouseDragEvent, MOUSE_DRAG_ENTERED)
+        CNAUI_ON_EVENT(MouseDragExited, input::MouseDragEvent, MOUSE_DRAG_EXITED)
+        CNAUI_ON_EVENT(MouseDragOver, input::MouseDragEvent, MOUSE_DRAG_OVER)
+        CNAUI_ON_EVENT(MouseDragReleased, input::MouseDragEvent, MOUSE_DRAG_RELEASED)
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
+        CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
+        CNAUI_ON_EVENT(InputMethodTextChanged, input::InputMethodEvent, INPUT_METHOD_TEXT_CHANGED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
         CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)
         CNAUI_ON_EVENT(KeyTyped, input::KeyEvent, KEY_TYPED)
+
+        /// Begins a drag-and-drop gesture. Only for handlers of DRAG_DETECTED, which must put
+        /// something on the dragboard; otherwise the gesture does not begin.
+        template <typename... Mode>
+            requires(std::convertible_to<Mode, input::TransferMode> && ...)
+        input::Dragboard& startDragAndDrop(Mode... modes)
+        {
+            return beginDrag({input::TransferMode(modes)...});
+        }
+        template <std::size_t N>
+        input::Dragboard& startDragAndDrop(const std::array<input::TransferMode, N>& modes)
+        {
+            return beginDrag({modes.begin(), modes.end()});
+        }
+        /// Sends MouseDragEvents to the nodes below the pointer until the button is released. Only for
+        /// handlers of DRAG_DETECTED.
+        void startFullDrag();
 
         void buildEventDispatchChain(event::EventDispatchChain& chain) override;
         [[nodiscard]] geometry::Point2D sceneToScreen(geometry::Point2D p) const;
@@ -112,8 +144,14 @@ namespace cnaui::scene
         void forget(Node& node);
         [[nodiscard]] bool hasParentStylesheets() const;
         void setWindowInternal(stage::Window* window) { window_.store(window); }
+        input::Dragboard& beginDrag(const std::shared_ptr<event::EventTarget>& source, std::optional<std::set<input::TransferMode>> modes);
+        /// @internal The gesture that a handler of the last mouse event has begun, once.
+        [[nodiscard]] std::shared_ptr<detail::DragGesture> takeGesture();
 
     private:
+        friend class detail::DragGesture;
+        void detectDrag(Node* target, const Modifiers& modifiers);
+        input::Dragboard& beginDrag(std::set<input::TransferMode> modes) { return beginDrag(shared_from_this(), std::move(modes)); }
         template <typename T>
         class Internal final : public css::OwnedProperty<T>
         {
@@ -158,7 +196,8 @@ namespace cnaui::scene
         input::MouseButton lastButton_ = input::MouseButton::NONE;
         int clickCount_ = 0;
         bool still_ = false;
-        bool dragDetected_ = false;
+        bool dragDetected_ = false, detecting_ = false;
+        std::shared_ptr<detail::DragGesture> gesture_;
         bool pressOnScene_ = false;
     };
 }

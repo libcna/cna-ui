@@ -1,35 +1,99 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <any>
+#include <filesystem>
 #include <functional>
+#include <map>
+#include <memory>
+#include <set>
 #include <string>
+
+#include "CNAUI/scene/image/Image.hpp"
+#include "CNAUI/scene/input/DataFormat.hpp"
 
 namespace cnaui::scene::input
 {
-    /// Text to be put on the clipboard.
+    using ImagePtr = std::shared_ptr<image::Image>;
+    using Files = std::vector<std::filesystem::path>;
+
+    /// Data in one or more formats, to be put on a clipboard.
     class ClipboardContent
     {
     public:
-        ClipboardContent& putString(std::string text)
+        /// Any type may be stored under an own format; the others need the type of DataFormat.
+        ClipboardContent& put(const DataFormat& format, std::any value)
         {
-            text_ = std::move(text);
+            data_.insert_or_assign(format, std::move(value));
             return *this;
         }
-        [[nodiscard]] const std::string& getString() const { return text_; }
+        ClipboardContent& putString(std::string text) { return put(DataFormat::PLAIN_TEXT, std::move(text)); }
+        ClipboardContent& putHtml(std::string html) { return put(DataFormat::HTML, std::move(html)); }
+        ClipboardContent& putRtf(std::string rtf) { return put(DataFormat::RTF, std::move(rtf)); }
+        ClipboardContent& putUrl(std::string url) { return put(DataFormat::URL, std::move(url)); }
+        ClipboardContent& putImage(ImagePtr image) { return put(DataFormat::IMAGE, std::move(image)); }
+        ClipboardContent& putFiles(Files files) { return put(DataFormat::FILES, std::move(files)); }
+
+        [[nodiscard]] bool has(const DataFormat& format) const { return data_.contains(format); }
+        template <typename T>
+        [[nodiscard]] T get(const DataFormat& format) const
+        {
+            const auto it = data_.find(format);
+            const T* value = it == data_.end() ? nullptr : std::any_cast<T>(&it->second);
+            return value != nullptr ? *value : T();
+        }
+        [[nodiscard]] bool hasString() const { return has(DataFormat::PLAIN_TEXT); }
+        [[nodiscard]] bool hasHtml() const { return has(DataFormat::HTML); }
+        [[nodiscard]] bool hasRtf() const { return has(DataFormat::RTF); }
+        [[nodiscard]] bool hasUrl() const { return has(DataFormat::URL); }
+        [[nodiscard]] bool hasImage() const { return has(DataFormat::IMAGE); }
+        [[nodiscard]] bool hasFiles() const { return has(DataFormat::FILES); }
+        [[nodiscard]] std::string getString() const { return get<std::string>(DataFormat::PLAIN_TEXT); }
+        [[nodiscard]] std::string getHtml() const { return get<std::string>(DataFormat::HTML); }
+        [[nodiscard]] std::string getRtf() const { return get<std::string>(DataFormat::RTF); }
+        [[nodiscard]] std::string getUrl() const { return get<std::string>(DataFormat::URL); }
+        [[nodiscard]] ImagePtr getImage() const { return get<ImagePtr>(DataFormat::IMAGE); }
+        [[nodiscard]] Files getFiles() const { return get<Files>(DataFormat::FILES); }
+        /// All formats with their values.
+        [[nodiscard]] const std::map<DataFormat, std::any>& data() const { return data_; }
 
     private:
-        std::string text_;
+        std::map<DataFormat, std::any> data_;
     };
 
-    /// The clipboard of the system. Without a window (in tests) it is private to the process.
+    /// The clipboard of the system, or the data of a drag gesture (see Dragboard).
+    ///
+    /// Only text is exchanged with other applications. The other formats can be read by this one, as
+    /// long as nobody else changes the clipboard.
     class Clipboard
     {
     public:
+        /// Without a window (in tests) it is private to the process.
         static Clipboard& getSystemClipboard();
-        [[nodiscard]] std::string getString() const;
-        [[nodiscard]] bool hasString() const { return !getString().empty(); }
+
+        /// Replaces everything on the clipboard.
         bool setContent(const ClipboardContent& content);
         void clear() { setContent({}); }
+        [[nodiscard]] bool hasContent(const DataFormat& format) const { return current().has(format); }
+        /// Empty if there is nothing in this format.
+        [[nodiscard]] std::any getContent(const DataFormat& format) const;
+        [[nodiscard]] std::set<DataFormat> getContentTypes() const;
+
+        [[nodiscard]] bool hasString() const { return current().hasString(); }
+        [[nodiscard]] bool hasHtml() const { return current().hasHtml(); }
+        [[nodiscard]] bool hasRtf() const { return current().hasRtf(); }
+        [[nodiscard]] bool hasUrl() const { return current().hasUrl(); }
+        [[nodiscard]] bool hasImage() const { return current().hasImage(); }
+        [[nodiscard]] bool hasFiles() const { return current().hasFiles(); }
+        /// Values that are not there are empty.
+        /// @{
+        [[nodiscard]] std::string getString() const { return current().getString(); }
+        [[nodiscard]] std::string getHtml() const { return current().getHtml(); }
+        [[nodiscard]] std::string getRtf() const { return current().getRtf(); }
+        [[nodiscard]] std::string getUrl() const { return current().getUrl(); }
+        [[nodiscard]] ImagePtr getImage() const { return current().getImage(); }
+        [[nodiscard]] Files getFiles() const { return current().getFiles(); }
+        /// @}
 
         /// @internal Connects the clipboard of the platform.
         struct Backend
@@ -39,8 +103,15 @@ namespace cnaui::scene::input
         };
         void setBackend(Backend backend) { backend_ = std::move(backend); }
 
+    protected:
+        Clipboard() = default;
+        Clipboard(const Clipboard&) = delete;
+        Clipboard& operator=(const Clipboard&) = delete;
+        ~Clipboard() = default;
+
     private:
+        [[nodiscard]] ClipboardContent current() const;
         Backend backend_;
-        std::string text_;
+        ClipboardContent content_;
     };
 }

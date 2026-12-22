@@ -8,6 +8,7 @@
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/stage/PopupWindow.hpp"
 #include "CNAUI/stage/Stage.hpp"
+#include "DragGesture.hpp"
 
 namespace cnaui::detail
 {
@@ -183,6 +184,8 @@ namespace cnaui::detail
         scene::Cursor cursor = scene::Cursor::DEFAULT;
         if (const Window* window = captureWindow_ != nullptr ? captureWindow_ : mouseWindow_; isAlive(window) && window->getScene())
             cursor = window->getScene()->currentCursor();
+        if (isDragging())
+            cursor = gesture_->isAccepted() ? scene::Cursor::CLOSED_HAND : scene::Cursor::DISAPPEAR;
         if (cursor != cursor_)
             platform_.setCursor(cursor_ = cursor);
         std::optional<geometry::Bounds> area;
@@ -263,6 +266,10 @@ namespace cnaui::detail
                 painter.clip(geometry::Bounds(0, 0, window->getScene()->getWidth(), window->getScene()->getHeight()));
             window->getScene()->paint(painter);
         }
+        if (isDragging())
+            if (const auto& view = gesture_->board()->getDragView(); view && !view->isError())
+                painter.drawImage(view->texture(), {0, 0, view->getWidth(), view->getHeight()},
+                                  {mouse_.getX() - gesture_->board()->getDragViewOffsetX(), mouse_.getY() - gesture_->board()->getDragViewOffsetY(), view->getWidth(), view->getHeight()});
         return list_;
     }
 
@@ -307,8 +314,45 @@ namespace cnaui::detail
         mouseWindow_ = window;
     }
 
+    bool UiHost::isDragging() const { return gesture_ != nullptr && !gesture_->isFullDrag(); }
+
+    void UiHost::moveGesture(Point2D p, const Modifiers& modifiers)
+    {
+        const auto gesture = gesture_;
+        const Window* window = windowAt(p);
+        const auto scene = window != nullptr ? window->getScene() : nullptr;
+        gesture->moved(scene, scene ? p - origin(*window) : p, modifiers);
+        dirty_ = dirty_ || (!gesture->isFullDrag() && gesture->board()->getDragView() != nullptr);
+    }
+
+    void UiHost::takeGesture(scene::Scene& scene)
+    {
+        if (auto gesture = scene.takeGesture())
+        {
+            gesture_ = std::move(gesture);
+            if (isDragging())
+                captureWindow_ = nullptr;
+        }
+    }
+
+    bool UiHost::filesDropped(Point2D p, const std::vector<std::string>& files)
+    {
+        auto board = std::make_unique<scene::input::Dragboard>(std::set<scene::input::TransferMode>{scene::input::TransferMode::COPY});
+        board->setContent(scene::input::ClipboardContent().putFiles({files.begin(), files.end()}));
+        gesture_ = std::make_shared<DragGesture>(std::weak_ptr<event::EventTarget>(), nullptr, std::move(board));
+        moveGesture(p, {});
+        const auto gesture = std::exchange(gesture_, nullptr);
+        return gesture && gesture->dropped({});
+    }
+
     bool UiHost::mouseMoved(Point2D p, const Modifiers& modifiers)
     {
+        mouse_ = p;
+        if (isDragging())
+        {
+            moveGesture(p, modifiers);
+            return true;
+        }
         if (movedStage_ != nullptr)
         {
             movedStage_->setX(std::clamp(p.getX() - moveOffset_.getX(), titleBar - movedStage_->getWidth(), std::max(0.0, width_ - titleBar)));
@@ -319,8 +363,13 @@ namespace cnaui::detail
         moveFocusOfMouse(window);
         if (window == nullptr || !window->getScene())
             return modalStage() != nullptr;
-        const bool over = window->getScene()->mouseMoved(p - origin(*window), modifiers);
-        return over || window != main_;
+        const auto scene = window->getScene();
+        const bool main = window == main_;
+        const bool over = scene->mouseMoved(p - origin(*window), modifiers);
+        if (gesture_)
+            moveGesture(p, modifiers);
+        takeGesture(*scene);
+        return over || !main;
     }
 
     void UiHost::mouseLeft()
@@ -331,6 +380,8 @@ namespace cnaui::detail
 
     bool UiHost::mousePressed(Point2D p, MouseButton button, const Modifiers& modifiers)
     {
+        if (isDragging())
+            return true;
         Window* window = captureWindow_ != nullptr ? captureWindow_ : windowAt(p);
         if (captureWindow_ == nullptr)
         {
@@ -390,12 +441,24 @@ namespace cnaui::detail
         const bool over = scene->isOverNode(p - origin(*window));
         if (over || window != main_)
             captureWindow_ = window;
+        const bool main = window == main_;
         const bool used = scene->mousePressed(p - origin(*window), button, modifiers);
-        return used || window != main_;
+        takeGesture(*scene);
+        return used || !main;
     }
 
     bool UiHost::mouseReleased(Point2D p, MouseButton button, const Modifiers& modifiers)
     {
+        if (isDragging())
+        {
+            if (!(p == mouse_))
+                mouseMoved(p, modifiers);
+            if (const auto gesture = std::exchange(gesture_, nullptr))
+                gesture->dropped(modifiers);
+            dirty_ = true;
+            mouseMoved(p, modifiers);
+            return true;
+        }
         if (movedStage_ != nullptr)
         {
             movedStage_ = nullptr;
@@ -412,7 +475,12 @@ namespace cnaui::detail
         if (window == nullptr || !window->getScene())
             return false;
         const auto scene = window->getScene();
+        const auto gesture = std::exchange(gesture_, nullptr);
+        if (gesture)
+            gesture->released(modifiers);
         scene->mouseReleased(p - origin(*window), button, modifiers);
+        if (gesture)
+            gesture->leave(modifiers);
         if (!scene->isMouseButtonDown())
             captureWindow_ = nullptr;
         if (captured && captureWindow_ == nullptr)
@@ -430,6 +498,19 @@ namespace cnaui::detail
 
     bool UiHost::keyPressed(KeyCode code, const Modifiers& modifiers)
     {
+        if (isDragging())
+        {
+            if (code == KeyCode::ESCAPE)
+            {
+                const auto gesture = std::exchange(gesture_, nullptr);
+                gesture->cancelled();
+                swallowRelease_ = true;
+                dirty_ = true;
+            }
+            else
+                mouseMoved(mouse_, modifiers);
+            return true;
+        }
         // Popups see the keys first, the top one before the others.
         for (std::size_t i = layers_.size(); i-- > 0 && i < layers_.size();)
         {

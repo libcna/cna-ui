@@ -106,7 +106,7 @@ namespace cnaui::cna
         class CnaToolkit final : public detail::Toolkit, private CnaPlatform
         {
         public:
-            CnaToolkit() : host_(static_cast<CnaPlatform&>(*this)), game_(host_), input_(host_) {}
+            CnaToolkit() : host_(static_cast<CnaPlatform&>(*this)), game_(host_), input_(host_, game_.getWindowProperty()) {}
             ~CnaToolkit() override
             {
                 try

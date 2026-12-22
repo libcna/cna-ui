@@ -15,7 +15,7 @@ namespace cnaui::cna
 
     struct UiComponent::Implementation final : CnaPlatform
     {
-        explicit Implementation(Game& owner) : game(owner), host(*this), input(host)
+        explicit Implementation(Game& owner) : game(owner), host(*this), input(host, owner.getWindowProperty())
         {
             auto& thread = detail::UiThread::instance();
             if (!thread.isAttached())

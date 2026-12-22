@@ -171,16 +171,19 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::Node>("javafx.scene.Node")
             P(id) P(style) P(userData) P(visible) P(managed) P(opacity) P(cursor) P(effect) P(clip) P(viewOrder) P(layoutX) P(layoutY) P(translateX)
             P(translateY) P(scaleX) P(scaleY) P(rotate) P(disable) P(mouseTransparent) P(pickOnBounds) P(focusTraversable) P(onMouseClicked)
-            P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered) P(onMouseExited) P(onDragDetected) P(onScroll)
-            P(onContextMenuRequested) P(onKeyPressed) P(onKeyReleased) P(onKeyTyped) P(onInputMethodTextChanged) L(styleClass, StyleClass)
-            L(transforms, Transforms);
+            P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered) P(onMouseExited) P(onDragDetected)
+            P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered) P(onMouseDragExited)
+            P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onContextMenuRequested) P(onKeyPressed) P(onKeyReleased) P(onKeyTyped)
+            P(onInputMethodTextChanged) L(styleClass, StyleClass) L(transforms, Transforms);
         TypeRegistry::add<scene::Parent>("javafx.scene.Parent").base<scene::Node>()
             L(stylesheets, Stylesheets);
         TypeRegistry::add<scene::Group>("javafx.scene.Group").base<scene::Parent>().defaultProperty("children")
             P(autoSizeChildren)
             L(children, Children);
         TypeRegistry::add<scene::Scene>("javafx.scene.Scene").defaultProperty("root")
-            P(root) P(fill) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onScroll)
+            P(root) P(fill) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered)
+            P(onMouseExited) P(onDragDetected) P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered)
+            P(onMouseDragExited) P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onContextMenuRequested) P(onInputMethodTextChanged)
             P(onKeyPressed) P(onKeyReleased) P(onKeyTyped) L(stylesheets, Stylesheets);
         TypeRegistry::add<scene::canvas::Canvas>("javafx.scene.canvas.Canvas").base<scene::Node>()
             P(width) P(height);

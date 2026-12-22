@@ -139,13 +139,39 @@ namespace cnaui::scene::input
 
     Clipboard& Clipboard::getSystemClipboard()
     {
-        static Clipboard clipboard;
+        struct System final : Clipboard
+        {
+        };
+        static System clipboard;
         return clipboard;
     }
-    std::string Clipboard::getString() const { return backend_.read ? backend_.read() : text_; }
+    ClipboardContent Clipboard::current() const
+    {
+        if (!backend_.read)
+            return content_;
+        // Another text means that another application has replaced the content.
+        const std::string text = backend_.read();
+        if (text == content_.getString())
+            return content_;
+        return ClipboardContent().putString(text);
+    }
     bool Clipboard::setContent(const ClipboardContent& content)
     {
-        text_ = content.getString();
-        return !backend_.write || backend_.write(text_);
+        content_ = content;
+        return !backend_.write || backend_.write(content.getString());
+    }
+    std::any Clipboard::getContent(const DataFormat& format) const
+    {
+        const auto content = current();
+        const auto it = content.data().find(format);
+        return it == content.data().end() ? std::any() : it->second;
+    }
+    std::set<DataFormat> Clipboard::getContentTypes() const
+    {
+        std::set<DataFormat> result;
+        const auto content = current();
+        for (const auto& [format, value] : content.data())
+            result.insert(format);
+        return result;
     }
 }
