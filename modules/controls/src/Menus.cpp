@@ -541,7 +541,11 @@ namespace cnaui::scene::control
             {
                 explicit Title(const MenuPtr& forMenu) : menu(forMenu), label(std::make_shared<Label>())
                 {
-                    getStyleClass().setAll(menu->getStyleClass().asVector());
+                    // As in JavaFX, the title of a menu in a bar is a menu-button with the classes of its menu.
+                    auto classes = menu->getStyleClass().asVector();
+                    std::erase(classes, "menu-item");
+                    classes.insert(classes.begin(), "menu-button");
+                    getStyleClass().setAll(std::move(classes));
                     setId(menu->getId());
                     label->textProperty().bind(menu->textProperty());
                     label->mnemonicParsingProperty().bind(menu->mnemonicParsingProperty());
@@ -603,13 +607,16 @@ namespace cnaui::scene::control
                 const double free = std::max(0.0, w - computePrefWidth(-1, 0, 0, 0, 0));
                 const auto pos = containerAlignment.get().getHpos();
                 x += pos == geometry::HPos::RIGHT ? free : pos == geometry::HPos::CENTER ? std::floor(free / 2) : 0;
+                // The titles stand in a container, as in JavaFX: .menu-bar > .container > .menu-button
+                container_->resizeRelocate(x, y, std::max(0.0, w - free), h);
+                double at = 0;
                 for (const auto& title : titles_)
                 {
                     if (!title->isVisible())
                         continue;
                     const double width = std::ceil(title->prefWidth(-1));
-                    title->resizeRelocate(x, y, width, h);
-                    x += width + spacing.get();
+                    title->resizeRelocate(at, 0, width, h);
+                    at += width + spacing.get();
                 }
             }
             css::StyleableProperty<double> spacing;
@@ -638,7 +645,9 @@ namespace cnaui::scene::control
                     menu->setOpener({[this, index] { open(index, false); }, [this] { popup_->hide(); }});
                     titles_.push_back(std::move(title));
                 }
-                getChildren().setAll(std::vector<NodePtr>(titles_.begin(), titles_.end()));
+                container_->getStyleClass().setAll("container");
+                container_->getChildren().setAll(std::vector<NodePtr>(titles_.begin(), titles_.end()));
+                getChildren().setAll(container_);
                 updateAccelerators();
             }
             void open(int index, bool byKey)
@@ -739,6 +748,7 @@ namespace cnaui::scene::control
             }
 
             std::vector<std::shared_ptr<Title>> titles_;
+            std::shared_ptr<layout::Pane> container_ = std::make_shared<layout::Pane>();
             std::shared_ptr<ContextMenu> popup_;
             int open_ = -1;
             Scene* scene_ = nullptr; ///< valid: a scene leaves its nodes before it is destroyed

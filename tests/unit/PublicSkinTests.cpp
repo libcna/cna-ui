@@ -247,9 +247,11 @@ TEST_F(PublicSkins, MenuBarsPlaceTheirMenus)
     const auto skin = std::dynamic_pointer_cast<skin::MenuBarSkin>(bar->getSkin());
     ASSERT_TRUE(skin);
     const auto titles = [&] {
-        std::vector<double> x;
-        for (const auto& child : bar->getChildrenUnmodifiable())
-            x.push_back(child->getLayoutX());
+        std::vector<double> x; // in the bar: the titles stand in a container, as in JavaFX
+        const auto container = std::dynamic_pointer_cast<cnaui::scene::Parent>(bar->lookup(".container"));
+        if (container)
+            for (const auto& child : container->getChildrenUnmodifiable())
+                x.push_back(container->getLayoutX() + child->getLayoutX());
         return x;
     };
     const auto before = titles();

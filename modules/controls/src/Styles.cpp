@@ -164,9 +164,12 @@ namespace cnaui::scene::control
 .separator-menu-item { -fx-padding: 3 0 3 0; }
 
 .menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; }
-.menu-bar > .menu { -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%); }
-.menu-bar > .menu:hover { -fx-background-color: derive(-fx-base, -6%); }
-.menu-bar > .menu:showing { -fx-background: -fx-accent; -fx-background-color: -fx-accent; }
+.menu-bar > .container > .menu-button {
+    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%);
+    -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0;
+}
+.menu-bar > .container > .menu-button:hover { -fx-background-color: derive(-fx-base, -6%); }
+.menu-bar > .container > .menu-button:showing { -fx-background: -fx-accent; -fx-background-color: -fx-accent; }
 
 .tooltip {
     -fx-background: #2d3640;
