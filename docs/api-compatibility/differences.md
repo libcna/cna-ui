@@ -101,7 +101,14 @@ page describes what is different although the name is the same.
   finished forgets its event handlers, which could not run again; so a handler may refer to its task.
 - **Sounds.** `AudioClip` reads files, not `http:` addresses. CNA has one position for a sound, so `balance` and `pan` are added; `rate`
   works from 0.5 to 2. Between the repetitions of a `cycleCount` can be a gap of a frame; `INDEFINITE` has none. Clips belong to the UI
-  thread. `Media`, `MediaPlayer` and `MediaView` do not exist, see [decision 12](../decisions/0012-media-and-web.md).
+  thread.
+- **Music.** A `MediaPlayer` plays the sound of a `Media` (WAV, Ogg, FLAC, MP3, as CNA can), with the states, the events and their
+  moments as in JavaFX: ready a moment after it was made, `PLAYING` also at the end of the media, `onEndOfMedia` and `onRepeat` for
+  every cycle. CNA has one player of music, so only one `MediaPlayer` sounds at a time: playing another one stops the first, and in
+  a game the music of the game and a `MediaPlayer` take the player from each other. `seek()` only goes back to the beginning. There
+  is no rate, balance, start or stop time, marker event, spectrum or equalizer, and no video: `MediaView` does not exist, see
+  [decision 12](../decisions/0012-media-and-web.md). A player is made with `std::make_shared` or as a member and stops with its object,
+  as a player of JavaFX stops when it is collected.
 - **Charts in FXML.** The axes decide about the types: a `CategoryAxis` has `std::string`, a `NumberAxis` has `double`, so that a chart is for
   example a `LineChart<std::string, double>`; axes of an application cannot be used there. Values of `XYChart.Data` are converted to that
   type, while JavaFX leaves them texts. `PieChart.Data` can be used, which JavaFX's FXML cannot make.

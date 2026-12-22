@@ -100,6 +100,7 @@ namespace cnaui::cna::native
             int (*getFocus)(void*, unsigned long*, int*) = nullptr;
             int (*setFocus)(void*, unsigned long, int, unsigned long) = nullptr;
             int (*sync)(void*, int) = nullptr;
+            unsigned long (*rootWindow)(void*) = nullptr;
             using ErrorHandler = int (*)(void*, void*);
             ErrorHandler (*setErrorHandler)(ErrorHandler) = nullptr;
             Xlib()
@@ -109,6 +110,7 @@ namespace cnaui::cna::native
                     getFocus = reinterpret_cast<decltype(getFocus)>(::dlsym(library, "XGetInputFocus"));
                     setFocus = reinterpret_cast<decltype(setFocus)>(::dlsym(library, "XSetInputFocus"));
                     sync = reinterpret_cast<decltype(sync)>(::dlsym(library, "XSync"));
+                    rootWindow = reinterpret_cast<decltype(rootWindow)>(::dlsym(library, "XDefaultRootWindow"));
                     setErrorHandler = reinterpret_cast<decltype(setErrorHandler)>(::dlsym(library, "XSetErrorHandler"));
                 }
             }
@@ -120,7 +122,9 @@ namespace cnaui::cna::native
         int revert = 0;
         x.getFocus(handle.display, &focused, &revert);
         constexpr unsigned long none = 0, pointerRoot = 1;
-        if (focused != none && focused != pointerRoot)
+        // The root window has it after a window went away that had taken it from another one of ours: nobody then.
+        const bool root = x.rootWindow != nullptr && focused == x.rootWindow(handle.display);
+        if (focused != none && focused != pointerRoot && !root)
             return false;
         // A window that is going away at this moment cannot take the keyboard; that must not end the program.
         x.sync(handle.display, 0);

@@ -5,11 +5,15 @@
 #include <stdexcept>
 
 #include "CNAUI/detail/AudioOutput.hpp"
+#include "CNAUI/detail/SoundFile.hpp"
 #include "Microsoft/Xna/Framework/Audio/InstancePlayLimitException.hpp"
 #include "Microsoft/Xna/Framework/Audio/NoAudioHardwareException.hpp"
 #include "Microsoft/Xna/Framework/Audio/SoundEffect.hpp"
 #include "Microsoft/Xna/Framework/Audio/SoundEffectInstance.hpp"
 #include "Microsoft/Xna/Framework/Audio/SoundState.hpp"
+#include "Microsoft/Xna/Framework/Media/MediaPlayer.hpp"
+#include "Microsoft/Xna/Framework/Media/MediaState.hpp"
+#include "Microsoft/Xna/Framework/Media/Song.hpp"
 
 namespace cnaui::cna
 {
@@ -59,8 +63,60 @@ namespace cnaui::cna
     }
 }
 
+namespace cnaui::cna
+{
+    namespace
+    {
+        /// The music of CNA: one song at a time, read from its file while it plays.
+        class Music final : public detail::MusicOutput
+        {
+        public:
+            using Player = Microsoft::Xna::Framework::Media::MediaPlayer;
+            using Song = Microsoft::Xna::Framework::Media::Song;
+            [[nodiscard]] double duration(const std::string& path) override
+            {
+                // CNA does not tell how long a song is that was made from a file, so the file is asked.
+                const auto file = detail::readSoundFile(path);
+                if (file.kind == detail::SoundFileKind::Unknown)
+                    throw std::invalid_argument("the file " + path + " holds no sound that is known");
+                return file.seconds;
+            }
+            void play(const std::string& path) override
+            {
+                Player::Stop();
+                song_ = std::make_unique<Song>(path);
+                Player::setIsRepeatingProperty(false);
+                Player::Play(song_.get());
+            }
+            void pause() override { Player::Pause(); }
+            void resume() override { Player::Resume(); }
+            void stop() override
+            {
+                Player::Stop();
+                song_.reset();
+            }
+            void setVolume(double volume, bool muted) override
+            {
+                Player::setVolumeProperty(static_cast<float>(volume));
+                Player::setIsMutedProperty(muted);
+            }
+            [[nodiscard]] double position() const override { return Player::getPlayPositionProperty().getTotalSecondsProperty(); }
+            [[nodiscard]] bool isActive() const override { return song_ != nullptr && Player::getStateProperty() != Microsoft::Xna::Framework::Media::MediaState::Stopped; }
+
+        private:
+            std::unique_ptr<Song> song_; ///< must live as long as it plays
+        };
+    }
+}
+
 namespace cnaui::detail
 {
+    MusicOutput* musicOutput()
+    {
+        static cna::Music music;
+        return &music;
+    }
+
     std::shared_ptr<AudioSound> loadSound(const std::string& path)
     {
         try

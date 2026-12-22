@@ -39,7 +39,9 @@ Intentionally omitted | beans\.value\.(Observable|Writable)(Boolean|Double|Float
 Intentionally omitted | print\..* | outside the scope of a user interface inside a game library
 Unsupported | scene\.(PerspectiveCamera|ParallelCamera|Camera|LightBase|PointLight|AmbientLight|DirectionalLight|SpotLight|SubScene|DepthTest) | 3D scenes; the game draws 3D with CNA
 Unsupported | scene\.shape\.(Box|Cylinder|Sphere|Mesh.*|TriangleMesh.*|ObservableFaceArray|Shape3D|CullFace|DrawMode|VertexFormat)|scene\.paint\.(Material|PhongMaterial) | 3D scenes; the game draws 3D with CNA
-Unsupported | scene\.media\.(Media|MediaPlayer|MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Spectrum|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track|MediaPlayer\..*)(\..*)? | CNA's only player belongs to the game and cannot seek; see decision 12
+Unsupported | scene\.media\.(MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Spectrum|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track)(\..*)? | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md
+Unsupported | scene\.media\.MediaPlayer#.*([rR]ate|[bB]alance|[sS]tartTime|[sS]topTime|[aA]udioSpectrum|AudioEqualizer|[bB]ufferProgressTime|Marker|Stalled).* | CNA's player of music plays a file from its beginning to its end, with a volume
+Unsupported | scene\.media\.Media#(getMetadata|getTracks) | tags and tracks of a file are not read
 Unsupported | scene\.robot\..* | needs control over the whole desktop
 Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once

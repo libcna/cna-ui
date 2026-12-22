@@ -1,6 +1,6 @@
 # 12. Media and web
 
-Status: accepted; `AudioClip` is implemented, the rest is an evaluation
+Status: accepted; `AudioClip`, `Media` and `MediaPlayer` for sound are implemented, the rest is an evaluation
 
 ## Context
 
@@ -32,7 +32,12 @@ list that refers to a texture of the adapter.
 - `cnaui::media` is a module of its own, with `AudioClip` first and `MediaView` after it. It plays through `detail::loadSound()`,
   which `cnaui::cna_media` defines, in the same way as decision 4 does it for windows. As both are static libraries, a program
   without sound contains nothing of them.
-- `MediaPlayer` will not pretend to seek. Until CNA can, `seek()` and `rate` stay missing and the compatibility table says so.
+- `MediaPlayer` plays sound through CNA's `Song` and static `MediaPlayer` (`detail::MusicOutput`, defined by `cnaui::cna_media` like
+  `loadSound()`). As that is one player for the process, only one `MediaPlayer` sounds at a time. It does not pretend to seek:
+  `seek()` only goes back to the beginning, and `rate`, `balance`, start and stop times stay missing until CNA can do them; the
+  compatibility table says so.
+- CNA does not tell the length of a song that was made from a file. `detail::readSoundFile()` therefore reads it from the head and
+  the tail of WAV, Ogg (Vorbis, Opus), FLAC and MP3 files, written from the public descriptions of these formats; nothing is decoded.
 - `WebView` is unsupported. An optional module on top of CEF is possible without changes to the core: it needs pixels in a node and
   input events, both of which exist. A small formatted text is better made with `TextFlow`.
 

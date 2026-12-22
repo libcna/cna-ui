@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: MIT
-// A small piano: one AudioClip that is played faster for higher notes. Click the keys or press A S D F G H J K,
-// and W E T Z U for the black ones.
+// A small piano: one AudioClip that is played faster for higher notes, and a MediaPlayer with music behind it.
+// Click the keys or press A S D F G H J K, and W E T Z U for the black ones.
 #include <array>
 #include <cmath>
+#include <format>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <numbers>
 
 #include <CNAUI/application/Application.hpp>
+#include <CNAUI/beans/binding/Bindings.hpp>
 #include <CNAUI/scene/control/Label.hpp>
 #include <CNAUI/scene/control/Slider.hpp>
+#include <CNAUI/scene/control/ToggleButton.hpp>
 #include <CNAUI/scene/layout/HBox.hpp>
 #include <CNAUI/scene/layout/Pane.hpp>
 #include <CNAUI/scene/layout/VBox.hpp>
 #include <CNAUI/scene/media/AudioClip.hpp>
+#include <CNAUI/scene/media/MediaPlayer.hpp>
 #include <CNAUI/scene/shape/Rectangle.hpp>
 
 using namespace cnaui;
@@ -24,19 +28,20 @@ using paint::Color;
 class Sounds : public application::Application
 {
     static constexpr int RATE = 44100;
-    std::filesystem::path file_;
+    std::filesystem::path file_, tune_;
     std::shared_ptr<media::AudioClip> note_;
+    std::shared_ptr<media::MediaPlayer> music_;
     std::map<input::KeyCode, std::function<void(bool)>> keys_;
 
-    /// A string that is struck, with a few overtones: the C in the middle of the piano.
-    void writeNote() const
+    /// Writes a sound of one channel as a WAV file.
+    static void writeWave(const std::filesystem::path& path, double seconds, const std::function<double(double)>& sample)
     {
-        std::ofstream file(file_, std::ios::binary);
+        std::ofstream file(path, std::ios::binary);
         const auto number = [&file](std::uint32_t value, int bytes) {
             for (int i = 0; i < bytes; ++i)
                 file.put(static_cast<char>(value >> (8 * i)));
         };
-        const auto count = static_cast<std::uint32_t>(RATE * 3 / 2);
+        const auto count = static_cast<std::uint32_t>(RATE * seconds);
         file << "RIFF";
         number(36 + count * 2, 4);
         file << "WAVEfmt ";
@@ -50,12 +55,26 @@ class Sounds : public application::Application
         file << "data";
         number(count * 2, 4);
         for (std::uint32_t i = 0; i < count; ++i)
-        {
-            const double t = static_cast<double>(i) / RATE, phase = 2 * std::numbers::pi * 261.63 * t;
+            number(static_cast<std::uint32_t>(static_cast<int>(12000 * sample(static_cast<double>(i) / RATE))), 2);
+    }
+    /// A string that is struck, with a few overtones: the C in the middle of the piano.
+    void writeNote() const
+    {
+        writeWave(file_, 1.5, [](double t) {
+            const double phase = 2 * std::numbers::pi * 261.63 * t;
             const double tone = std::sin(phase) + 0.4 * std::sin(2 * phase) * std::exp(-3 * t) + 0.2 * std::sin(3 * phase) * std::exp(-6 * t);
-            const double loudness = std::min(1.0, t * 200) * std::exp(-3.5 * t) * std::min(1.0, (1.5 - t) * 20);
-            number(static_cast<std::uint32_t>(static_cast<int>(12000 * tone * loudness)), 2);
-        }
+            return tone * std::min(1.0, t * 200) * std::exp(-3.5 * t) * std::min(1.0, (1.5 - t) * 20);
+        });
+    }
+    /// Eight soft notes, half a second each, for the player of music.
+    void writeTune() const
+    {
+        writeWave(tune_, 4, [](double t) {
+            constexpr std::array steps{0, 4, 7, 12, 9, 7, 4, 2};
+            const double inNote = std::fmod(t, 0.5);
+            const double pitch = 196.0 * std::pow(2.0, steps[static_cast<std::size_t>(t / 0.5) % steps.size()] / 12.0);
+            return 0.5 * std::sin(2 * std::numbers::pi * pitch * t) * std::min(1.0, inNote * 40) * std::min(1.0, (0.5 - inNote) * 12);
+        });
     }
     std::shared_ptr<shape::Rectangle> key(double x, double width, double height, bool black, int semitone, input::KeyCode code)
     {
@@ -85,6 +104,10 @@ public:
         file_ = std::filesystem::temp_directory_path() / "cnaui-example-note.wav";
         writeNote();
         note_ = std::make_shared<media::AudioClip>(file_.string());
+        tune_ = std::filesystem::temp_directory_path() / "cnaui-example-tune.wav";
+        writeTune();
+        music_ = std::make_shared<media::MediaPlayer>(std::make_shared<media::Media>(tune_.string()));
+        music_->setCycleCount(media::MediaPlayer::INDEFINITE);
 
         using input::KeyCode;
         auto piano = std::make_shared<layout::Pane>();
@@ -99,7 +122,16 @@ public:
         auto volume = std::make_shared<control::Slider>(0, 1, 0.7);
         note_->volumeProperty().bind(volume->valueProperty());
         volume->setFocusTraversable(false);
-        auto row = std::make_shared<layout::HBox>(10, std::make_shared<control::Label>("Volume"), volume);
+        // Music in the background: one file that is read while it plays, again and again.
+        music_->volumeProperty().bind(volume->valueProperty().multiply(0.5));
+        auto music = std::make_shared<control::ToggleButton>("Music");
+        music->setFocusTraversable(false);
+        music->selectedProperty().addListener([this](const auto&, bool, bool on) { on ? music_->play() : music_->pause(); });
+        auto time = std::make_shared<control::Label>();
+        time->textProperty().bind(beans::binding::Bindings::createStringBinding(
+            [this] { return music_->getStatus() == media::MediaPlayer::Status::PLAYING ? std::format("{:.1f} s, round {}", music_->getCurrentTime().toSeconds(), music_->getCurrentCount() + 1) : std::string(); },
+            music_->currentTimeProperty(), music_->currentCountProperty(), music_->statusProperty()));
+        auto row = std::make_shared<layout::HBox>(10, std::make_shared<control::Label>("Volume"), volume, music, time);
         row->setAlignment(geometry::Pos::CENTER_LEFT);
         auto root = std::make_shared<layout::VBox>(16, piano, row, std::make_shared<control::Label>("Click, or press A S D F G H J K and W E T Z U."));
         root->setPadding(geometry::Insets(20));
@@ -116,8 +148,10 @@ public:
     }
     void stop() override
     {
+        music_.reset(); // the player ends with its object
         std::error_code ignored;
         std::filesystem::remove(file_, ignored);
+        std::filesystem::remove(tune_, ignored);
     }
 };
 

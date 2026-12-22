@@ -11,6 +11,8 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/media/AudioClip.hpp"
 #include "CNAUI/scene/media/MediaException.hpp"
+#include "CNAUI/scene/media/MediaPlayer.hpp"
+#include "Microsoft/Xna/Framework/FrameworkDispatcher.hpp"
 
 using cnaui::detail::UiThread;
 using cnaui::scene::media::AudioClip;
@@ -80,6 +82,42 @@ TEST(CnaAudio, PlaysAClipToItsEnd)
     EXPECT_TRUE(clip.isPlaying());
     clip.stop();
     EXPECT_FALSE(clip.isPlaying());
+    UiThread::instance().pump(UiThread::Clock::now() + std::chrono::seconds(1));
+    std::filesystem::remove_all(directory);
+}
+
+TEST(CnaAudio, PlaysMusicToItsEnd)
+{
+    using cnaui::scene::media::Media;
+    using cnaui::scene::media::MediaPlayer;
+    const auto directory = std::filesystem::path(::testing::TempDir()) / "cnaui-cna-music";
+    std::filesystem::create_directories(directory);
+    writeTone(directory / "tune.wav", 0.4);
+    UiThread::instance().attach();
+    const auto wait = [](const std::function<bool()>& done) {
+        const auto start = UiThread::Clock::now();
+        while (!done() && std::chrono::duration<double>(UiThread::Clock::now() - start).count() < 5)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            Microsoft::Xna::Framework::FrameworkDispatcher::Update(); // what a game does in every frame
+            UiThread::instance().pump();
+        }
+        return done();
+    };
+    {
+        MediaPlayer player(std::make_shared<Media>((directory / "tune.wav").string()));
+        int ends = 0;
+        player.setOnEndOfMedia([&] { ++ends; });
+        player.setCycleCount(2);
+        player.play();
+        ASSERT_TRUE(wait([&] { return player.getStatus() == MediaPlayer::Status::PLAYING; })) << (player.getError() ? player.getError()->what() : "no error");
+        EXPECT_NEAR(player.getMedia()->getDuration().toSeconds(), 0.4, 0.05);
+        EXPECT_TRUE(wait([&] { return ends == 2; }));
+        EXPECT_EQ(player.getStatus(), MediaPlayer::Status::PLAYING);
+        EXPECT_EQ(player.getCurrentCount(), 2);
+        player.stop();
+        EXPECT_TRUE(wait([&] { return player.getStatus() == MediaPlayer::Status::STOPPED; }));
+    }
     UiThread::instance().pump(UiThread::Clock::now() + std::chrono::seconds(1));
     std::filesystem::remove_all(directory);
 }

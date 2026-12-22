@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 334 |
+| Implemented | 335 |
 | Intentionally omitted | 217 |
-| Partially implemented | 202 |
-| Unsupported | 47 |
+| Partially implemented | 204 |
+| Unsupported | 44 |
 
-Of the members of the classes that exist in CNAUI, 6350 of 7132 (89 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6426 of 7245 (88 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -821,26 +821,26 @@ Of the members of the classes that exist in CNAUI, 6350 of 7132 (89 %) exist by 
 | TilePane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | VBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 
-## javafx.scene.media → cnaui::scene::media (3 of 16)
+## javafx.scene.media → cnaui::scene::media (6 of 16)
 
 | Class | Status | Details |
 |---|---|---|
 | AudioClip | Implemented |  |
-| AudioEqualizer | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| AudioSpectrumListener | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| AudioTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| EqualizerBand | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| Media | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| MediaErrorEvent | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| AudioEqualizer | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| AudioSpectrumListener | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| AudioTrack | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| EqualizerBand | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| Media | Partially implemented | `getMetadata`, `getTracks`: tags and tracks of a file are not read |
+| MediaErrorEvent | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
 | MediaException | Implemented |  |
 | MediaException.Type | Implemented |  |
-| MediaMarkerEvent | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| MediaPlayer | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| MediaPlayer.Status | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| MediaView | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| SubtitleTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| Track | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
-| VideoTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaMarkerEvent | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| MediaPlayer | Partially implemented | `audioSpectrumIntervalProperty`, `audioSpectrumListenerProperty`, `audioSpectrumNumBandsProperty`, `audioSpectrumThresholdProperty`, `balanceProperty`, `bufferProgressTimeProperty`, `currentRateProperty`, `getAudioEqualizer`, `getAudioSpectrumInterval`, `getAudioSpectrumListener`, `getAudioSpectrumNumBands`, `getAudioSpectrumThreshold`, `getBalance`, `getBufferProgressTime`, `getCurrentRate`, `getOnMarker`, `getOnStalled`, `getRate`, `getStartTime`, `getStopTime`, `onMarkerProperty`, `onStalledProperty`, `rateProperty`, `setAudioSpectrumInterval`, `setAudioSpectrumListener`, `setAudioSpectrumNumBands`, `setAudioSpectrumThreshold`, `setBalance`, `setOnMarker`, `setOnStalled`, `setRate`, `setStartTime`, `setStopTime`, `startTimeProperty`, `stopTimeProperty`: CNA's player of music plays a file from its beginning to its end, with a volume |
+| MediaPlayer.Status | Implemented |  |
+| MediaView | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| SubtitleTrack | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| Track | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
+| VideoTrack | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
 
 ## javafx.scene.paint → cnaui::scene::paint (7 of 9)
 
