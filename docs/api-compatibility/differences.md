@@ -109,7 +109,7 @@ page describes what is different although the name is the same.
   with a callback need the parameters or the image to be given. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes.
 - **Windows.** The size limits of a stage with a native window hold only for sizes set by the application, because CNA has none for
   native windows. `requestFocus()` also raises a window. `alwaysOnTop`, `icons` and `toBack()` work for the stages inside a native window
-  only. A `TRANSPARENT` stage has no frame but is opaque. A dialog appears in the middle of the monitor, not of its owner. The render
+  only. A maximized stage fills its whole monitor, panels of the desktop included. A `TRANSPARENT` stage has no frame but is opaque. A dialog appears in the middle of the monitor, not of its owner. The render
   scale cannot be changed. On Wayland, which an application uses only when the user asks for it, windows cannot be placed.
 - **Skins of popups.** `Skin` belongs to a `Control`. The skin of a `PopupControl` is a `PopupSkin` with `getNode()` and `dispose()`; a
   class derived from it takes the place of `Skin<PopupControl>`. `getStyleableNode()` has the identifier, style and style classes of the

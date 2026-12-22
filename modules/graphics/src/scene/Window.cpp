@@ -259,7 +259,7 @@ namespace cnaui::stage
                      }),
           maximized_(this, "maximized", false,
                      [this] {
-                         if (host() != nullptr && host()->mainWindow() != this)
+                         if (host() != nullptr)
                              maximize();
                      }),
           minWidth_(this, "minWidth", 0.0, [this] { sizeRequested(); }), minHeight_(this, "minHeight", 0.0, [this] { sizeRequested(); }),
@@ -407,6 +407,8 @@ namespace cnaui::stage
             appear(*primaryHost_);
             if (const auto position = primaryHost_->platform().position())
                 primaryHost_->nativeMoved(*position);
+            if (isMaximized())
+                maximize();
             return;
         }
         auto* host = owner_ != nullptr && owner_->host() != nullptr ? owner_->host() : detail::UiHost::current();

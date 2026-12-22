@@ -291,3 +291,19 @@ TEST_F(NativeStages, CloseButtonOfTheWindowSystem)
     EXPECT_TRUE(other.isShowing());
     EXPECT_TRUE(desk.open.back()->shown);
 }
+
+TEST_F(NativeStages, MaximizedStageFillsTheMonitor)
+{
+    primary.setX(100);
+    primary.setY(50);
+    showPrimary(300, 200);
+    primary.setMaximized(true);
+    EXPECT_EQ(desk.primary.place, Point2D(0, 0));
+    EXPECT_EQ(primary.getWidth(), 1920);
+    EXPECT_EQ(primary.getHeight(), 1080);
+    EXPECT_EQ(desk.primary.ui.width(), 1920);
+    primary.setMaximized(false);
+    EXPECT_EQ(desk.primary.place, Point2D(100, 50));
+    EXPECT_EQ(primary.getWidth(), 300);
+    EXPECT_EQ(primary.getHeight(), 200);
+}
