@@ -326,3 +326,125 @@ TEST_F(KeyStates, MenuButton)
     EXPECT_EQ(after(*menu, {k(KeyCode::SPACE), k(KeyCode::DOWN), k(KeyCode::ENTER), k(KeyCode::ENTER), k(KeyCode::DOWN), k(KeyCode::ESCAPE), k(KeyCode::DOWN), k(KeyCode::UP)}, state),
               "open \nopen \nclosed first \nopen \nopen \nclosed \nopen \nopen \n");
 }
+
+#include "CNAUI/scene/control/TableView.hpp"
+
+// What the mouse does, from the log of ~/deps/cnaui-javafx-probes/MouseLab.java, where a robot clicked in JavaFX 21.
+class MouseStates : public cnaui::test::UiTest
+{
+protected:
+    /// The cell of a row, of whatever kind.
+    static std::shared_ptr<Node> row(Node& view, const char* selector, int index)
+    {
+        for (const auto& node : view.lookupAll(selector))
+            if (const auto* cell = dynamic_cast<CellBase*>(node.get()); cell != nullptr && cell->getIndex() == index && node->isVisible())
+                return node;
+        ADD_FAILURE() << selector << " " << index;
+        return nullptr;
+    }
+};
+
+TEST_F(MouseStates, ListWithManySelected)
+{
+    auto list = std::make_shared<ListView<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d", "e"));
+    list->getSelectionModel()->setSelectionMode(SelectionMode::MULTIPLE);
+    list->setPrefHeight(150);
+    show(std::make_shared<VBox>(list), 300, 200);
+    frame();
+    const auto state = [&] {
+        std::string selected;
+        for (const int index : list->getSelectionModel()->getSelectedIndices())
+            selected += std::to_string(index);
+        return selected + " at " + std::to_string(list->getFocusModel()->getFocusedIndex());
+    };
+    const auto at = [&](int index, bool shift = false, bool control = false) {
+        click(*row(*list, ".list-cell", index), MouseButton::PRIMARY, {.shift = shift, .control = control});
+        frame();
+        return state();
+    };
+    EXPECT_EQ(at(1), "1 at 1");
+    EXPECT_EQ(at(3, false, true), "13 at 3");
+    EXPECT_EQ(at(4, true), "34 at 4"); // from the row that was clicked last
+    EXPECT_EQ(at(3, false, true), "4 at 3");
+    EXPECT_EQ(at(0), "0 at 0");
+    const auto bounds = list->localToScene(list->getBoundsInLocal());
+    click(Point2D(bounds.getMinX() + bounds.getWidth() / 2, bounds.getMinY() + bounds.getHeight() * 0.95)); // below the rows
+    EXPECT_EQ(state(), "0 at 0");
+}
+
+TEST_F(MouseStates, TableSortedByItsHeaders)
+{
+    struct Row
+    {
+        std::string name, group;
+    };
+    using RowPtr = std::shared_ptr<Row>;
+    auto table = std::make_shared<TableView<RowPtr>>(FXCollections::observableArrayList<RowPtr>(std::make_shared<Row>("b", "1"), std::make_shared<Row>("a", "2"), std::make_shared<Row>("c", "1")));
+    auto name = std::make_shared<TableColumn<RowPtr, std::string>>("name"), group = std::make_shared<TableColumn<RowPtr, std::string>>("group");
+    name->setCellValueFactory([](auto& data) { return data.getValue()->name; });
+    group->setCellValueFactory([](auto& data) { return data.getValue()->group; });
+    table->getColumns().addAll(name, group);
+    table->setPrefHeight(130);
+    show(std::make_shared<VBox>(table), 300, 200);
+    frame();
+    const auto state = [&] {
+        std::string text;
+        for (const auto& item : table->getItems())
+            text += item->name;
+        text += " selected " + std::to_string(table->getSelectionModel()->getSelectedIndex()) + " by";
+        for (const auto& column : table->getSortOrder())
+            text += " " + column->getText() + (column->getSortType() == TableColumn<RowPtr, std::string>::SortType::ASCENDING ? " up" : " down");
+        return text;
+    };
+    const auto header = [&](const std::string& title, bool shift = false) {
+        for (const auto& node : table->lookupAll(".column-header"))
+            if (const auto label = std::dynamic_pointer_cast<Labeled>(node->lookup(".label")); label && label->getText() == title)
+            {
+                click(*node, MouseButton::PRIMARY, {.shift = shift});
+                frame();
+                return state();
+            }
+        return std::string("no header ") + title;
+    };
+    click(*row(*table, ".table-row-cell", 1));
+    EXPECT_EQ(state(), "bac selected 1 by");
+    EXPECT_EQ(header("name"), "abc selected 0 by name up"); // the selection goes with its item
+    EXPECT_EQ(header("name"), "cba selected 2 by name down");
+    EXPECT_EQ(header("group", true), "cba selected 2 by name down group up");
+    EXPECT_EQ(header("name"), "abc selected 0 by name up");
+    EXPECT_EQ(header("group"), "bca selected 2 by group up");
+}
+
+TEST_F(MouseStates, Tree)
+{
+    using Item = TreeItem<std::string>;
+    auto root = std::make_shared<Item>("root"), a = std::make_shared<Item>("a");
+    a->getChildren().add(std::make_shared<Item>("a1"));
+    root->getChildren().addAll(a, std::make_shared<Item>("b"));
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    tree->setPrefHeight(120);
+    show(std::make_shared<VBox>(tree), 300, 200);
+    frame();
+    const auto state = [&] { return std::to_string(tree->getSelectionModel()->getSelectedIndex()) + " of " + std::to_string(tree->getExpandedItemCount()); };
+    const auto arrow = [&](int index) {
+        const auto arrowNode = row(*tree, ".tree-cell", index)->lookup(".tree-disclosure-node");
+        if (!arrowNode)
+            return std::string("no arrow");
+        click(*arrowNode);
+        frame();
+        return state();
+    };
+    const auto at = [&](int index, int clicks = 1) {
+        const auto cell = row(*tree, ".tree-cell", index);
+        const auto bounds = cell->localToScene(cell->getBoundsInLocal());
+        for (int i = 0; i < clicks; ++i)
+            click(Point2D(bounds.getMinX() + bounds.getWidth() / 2, bounds.getMinY() + bounds.getHeight() / 2));
+        frame();
+        return state();
+    };
+    EXPECT_EQ(arrow(0), "-1 of 3"); // opens without selecting
+    EXPECT_EQ(at(1), "1 of 3");
+    EXPECT_EQ(at(1, 2), "1 of 4"); // a double click opens
+    EXPECT_EQ(at(3), "3 of 4");
+    EXPECT_EQ(arrow(1), "2 of 3"); // the selection stays with b
+}
