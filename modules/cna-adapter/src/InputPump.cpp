@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "CNA/Input/Clipboard.hpp"
+#include "Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp"
 #include "CNAUI/scene/input/Clipboard.hpp"
 
 namespace cnaui::cna
@@ -129,8 +130,55 @@ namespace cnaui::cna
             for (const Keys key : Keyboard::GetState().GetPressedKeys())
                 down.insert(key);
         const Modifiers modifiers = modifiersOf(down);
+        pollTouch(modifiers, x, y, scale);
         pollMouse(modifiers, x, y, scale);
         pollKeys(modifiers, down);
+    }
+
+    void InputPump::pollTouch(const Modifiers& modifiers, double x, double y, double scale)
+    {
+        using State = scene::input::TouchPoint::State;
+        std::vector<detail::TouchInput> now, taps;
+        auto gone = std::exchange(fingers_, {});
+        if (active_)
+            for (const auto& touch : Touch::TouchPanel::GetState())
+            {
+                const auto state = touch.getStateProperty();
+                const int id = touch.getIdProperty();
+                const geometry::Point2D p((touch.getPositionProperty().X - x) / scale, (touch.getPositionProperty().Y - y) / scale);
+                if (state == Touch::TouchLocationState::Released)
+                {
+                    // Other fingers that left are completed below. This one came and left since the last frame.
+                    Touch::TouchLocation previous;
+                    if (!gone.contains(id) && !touch.TryGetPreviousLocation(previous))
+                        taps.push_back({id, State::PRESSED, p});
+                    else if (gone.contains(id))
+                        gone[id] = p;
+                    continue;
+                }
+                if (state == Touch::TouchLocationState::Invalid)
+                    continue;
+                const auto before = gone.find(id);
+                now.push_back({id, before == gone.end() ? State::PRESSED : before->second == p ? State::STATIONARY : State::MOVED, p});
+                fingers_[id] = p;
+                gone.erase(id);
+            }
+        for (const auto& [id, p] : gone)
+            now.push_back({id, State::RELEASED, p});
+        if (!now.empty())
+            host_.touched(now, modifiers);
+        if (taps.empty())
+            return;
+        std::erase_if(now, [](const detail::TouchInput& finger) { return finger.state == State::RELEASED; });
+        for (auto& finger : now)
+            finger.state = State::STATIONARY;
+        for (const State state : {State::PRESSED, State::RELEASED})
+        {
+            auto all = now;
+            for (const auto& tap : taps)
+                all.push_back({tap.id, state, tap.position});
+            host_.touched(std::move(all), modifiers);
+        }
     }
 
     void InputPump::pollMouse(const Modifiers& modifiers, double x, double y, double scale)

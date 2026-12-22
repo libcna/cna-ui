@@ -5,10 +5,12 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "CNAUI/detail/UiHost.hpp"
+#include "CNAUI/scene/Scene.hpp"
 #include "Microsoft/Xna/Framework/GameWindow.hpp"
 #include "Microsoft/Xna/Framework/Input/Keyboard.hpp"
 #include "Microsoft/Xna/Framework/Input/Mouse.hpp"
@@ -37,6 +39,7 @@ namespace cnaui::cna
         using Keys = Microsoft::Xna::Framework::Input::Keys;
         using Clock = std::chrono::steady_clock;
         void pollMouse(const scene::input::Modifiers& modifiers, double x, double y, double scale);
+        void pollTouch(const scene::input::Modifiers& modifiers, double x, double y, double scale);
         void pollKeys(const scene::input::Modifiers& modifiers, const std::set<Keys>& down);
 
         detail::UiHost& host_;
@@ -52,6 +55,7 @@ namespace cnaui::cna
         std::optional<Keys> repeating_;
         Clock::time_point repeatAt_;
         std::optional<Microsoft::Xna::Framework::Input::MouseState> mouse_;
+        std::map<int, geometry::Point2D> fingers_;
         bool active_ = false;
     };
 }

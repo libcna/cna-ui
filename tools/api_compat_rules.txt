@@ -66,6 +66,5 @@ Unsupported | .*#(getZ|setZ|zProperty|get(Max|Min|Center)Z|getDepth|m[xyz][xyz]P
 Unsupported | animation\.(Scale|Translate)Transition#.*Z.* | two dimensions only
 Unsupported | scene\.SnapshotParameters#.*[dD]epthBuffer | two dimensions only
 Unsupported | .*#(.*[aA]ccessib.*) | CNA offers no accessibility interface
-Unsupported | .*#.*(Touch|Swipe|Zoom|Rotat(e|ion)(Started|Finished)|OnRotate|onRotate).* | touch gestures are not handled yet
 Intentionally omitted | scene\.chart\..*#(dataItem(Added|Changed|Removed)|series(Added|Changed|Removed)|updateAxisRange|remove(DataItem|Series)FromDisplay|getDisplayed.*Iterator|(getC|c)urrentDisplayed.*) | a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren()
 Intentionally omitted | scene\.chart\..*#(animate|shouldAnimate|tickMarksUpdated|currentLowerBound|isRangeValid|measureTickMark.*) | changes are shown at once

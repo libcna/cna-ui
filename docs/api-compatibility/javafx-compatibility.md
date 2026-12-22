@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 317 |
-| Partially implemented | 200 |
+| Implemented | 318 |
+| Partially implemented | 205 |
 | Intentionally omitted | 187 |
-| Planned | 46 |
+| Planned | 40 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6035 of 7018 (85 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -445,12 +445,12 @@ Of the members of the classes that exist in CNAUI, 6035 of 7018 (85 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial(); `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface; `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Scene | Partially implemented | missing: `effectiveNodeOrientationProperty`, `getEffectiveNodeOrientation`, `getNodeOrientation`, `nodeOrientationProperty`, `setNodeOrientation`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only |
 | SceneAntialiasing | Implemented |  |
 | SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
 | SnapshotResult | Implemented |  |
@@ -751,7 +751,7 @@ Of the members of the classes that exist in CNAUI, 6035 of 7018 (85 %) exist by 
 | WritableImage | Implemented |  |
 | WritablePixelFormat | Planned |  |
 
-## javafx.scene.input → cnaui::scene::input (26 of 34)
+## javafx.scene.input → cnaui::scene::input (32 of 34)
 
 | Class | Status | Details |
 |---|---|---|
@@ -779,16 +779,16 @@ Of the members of the classes that exist in CNAUI, 6035 of 7018 (85 %) exist by 
 | MouseDragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | MouseEvent | Partially implemented | `copyFor`, `copyForMouseDragEvent`: one event object travels along the whole chain; `getZ`: two dimensions only |
 | PickResult | Implemented |  |
-| RotateEvent | Planned |  |
+| RotateEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | ScrollEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | ScrollEvent.HorizontalTextScrollUnits | Implemented |  |
 | ScrollEvent.VerticalTextScrollUnits | Implemented |  |
-| SwipeEvent | Planned |  |
-| TouchEvent | Planned |  |
-| TouchPoint | Planned |  |
-| TouchPoint.State | Planned |  |
+| SwipeEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
+| TouchEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
+| TouchPoint | Partially implemented | `getZ`: two dimensions only |
+| TouchPoint.State | Implemented |  |
 | TransferMode | Implemented |  |
-| ZoomEvent | Planned |  |
+| ZoomEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 
 ## javafx.scene.layout → cnaui::scene::layout (27 of 27)
 

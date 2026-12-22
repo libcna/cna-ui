@@ -2,11 +2,14 @@
 // A real CNA game with a user interface, run frame by frame.
 #include <gtest/gtest.h>
 
+#include <optional>
+
 #include "CNAUI/cna/UiComponent.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BlendState.hpp"
 #include "Microsoft/Xna/Framework/GraphicsDeviceManager.hpp"
+#include "Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp"
 
 namespace xna = Microsoft::Xna::Framework;
 using namespace cnaui;
@@ -25,6 +28,7 @@ namespace
         std::shared_ptr<cna::UiComponent> ui;
         std::vector<xna::Color> pixels;
         int updates = 0;
+        std::optional<xna::Vector2> finger; ///< on the touch screen
         bool stateKept = false;
         [[nodiscard]] xna::Color at(int x, int y) const { return pixels.at(static_cast<std::size_t>(y * 200 + x)); }
 
@@ -37,6 +41,8 @@ namespace
         void Update(xna::GameTime& time) override
         {
             ++updates;
+            using xna::Input::Touch::TouchPanel;
+            TouchPanel::SetFinger(0, finger ? 5 : TouchPanel::NO_FINGER, finger.value_or(xna::Vector2(0, 0)));
             ui->processInput();
             Game::Update(time);
         }
@@ -90,6 +96,40 @@ TEST(UiComponentTest, DrawsOverTheGameAndKeepsItsState)
     game.ui->setScene(nullptr);
     game.RunFrameEXT();
     EXPECT_EQ(game.at(20, 20).getRProperty(), 10);
+    game.Exit();
+    game.RunFrameEXT();
+}
+
+TEST(UiComponentTest, PassesTouchesOn)
+{
+    TestGame game;
+    game.RunFrameEXT();
+    auto root = std::make_shared<scene::layout::VBox>();
+    root->setStyle("-fx-background-color: red");
+    std::string seen;
+    root->addEventHandler(scene::input::TouchEvent::ANY, [&](scene::input::TouchEvent& event) {
+        const auto point = event.getTouchPoint();
+        seen += std::string(event.getEventType().getName()) + " " + std::to_string(static_cast<int>(point.getX())) + "," + std::to_string(static_cast<int>(point.getY())) + "; ";
+    });
+    double scrolled = 0;
+    root->setOnScroll([&](scene::input::ScrollEvent& event) { scrolled += event.getDeltaX(); });
+    game.ui->setScene(std::make_shared<scene::Scene>(root));
+    const auto step = [&](std::optional<xna::Vector2> finger) {
+        game.finger = finger;
+        const int before = game.updates;
+        for (int i = 0; i < 100 && game.updates == before; ++i)
+            game.RunFrameEXT();
+    };
+    step(std::nullopt);
+    if (!game.getIsActiveProperty())
+        GTEST_SKIP() << "the window does not have the focus";
+    step(xna::Vector2(20, 30));
+    step(xna::Vector2(20, 30));
+    step(xna::Vector2(60, 30));
+    step(std::nullopt);
+    step(std::nullopt);
+    EXPECT_EQ(seen, "TOUCH_PRESSED 20,30; TOUCH_MOVED 60,30; TOUCH_RELEASED 60,30; ");
+    EXPECT_EQ(scrolled, 40);
     game.Exit();
     game.RunFrameEXT();
 }

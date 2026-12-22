@@ -8,11 +8,16 @@
 #include <string>
 #include <vector>
 
+#include "CNAUI/detail/TouchInput.hpp"
 #include "CNAUI/scene/SceneAntialiasing.hpp"
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
 
+namespace cnaui::detail
+{
+    class TouchGestures;
+}
 namespace cnaui::stage
 {
     class Window;
@@ -93,6 +98,20 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
         CNAUI_ON_EVENT(ScrollStarted, input::ScrollEvent, SCROLL_STARTED)
         CNAUI_ON_EVENT(ScrollFinished, input::ScrollEvent, SCROLL_FINISHED)
+        CNAUI_ON_EVENT(TouchPressed, input::TouchEvent, TOUCH_PRESSED)
+        CNAUI_ON_EVENT(TouchMoved, input::TouchEvent, TOUCH_MOVED)
+        CNAUI_ON_EVENT(TouchReleased, input::TouchEvent, TOUCH_RELEASED)
+        CNAUI_ON_EVENT(TouchStationary, input::TouchEvent, TOUCH_STATIONARY)
+        CNAUI_ON_EVENT(ZoomStarted, input::ZoomEvent, ZOOM_STARTED)
+        CNAUI_ON_EVENT(Zoom, input::ZoomEvent, ZOOM)
+        CNAUI_ON_EVENT(ZoomFinished, input::ZoomEvent, ZOOM_FINISHED)
+        CNAUI_ON_EVENT(RotationStarted, input::RotateEvent, ROTATION_STARTED)
+        CNAUI_ON_EVENT(Rotate, input::RotateEvent, ROTATE)
+        CNAUI_ON_EVENT(RotationFinished, input::RotateEvent, ROTATION_FINISHED)
+        CNAUI_ON_EVENT(SwipeLeft, input::SwipeEvent, SWIPE_LEFT)
+        CNAUI_ON_EVENT(SwipeRight, input::SwipeEvent, SWIPE_RIGHT)
+        CNAUI_ON_EVENT(SwipeUp, input::SwipeEvent, SWIPE_UP)
+        CNAUI_ON_EVENT(SwipeDown, input::SwipeEvent, SWIPE_DOWN)
         CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
         CNAUI_ON_EVENT(InputMethodTextChanged, input::InputMethodEvent, INPUT_METHOD_TEXT_CHANGED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
@@ -156,6 +175,8 @@ namespace cnaui::scene
         bool mousePressed(geometry::Point2D p, input::MouseButton button, const Modifiers& modifiers);
         bool mouseReleased(geometry::Point2D p, input::MouseButton button, const Modifiers& modifiers);
         void mouseLeft();
+        /// The fingers on the screen, those that have just left it included.
+        bool touched(const std::vector<detail::TouchInput>& fingers, const Modifiers& modifiers);
         bool scrolled(geometry::Point2D p, double deltaX, double deltaY, const Modifiers& modifiers);
         bool keyPressed(input::KeyCode code, const Modifiers& modifiers);
         bool keyReleased(input::KeyCode code, const Modifiers& modifiers);
@@ -207,6 +228,7 @@ namespace cnaui::scene
             void store(T value) { this->storeValue(std::move(value)); }
         };
         using WeakNode = std::weak_ptr<Node>;
+        std::shared_ptr<detail::TouchGestures> touches_;
 
         void rootChanged();
         void stylesheetsChanged();

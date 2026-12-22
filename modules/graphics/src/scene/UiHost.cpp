@@ -602,6 +602,23 @@ namespace cnaui::detail
         return captured;
     }
 
+    bool UiHost::touched(std::vector<TouchInput> fingers, const Modifiers& modifiers)
+    {
+        if (fingers.empty())
+            return false;
+        if (touchWindow_ == nullptr)
+            touchWindow_ = windowAt(fingers.front().position);
+        Window* window = touchWindow_;
+        if (std::ranges::all_of(fingers, [](const TouchInput& finger) { return finger.state == scene::input::TouchPoint::State::RELEASED; }))
+            touchWindow_ = nullptr;
+        if (!isAlive(window) || !window->getScene())
+            return modalStage() != nullptr;
+        for (auto& finger : fingers)
+            finger.position = finger.position - origin(*window);
+        const auto scene = window->getScene();
+        return scene->touched(fingers, modifiers) || window != main_;
+    }
+
     bool UiHost::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
     {
         Window* window = windowAt(p);

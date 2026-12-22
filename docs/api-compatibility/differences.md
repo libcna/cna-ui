@@ -87,7 +87,11 @@ page describes what is different although the name is the same.
 - **Windows.** The size limits of the primary stage hold only for sizes set by the application, because CNA has none for native windows.
   `requestFocus()` also raises a window. `alwaysOnTop` and `icons` work for the stages inside the native window only. The render scale
   cannot be changed.
-- **Input.** A wheel sends `SCROLL` only; `SCROLL_STARTED` and `SCROLL_FINISHED` exist for handlers but are never sent. The result of
+- **Touch.** Fingers on a touch screen send touch, scroll, zoom, rotate and swipe events; touch pads arrive as a wheel. Gestures end with
+  the last movement: there is no inertia, and `isInertia()` is always false. The thresholds at which gestures begin are CNAUI's own.
+  `TouchPoint::getTarget()` and `getGrabbed()` are nodes, `nullptr` for the scene. SDL also turns the first finger into a mouse; CNA
+  does not mark those mouse events, so `isSynthesized()` is always false.
+- **Input.** A wheel sends `SCROLL` only, without `SCROLL_STARTED` and `SCROLL_FINISHED`, which come from fingers. The result of
   `getPickResult()` is computed when it is asked for. CNA does
   not tell whether Caps Lock is on, so `Platform::isKeyLocked()` is always empty. Of `InputMethodRequests` only `getTextLocation()` is used.
 - **`cache` and `cacheHint`** of a node have no effect, because pictures of letters, shapes and layers are always kept.

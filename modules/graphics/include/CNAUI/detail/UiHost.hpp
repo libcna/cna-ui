@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "CNAUI/detail/TouchInput.hpp"
 #include "CNAUI/detail/render/DrawList.hpp"
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/input/InputEvents.hpp"
@@ -90,6 +91,8 @@ namespace cnaui::detail
         bool mousePressed(Point2D p, scene::input::MouseButton button = scene::input::MouseButton::PRIMARY, const Modifiers& modifiers = {});
         bool mouseReleased(Point2D p, scene::input::MouseButton button = scene::input::MouseButton::PRIMARY, const Modifiers& modifiers = {});
         void mouseLeft();
+        /// All fingers on the screen, whenever one of them moves, comes or leaves; those that leave a last time.
+        bool touched(std::vector<TouchInput> fingers, const Modifiers& modifiers = {});
         bool scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers = {});
         bool keyPressed(scene::input::KeyCode code, const Modifiers& modifiers = {});
         bool keyReleased(scene::input::KeyCode code, const Modifiers& modifiers = {});
@@ -170,6 +173,7 @@ namespace cnaui::detail
         Point2D moveOffset_;
         bool swallowRelease_ = false;
         scene::Cursor cursor_;
+        stage::Window* touchWindow_ = nullptr; ///< under the first finger, for all of them
         std::optional<geometry::Bounds> textArea_;
     };
 }

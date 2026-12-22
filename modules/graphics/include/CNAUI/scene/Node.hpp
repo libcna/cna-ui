@@ -22,6 +22,10 @@
 #include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/input/InputEvents.hpp"
 #include "CNAUI/scene/input/InputMethodRequests.hpp"
+#include "CNAUI/scene/input/RotateEvent.hpp"
+#include "CNAUI/scene/input/SwipeEvent.hpp"
+#include "CNAUI/scene/input/TouchEvent.hpp"
+#include "CNAUI/scene/input/ZoomEvent.hpp"
 #include "CNAUI/scene/transform/Transform.hpp"
 
 namespace cnaui::detail
@@ -257,6 +261,20 @@ namespace cnaui::scene
         CNAUI_ON_EVENT(Scroll, input::ScrollEvent, SCROLL)
         CNAUI_ON_EVENT(ScrollStarted, input::ScrollEvent, SCROLL_STARTED)
         CNAUI_ON_EVENT(ScrollFinished, input::ScrollEvent, SCROLL_FINISHED)
+        CNAUI_ON_EVENT(TouchPressed, input::TouchEvent, TOUCH_PRESSED)
+        CNAUI_ON_EVENT(TouchMoved, input::TouchEvent, TOUCH_MOVED)
+        CNAUI_ON_EVENT(TouchReleased, input::TouchEvent, TOUCH_RELEASED)
+        CNAUI_ON_EVENT(TouchStationary, input::TouchEvent, TOUCH_STATIONARY)
+        CNAUI_ON_EVENT(ZoomStarted, input::ZoomEvent, ZOOM_STARTED)
+        CNAUI_ON_EVENT(Zoom, input::ZoomEvent, ZOOM)
+        CNAUI_ON_EVENT(ZoomFinished, input::ZoomEvent, ZOOM_FINISHED)
+        CNAUI_ON_EVENT(RotationStarted, input::RotateEvent, ROTATION_STARTED)
+        CNAUI_ON_EVENT(Rotate, input::RotateEvent, ROTATE)
+        CNAUI_ON_EVENT(RotationFinished, input::RotateEvent, ROTATION_FINISHED)
+        CNAUI_ON_EVENT(SwipeLeft, input::SwipeEvent, SWIPE_LEFT)
+        CNAUI_ON_EVENT(SwipeRight, input::SwipeEvent, SWIPE_RIGHT)
+        CNAUI_ON_EVENT(SwipeUp, input::SwipeEvent, SWIPE_UP)
+        CNAUI_ON_EVENT(SwipeDown, input::SwipeEvent, SWIPE_DOWN)
         CNAUI_ON_EVENT(ContextMenuRequested, input::ContextMenuEvent, CONTEXT_MENU_REQUESTED)
         CNAUI_ON_EVENT(KeyPressed, input::KeyEvent, KEY_PRESSED)
         CNAUI_ON_EVENT(KeyReleased, input::KeyEvent, KEY_RELEASED)

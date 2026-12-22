@@ -2,6 +2,8 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 
+#include "TouchGestures.hpp"
+
 #include "CNAUI/detail/UiHost.hpp"
 
 #include <algorithm>
@@ -445,6 +447,14 @@ namespace cnaui::scene
             updateHover(p, modifiers);
         }
         return hadTarget;
+    }
+
+    bool Scene::touched(const std::vector<detail::TouchInput>& fingers, const Modifiers& modifiers)
+    {
+        if (!touches_)
+            touches_ = std::make_shared<detail::TouchGestures>();
+        const auto keep = touches_; // a handler may do anything
+        return keep->update(*this, fingers, modifiers);
     }
 
     bool Scene::scrolled(Point2D p, double deltaX, double deltaY, const Modifiers& modifiers)
