@@ -42,13 +42,24 @@ namespace
         [[nodiscard]] std::optional<Point2D> position() const override { return place; }
         [[nodiscard]] std::optional<Bounds> monitorBounds() const override { return Bounds(0, 0, 1920, 1080); }
         void toFront() override { ++raised; }
+        void setAlwaysOnTop(bool value) override { onTop = value; }
+        void setOpacity(double value) override { opacity = value; }
+        void setIconified(bool value) override
+        {
+            iconified = value;
+            ++iconifications;
+        }
+        void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override { limits = std::format("{} {} {} {}", minWidth, minHeight, maxWidth, maxHeight); }
         [[nodiscard]] std::unique_ptr<detail::NativeWindow> openWindow(const detail::NativeWindowRequest& request) override;
         [[nodiscard]] virtual detail::UiHost& host() = 0;
 
         std::string title;
         bool decorated = true;
         Point2D place{640, 300}; ///< where the window system puts a window that was not placed
-        int moves = 0, raised = 0;
+        int moves = 0, raised = 0, iconifications = 0;
+        bool onTop = false, iconified = false;
+        double opacity = 1;
+        std::string limits;
 
     protected:
         Desk& desk_;
@@ -306,4 +317,31 @@ TEST_F(NativeStages, MaximizedStageFillsTheMonitor)
     EXPECT_EQ(desk.primary.place, Point2D(100, 50));
     EXPECT_EQ(primary.getWidth(), 300);
     EXPECT_EQ(primary.getHeight(), 200);
+}
+
+TEST_F(NativeStages, PropertiesOfTheNativeWindow)
+{
+    primary.setMinWidth(200);
+    primary.setMinHeight(100);
+    primary.setAlwaysOnTop(true);
+    primary.setOpacity(0.5);
+    showPrimary(300, 200);
+    auto& window = desk.primary;
+    EXPECT_EQ(window.limits, "200 100 0 0"); // 0: no limit
+    EXPECT_TRUE(window.onTop);
+    EXPECT_EQ(window.opacity, 0.5);
+    primary.setMaxWidth(800);
+    EXPECT_EQ(window.limits, "200 100 800 0");
+    primary.setAlwaysOnTop(false);
+    EXPECT_FALSE(window.onTop);
+    primary.setOpacity(1);
+    EXPECT_EQ(window.opacity, 1);
+
+    primary.setIconified(true);
+    EXPECT_TRUE(window.iconified);
+    EXPECT_EQ(window.iconifications, 1);
+    // The user brings the window back: the stage follows, and the window is not told what it knows.
+    window.ui.nativeIconified(false);
+    EXPECT_FALSE(primary.isIconified());
+    EXPECT_EQ(window.iconifications, 1);
 }

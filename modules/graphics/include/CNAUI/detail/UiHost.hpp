@@ -83,6 +83,18 @@ namespace cnaui::detail
         [[nodiscard]] virtual std::optional<geometry::Bounds> monitorBounds() const { return std::nullopt; }
         /// Puts the native window above the others and gives it the focus.
         virtual void toFront() {}
+        /// Keeps the native window above those of other applications.
+        virtual void setAlwaysOnTop(bool onTop) { (void)onTop; }
+        /// Lets what is below the native window shine through; 1 is opaque.
+        virtual void setOpacity(double opacity) { (void)opacity; }
+        /// The sizes of the content that the user may give the native window; 0 for no limit.
+        virtual void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight)
+        {
+            (void)minWidth;
+            (void)minHeight;
+            (void)maxWidth;
+            (void)maxHeight;
+        }
         /// A further native window; nullptr when the platform has only one, as inside a game.
         [[nodiscard]] virtual std::unique_ptr<NativeWindow> openWindow(const NativeWindowRequest& request)
         {
@@ -159,6 +171,10 @@ namespace cnaui::detail
         bool closeRequested();
         /// The native window was moved by the user or by the window system.
         void nativeMoved(Point2D position);
+        /// The native window was minimized or brought back by the user or by the window system.
+        void nativeIconified(bool iconified);
+        /// Whether the main window is taking over the state of the native one, which then needs no telling.
+        [[nodiscard]] bool isFollowingNative() const { return followingNative_; }
         /// Where the content of the native window is on the desktop: the place of the main window. Places of
         /// windows and "screen" coordinates of events count from the same corner as this.
         [[nodiscard]] Point2D screenOrigin() const;

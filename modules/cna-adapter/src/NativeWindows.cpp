@@ -27,6 +27,10 @@ namespace cnaui::cna::native
             bool (*raise)(void*) = nullptr;
             bool (*setParent)(void*, void*) = nullptr;
             bool (*setModal)(void*, bool) = nullptr;
+            bool (*setOnTop)(void*, bool) = nullptr;
+            bool (*setOpacity)(void*, float) = nullptr;
+            bool (*setMinimum)(void*, int, int) = nullptr;
+            bool (*setMaximum)(void*, int, int) = nullptr;
 
             Sdl()
             {
@@ -37,6 +41,10 @@ namespace cnaui::cna::native
                 raise = reinterpret_cast<decltype(raise)>(find("SDL_RaiseWindow"));
                 setParent = reinterpret_cast<decltype(setParent)>(find("SDL_SetWindowParent"));
                 setModal = reinterpret_cast<decltype(setModal)>(find("SDL_SetWindowModal"));
+                setOnTop = reinterpret_cast<decltype(setOnTop)>(find("SDL_SetWindowAlwaysOnTop"));
+                setOpacity = reinterpret_cast<decltype(setOpacity)>(find("SDL_SetWindowOpacity"));
+                setMinimum = reinterpret_cast<decltype(setMinimum)>(find("SDL_SetWindowMinimumSize"));
+                setMaximum = reinterpret_cast<decltype(setMaximum)>(find("SDL_SetWindowMaximumSize"));
 #endif
             }
         };
@@ -71,5 +79,23 @@ namespace cnaui::cna::native
         if (modal && sdl().setModal != nullptr)
             sdl().setModal(target, true);
         return true;
+    }
+    bool setAlwaysOnTop(const Platform& platform, Window& window, bool onTop)
+    {
+        void* target = sdlWindow(platform, window);
+        return target != nullptr && sdl().setOnTop != nullptr && sdl().setOnTop(target, onTop);
+    }
+    bool setOpacity(const Platform& platform, Window& window, double opacity)
+    {
+        void* target = sdlWindow(platform, window);
+        return target != nullptr && sdl().setOpacity != nullptr && sdl().setOpacity(target, static_cast<float>(opacity));
+    }
+    bool setSizeLimits(const Platform& platform, Window& window, int minWidth, int minHeight, int maxWidth, int maxHeight)
+    {
+        void* target = sdlWindow(platform, window);
+        if (target == nullptr || sdl().setMinimum == nullptr || sdl().setMaximum == nullptr)
+            return false;
+        const bool low = sdl().setMinimum(target, minWidth, minHeight), high = sdl().setMaximum(target, maxWidth, maxHeight);
+        return low && high;
     }
 }

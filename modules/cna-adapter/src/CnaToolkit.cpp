@@ -245,11 +245,18 @@ namespace cnaui::cna
                 pointer_ = pointer;
                 input_.setTargets(keyboard_, pointer_);
             }
-            /// Takes over the place of the window of the game.
+            /// Takes over the place and the state of the window of the game.
             void follow()
             {
-                const auto* window = proxy_->gameWindow();
-                if (window == nullptr || !native::hasPlaces(*window) || host_.mainWindow() == nullptr)
+                auto* window = proxy_->gameWindow();
+                if (window == nullptr)
+                    return;
+                for (const auto& action : std::exchange(pending_, {}))
+                    action(*window);
+                if (host_.mainWindow() == nullptr)
+                    return;
+                host_.nativeIconified(window->IsMinimized());
+                if (!native::hasPlaces(*window))
                     return;
                 const auto bounds = window->GetClientBounds();
                 host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
@@ -349,6 +356,21 @@ namespace cnaui::cna
                 if (auto* window = proxy_->gameWindow())
                     native::raise(*proxy_, *window);
             }
+            void setAlwaysOnTop(bool onTop) override { later([this, onTop](auto& window) { native::setAlwaysOnTop(*proxy_, window, onTop); }); }
+            void setOpacity(double opacity) override { later([this, opacity](auto& window) { native::setOpacity(*proxy_, window, std::clamp(opacity, 0.0, 1.0)); }); }
+            void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override
+            {
+                const auto whole = [](double value) { return static_cast<int>(std::ceil(std::clamp(value, 0.0, 1e6))); };
+                later([this, a = whole(minWidth), b = whole(minHeight), c = whole(maxWidth), d = whole(maxHeight)](auto& window) { native::setSizeLimits(*proxy_, window, a, b, c, d); });
+            }
+            /// Does something with the window of the game: now, or as soon as the game has made it.
+            void later(std::function<void(CNA::Platform::IPlatformWindow&)> action)
+            {
+                if (auto* window = proxy_->gameWindow())
+                    action(*window);
+                else
+                    pending_.push_back(std::move(action));
+            }
             void setCursor(const scene::Cursor& cursor) override
             {
                 cursor_ = cursor;
@@ -408,6 +430,7 @@ namespace cnaui::cna
             scene::Cursor cursor_;
             bool hidden_ = false; ///< the window of the game, while other stages are open
             int uncovered_ = 0;   ///< frames that are still to be drawn again in every window
+            std::vector<std::function<void(CNA::Platform::IPlatformWindow&)>> pending_; ///< for the window of the game
             std::function<bool()> runner_;
         };
     }

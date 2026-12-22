@@ -87,6 +87,7 @@ namespace cnaui::stage
 
     private:
         void requireHidden() const;
+        void limitsChanged();
         void maximize();
         void enterFullScreen();
         css::OwnedProperty<std::string> title_;

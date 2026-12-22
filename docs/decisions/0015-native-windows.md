@@ -31,7 +31,8 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   same corner, so that a title bar of the application can move its window with `stage.setX(event.getScreenX() + offset)`. When a native
   window moves, the windows inside it move with it. `Screen` is the monitor.
 - **What CNA's windows cannot do is asked of SDL.** While CNA's platform is SDL3, `NativeWindows.cpp` calls `SDL_SetWindowPosition`,
-  `SDL_RaiseWindow`, `SDL_SetWindowParent` and `SDL_SetWindowModal` for windows that CNA has created. It finds these functions in the
+  `SDL_RaiseWindow`, `SDL_SetWindowParent`, `SDL_SetWindowModal`, `SDL_SetWindowAlwaysOnTop`, `SDL_SetWindowOpacity` and the two functions
+  for the least and the largest size, for windows that CNA has created. It finds these functions in the
   running program, where CNA has loaded the library, so that CNAUI and its applications are built and linked without SDL; no events are
   read from it. Without SDL a stage is still placed where it is created, but cannot be moved afterwards.
 - **X11 is preferred on Linux.** Wayland neither tells nor takes places of windows, so that none of the above could work there. Unless
@@ -50,5 +51,5 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
 - A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
 - On Wayland (when the user asks for it) stages are where the compositor puts them, `getX()` and `getY()` do not follow, and a title bar of
   the application cannot move its window.
-- The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()` and `SetOwner()` in CNA would replace them; the gap is
+- The calls to SDL are a stopgap. `IPlatformWindow::SetPosition()`, `Raise()`, `SetOwner()`, `SetAlwaysOnTop()`, `SetOpacity()` and `SetSizeLimits()` in CNA would replace them; the gap is
   listed in [cna-integration](../architecture/cna-integration.md).

@@ -111,6 +111,16 @@ namespace cnaui::detail
         followingNative_ = false;
     }
 
+    void UiHost::nativeIconified(bool iconified)
+    {
+        auto* stage = dynamic_cast<Stage*>(main_);
+        if (stage == nullptr || stage->isIconified() == iconified)
+            return;
+        followingNative_ = true;
+        stage->setIconified(iconified);
+        followingNative_ = false;
+    }
+
     UiHost* UiHost::blocker() const
     {
         // Whether a window belongs to a stage, directly or through its owners.

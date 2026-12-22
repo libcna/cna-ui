@@ -46,12 +46,20 @@ namespace cnaui::cna
             description.x = place_->first;
             description.y = place_->second;
         }
+        description.minimumWidth = limits_[0];
+        description.minimumHeight = limits_[1];
+        description.maximumWidth = limits_[2];
+        description.maximumHeight = limits_[3];
         description.visible = false; // not before it belongs to its owner
         window_ = platform.createOwnWindow(description, [this](const WindowEvent& event) { heard(event); });
         if (IPlatformWindow* above = owner_->windowOf(request_.owner))
             native::setOwner(platform, *window_, *above, request_.modal);
         presenter_ = platform.CreateSurfacePresenter(*window_);
         presenter_->SetScaleMode(PresentScaleMode::Native, PresentFilter::Nearest);
+        if (onTop_)
+            native::setAlwaysOnTop(platform, *window_, true);
+        if (opacity_ < 1)
+            native::setOpacity(platform, *window_, opacity_);
         window_->Show();
         // Some window systems place a window only once it is on the screen.
         if (place_)
@@ -120,6 +128,7 @@ namespace cnaui::cna
         if (native::hasPlaces(*window_))
             host_.nativeMoved({static_cast<double>(bounds.x), static_cast<double>(bounds.y)});
         host_.setFocused(window_->HasFocus());
+        host_.nativeIconified(window_->IsMinimized());
         host_.pulse();
         if (!window_ || (!stale_ && !host_.isFrameNeeded() && host_.frameNumber() == shown_))
             return;
@@ -222,6 +231,26 @@ namespace cnaui::cna
     {
         if (window_ && owner_ != nullptr)
             native::raise(owner_->platform(), *window_);
+    }
+    void StageWindow::setAlwaysOnTop(bool onTop)
+    {
+        onTop_ = onTop;
+        if (window_ && owner_ != nullptr)
+            native::setAlwaysOnTop(owner_->platform(), *window_, onTop);
+    }
+    void StageWindow::setOpacity(double opacity)
+    {
+        opacity_ = std::clamp(opacity, 0.0, 1.0);
+        if (window_ && owner_ != nullptr)
+            native::setOpacity(owner_->platform(), *window_, opacity_);
+    }
+    void StageWindow::setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight)
+    {
+        const double all[4] = {minWidth, minHeight, maxWidth, maxHeight};
+        for (int i = 0; i < 4; ++i)
+            limits_[i] = static_cast<int>(std::ceil(std::clamp(all[i], 0.0, 1e6)));
+        if (window_ && owner_ != nullptr)
+            native::setSizeLimits(owner_->platform(), *window_, limits_[0], limits_[1], limits_[2], limits_[3]);
     }
     std::unique_ptr<detail::NativeWindow> StageWindow::openWindow(const detail::NativeWindowRequest& request) { return owner_ != nullptr ? owner_->open(request) : nullptr; }
     bool StageWindow::runNestedFrame() { return owner_ != nullptr && owner_->runFrame(); }

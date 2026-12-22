@@ -31,8 +31,11 @@ namespace cnaui::stage
                   }),
           opacity_(this, "opacity", 1.0,
                    [this] {
-                       if (host_ != nullptr)
-                           host_->requestFrame();
+                       if (host_ == nullptr)
+                           return;
+                       host_->requestFrame();
+                       if (host_->mainWindow() == this)
+                           host_->platform().setOpacity(getOpacity());
                    }),
           showing_(this, "showing", false), focused_(this, "focused", false), outputScaleX_(this, "outputScaleX", 1.0),
           outputScaleY_(this, "outputScaleY", 1.0), userData_(this, "userData", std::any())
@@ -254,7 +257,7 @@ namespace cnaui::stage
                       }),
           iconified_(this, "iconified", false,
                      [this] {
-                         if (host() != nullptr && host()->mainWindow() == this)
+                         if (host() != nullptr && host()->mainWindow() == this && !host()->isFollowingNative())
                              host()->platform().setIconified(isIconified());
                      }),
           maximized_(this, "maximized", false,
@@ -262,12 +265,16 @@ namespace cnaui::stage
                          if (host() != nullptr)
                              maximize();
                      }),
-          minWidth_(this, "minWidth", 0.0, [this] { sizeRequested(); }), minHeight_(this, "minHeight", 0.0, [this] { sizeRequested(); }),
-          maxWidth_(this, "maxWidth", std::numeric_limits<double>::max(), [this] { sizeRequested(); }), maxHeight_(this, "maxHeight", std::numeric_limits<double>::max(), [this] { sizeRequested(); }),
+          minWidth_(this, "minWidth", 0.0, [this] { limitsChanged(); }), minHeight_(this, "minHeight", 0.0, [this] { limitsChanged(); }),
+          maxWidth_(this, "maxWidth", std::numeric_limits<double>::max(), [this] { limitsChanged(); }), maxHeight_(this, "maxHeight", std::numeric_limits<double>::max(), [this] { limitsChanged(); }),
           fullScreenExitKey_(this, "fullScreenExitKeyCombination", {}), fullScreenExitHint_(this, "fullScreenExitHint", std::nullopt),
           alwaysOnTop_(this, "alwaysOnTop", false,
                        [this] {
-                           if (host() != nullptr)
+                           if (host() == nullptr)
+                               return;
+                           if (host()->mainWindow() == this)
+                               host()->platform().setAlwaysOnTop(isAlwaysOnTop());
+                           else
                                host()->raise(*this);
                        }),
           style_(style)
@@ -320,6 +327,16 @@ namespace cnaui::stage
     {
         // The minimum wins, as everywhere in JavaFX.
         return {std::max(getMinWidth(), std::min(width, getMaxWidth())), std::max(getMinHeight(), std::min(height, getMaxHeight()))};
+    }
+
+    void Stage::limitsChanged()
+    {
+        sizeRequested();
+        if (host() == nullptr || host()->mainWindow() != this)
+            return;
+        // The user is held to them as well, where the platform can do that. No limit is 0 there.
+        const auto limit = [](double value) { return value >= 1e9 ? 0.0 : std::max(0.0, value); };
+        host()->platform().setSizeLimits(limit(getMinWidth()), limit(getMinHeight()), limit(getMaxWidth()), limit(getMaxHeight()));
     }
 
     void Stage::maximize()
@@ -393,6 +410,11 @@ namespace cnaui::stage
             auto& platform = own.platform();
             platform.setTitle(getTitle());
             platform.setResizable(isResizable());
+            limitsChanged();
+            if (isAlwaysOnTop())
+                platform.setAlwaysOnTop(true);
+            if (getOpacity() < 1)
+                platform.setOpacity(getOpacity());
             if (placed)
                 platform.setPosition(getX(), getY());
             else if (!isPrimary())

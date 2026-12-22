@@ -19,4 +19,10 @@ namespace cnaui::cna::native
     bool raise(const Platform& platform, Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
+    /// Keeps the window above those of other applications.
+    bool setAlwaysOnTop(const Platform& platform, Window& window, bool onTop);
+    /// Lets what is below the window shine through; 1 is opaque.
+    bool setOpacity(const Platform& platform, Window& window, double opacity);
+    /// The sizes that the user may give the window; 0 for no limit.
+    bool setSizeLimits(const Platform& platform, Window& window, int minWidth, int minHeight, int maxWidth, int maxHeight);
 }

@@ -70,6 +70,9 @@ namespace cnaui::cna
         [[nodiscard]] std::optional<geometry::Bounds> monitorBounds() const override;
         [[nodiscard]] std::pair<double, double> monitorSize() const override;
         void toFront() override;
+        void setAlwaysOnTop(bool onTop) override;
+        void setOpacity(double opacity) override;
+        void setSizeLimits(double minWidth, double minHeight, double maxWidth, double maxHeight) override;
         [[nodiscard]] std::unique_ptr<detail::NativeWindow> openWindow(const detail::NativeWindowRequest& request) override;
         void setCursor(const scene::Cursor& cursor) override;
         void setTextInput(const std::optional<geometry::Bounds>& area) override;
@@ -87,6 +90,9 @@ namespace cnaui::cna
         CNA::Platform::WindowBounds bounds_; ///< as seen last
         std::optional<std::pair<int, int>> place_; ///< asked for before the window exists
         scene::Cursor cursor_;
+        bool onTop_ = false;
+        double opacity_ = 1;
+        int limits_[4] = {0, 0, 0, 0}; ///< least width and height, most width and height
         std::vector<detail::Pixel> pixels_;
         std::uint64_t shown_ = 0; ///< the frame of the host that the window shows
         bool stale_ = true;      ///< the window system lost the picture
