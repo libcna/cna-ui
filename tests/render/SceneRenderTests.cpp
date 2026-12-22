@@ -70,6 +70,30 @@ TEST_F(SceneRender, CanvasPolygonOfTheFirstPoints)
     EXPECT_GT(picture.green(45, 45), 250);
 }
 
+TEST_F(SceneRender, CanvasThatShrinksForgetsTheRest) // JavaFX 21
+{
+    auto canvas = std::make_shared<canvas::Canvas>(60, 40);
+    auto& g = canvas->getGraphicsContext2D();
+    g.setFill(Color::RED);
+    g.fillRect(0, 0, 60, 40);
+    auto pane = std::make_shared<layout::Pane>(canvas);
+    canvas->setWidth(30);
+    auto picture = show(pane, 60, 40);
+    EXPECT_LT(picture.green(10, 20), 5);
+    EXPECT_GT(picture.green(45, 20), 250);
+    canvas->setWidth(60);
+    canvas->setHeight(20);
+    canvas->setHeight(40);
+    g.setFill(Color::BLUE);
+    g.fillRect(40, 0, 10, 40);
+    picture = show(pane, 60, 40);
+    EXPECT_LT(picture.green(10, 10), 5);    // still red
+    EXPECT_GT(picture.green(10, 30), 250);  // cut off with the height
+    EXPECT_GT(picture.green(35, 10), 250);  // cut off with the width
+    EXPECT_GT(picture.blue(45, 30), 250);   // drawn afterwards
+    EXPECT_LT(picture.red(45, 30), 5);
+}
+
 TEST_F(SceneRender, CanvasClearsPartly)
 {
     auto canvas = std::make_shared<canvas::Canvas>(50, 50);

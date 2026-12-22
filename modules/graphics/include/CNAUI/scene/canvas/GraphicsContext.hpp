@@ -193,6 +193,9 @@ namespace cnaui::scene::canvas
             bool blends = false;
         };
         explicit GraphicsContext(Canvas& canvas) : canvas_(canvas) {}
+        /// Forgets what lies beyond the canvas, which has become smaller: it does not come back when the canvas grows
+        /// again, as in JavaFX.
+        void crop();
         /// @param content of what is drawn, without its transform.
         void record(const Bounds& content, std::function<void(detail::Painter&)> draw);
         /// Paints an area of the canvas into an image and lets an effect work on it.

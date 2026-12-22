@@ -19,7 +19,17 @@ namespace cnaui::scene::canvas
     using transform::Matrix;
 
     Canvas::Canvas(double width, double height)
-        : width_(this, "width", width, [this] { geometryChanged(); }), height_(this, "height", height, [this] { geometryChanged(); }), context_(*this)
+        : width_(this, "width", width,
+                 [this] {
+                     context_.crop();
+                     geometryChanged();
+                 }),
+          height_(this, "height", height,
+                  [this] {
+                      context_.crop();
+                      geometryChanged();
+                  }),
+          context_(*this)
     {
     }
 
@@ -144,6 +154,20 @@ namespace cnaui::scene::canvas
                 painter.clip(area);
                 command.draw(painter);
             }
+    }
+
+    void GraphicsContext::crop()
+    {
+        const Bounds area = all();
+        for (auto& command : commands_)
+        {
+            std::vector<Bounds> rest;
+            for (const auto& v : command.visible)
+                if (const Bounds cut = v.intersected(area); !cut.isEmpty() && cut.getWidth() > 0 && cut.getHeight() > 0)
+                    rest.push_back(cut);
+            command.visible = std::move(rest);
+        }
+        std::erase_if(commands_, [](const Command& command) { return command.visible.empty(); });
     }
 
     void GraphicsContext::hide(const Bounds& hole)
