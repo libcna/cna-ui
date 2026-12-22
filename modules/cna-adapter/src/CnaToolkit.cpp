@@ -108,6 +108,15 @@ namespace cnaui::cna
             {
                 if (graphics_.getIsFullScreenProperty() == fullScreen)
                     return;
+                // The back buffer follows the window while that fills the screen. Afterwards the window gets the
+                // size again that it had before, as a stage does in JavaFX.
+                if (fullScreen)
+                    windowed_ = {graphics_.getPreferredBackBufferWidthProperty(), graphics_.getPreferredBackBufferHeightProperty()};
+                else if (windowed_.first > 0 && windowed_.second > 0)
+                {
+                    graphics_.setPreferredBackBufferWidthProperty(windowed_.first);
+                    graphics_.setPreferredBackBufferHeightProperty(windowed_.second);
+                }
                 graphics_.setIsFullScreenProperty(fullScreen);
                 if (started_)
                     graphics_.ApplyChanges();
@@ -146,6 +155,7 @@ namespace cnaui::cna
             detail::UiHost& host_;
             PlatformProxy* proxy_; ///< the platform of this game
             GraphicsDeviceManager graphics_;
+            std::pair<int, int> windowed_{0, 0}; ///< the size of the back buffer before the window filled the screen
             std::unique_ptr<CnaRenderer> renderer_;
             std::uint64_t drawnFrame_ = 0;
             std::chrono::steady_clock::time_point nextFrame_;
@@ -366,7 +376,18 @@ namespace cnaui::cna
             }
             bool setFullScreen(bool fullScreen) override
             {
+                // CNA puts a window that leaves the full screen into the middle of the monitor; a stage goes back
+                // to where it was.
+                if (fullScreen)
+                    windowedPlace_ = game_.isStarted() ? position() : std::nullopt;
                 game_.setFullScreen(fullScreen);
+                if (auto* window = proxy_->gameWindow(); !fullScreen && windowedPlace_ && window != nullptr)
+                {
+                    window->Sync();
+                    setPosition(windowedPlace_->getX(), windowedPlace_->getY());
+                    window->Sync();
+                }
+                uncovered(); // the picture is of another size now
                 return true;
             }
             void setIconified(bool iconified) override { iconified ? game_.getWindowProperty().MinimizeEXT() : game_.getWindowProperty().RestoreEXT(); }
@@ -499,6 +520,7 @@ namespace cnaui::cna
             bool hidden_ = false; ///< the window of the game, while other stages are open
             int uncovered_ = 0;   ///< frames that are still to be drawn again in every window
             std::optional<std::pair<int, int>> wanted_; ///< the place of the window of the game, asked for before the game started
+            std::optional<geometry::Point2D> windowedPlace_; ///< where the window was before it filled the screen
             std::vector<std::function<void(CNA::Platform::IPlatformWindow&)>> pending_; ///< for the window of the game
             std::function<bool()> runner_;
         };
