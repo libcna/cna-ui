@@ -53,7 +53,9 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   open hides its native window.
 - Menus, lists and tooltips may reach beyond the window of their stage, as far as the monitor. Their shadows end at the edge of the
   popup, and without SDL they are kept inside the window as before.
-- Effects and large animated scenes in a window other than the primary one cost processor time, see [rendering](../architecture/rendering.md).
+- A window other than the primary one costs nothing while it does not change: an application with an open dialog of 448 x 366 uses
+  the same 1 % of a processor core at rest as without it, and 2 to 3 % while a caret blinks in the dialog (measured with software
+  OpenGL under Xvfb). Effects and large animated scenes there cost processor time, see [rendering](../architecture/rendering.md).
 - A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
 - On Wayland (when the user asks for it) stages are where the compositor puts them, `getX()` and `getY()` do not follow, and a title bar of
   the application cannot move its window.

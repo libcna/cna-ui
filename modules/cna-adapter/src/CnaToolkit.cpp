@@ -73,6 +73,8 @@ namespace cnaui::cna
                 RunFrameEXT();
             }
             [[nodiscard]] bool isStarted() const { return started_; }
+            /// Something has changed outside of the window of the game.
+            void wake() { quietFrames_ = 0; }
             void setSize(int width, int height)
             {
                 if (width <= 0 || height <= 0 || (width == graphics_.getPreferredBackBufferWidthProperty() && height == graphics_.getPreferredBackBufferHeightProperty()))
@@ -191,8 +193,8 @@ namespace cnaui::cna
                 route();
                 input_.poll(keyboard_ != nullptr, shift_.getX(), shift_.getY(), 1);
                 for (StageWindow* window : std::vector<StageWindow*>(windows_))
-                    if (std::ranges::find(windows_, window) != windows_.end()) // an earlier one may have closed it
-                        window->step();
+                    if (std::ranges::find(windows_, window) != windows_.end() && window->step()) // an earlier one may have closed it
+                        game_.wake(); // something moves there: no slower frames
                 follow();
                 return open;
             }

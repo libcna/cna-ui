@@ -49,7 +49,8 @@ namespace cnaui::cna
         void close() override;
 
         /// One frame: follows the native window, brings the scene up to date and shows it if it has changed.
-        void step();
+        /// Returns whether it has.
+        bool step();
         /// The window system may have lost the picture.
         void repaint()
         {

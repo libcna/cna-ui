@@ -72,7 +72,7 @@ namespace cnaui::cna
         if (place_)
             native::move(platform, *window_, place_->first, place_->second);
         stale_ = true;
-        step();
+        (void)step();
     }
 
     void StageWindow::close()
@@ -113,20 +113,20 @@ namespace cnaui::cna
         }
     }
 
-    void StageWindow::step()
+    bool StageWindow::step()
     {
         if (!window_)
-            return;
+            return false;
         if (std::exchange(closeAsked_, false))
         {
             host_.closeRequested(); // hides the stage, which closes this window, unless the application refuses
             if (!window_)
-                return;
+                return false;
         }
         const WindowBounds bounds = window_->GetClientBounds();
         const WindowSize pixels = window_->GetPixelSize();
         if (bounds.width <= 0 || bounds.height <= 0 || pixels.width <= 0 || pixels.height <= 0)
-            return; // minimized
+            return false; // minimized
         if (bounds.x != bounds_.x || bounds.y != bounds_.y || bounds.width != bounds_.width || bounds.height != bounds_.height)
         {
             bounds_ = bounds;
@@ -139,8 +139,9 @@ namespace cnaui::cna
         host_.nativeIconified(window_->IsMinimized());
         host_.pulse();
         if (!window_)
-            return;
-        if (stale_ || host_.isFrameNeeded() || host_.frameNumber() != shown_)
+            return false;
+        const bool painted = stale_ || host_.isFrameNeeded() || host_.frameNumber() != shown_;
+        if (painted)
         {
             const auto& list = host_.frame();
             shown_ = host_.frameNumber();
@@ -150,6 +151,7 @@ namespace cnaui::cna
             present();
         }
         popups_.update(window_.get());
+        return painted;
     }
 
     void StageWindow::present()
