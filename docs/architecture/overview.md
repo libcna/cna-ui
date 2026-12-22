@@ -48,7 +48,7 @@ A standalone application skips the drawing altogether when nothing changed.
 | 6 | controls | labels, buttons, text input, scrolling, menus, tooltips, sliders, progress, tabs, split and titled panes, tool bars, lists, combo and choice boxes, spinners, trees, tables, tree tables, dialogs, date and colour pickers, pagination |
 | 7 | animation | time lines, key frames, interpolators, all transitions, timers |
 | 8 | FXML | done, without scripts; limits in [differences.md](../api-compatibility/differences.md) |
-| 9 | evaluation of media and web | – |
+| 9 | evaluation of media and web | done, see [decision 12](../decisions/0012-media-and-web.md); nothing is implemented |
 
 ## Risks
 
