@@ -92,6 +92,10 @@ namespace cnaui::css
     /// Reader for StyleableProperty<Font>: combines -fx-font and its sub-properties.
     [[nodiscard]] inline std::optional<std::pair<scene::text::Font, StyleOrigin>> readFont(const StyleLookup& styles, const scene::text::Font&) { return styles.font(); }
 
+    /// Reads a font of another name, such as -fx-tick-label-font, and its parts (-family, -size, -weight, -style).
+    /// Parts that are missing come from the font of the node.
+    [[nodiscard]] std::optional<std::pair<scene::text::Font, StyleOrigin>> readFontNamed(const StyleLookup& styles, const std::string& property);
+
     template <typename T>
     class StyleableProperty : public OwnedProperty<T>, public StyleableBase
     {

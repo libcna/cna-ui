@@ -81,6 +81,12 @@ page describes what is different although the name is the same.
   variant with a callback. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes, and byte-indexed formats are missing.
 - **Windows.** The size limits of the primary stage hold only for sizes set by the application, because CNA has none for native windows.
   `requestFocus()` also raises a window. `alwaysOnTop`, `icons`, `fullScreenExitHint` and render scales are missing.
+- **Charts.** `Number` is `double`: a `LineChart<Number, Number>` becomes a `LineChart<double, double>` with two `NumberAxis`. Series and
+  data are shared pointers. Changes appear at once; `animated` has no effect. The bubble radius is an extra value of type `double` or `int`.
+  Points outside a fixed range are cut off at the edge of the plot. Automatic ranges follow the same steps as in JavaFX, but the height of
+  the tick labels decides how many there are, so another font may give another range. Charts cannot be used in FXML yet.
+- **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
+  one origin the parts always win; JavaFX also compares the specificity of the rules.
 - **Skins.** Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
 - **Shapes of regions.** A border on a region with a shape has one color and width all around. `cacheShape` and `opaqueInsets` are missing.
 - **Text** is kerned, so some words are a little narrower than in JavaFX. `selectionShape` and `caretShape` are getters without

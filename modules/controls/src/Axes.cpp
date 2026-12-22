@@ -1,0 +1,364 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
+#include <numbers>
+#include <set>
+
+#include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/scene/chart/CategoryAxis.hpp"
+#include "CNAUI/scene/chart/NumberAxis.hpp"
+#include "Styles.hpp"
+
+namespace cnaui::scene::chart
+{
+    using geometry::Side;
+
+    namespace
+    {
+        constexpr double UNKNOWN_LENGTH = 150;
+
+        std::optional<std::pair<text::Font, css::StyleOrigin>> readTickLabelFont(const css::StyleLookup& styles, const text::Font&)
+        {
+            return css::readFontNamed(styles, "-fx-tick-label-font");
+        }
+    }
+
+    AxisBase::AxisBase()
+        : side_(this, this, "side", "-fx-side", Side::BOTTOM, [this] { sideChanged(); }), label_(this, "label", "",
+                                                                                                  [this] {
+                                                                                                      labelNode_->setText(getLabel());
+                                                                                                      requestAxisLayout();
+                                                                                                  }),
+          tickMarkVisible_(this, this, "tickMarkVisible", "-fx-tick-mark-visible", true, [this] { requestAxisLayout(); }),
+          tickLabelsVisible_(this, this, "tickLabelsVisible", "-fx-tick-labels-visible", true, [this] { requestAxisLayout(); }),
+          tickLength_(this, this, "tickLength", "-fx-tick-length", 8.0, [this] { requestAxisLayout(); }), autoRanging_(this, "autoRanging", true, [this] { requestAxisLayout(); }),
+          tickLabelFont_(this, this, "tickLabelFont", "-fx-tick-label-font", text::Font(8), css::StyleableProperty<text::Font>::Reader(readTickLabelFont), [this] { requestAxisLayout(); }),
+          tickLabelFill_(this, this, "tickLabelFill", "-fx-tick-label-fill", paint::Color::BLACK, [this] { requestAxisLayout(); }),
+          tickLabelGap_(this, this, "tickLabelGap", "-fx-tick-label-gap", 3.0, [this] { requestAxisLayout(); }),
+          tickLabelRotation_(this, "tickLabelRotation", 0.0, [this] { requestAxisLayout(); }), animated_(this, "animated", true), labelNode_(std::make_shared<control::Label>()),
+          marks_(std::make_shared<shape::Path>()), minorMarks_(std::make_shared<shape::Path>())
+    {
+        control::installStyles();
+        getStyleClass().setAll("axis");
+        marks_->getStyleClass().add("axis-tick-mark");
+        minorMarks_->getStyleClass().add("axis-minor-tick-mark");
+        labelNode_->getStyleClass().add("axis-label");
+        getChildren().setAll(labelNode_, marks_, minorMarks_);
+        sideChanged();
+    }
+
+    void AxisBase::requestAxisLayout()
+    {
+        requestLayout();
+        if (changed_)
+            changed_();
+    }
+
+    void AxisBase::sideChanged()
+    {
+        using css::PseudoClass;
+        for (const auto& [side, name] : {std::pair(Side::TOP, "top"), std::pair(Side::BOTTOM, "bottom"), std::pair(Side::LEFT, "left"), std::pair(Side::RIGHT, "right")})
+            pseudoClassStateChanged(PseudoClass::getPseudoClass(name), getSide() == side);
+        labelNode_->setRotate(isVertical() ? -90 : 0);
+        requestAxisLayout();
+    }
+
+    double AxisBase::labelHeight() const { return detail::TextLayout::lineHeight(getTickLabelFont()); }
+    double AxisBase::rotationFor(double, double) const { return getTickLabelRotation(); }
+    geometry::Point2D AxisBase::rotatedSize(double width, double height, double degrees)
+    {
+        const double angle = degrees * std::numbers::pi / 180, c = std::abs(std::cos(angle)), s = std::abs(std::sin(angle));
+        return {width * c + height * s, width * s + height * c};
+    }
+
+    double AxisBase::breadth(double length) const
+    {
+        length = length > 0 ? length : UNKNOWN_LENGTH;
+        double result = isTickMarkVisible() && getTickLength() > 0 ? getTickLength() : 0;
+        if (isTickLabelsVisible())
+        {
+            double width = 0;
+            for (const auto& text : labelsFor(length))
+                width = std::max(width, detail::TextLayout::measure(text, getTickLabelFont()));
+            const auto size = rotatedSize(width, labelHeight(), rotationFor(length, width));
+            result += getTickLabelGap() + (isVertical() ? size.getX() : size.getY());
+        }
+        return std::ceil(result + (getLabel().empty() ? 0 : labelNode_->prefHeight(-1)));
+    }
+    double AxisBase::computePrefWidth(double height) const { return isVertical() ? breadth(height) : UNKNOWN_LENGTH; }
+    double AxisBase::computePrefHeight(double width) const { return isVertical() ? UNKNOWN_LENGTH : breadth(width); }
+
+    std::vector<double> AxisBase::tickPositions() const
+    {
+        std::vector<double> result;
+        for (const auto& tick : ticks_)
+            result.push_back(tick.position);
+        return result;
+    }
+
+    void AxisBase::arrange(double x, double y, double width, double height)
+    {
+        resizeRelocate(x, y, width, height);
+        requestLayout(); // the data may be different although the size is not
+        layout();
+    }
+
+    void AxisBase::layoutChildren()
+    {
+        const bool vertical = isVertical();
+        const Side side = getSide();
+        const double length = axisLength(), across = vertical ? getWidth() : getHeight();
+        ticks_ = length > 0 ? updateTicks(length) : std::vector<Tick>();
+
+        // Distances from the edge that touches the chart, turned into places on the axis.
+        const bool reversed = side == Side::TOP || side == Side::LEFT;
+        const auto place = [&](double distance) { return reversed ? across - distance : distance; };
+        const auto draw = [&](shape::Path& path, const std::vector<double>& positions, double size, bool line) {
+            std::vector<std::shared_ptr<shape::PathElement>> elements;
+            const auto segment = [&](double a, double from, double b, double to) {
+                elements.push_back(vertical ? std::make_shared<shape::MoveTo>(from, a) : std::make_shared<shape::MoveTo>(a, from));
+                elements.push_back(vertical ? std::make_shared<shape::LineTo>(to, b) : std::make_shared<shape::LineTo>(b, to));
+            };
+            const double edge = place(reversed ? -0.5 : 0.5);
+            if (line)
+                segment(0, edge, length, edge);
+            for (const double position : positions)
+                if (const double at = std::floor(std::min(position, length - 0.5)) + 0.5; position >= -0.01 && position <= length + 0.01)
+                    segment(at, edge, at, place(size));
+            path.getElements().setAll(elements);
+        };
+        const double tickLength = isTickMarkVisible() ? getTickLength() : 0;
+        draw(*marks_, isTickMarkVisible() ? tickPositions() : std::vector<double>(), tickLength, true);
+        draw(*minorMarks_, isTickMarkVisible() && length > 0 ? minorTickPositions() : std::vector<double>(), minorLength(), false);
+
+        const std::size_t wanted = isTickLabelsVisible() ? ticks_.size() : 0;
+        while (texts_.size() > wanted)
+        {
+            getChildren().remove(texts_.back());
+            texts_.pop_back();
+        }
+        while (texts_.size() < wanted)
+        {
+            texts_.push_back(std::make_shared<text::Text>());
+            texts_.back()->setManaged(false);
+            texts_.back()->setTextOrigin(geometry::VPos::TOP);
+            getChildren().add(texts_.back());
+        }
+        double greatest = 0;
+        for (std::size_t i = 0; i < wanted; ++i)
+        {
+            texts_[i]->setText(ticks_[i].label);
+            texts_[i]->setFont(getTickLabelFont());
+            texts_[i]->setFill(getTickLabelFill());
+            greatest = std::max(greatest, texts_[i]->getLayoutBounds().getWidth());
+        }
+        const double rotation = rotationFor(length, greatest);
+        double taken = 0;
+        double end = -INFINITY, previous = 0;
+        for (std::size_t i = 0; i < wanted; ++i)
+        {
+            auto& text = *texts_[i];
+            const auto box = text.getLayoutBounds();
+            const auto size = rotatedSize(box.getWidth(), box.getHeight(), rotation);
+            taken = std::max(taken, vertical ? size.getX() : size.getY());
+            const double at = ticks_[i].position, distance = tickLength + getTickLabelGap() + (vertical ? size.getX() : size.getY()) / 2;
+            text.setRotate(rotation);
+            const double cx = vertical ? place(distance) : at, cy = vertical ? at : place(distance);
+            text.relocate(std::round(cx - box.getWidth() / 2), std::round(cy - box.getHeight() / 2));
+            // A label that would cover the one before is left out.
+            const double half = (vertical ? size.getY() * 0.8 : size.getX()) / 2, away = i == 0 ? INFINITY : std::abs(at - previous);
+            const bool fits = away >= half + end + (vertical ? 0 : 2);
+            text.setVisible(fits && at >= -0.01 && at <= length + 0.01);
+            if (text.isVisible())
+            {
+                previous = at;
+                end = half;
+            }
+        }
+
+        labelNode_->setVisible(!getLabel().empty());
+        if (labelNode_->isVisible())
+        {
+            const double height = labelNode_->prefHeight(-1), width = std::min(length, labelNode_->prefWidth(-1));
+            const double distance = tickLength + (wanted > 0 ? getTickLabelGap() + taken : 0) + height / 2;
+            const double cx = vertical ? place(distance) : length / 2, cy = vertical ? length / 2 : place(distance);
+            labelNode_->resizeRelocate(std::round(cx - width / 2), std::round(cy - height / 2), width, height);
+        }
+    }
+
+    // ---- Numbers ------------------------------------------------------------------------------
+
+    namespace
+    {
+        /// The least of 1, 2.5 and 5 times a power of ten that is not below a value.
+        double niceUnit(double atLeast)
+        {
+            const double power = std::pow(10, std::floor(std::log10(atLeast)));
+            for (const double step : {1.0, 2.5, 5.0})
+                if (step * power >= atLeast * (1 - 1e-9))
+                    return step * power;
+            return 10 * power;
+        }
+        double decimals(double unit)
+        {
+            int digits = 0;
+            for (double value = std::abs(unit); digits < 10 && std::abs(value - std::round(value)) > 1e-6 * std::max(1.0, value); value *= 10)
+                ++digits;
+            return digits;
+        }
+    }
+
+    std::any NumberAxis::autoRange(double minValue, double maxValue, double length, double labelSize) const
+    {
+        if (isForceZeroInRange())
+        {
+            minValue = std::min(minValue, 0.0);
+            maxValue = std::max(maxValue, 0.0);
+        }
+        // A little air around the data, but not beyond zero.
+        const double span = maxValue - minValue, air = 0.01 * (span == 0 ? std::abs(minValue) : span);
+        const double low = minValue >= 0 ? std::max(0.0, minValue - air) : minValue - air, high = maxValue <= 0 ? std::min(0.0, maxValue + air) : maxValue + air;
+        if (high <= low)
+            return Range{low, high, 1};
+        const double count = std::clamp(std::floor(length / (1.5 * labelSize)), 2.0, 20.0);
+        for (double unit = niceUnit((high - low) / count);; unit = niceUnit(unit * 1.01))
+        {
+            const Range range{std::floor(low / unit + 1e-9) * unit + 0.0, std::ceil(high / unit - 1e-9) * unit + 0.0, unit};
+            if (isVertical() || range.upper - range.lower <= 2 * unit)
+                return range;
+            double width = 0;
+            for (const double value : {range.lower, range.upper, range.lower + unit, range.upper - unit})
+                width = std::max(width, detail::TextLayout::measure(format(value, unit), getTickLabelFont()));
+            if (width + 4 <= length * unit / (range.upper - range.lower))
+                return range;
+        }
+    }
+    void NumberAxis::setRange(const std::any& range, bool)
+    {
+        const auto& [lower, upper, unit] = std::any_cast<const Range&>(range);
+        setLowerBound(lower);
+        setUpperBound(upper);
+        setTickUnit(unit);
+        setScale(calculateNewScale(axisLength(), lower, upper));
+    }
+    std::any NumberAxis::getRange() const { return Range{getLowerBound(), getUpperBound(), getTickUnit()}; }
+
+    std::vector<double> NumberAxis::calculateTickValues(double, const std::any& range) const
+    {
+        const auto& [lower, upper, unit] = std::any_cast<const Range&>(range);
+        std::vector<double> result{lower};
+        if (unit > 0 && upper > lower && (upper - lower) / unit <= 2000)
+            for (double i = std::floor(lower / unit + 1e-9) + 1; i * unit < upper - unit * 1e-6; ++i)
+                result.push_back(i * unit);
+        if (upper > lower)
+            result.push_back(upper);
+        return result;
+    }
+    std::vector<double> NumberAxis::calculateMinorTickMarks() const
+    {
+        std::vector<double> result;
+        const double lower = getLowerBound(), upper = getUpperBound(), unit = getTickUnit(), step = unit / std::max(1, getMinorTickCount());
+        if (unit <= 0 || (upper - lower) / step > 10000)
+            return result;
+        for (double i = std::ceil(lower / step - 1e-9); i * step < upper; ++i)
+            if (std::fmod(std::abs(i), getMinorTickCount()) != 0)
+                result.push_back(i * step);
+        return result;
+    }
+
+    std::string NumberAxis::format(double value, double unit) const
+    {
+        if (getTickLabelFormatter())
+            return getTickLabelFormatter()->toString(value);
+        const int digits = static_cast<int>(decimals(unit));
+        std::string text = std::format("{:.{}f}", std::abs(value), digits);
+        for (auto at = static_cast<int>(text.find('.') == std::string::npos ? text.size() : text.find('.')) - 3; at > 0; at -= 3)
+            text.insert(static_cast<std::size_t>(at), ",");
+        const bool zero = text.find_first_not_of("0.,") == std::string::npos;
+        return value < 0 && !zero ? "-" + text : text;
+    }
+    std::string NumberAxis::getTickMarkLabel(const double& value) const { return format(value, getTickUnit()); }
+    std::vector<std::string> NumberAxis::labelsFor(double length) const
+    {
+        const std::any range = isAutoRanging() ? ValueAxis::autoRange(length) : getRange();
+        std::vector<std::string> result;
+        for (const double value : calculateTickValues(length, range))
+            result.push_back(format(value, std::any_cast<const Range&>(range).unit)); // the unit is not set yet
+        return result;
+    }
+
+    std::string NumberAxis::DefaultFormatter::toString(const double& value) const
+    {
+        return prefix_ + std::format("{:.{}f}", value, static_cast<int>(decimals(axis_.getTickUnit()))) + suffix_;
+    }
+    double NumberAxis::DefaultFormatter::fromString(const std::string& text) const
+    {
+        const std::size_t from = text.starts_with(prefix_) ? prefix_.size() : 0;
+        return std::stod(text.substr(from, text.size() - from - (text.ends_with(suffix_) ? suffix_.size() : 0)));
+    }
+
+    // ---- Categories ---------------------------------------------------------------------------
+
+    CategoryAxis::CategoryAxis()
+        : startMargin_(this, this, "startMargin", "-fx-start-margin", 5.0, [this] { requestAxisLayout(); }), endMargin_(this, this, "endMargin", "-fx-end-margin", 5.0, [this] { requestAxisLayout(); }),
+          gapStartAndEnd_(this, this, "gapStartAndEnd", "-fx-gap-start-and-end", true, [this] { requestAxisLayout(); }), categorySpacing_(this, "categorySpacing", 1.0)
+    {
+        categories_.subscribe([this] {
+            if (updating_)
+                return;
+            own_ = false;
+            requestAxisLayout();
+        });
+    }
+
+    void CategoryAxis::invalidateRange(const std::vector<std::string>& data)
+    {
+        if (!own_)
+            return;
+        std::vector<std::string> names;
+        std::set<std::string> known;
+        for (const auto& name : data)
+            if (known.insert(name).second)
+                names.push_back(name);
+        if (names == categories_.asVector())
+            return;
+        updating_ = true;
+        categories_.setAll(names);
+        updating_ = false;
+    }
+
+    double CategoryAxis::spacingFor(double length) const
+    {
+        const double free = length - getStartMargin() - getEndMargin(), count = std::max(1, categories_.size() - (isGapStartAndEnd() ? 0 : 1));
+        return std::max(0.0, free / count);
+    }
+    std::any CategoryAxis::autoRange(double) const { return {}; }
+    void CategoryAxis::setRange(const std::any&, bool) {}
+    std::vector<std::string> CategoryAxis::calculateTickValues(double, const std::any&) const { return categories_.asVector(); }
+    void CategoryAxis::layoutChildren()
+    {
+        categorySpacing_.store(spacingFor(axisLength()));
+        Axis::layoutChildren();
+    }
+
+    double CategoryAxis::numericPosition(double value) const
+    {
+        const double from = getStartMargin() + (value + (isGapStartAndEnd() ? 0.5 : 0)) * getCategorySpacing();
+        return isVertical() ? getHeight() - from : from;
+    }
+    double CategoryAxis::getDisplayPosition(const std::string& value) const { return isValueOnAxis(value) ? numericPosition(toNumericValue(value)) : std::numeric_limits<double>::quiet_NaN(); }
+    double CategoryAxis::getZeroPosition() const { return isVertical() ? getHeight() : 0; }
+    std::string CategoryAxis::toRealValue(double value) const { return isNumericOnAxis(value) ? categories_.get(static_cast<int>(value)) : std::string(); }
+    std::string CategoryAxis::getValueForDisplay(double displayPosition) const
+    {
+        const double from = isVertical() ? getHeight() - displayPosition : displayPosition;
+        return toRealValue(std::floor((from - getStartMargin()) / std::max(1e-9, getCategorySpacing()) + (isGapStartAndEnd() ? 0 : 0.5)));
+    }
+    /// Names that are too long for their space are written upwards.
+    double CategoryAxis::rotationFor(double length, double labelWidth) const
+    {
+        return getTickLabelRotation() == 0 && !isVertical() && labelWidth > spacingFor(length) ? 90 : getTickLabelRotation();
+    }
+}

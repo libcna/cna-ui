@@ -32,12 +32,15 @@ namespace cnaui::detail
     {
         struct FontNames
         {
-            css::NameId font = css::nameId("-fx-font"), family = css::nameId("-fx-font-family"), size = css::nameId("-fx-font-size"),
-                        weight = css::nameId("-fx-font-weight"), style = css::nameId("-fx-font-style");
+            explicit FontNames(const std::string& name)
+                : font(css::nameId(name)), family(css::nameId(name + "-family")), size(css::nameId(name + "-size")), weight(css::nameId(name + "-weight")), style(css::nameId(name + "-style"))
+            {
+            }
+            css::NameId font, family, size, weight, style;
         };
         const FontNames& fontNames()
         {
-            static const FontNames names;
+            static const FontNames names("-fx-font");
             return names;
         }
 
@@ -375,6 +378,63 @@ namespace cnaui::detail
                 return static_cast<FontWeight>(static_cast<int>(value.number / 100) * 100);
             return css::toEnum<FontWeight>(value, names);
         }
+
+        /// Reads a font property and its four parts.
+        /// @param declaration returns what is declared for a name, if anything.
+        /// @return the font and the strongest origin, or nothing without a declaration.
+        template <typename Declaration>
+        std::optional<std::pair<Font, StyleOrigin>> fontFrom(const FontNames& names, const Font& base, const css::Units& units, Declaration declaration)
+        {
+            std::string family = base.getFamily();
+            FontWeight weight = base.getWeight();
+            FontPosture posture = base.getPosture();
+            double size = base.getSize();
+            std::optional<StyleOrigin> whole, declared;
+            // A part does not count against the whole font from a stronger style sheet.
+            const auto read = [&](css::NameId name) -> std::optional<CssValue> {
+                const std::optional<css::StyleLookup::Found> found = declaration(name);
+                if (!found || (whole && found->origin < *whole))
+                    return std::nullopt;
+                if (name == names.font)
+                    whole = found->origin;
+                declared = declared ? std::max(*declared, found->origin) : found->origin;
+                return found->value;
+            };
+            const auto readSize = [&](const CssValue& value) {
+                bool percent = false;
+                if (const auto s = css::toSize(value, units, &percent))
+                    size = percent ? *s * base.getSize() : *s;
+            };
+            if (const auto value = read(names.font))
+            {
+                // [[ <style> || <weight> ]? <size> <family> ]
+                weight = FontWeight::NORMAL;
+                posture = FontPosture::REGULAR;
+                for (const auto* part : value->layers().front()->parts())
+                    if (part->isIdentifier("normal"))
+                        continue;
+                    else if (part->kind == CssValue::Kind::Number && !toWeight(*part))
+                        readSize(*part);
+                    else if (const auto w = toWeight(*part))
+                        weight = *w;
+                    else if (const auto p = css::StyleConverter<FontPosture>::convert(*part, units))
+                        posture = *p;
+                    else if (part->kind == CssValue::Kind::String || part->kind == CssValue::Kind::Identifier)
+                        family = part->text;
+            }
+            if (const auto value = read(names.family))
+            {
+                const auto* first = value->layers().front();
+                family = first->kind == CssValue::Kind::List ? first->toString() : first->text;
+            }
+            if (const auto value = read(names.size))
+                readSize(*value);
+            if (const auto value = read(names.weight))
+                weight = toWeight(*value).value_or(weight);
+            if (const auto value = read(names.style))
+                posture = css::StyleConverter<FontPosture>::convert(*value, units).value_or(posture);
+            return declared ? std::optional(std::pair(Font::font(family, weight, posture, size), *declared)) : std::nullopt;
+        }
     }
 
     void StyleEngine::style(Node& node)
@@ -389,59 +449,20 @@ namespace cnaui::detail
             inherited->second = StyleOrigin::USER_AGENT;
         const Font base = inherited ? inherited->first : Font();
         styles.units_.fontSize = base.getSize();
-        std::string family = base.getFamily();
-        FontWeight weight = base.getWeight();
-        FontPosture posture = base.getPosture();
-        double size = base.getSize();
-        std::optional<StyleOrigin> declared;
-        const auto declaration = [&](css::NameId name) -> std::optional<CssValue> {
+        styles.font_ = fontFrom(fontNames(), base, styles.units_, [&](css::NameId name) -> std::optional<css::StyleLookup::Found> {
             const auto* entry = node.styles_->find(name);
             if (entry == nullptr || entry->value->isIdentifier("inherit"))
                 return std::nullopt;
-            declared = declared ? std::max(*declared, entry->origin) : entry->origin;
-            return styles.resolve(*entry->value, node, 0);
-        };
-        const auto readSize = [&](const CssValue& value) {
-            bool percent = false;
-            if (const auto s = css::toSize(value, styles.units_, &percent))
-                size = percent ? *s * base.getSize() : *s;
-        };
-        const auto& names = fontNames();
-        if (const auto value = declaration(names.font))
-        {
-            // [[ <style> || <weight> ]? <size> <family> ]
-            weight = FontWeight::NORMAL;
-            posture = FontPosture::REGULAR;
-            for (const auto* part : value->layers().front()->parts())
-                if (part->isIdentifier("normal"))
-                    continue;
-                else if (part->kind == CssValue::Kind::Number && !toWeight(*part))
-                    readSize(*part);
-                else if (const auto w = toWeight(*part))
-                    weight = *w;
-                else if (const auto p = css::StyleConverter<FontPosture>::convert(*part, styles.units_))
-                    posture = *p;
-                else if (part->kind == CssValue::Kind::String || part->kind == CssValue::Kind::Identifier)
-                    family = part->text;
-        }
-        if (const auto value = declaration(names.family))
-        {
-            const auto* first = value->layers().front();
-            family = first->kind == CssValue::Kind::List ? first->toString() : first->text;
-        }
-        if (const auto value = declaration(names.size))
-            readSize(*value);
-        if (const auto value = declaration(names.weight))
-            weight = toWeight(*value).value_or(weight);
-        if (const auto value = declaration(names.style))
-            posture = css::StyleConverter<FontPosture>::convert(*value, styles.units_).value_or(posture);
-        styles.font_ = declared ? std::optional(std::pair(Font::font(family, weight, posture, size), *declared)) : inherited;
-        if (declared && inherited)
-            styles.font_->second = std::max(*declared, inherited->second);
+            return css::StyleLookup::Found{styles.resolve(*entry->value, node, 0), entry->origin};
+        });
+        if (!styles.font_)
+            styles.font_ = inherited;
+        else if (inherited)
+            styles.font_->second = std::max(styles.font_->second, inherited->second);
 
         node.cssFont_ = styles.font_;
         for (auto* property : node.styleableProperties())
-            if (property->cssName() == names.font && property->getStyleOrigin() == StyleOrigin::USER && (!styles.font_ || styles.font_->second == StyleOrigin::USER_AGENT))
+            if (property->cssName() == fontNames().font && property->getStyleOrigin() == StyleOrigin::USER && (!styles.font_ || styles.font_->second == StyleOrigin::USER_AGENT))
                 if (const auto* font = dynamic_cast<const css::StyleableProperty<Font>*>(property))
                     node.cssFont_ = std::pair(font->getValue(), StyleOrigin::USER);
         if (node.cssFont_)
@@ -498,3 +519,13 @@ namespace cnaui::detail
 }
 
 void cnaui::detail::addUserAgentStylesheet(std::string_view text) { StyleEngine::addUserAgentStylesheet(text); }
+
+namespace cnaui::css
+{
+    std::optional<std::pair<scene::text::Font, StyleOrigin>> readFontNamed(const StyleLookup& styles, const std::string& property)
+    {
+        const auto inherited = styles.font();
+        const scene::text::Font base = inherited ? inherited->first : scene::text::Font();
+        return detail::fontFrom(detail::FontNames(property), base, styles.units(), [&](NameId name) { return styles.find(name, false); });
+    }
+}

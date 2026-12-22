@@ -1,0 +1,492 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+#include "CNAUI/scene/chart/PieChart.hpp"
+#include "CNAUI/scene/chart/XYChart.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "Styles.hpp"
+
+namespace cnaui::scene::chart
+{
+    using geometry::Side;
+
+    // ---- Chart --------------------------------------------------------------------------------
+
+    Chart::Chart()
+        : title_(this, "title", "", [this] { titleLabel_->setText(getTitle()); requestLayout(); }), titleSide_(this, this, "titleSide", "-fx-title-side", Side::TOP, [this] { requestLayout(); }),
+          legendSide_(this, this, "legendSide", "-fx-legend-side", Side::BOTTOM, [this] { requestLayout(); }),
+          legendVisible_(this, this, "legendVisible", "-fx-legend-visible", true, [this] { requestLayout(); }), animated_(this, "animated", true),
+          legend_(this, "legend", nullptr, [this] { requestLayout(); }), titleLabel_(std::make_shared<control::Label>()), items_(std::make_shared<layout::FlowPane>(10, 4)), content_(std::make_shared<Area>())
+    {
+        control::installStyles();
+        getStyleClass().setAll("chart");
+        titleLabel_->getStyleClass().add("chart-title");
+        items_->getStyleClass().add("chart-legend");
+        content_->getStyleClass().add("chart-content");
+        getChildren().setAll(titleLabel_, content_);
+        setLegend(items_);
+    }
+
+    void Chart::setLegendItems(std::vector<LegendItem> items)
+    {
+        std::vector<NodePtr> labels;
+        for (auto& [text, classes] : items)
+        {
+            auto symbol = std::make_shared<Region>();
+            symbol->getStyleClass().setAll(classes);
+            symbol->getStyleClass().add("chart-legend-item-symbol");
+            auto label = std::make_shared<control::Label>(text, symbol);
+            label->getStyleClass().add("chart-legend-item");
+            labels.push_back(label);
+        }
+        items_->getChildren().setAll(labels);
+    }
+
+    void Chart::layoutChildren()
+    {
+        double left = snappedLeftInset(), top = snappedTopInset(), right = getWidth() - snappedRightInset(), bottom = getHeight() - snappedBottomInset();
+        // Takes a strip at one side away from the space that is left.
+        const auto dock = [&](Node& node, Side side) {
+            const double width = right - left, height = bottom - top;
+            if (width <= 0 || height <= 0)
+                return;
+            if (side == Side::TOP || side == Side::BOTTOM)
+            {
+                const double w = std::min(width, std::ceil(node.prefWidth(-1))), h = std::min(height, std::ceil(node.prefHeight(width)));
+                node.resizeRelocate(std::round(left + (width - w) / 2), side == Side::TOP ? top : bottom - h, w, h);
+                (side == Side::TOP ? top : bottom) += side == Side::TOP ? h : -h;
+            }
+            else
+            {
+                const double w = std::min(width, std::ceil(node.prefWidth(-1))), h = std::min(height, std::ceil(node.prefHeight(w)));
+                node.resizeRelocate(side == Side::LEFT ? left : right - w, std::round(top + (height - h) / 2), w, h);
+                (side == Side::LEFT ? left : right) += side == Side::LEFT ? w : -w;
+            }
+        };
+        titleLabel_->setVisible(!getTitle().empty());
+        if (titleLabel_->isVisible())
+            dock(*titleLabel_, getTitleSide());
+        if (shownLegend_ != getLegend())
+        {
+            if (shownLegend_)
+                getChildren().remove(shownLegend_);
+            shownLegend_ = getLegend();
+            if (shownLegend_)
+                getChildren().add(shownLegend_);
+        }
+        const bool legend = isLegendVisible() && shownLegend_ && (shownLegend_ != items_ || !items_->getChildren().isEmpty());
+        if (shownLegend_)
+            shownLegend_->setVisible(legend);
+        if (legend)
+        {
+            const bool vertical = getLegendSide() == Side::LEFT || getLegendSide() == Side::RIGHT;
+            items_->setOrientation(vertical ? geometry::Orientation::VERTICAL : geometry::Orientation::HORIZONTAL);
+            items_->setPrefWrapLength(vertical ? bottom - top : right - left);
+            dock(*shownLegend_, getLegendSide());
+        }
+        content_->resizeRelocate(left, top, std::max(0.0, right - left), std::max(0.0, bottom - top));
+        const double x = content_->snappedLeftInset(), y = content_->snappedTopInset();
+        layoutChartChildren(y, x, std::max(0.0, content_->getWidth() - x - content_->snappedRightInset()), std::max(0.0, content_->getHeight() - y - content_->snappedBottomInset()));
+    }
+
+    // ---- XYChart ------------------------------------------------------------------------------
+
+    XYChartCore::XYChartCore(std::shared_ptr<AxisBase> xAxis, std::shared_ptr<AxisBase> yAxis)
+        : alternativeColumnFillVisible_(this, this, "alternativeColumnFillVisible", "-fx-alternative-column-fill-visible", false, [this] { requestChartLayout(); }),
+          alternativeRowFillVisible_(this, this, "alternativeRowFillVisible", "-fx-alternative-row-fill-visible", true, [this] { requestChartLayout(); }),
+          verticalZeroLineVisible_(this, this, "verticalZeroLineVisible", "-fx-vertical-zero-line-visible", true, [this] { requestChartLayout(); }),
+          horizontalZeroLineVisible_(this, this, "horizontalZeroLineVisible", "-fx-horizontal-zero-line-visible", true, [this] { requestChartLayout(); }),
+          verticalGridLinesVisible_(this, this, "verticalGridLinesVisible", "-fx-vertical-grid-lines-visible", true, [this] { requestChartLayout(); }),
+          horizontalGridLinesVisible_(this, this, "horizontalGridLinesVisible", "-fx-horizontal-grid-lines-visible", true, [this] { requestChartLayout(); }), xAxis_(std::move(xAxis)),
+          yAxis_(std::move(yAxis)), background_(std::make_shared<Region>()), columnFill_(std::make_shared<shape::Path>()), rowFill_(std::make_shared<shape::Path>()),
+          verticalLines_(std::make_shared<shape::Path>()), horizontalLines_(std::make_shared<shape::Path>()), verticalZero_(std::make_shared<shape::Line>()), horizontalZero_(std::make_shared<shape::Line>()),
+          plot_(std::make_shared<Area>())
+    {
+        if (!xAxis_ || !yAxis_)
+            throw std::invalid_argument("A chart needs two axes");
+        if (!xAxis_->sideProperty().isBound() && xAxis_->isVertical())
+            xAxis_->setSide(Side::BOTTOM);
+        if (!yAxis_->sideProperty().isBound() && !yAxis_->isVertical())
+            yAxis_->setSide(Side::LEFT);
+        for (const auto& axis : {xAxis_, yAxis_})
+            axis->setChanged([this] { requestChartLayout(); });
+        background_->getStyleClass().setAll("chart-plot-background");
+        for (const auto& [node, name] : {std::pair<Node*, const char*>(columnFill_.get(), "chart-alternative-column-fill"), {rowFill_.get(), "chart-alternative-row-fill"}, {verticalLines_.get(), "chart-vertical-grid-lines"},
+                                         {horizontalLines_.get(), "chart-horizontal-grid-lines"}, {verticalZero_.get(), "chart-vertical-zero-line"}, {horizontalZero_.get(), "chart-horizontal-zero-line"},
+                                         {plot_.get(), "plot-content"}})
+        {
+            node->getStyleClass().add(name);
+            if (node != plot_.get())
+                node->setMouseTransparent(true);
+        }
+        plot_->setPickOnBounds(false);
+        plot_->setClip(std::make_shared<shape::Rectangle>());
+        getChartChildren().setAll(background_, columnFill_, rowFill_, verticalLines_, horizontalLines_, verticalZero_, horizontalZero_, plot_, xAxis_, yAxis_);
+    }
+
+    XYChartCore::~XYChartCore()
+    {
+        for (const auto& axis : {xAxis_, yAxis_})
+            axis->setChanged({});
+        for (const auto& [series, data] : shown_)
+        {
+            series->chart_ = nullptr;
+            for (const auto& point : data)
+                point->chart_ = nullptr;
+        }
+    }
+
+    NodePtr XYChartCore::makeSymbol() const { return std::make_shared<layout::StackPane>(); }
+
+    void XYChartCore::adopt(SeriesCore& series, bool mine)
+    {
+        auto* chart = mine ? this : nullptr;
+        if (!mine && series.chart_ != this)
+            return;
+        series.chart_ = chart;
+        for (const auto& point : series.points())
+            point->chart_ = chart;
+    }
+
+    void XYChartCore::dataChanged()
+    {
+        if (synchronizing_)
+            return;
+        stale_ = true;
+        for (const auto& series : allSeries()) // so that they can ask for their nodes
+            adopt(*series, true);
+        requestChartLayout();
+    }
+
+    void XYChartCore::synchronize()
+    {
+        if (!stale_ || synchronizing_)
+            return;
+        synchronizing_ = true;
+        stale_ = false;
+        std::vector<Shown> now;
+        for (const auto& series : allSeries())
+            now.push_back({series, series->points()});
+        const auto before = std::exchange(shown_, now);
+        for (const auto& [series, data] : before)
+        {
+            series->chart_ = nullptr;
+            for (const auto& point : data)
+                point->chart_ = nullptr;
+        }
+        std::vector<NodePtr> nodes;
+        std::vector<LegendItem> legend;
+        for (std::size_t i = 0; i < shown_.size(); ++i)
+        {
+            const auto& [series, data] = shown_[i];
+            adopt(*series, true);
+            const std::vector<std::string> common{"series" + std::to_string(i), "default-color" + std::to_string(i % 8)};
+            const auto style = [](Node& node, std::vector<std::string>& given, std::vector<std::string> classes) {
+                if (given == classes)
+                    return;
+                for (const auto& name : given)
+                    node.getStyleClass().remove(name);
+                node.getStyleClass().addAll(classes);
+                given = std::move(classes);
+            };
+            if (!series->node_.get())
+                series->node_.set(series->made_ = makeSeriesNode());
+            if (const auto& node = series->node_.get())
+            {
+                std::vector<Node*> parts{node.get()};
+                for (const auto& child : node->childNodes()) // an area and its line
+                    parts.push_back(child.get());
+                for (auto* part : parts)
+                {
+                    for (int n = part->getStyleClass().size(); n-- > 0;)
+                        if (const auto& name = part->getStyleClass().get(n); name.starts_with("series") || name.starts_with("default-color"))
+                            part->getStyleClass().removeAt(n);
+                    part->getStyleClass().addAll(common);
+                }
+                nodes.push_back(node);
+            }
+            for (std::size_t j = 0; j < data.size(); ++j)
+            {
+                auto& point = *data[j];
+                if (point.node_.get() && point.node_.get() == point.made_ && !hasSymbols())
+                    point.node_.set(nullptr);
+                if (!point.node_.get())
+                {
+                    point.classes_.clear();
+                    point.node_.set(point.made_ = hasSymbols() ? makeSymbol() : nullptr);
+                }
+                if (const auto& node = point.node_.get())
+                {
+                    style(*node, point.classes_, {symbolClass(), common[0], "data" + std::to_string(j), common[1]});
+                    nodes.push_back(node);
+                }
+            }
+            auto classes = legendClasses();
+            classes.insert(classes.end(), common.begin(), common.end());
+            legend.push_back({series->getName(), std::move(classes)});
+        }
+        if (nodes != getPlotChildren().asVector())
+            getPlotChildren().setAll(nodes);
+        setLegendItems(std::move(legend));
+        synchronizing_ = false;
+    }
+
+    std::vector<XYChartCore::Point> XYChartCore::pointsOf(const Shown& series, SortingPolicy policy) const
+    {
+        std::vector<Point> result;
+        for (const auto& point : series.data)
+            result.push_back({point->numeric(*xAxis_, true), point->numeric(*yAxis_, false), point.get()});
+        if (policy != SortingPolicy::NONE)
+            std::ranges::stable_sort(result, {}, policy == SortingPolicy::X_AXIS ? &Point::x : &Point::y);
+        return result;
+    }
+
+    void XYChartCore::center(Node& node, double x, double y)
+    {
+        const double w = node.prefWidth(-1), h = node.prefHeight(-1);
+        node.resizeRelocate(x - w / 2, y - h / 2, w, h);
+    }
+
+    void XYChartCore::layoutChartChildren(double top, double left, double width, double height)
+    {
+        synchronize();
+        for (const bool ofX : {true, false})
+        {
+            auto& axis = ofX ? *xAxis_ : *yAxis_;
+            rangeFromData(ofX); // also for the names of categories, which rangeOf() refers to
+            if (const auto numbers = rangeOf(ofX); axis.isAutoRanging() && !numbers.empty())
+                axis.invalidateNumericRange(numbers);
+        }
+        // The size of one axis depends on the length of the other.
+        double xHeight = 0, yWidth = 0;
+        for (int i = 0; i < 2; ++i)
+        {
+            yWidth = std::min(width, yAxis_->prefWidth(std::max(1.0, height - xHeight)));
+            xHeight = std::min(height, xAxis_->prefHeight(std::max(1.0, width - yWidth)));
+            for (const auto& axis : {xAxis_, yAxis_})
+                axis->requestLayout(); // the preferred sizes are kept otherwise
+        }
+        const double w = std::max(0.0, width - yWidth), h = std::max(0.0, height - xHeight);
+        const double x = yAxis_->getSide() == Side::LEFT ? left + yWidth : left, y = xAxis_->getSide() == Side::BOTTOM ? top : top + xHeight;
+        yAxis_->arrange(yAxis_->getSide() == Side::LEFT ? left : left + w, y, yWidth, h);
+        xAxis_->arrange(x, xAxis_->getSide() == Side::BOTTOM ? top + h : top, w, xHeight);
+
+        background_->resizeRelocate(x, y, w, h);
+        for (Node* node : std::initializer_list<Node*>{columnFill_.get(), rowFill_.get(), verticalLines_.get(), horizontalLines_.get(), verticalZero_.get(), horizontalZero_.get()})
+        {
+            node->setLayoutX(x);
+            node->setLayoutY(y);
+        }
+        plot_->resizeRelocate(x, y, w, h);
+        auto& clip = static_cast<shape::Rectangle&>(*plot_->getClip());
+        // Symbols at the edges are shown as a whole; what is outside the range is not.
+        constexpr double margin = 8;
+        clip.setX(-margin);
+        clip.setY(-margin);
+        clip.setWidth(w + 2 * margin);
+        clip.setHeight(h + 2 * margin);
+
+        using Elements = std::vector<std::shared_ptr<shape::PathElement>>;
+        const auto xs = xAxis_->tickPositions(), ys = yAxis_->tickPositions();
+        const auto lines = [&](shape::Path& path, const std::vector<double>& ticks, bool vertical, bool visible) {
+            Elements elements;
+            const double length = vertical ? w : h;
+            if (visible)
+                for (const double tick : ticks)
+                    if (tick > 0.5 && tick < length - 0.5)
+                    {
+                        const double at = std::floor(tick) + 0.5;
+                        elements.push_back(vertical ? std::make_shared<shape::MoveTo>(at, 0) : std::make_shared<shape::MoveTo>(0, at));
+                        elements.push_back(vertical ? std::make_shared<shape::LineTo>(at, h) : std::make_shared<shape::LineTo>(w, at));
+                    }
+            path.getElements().setAll(elements);
+        };
+        const auto stripes = [&](shape::Path& path, std::vector<double> ticks, bool vertical, bool visible) {
+            Elements elements;
+            std::ranges::sort(ticks);
+            if (visible)
+                for (std::size_t i = 1; i + 1 < ticks.size(); i += 2)
+                {
+                    const double a = ticks[i], b = ticks[i + 1];
+                    const auto corner = [&](double along, double across) { return vertical ? geometry::Point2D(along, across) : geometry::Point2D(across, along); };
+                    const double end = vertical ? h : w;
+                    elements.push_back(std::make_shared<shape::MoveTo>(corner(a, 0).getX(), corner(a, 0).getY()));
+                    for (const auto& p : {corner(b, 0), corner(b, end), corner(a, end)})
+                        elements.push_back(std::make_shared<shape::LineTo>(p.getX(), p.getY()));
+                    elements.push_back(std::make_shared<shape::ClosePath>());
+                }
+            path.getElements().setAll(elements);
+        };
+        lines(*verticalLines_, xs, true, getVerticalGridLinesVisible());
+        lines(*horizontalLines_, ys, false, isHorizontalGridLinesVisible());
+        stripes(*columnFill_, xs, true, isAlternativeColumnFillVisible());
+        stripes(*rowFill_, ys, false, isAlternativeRowFillVisible());
+        const auto zero = [&](shape::Line& line, const AxisBase& axis, bool vertical, bool visible) {
+            const double at = std::floor(axis.getZeroPosition()) + 0.5;
+            line.setVisible(visible && std::isfinite(at) && dynamic_cast<const Axis<std::string>*>(&axis) == nullptr);
+            if (!line.isVisible())
+                return;
+            line.setStartX(vertical ? at : 0);
+            line.setEndX(vertical ? at : w);
+            line.setStartY(vertical ? 0 : at);
+            line.setEndY(vertical ? h : at);
+        };
+        zero(*verticalZero_, *xAxis_, true, isVerticalZeroLineVisible());
+        zero(*horizontalZero_, *yAxis_, false, isHorizontalZeroLineVisible());
+        if (w > 0 && h > 0)
+            layoutPlotChildren();
+    }
+
+    // ---- PieChart -----------------------------------------------------------------------------
+
+    namespace
+    {
+        /// A region in the form of a slice, which the mouse hits only there.
+        class Slice final : public layout::Region
+        {
+        public:
+            Slice() : arc_(std::make_shared<shape::Arc>())
+            {
+                arc_->setType(shape::ArcType::ROUND);
+                setScaleShape(false);
+                setCenterShape(false);
+                setShape(arc_);
+                setPickOnBounds(false);
+            }
+            using Region::contains;
+            [[nodiscard]] bool contains(double x, double y) const override { return arc_->contains(x, y); }
+            void place(double x, double y, double radius, double start, double extent)
+            {
+                resizeRelocate(x - radius, y - radius, 2 * radius, 2 * radius);
+                arc_->setCenterX(radius);
+                arc_->setCenterY(radius);
+                arc_->setRadiusX(radius);
+                arc_->setRadiusY(radius);
+                arc_->setStartAngle(start);
+                arc_->setLength(extent);
+            }
+
+        private:
+            std::shared_ptr<shape::Arc> arc_;
+        };
+    }
+
+    PieChart::PieChart(std::shared_ptr<DataList> data)
+        : data_(this, "data", nullptr,
+                [this] {
+                    watch_ = data_.get() ? util::ScopedSubscription(data_.get()->subscribe([this] { dataChanged(); })) : util::ScopedSubscription();
+                    dataChanged();
+                }),
+          startAngle_(this, this, "startAngle", "-fx-start-angle", 0.0, [this] { requestChartLayout(); }), clockwise_(this, this, "clockwise", "-fx-clockwise", true, [this] { requestChartLayout(); }),
+          labelsVisible_(this, this, "labelsVisible", "-fx-pie-label-visible", true, [this] { requestChartLayout(); }),
+          labelLineLength_(this, this, "labelLineLength", "-fx-label-line-length", 20.0, [this] { requestChartLayout(); }), lines_(std::make_shared<shape::Path>())
+    {
+        lines_->getStyleClass().add("chart-pie-label-line");
+        lines_->setMouseTransparent(true);
+        setData(std::move(data));
+    }
+    PieChart::~PieChart()
+    {
+        for (const auto& item : shown_)
+            item->chart_ = nullptr;
+        for (const auto& item : list())
+            if (item->chart_ == this)
+                item->chart_ = nullptr;
+    }
+    void PieChart::dataChanged()
+    {
+        stale_ = true;
+        for (const auto& item : list())
+            item->chart_ = this;
+        requestChartLayout();
+    }
+    void PieChart::synchronize()
+    {
+        if (!std::exchange(stale_, false))
+            return;
+        for (const auto& item : shown_)
+            item->chart_ = nullptr;
+        shown_ = list();
+        std::vector<NodePtr> nodes{lines_};
+        std::vector<LegendItem> legend;
+        for (std::size_t i = 0; i < shown_.size(); ++i)
+        {
+            auto& item = *shown_[i];
+            item.chart_ = this;
+            if (!item.node_.get())
+            {
+                item.node_.store(std::make_shared<Slice>());
+                item.label_ = std::make_shared<text::Text>();
+                item.label_->getStyleClass().add("chart-pie-label");
+                item.label_->setTextOrigin(geometry::VPos::TOP);
+                item.label_->setMouseTransparent(true);
+            }
+            const std::vector<std::string> classes{"chart-pie", "data" + std::to_string(i), "default-color" + std::to_string(i % 8)};
+            auto& styles = item.node_.get()->getStyleClass();
+            std::vector<std::string> wanted = classes;
+            for (const auto& name : styles)
+                if (name != "chart-pie" && !name.starts_with("data") && !name.starts_with("default-color"))
+                    wanted.push_back(name); // from the application
+            if (styles.asVector() != wanted)
+                styles.setAll(wanted);
+            item.label_->setText(item.getName());
+            nodes.push_back(item.node_.get());
+            nodes.push_back(item.label_);
+            auto symbol = classes;
+            symbol.emplace_back("pie-legend-symbol");
+            legend.push_back({item.getName(), std::move(symbol)});
+        }
+        if (nodes != getChartChildren().asVector())
+            getChartChildren().setAll(nodes);
+        setLegendItems(std::move(legend));
+    }
+
+    void PieChart::layoutChartChildren(double top, double left, double width, double height)
+    {
+        synchronize();
+        double total = 0, labelWidth = 0, labelHeight = 0;
+        for (const auto& item : shown_)
+        {
+            total += std::max(0.0, item->getPieValue());
+            const auto box = item->label_->getLayoutBounds();
+            labelWidth = std::max(labelWidth, box.getWidth());
+            labelHeight = std::max(labelHeight, box.getHeight());
+        }
+        constexpr double gap = 4;
+        const double x = left + width / 2, y = top + height / 2, line = getLabelLineLength();
+        const double bare = std::min(width, height) / 2, labelled = std::min(width / 2 - labelWidth - line - gap, height / 2 - labelHeight / 2 - line - gap);
+        // Without enough space for the names there are none.
+        const bool labels = getLabelsVisible() && labelled > 25;
+        const double radius = std::max(0.0, labels ? labelled : bare);
+        std::vector<std::shared_ptr<shape::PathElement>> lines;
+        double angle = getStartAngle();
+        double lastY = NAN;
+        bool lastRight = false;
+        for (const auto& item : shown_)
+        {
+            const double extent = (isClockwise() ? -360 : 360) * (total > 0 ? std::max(0.0, item->getPieValue()) / total : 0);
+            static_cast<Slice&>(*item->node_.get()).place(x, y, radius, angle, extent);
+            const double middle = (angle + extent / 2) * std::numbers::pi / 180;
+            angle += extent;
+            const double dx = std::cos(middle), dy = -std::sin(middle);
+            const auto box = item->label_->getLayoutBounds();
+            const bool right = dx >= 0;
+            const double ex = x + dx * (radius + line), ey = y + dy * (radius + line);
+            // Names of thin slices would lie on top of each other.
+            const bool visible = labels && extent != 0 && (std::isnan(lastY) || right != lastRight || std::abs(ey - lastY) >= box.getHeight() * 0.8);
+            item->label_->setVisible(visible);
+            if (!visible)
+                continue;
+            lastY = ey;
+            lastRight = right;
+            item->label_->relocate(std::round(right ? ex + gap : ex - gap - box.getWidth()), std::round(ey - box.getHeight() / 2));
+            lines.push_back(std::make_shared<shape::MoveTo>(x + dx * radius, y + dy * radius));
+            lines.push_back(std::make_shared<shape::LineTo>(ex, ey));
+        }
+        lines_->getElements().setAll(lines);
+    }
+}

@@ -19,6 +19,7 @@ add_executable(cnaui_unit_tests
     unit/MenuTests.cpp
     unit/PaneTests.cpp
     unit/PropertyTests.cpp
+    unit/ChartTests.cpp
     unit/CollectionTests.cpp
     unit/ConcurrentTests.cpp
     unit/DialogTests.cpp

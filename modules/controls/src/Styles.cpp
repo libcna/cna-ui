@@ -363,6 +363,47 @@ namespace cnaui::scene::control
 /* Mnemonics are shown while Alt is held. */
 .mnemonic-underline { visibility: hidden; -fx-stroke-width: 1; }
 :show-mnemonics .mnemonic-underline { visibility: visible; }
+
+/* Charts. Applications change the colors through CHART_COLOR_1 to CHART_COLOR_8 or the classes of a series. */
+.chart {
+    CHART_COLOR_1: #2f7dd1; CHART_COLOR_2: #e0762f; CHART_COLOR_3: #3a9d5d; CHART_COLOR_4: #c94f4f;
+    CHART_COLOR_5: #8a63c7; CHART_COLOR_6: #c9a227; CHART_COLOR_7: #3aa6a6; CHART_COLOR_8: #7a8794;
+    -fx-padding: 5;
+}
+.default-color0 { -fx-chart-color: CHART_COLOR_1; }
+.default-color1 { -fx-chart-color: CHART_COLOR_2; }
+.default-color2 { -fx-chart-color: CHART_COLOR_3; }
+.default-color3 { -fx-chart-color: CHART_COLOR_4; }
+.default-color4 { -fx-chart-color: CHART_COLOR_5; }
+.default-color5 { -fx-chart-color: CHART_COLOR_6; }
+.default-color6 { -fx-chart-color: CHART_COLOR_7; }
+.default-color7 { -fx-chart-color: CHART_COLOR_8; }
+.chart-title { -fx-font-size: 1.4em; -fx-padding: 0.2em 0 0.3em 0; }
+.chart-content { -fx-padding: 10; }
+.chart-legend { -fx-padding: 6 8 6 8; -fx-alignment: center; -fx-column-halignment: left; -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
+.chart-legend-item { -fx-graphic-text-gap: 5; }
+.chart-legend-item-symbol { -fx-min-width: 10; -fx-min-height: 10; -fx-pref-width: 10; -fx-pref-height: 10; -fx-max-width: 10; -fx-max-height: 10; }
+.chart-plot-background { -fx-background-color: -fx-control-inner-background; }
+.chart-alternative-row-fill, .chart-alternative-column-fill { -fx-fill: -fx-control-inner-background-alt; -fx-stroke: transparent; }
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-stroke: derive(-fx-background, -10%); }
+.chart-vertical-zero-line, .chart-horizontal-zero-line { -fx-stroke: derive(-fx-text-background-color, 30%); }
+.axis { -fx-tick-label-font-size: 0.833em; -fx-tick-label-fill: derive(-fx-text-background-color, 20%); }
+.axis-label { -fx-alignment: center; -fx-padding: 2 0 2 0; }
+.axis-tick-mark, .axis-minor-tick-mark { -fx-fill: null; -fx-stroke: derive(-fx-background, -45%); }
+.axis-minor-tick-mark { -fx-stroke: derive(-fx-background, -28%); }
+.chart-series-line, .chart-series-area-line { -fx-stroke: -fx-chart-color; -fx-stroke-width: 2.5; -fx-stroke-line-join: round; -fx-stroke-line-cap: round; -fx-fill: null; }
+.chart-series-area-line { -fx-stroke-width: 1.5; }
+.chart-series-area-fill { -fx-fill: -fx-chart-color; -fx-stroke: null; -fx-opacity: 0.3; }
+.chart-symbol { -fx-background-color: -fx-chart-color; -fx-background-radius: 5; -fx-padding: 5; }
+.chart-line-symbol, .chart-area-symbol { -fx-background-color: -fx-chart-color, -fx-control-inner-background; -fx-background-insets: 0, 2; -fx-background-radius: 5, 3; -fx-padding: 5; }
+.chart-area-symbol { -fx-padding: 3; -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; }
+.chart-bar { -fx-background-color: derive(-fx-chart-color, -20%), -fx-chart-color; -fx-background-insets: 0, 1; }
+.chart-bubble { -fx-background-color: derive(-fx-chart-color, -20%), -fx-chart-color; -fx-background-insets: 0, 1; -fx-background-radius: 50%; -fx-opacity: 0.65; }
+.chart-pie { -fx-pie-color: -fx-chart-color; -fx-background-color: -fx-pie-color; -fx-border-color: -fx-background; }
+.chart-pie-label { -fx-fill: -fx-text-background-color; }
+.chart-pie-label-line { -fx-stroke: derive(-fx-background, -45%); -fx-fill: null; }
+.chart-legend-item-symbol.chart-pie, .chart-legend-item-symbol.chart-bubble { -fx-background-radius: 5; -fx-border-color: null; -fx-opacity: 1; }
+.chart-legend-item-symbol { -fx-padding: 0; }
 )css";
     }
 

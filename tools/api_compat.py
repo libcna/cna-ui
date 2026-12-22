@@ -238,6 +238,10 @@ def main():
             candidate = f"{scope}::{name}" if scope else name
             if candidate in classes or candidate in aliases:
                 return candidate
+            for base in classes[scope][0] if scope in classes else []:  # nested classes are inherited too
+                inherited = resolve(f"{base}::{name}", scope.rpartition("::")[0])
+                if inherited in classes:
+                    return inherited
             if not scope:
                 return name
             scope = scope.rpartition("::")[0]
