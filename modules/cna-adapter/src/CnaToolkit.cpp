@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/Toolkit.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
+#include <thread>
 
 #include "CnaPlatform.hpp"
 #include "CnaRenderer.hpp"
@@ -29,6 +32,10 @@ namespace cnaui::cna
             {
                 graphics_.setPreferredPresentationModeProperty(PresentationMode::NativeBackBuffer);
                 graphics_.setSynchronizeWithVerticalRetraceProperty(true);
+                // A game with a fixed time step waits for its next frame partly by spinning, which costs
+                // a tenth of a processor or more in an application that does nothing. An application
+                // needs no fixed steps, so the frames are paced here, by sleeping only.
+                setIsFixedTimeStepProperty(false);
                 setIsMouseVisibleProperty(true);
             }
             ~WindowGame() override { renderer_.reset(); }
@@ -36,6 +43,11 @@ namespace cnaui::cna
             /// False when the window is to be closed.
             bool frame()
             {
+                using Clock = std::chrono::steady_clock;
+                if (started_)
+                    std::this_thread::sleep_until(nextFrame_);
+                // Nothing has changed for a second: half as many frames are enough to notice the next event.
+                nextFrame_ = std::max(nextFrame_, Clock::now()) + std::chrono::microseconds(quietFrames_ > 60 ? 33'333 : 16'667);
                 if (!started_)
                 {
                     started_ = true;
@@ -81,7 +93,12 @@ namespace cnaui::cna
                 const auto& viewport = getGraphicsDeviceProperty().getViewportProperty();
                 host_.resize(viewport.getWidthProperty(), viewport.getHeightProperty());
                 if (host_.frameNumber() == drawnFrame_ && !host_.isFrameNeeded() && getIsActiveProperty() == wasActive_)
+                {
                     SuppressDraw();
+                    ++quietFrames_;
+                }
+                else
+                    quietFrames_ = 0;
                 wasActive_ = getIsActiveProperty();
             }
             void Draw(const GameTime& time) override
@@ -101,6 +118,8 @@ namespace cnaui::cna
             GraphicsDeviceManager graphics_;
             std::unique_ptr<CnaRenderer> renderer_;
             std::uint64_t drawnFrame_ = 0;
+            std::chrono::steady_clock::time_point nextFrame_;
+            int quietFrames_ = 0;
             bool started_ = false;
             bool wasActive_ = false;
         };

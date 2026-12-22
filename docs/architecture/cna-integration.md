@@ -23,7 +23,11 @@ Checked against CNA 0.3.0. Only public CNA API is used. CNA itself needs sharp-r
 A hidden `Game` runs with `RunFrameEXT()` for the first and last frame and `RunOneFrame()` between them. UI code therefore runs
 between CNA frames and may run nested loops, which `showAndWait()` and `Platform::enterNestedEventLoop()` need. When the user
 closes the window, CNA clears `RunApplication`; the adapter sets it again and sends `WINDOW_CLOSE_REQUEST`, so a handler can
-refuse. Frames without a change use `SuppressDraw()`.
+refuse. Frames without a change use `SuppressDraw()`. The game has no fixed time step, because CNA waits for a fixed step partly by spinning,
+which cost a tenth of a processor core or more in an application at rest. The adapter sleeps between frames instead: 60 frames a second,
+and 30 after a second without a change. What remains at rest, about 1 % of a core as measured with software OpenGL, is spent in CNA:
+every frame polls SDL and takes and returns the OpenGL context, also when nothing is drawn. CNA's public API has no way to wait for an
+event.
 
 ## Gaps in CNA and what they mean
 
@@ -33,4 +37,5 @@ refuse. Frames without a change use `SuppressDraw()`.
 | The back buffer does not follow the window size | the adapter compares sizes and calls `ApplyChanges()` | – |
 | `SOFTWARE` renderer shows nothing | good for tests, not for users | – |
 | No stencil-free clipping by a path | clips are done on the CPU against convex outlines | – |
+| No way to wait for an event, and a frame costs time even when it draws nothing | an application at rest uses about 1 % of a processor core | a blocking wait for events with a time limit |
 | No accessibility interface | screen readers see nothing | – |
