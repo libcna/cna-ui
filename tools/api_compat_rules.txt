@@ -18,7 +18,7 @@ Intentionally omitted | scene\.control\..*#(getInitialFocusTraversable|getInitia
 Unsupported | scene\.control\.MenuBar#.*[uU]seSystemMenuBar.* | CNA has no access to a menu bar of the system
 Unsupported | scene\.control\.DatePicker#.*[cC]hronology.* | only the ISO calendar exists
 Intentionally omitted | scene\.control\.TextInputControl(\.Content|#getContent) | the text belongs to the control: textProperty()
-Intentionally omitted | scene\.control\.(PopupControl|ContextMenu|Tooltip)(\.CSSBridge|#.*[sS]kin.*|#.*Style.*|#.*(Pseudo|TypeSelector|CssMetaData).*) | the content of a popup is a node, which has the style and the skin
+Intentionally omitted | scene\.control\.(PopupControl|ContextMenu|Tooltip)(\.CSSBridge|#bridge|#.*(PseudoClassStates|TypeSelector|CssMetaData|StyleableParent).*) | getStyleableNode() is the node that has the style of the popup
 Intentionally omitted | scene\.control\.(Skinnable|Skin#getSkinnable) | controls are the only owners of skins; SkinBase has getSkinnable()
 Intentionally omitted | scene\.control\.(SkinBase#snap(Position|Size|Space)|ScrollPane#setViewportBounds|MenuItem#setParent(Menu|Popup)) | deprecated in JavaFX, or meant for its skins only
 Intentionally omitted | css\.converter\..* | conversions are functions of css::StyleConverter

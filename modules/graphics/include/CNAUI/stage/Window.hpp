@@ -100,6 +100,8 @@ namespace cnaui::stage
         /// Shows the window inside @p host.
         void showIn(detail::UiHost& host, bool main);
         virtual void sceneChanged() {}
+        /// Called in a frame before the scene is laid out again.
+        virtual void aboutToLayOut() {}
         /// The size nearest to the given one that the window may have.
         [[nodiscard]] virtual std::pair<double, double> limitSize(double width, double height) const { return {width, height}; }
         void sizeRequested();

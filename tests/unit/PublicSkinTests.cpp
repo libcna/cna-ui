@@ -3,6 +3,7 @@
 
 #include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/control/skin/CheckBoxSkin.hpp"
+#include "CNAUI/scene/control/skin/ContextMenuSkin.hpp"
 #include "CNAUI/scene/control/skin/DateCellSkin.hpp"
 #include "CNAUI/scene/control/skin/HyperlinkSkin.hpp"
 #include "CNAUI/scene/control/skin/LabelSkin.hpp"
@@ -14,6 +15,7 @@
 #include "CNAUI/scene/control/skin/TableRowSkin.hpp"
 #include "CNAUI/scene/control/skin/TableViewSkin.hpp"
 #include "CNAUI/scene/control/skin/TextFieldSkin.hpp"
+#include "CNAUI/scene/control/skin/TooltipSkin.hpp"
 #include "CNAUI/scene/control/skin/TreeTableCellSkin.hpp"
 #include "CNAUI/scene/control/skin/TreeTableRowSkin.hpp"
 #include "CNAUI/scene/control/skin/TreeTableViewSkin.hpp"
@@ -149,4 +151,87 @@ TEST_F(PublicSkins, TablesAndCells)
     table->scrollTo(1);
     frame();
     EXPECT_EQ(table->getSelectionModel()->getSelectedItem(), "two");
+}
+
+namespace
+{
+    class NodeSkin final : public PopupSkin
+    {
+    public:
+        NodeSkin(PopupControl& control, NodePtr node, int* disposed = nullptr) : PopupSkin(control), node_(std::move(node)), disposed_(disposed) {}
+        [[nodiscard]] NodePtr getNode() const override { return node_; }
+        void dispose() override
+        {
+            if (disposed_ != nullptr)
+                ++*disposed_;
+        }
+
+    private:
+        NodePtr node_;
+        int* disposed_;
+    };
+}
+
+TEST_F(PublicSkins, PopupsHaveSkinsOfTheirOwn)
+{
+    auto root = std::make_shared<layout::VBox>();
+    show(root);
+    PopupControl popup;
+    EXPECT_EQ(popup.getSkin(), nullptr);
+    EXPECT_EQ(popup.getPrefWidth(), PopupControl::USE_COMPUTED_SIZE);
+    EXPECT_EQ(popup.prefWidth(-1), 0);
+    int disposed = 0;
+    auto content = std::make_shared<shape::Rectangle>(50, 20);
+    popup.setSkin(std::make_shared<NodeSkin>(popup, content, &disposed));
+    EXPECT_EQ(popup.prefWidth(-1), 50);
+    popup.getStyleClass().add("mine");
+    popup.setStyle("-fx-padding: 5");
+    popup.setId("popup");
+    popup.show(*root, 10, 10);
+    frame();
+    EXPECT_EQ(popup.getWidth(), 60);
+    EXPECT_EQ(popup.getHeight(), 30);
+    EXPECT_EQ(popup.getScene()->lookup("#popup"), popup.getStyleableNode()->shared_from_this());
+    EXPECT_EQ(popup.getScene()->lookup(".mine"), popup.getStyleableNode()->shared_from_this());
+    popup.hide();
+    popup.setPrefSize(200, 100);
+    EXPECT_EQ(popup.prefWidth(-1), 200);
+    popup.show(*root, 10, 10);
+    EXPECT_EQ(popup.getWidth(), 200);
+    popup.setSkin(nullptr);
+    EXPECT_EQ(disposed, 1);
+    EXPECT_EQ(content->getScene(), nullptr);
+}
+
+TEST_F(PublicSkins, MenusAndTooltipsCanGetAnotherSkin)
+{
+    auto root = std::make_shared<layout::VBox>();
+    show(root);
+    Tooltip tip("A hint");
+    tip.setStyle("-fx-padding: 0");
+    tip.show(*root, 10, 10);
+    frame();
+    ASSERT_NE(std::dynamic_pointer_cast<skin::TooltipSkin>(tip.getSkin()), nullptr);
+    EXPECT_EQ(tip.getSkin()->getNode().get(), tip.getStyleableNode());
+    tip.hide();
+    tip.setSkin(std::make_shared<NodeSkin>(tip, std::make_shared<shape::Rectangle>(70, 20)));
+    tip.show(*root, 10, 10);
+    frame();
+    EXPECT_EQ(tip.getWidth(), 70);
+    const auto& classes = tip.getStyleableNode()->getStyleClass();
+    EXPECT_TRUE(classes.contains("tooltip") && classes.contains("root"));
+    tip.setSkin(std::make_shared<skin::TooltipSkin>(tip));
+    EXPECT_NE(dynamic_cast<Label*>(tip.getStyleableNode()), nullptr);
+
+    ContextMenu menu(std::make_shared<MenuItem>("One"));
+    menu.setMinWidth(150);
+    menu.show(*root, 10, 10);
+    frame();
+    EXPECT_EQ(menu.getWidth(), 150);
+    EXPECT_NE(std::dynamic_pointer_cast<skin::ContextMenuSkin>(menu.getSkin()), nullptr);
+    const double height = menu.getHeight();
+    menu.getItems().add(std::make_shared<MenuItem>("Another item that is much longer than the first one"));
+    frame();
+    EXPECT_GT(menu.getWidth(), 200); // a popup grows with its content
+    EXPECT_GT(menu.getHeight(), height);
 }

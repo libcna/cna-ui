@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 318 |
-| Partially implemented | 205 |
+| Implemented | 321 |
+| Partially implemented | 204 |
 | Intentionally omitted | 187 |
-| Planned | 40 |
+| Planned | 38 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6222 of 7082 (87 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -513,7 +513,7 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | ComboBoxBase | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ConstrainedColumnResizeBase | Intentionally omitted | use the classes of TableView and TreeTableView; a function is a resize policy |
 | ContentDisplay | Implemented |  |
-| ContextMenu | Partially implemented | `createDefaultSkin`: the content of a popup is a node, which has the style and the skin |
+| ContextMenu | Implemented |  |
 | Control | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getControlCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
 | CustomMenuItem | Implemented |  |
 | DateCell | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -538,8 +538,8 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | OverrunStyle | Implemented |  |
 | Pagination | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | PasswordField | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| PopupControl | Partially implemented | missing: `USE_COMPUTED_SIZE`, `USE_PREF_SIZE`, `bridge`, `getId`, `getMaxHeight`, `getMaxWidth`, `getMinHeight`, `getMinWidth`, `getPrefHeight`, `getPrefWidth`, `idProperty`, `maxHeight`, `maxHeightProperty`, `maxWidth`, `maxWidthProperty`, `minHeight`, `minHeightProperty`, `minWidth`, `minWidthProperty`, `prefHeight`, `prefHeightProperty`, `prefWidth`, `prefWidthProperty`, `pseudoClassStateChanged`, `setId`, `setMaxHeight`, `setMaxSize`, `setMaxWidth`, `setMinHeight`, `setMinSize`, `setMinWidth`, `setPrefHeight`, `setPrefSize`, `setPrefWidth`, `styleProperty`; `createDefaultSkin`, `getClassCssMetaData`, `getCssMetaData`, `getPseudoClassStates`, `getSkin`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`, `setSkin`, `setStyle`, `skinProperty`: the content of a popup is a node, which has the style and the skin |
-| PopupControl.CSSBridge | Intentionally omitted | the content of a popup is a node, which has the style and the skin |
+| PopupControl | Partially implemented | `bridge`, `getClassCssMetaData`, `getCssMetaData`, `getPseudoClassStates`, `getStyleableParent`, `getTypeSelector`: getStyleableNode() is the node that has the style of the popup |
+| PopupControl.CSSBridge | Intentionally omitted | getStyleableNode() is the node that has the style of the popup |
 | ProgressBar | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ProgressIndicator | Partially implemented | `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | RadioButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
@@ -598,7 +598,7 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | ToggleButton | Partially implemented | `getInitialAlignment`: initial values are set by the constructors and the user agent style sheet; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ToggleGroup | Implemented |  |
 | ToolBar | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves; `getInitialFocusTraversable`: initial values are set by the constructors and the user agent style sheet |
-| Tooltip | Partially implemented | `createDefaultSkin`, `getClassCssMetaData`, `getCssMetaData`: the content of a popup is a node, which has the style and the skin; `getStyleableParent`: style sheets see the nodes that show it: headers, menu items and tabs |
+| Tooltip | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: getStyleableNode() is the node that has the style of the popup; `getStyleableParent`: style sheets see the nodes that show it: headers, menu items and tabs |
 | TreeCell | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeItem | Implemented |  |
 | TreeItem.TreeModificationEvent | Implemented |  |
@@ -644,7 +644,7 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | TextFieldTreeTableCell | Implemented |  |
 | TreeItemPropertyValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 
-## javafx.scene.control.skin → cnaui::scene::control::skin (44 of 58)
+## javafx.scene.control.skin → cnaui::scene::control::skin (46 of 58)
 
 | Class | Status | Details |
 |---|---|---|
@@ -658,7 +658,7 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | ComboBoxBaseSkin | Planned |  |
 | ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `show` |
-| ContextMenuSkin | Planned |  |
+| ContextMenuSkin | Implemented |  |
 | DateCellSkin | Implemented |  |
 | DatePickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show` |
 | HyperlinkSkin | Implemented |  |
@@ -698,7 +698,7 @@ Of the members of the classes that exist in CNAUI, 6172 of 7076 (87 %) exist by 
 | TitledPaneSkin | Partially implemented | missing: `updateChildren` |
 | ToggleButtonSkin | Implemented |  |
 | ToolBarSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TooltipSkin | Planned |  |
+| TooltipSkin | Implemented |  |
 | TreeCellSkin | Partially implemented | missing: `getIndent`, `indentProperty`, `setIndent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableCellSkin | Partially implemented | missing: `tableColumnProperty` |
 | TreeTableRowSkin | Partially implemented | missing: `createCell`, `getIndent`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `indentProperty`, `setIndent`, `updateCell`, `updateChildren`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |

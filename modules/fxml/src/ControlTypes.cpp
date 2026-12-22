@@ -110,7 +110,9 @@ namespace cnaui::fxml
             P(onShowing) P(onShown) P(onHiding) P(onHidden) L(items, Items);
         TypeRegistry::add<scene::control::MenuBar>("javafx.scene.control.MenuBar").base<scene::control::Control>().defaultProperty("menus")
             L(menus, Menus);
-        TypeRegistry::add<scene::control::ContextMenu>("javafx.scene.control.ContextMenu").base<stage::PopupControl>()
+        TypeRegistry::add<scene::control::PopupControl>("javafx.scene.control.PopupControl").base<stage::PopupWindow>()
+            P(id) P(style) P(minWidth) P(minHeight) P(prefWidth) P(prefHeight) P(maxWidth) P(maxHeight) L(styleClass, StyleClass);
+        TypeRegistry::add<scene::control::ContextMenu>("javafx.scene.control.ContextMenu").base<scene::control::PopupControl>()
             P(onAction) L(items, Items);
         TypeRegistry::add<scene::control::MenuButton>("javafx.scene.control.MenuButton").base<scene::control::ButtonBase>()
             P(popupSide) P(onShowing) P(onShown) P(onHiding) P(onHidden) L(items, Items);
@@ -158,12 +160,9 @@ namespace cnaui::fxml
             P(prefColumnCount) P(prefRowCount) P(wrapText) P(scrollTop) P(scrollLeft);
         TypeRegistry::add<scene::control::ToolBar>("javafx.scene.control.ToolBar").base<scene::control::Control>().defaultProperty("items")
             P(orientation) L(items, Items);
-        TypeRegistry::add<scene::control::Tooltip>("javafx.scene.control.Tooltip").base<stage::PopupControl>()
+        TypeRegistry::add<scene::control::Tooltip>("javafx.scene.control.Tooltip").base<scene::control::PopupControl>()
             P(text) P(font) P(wrapText) P(graphic) P(contentDisplay) P(graphicTextGap) P(textAlignment) P(textOverrun) P(showDelay) P(showDuration)
-            P(hideDelay) L(styleClass, StyleClass)
-            .setter<double>("prefWidth", [](scene::control::Tooltip& tip, const double& value) { tip.setPrefWidth(value); })
-            .setter<double>("maxWidth", [](scene::control::Tooltip& tip, const double& value) { tip.setMaxWidth(value); })
-            .setter<std::string>("style", [](scene::control::Tooltip& tip, const std::string& value) { tip.setStyle(value); });
+            P(hideDelay);
         TypeRegistry::add<scene::control::ButtonType>("javafx.scene.control.ButtonType")
             .constant("OK", scene::control::ButtonType::OK).constant("CANCEL", scene::control::ButtonType::CANCEL).constant("CLOSE", scene::control::ButtonType::CLOSE)
             .constant("YES", scene::control::ButtonType::YES).constant("NO", scene::control::ButtonType::NO).constant("APPLY", scene::control::ButtonType::APPLY)

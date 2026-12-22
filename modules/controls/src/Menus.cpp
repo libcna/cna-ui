@@ -15,9 +15,11 @@
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/ContextMenuSkin.hpp"
 #include "CNAUI/scene/control/skin/MenuBarSkin.hpp"
 #include "CNAUI/scene/control/skin/MenuButtonSkin.hpp"
 #include "CNAUI/scene/control/skin/SplitMenuButtonSkin.hpp"
+#include "CNAUI/scene/control/skin/TooltipSkin.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::control
@@ -231,7 +233,6 @@ namespace cnaui::scene::control
     public:
         Box()
         {
-            getStyleClass().add("context-menu");
             css::setInitial(focusTraversableProperty(), true);
             addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) {
                 if (event.isAltDown() ? mnemonicPressed(event) : keyPressed(event.getCode()))
@@ -457,7 +458,7 @@ namespace cnaui::scene::control
     ContextMenu::ContextMenu() : ContextMenu(std::make_shared<Box>()) {}
     ContextMenu::ContextMenu(const std::shared_ptr<Box>& box) : PopupControl(box), box_(box)
     {
-        installStyles();
+        getStyleClass().add("context-menu");
         box_->owner = this;
         box_->setItems(items_);
         setAutoHide(true);
@@ -479,6 +480,8 @@ namespace cnaui::scene::control
             if (item->getParentPopup() == this)
                 item->parentPopup_.store(nullptr);
     }
+    ContextMenu::SkinPtr ContextMenu::createDefaultSkin() { return std::make_shared<skin::ContextMenuSkin>(*this); }
+    skin::ContextMenuSkin::ContextMenuSkin(ContextMenu& control) : PopupSkin(control), node_(control.box_) {}
     void ContextMenu::showItemsOf(collections::ObservableList<MenuItemPtr>& items)
     {
         box_->setItems(items);
@@ -865,10 +868,13 @@ namespace cnaui::scene::control
         : PopupControl(label), label_(label), showDelay_(this, "showDelay", util::Duration::seconds(1)), showDuration_(this, "showDuration", util::Duration::seconds(5)),
           hideDelay_(this, "hideDelay", util::Duration::millis(200)), activated_(this, "activated", false)
     {
-        label_->getStyleClass().add("tooltip"); // beside "root", which has the colours
+        getStyleClass().add("tooltip");
         label_->setMouseTransparent(true);
         label_->setText(text);
     }
+
+    Tooltip::SkinPtr Tooltip::createDefaultSkin() { return std::make_shared<skin::TooltipSkin>(*this); }
+    skin::TooltipSkin::TooltipSkin(Tooltip& control) : PopupSkin(control), node_(control.label_) {}
 
     void Tooltip::install(Node& node, const std::shared_ptr<Tooltip>& tooltip)
     {

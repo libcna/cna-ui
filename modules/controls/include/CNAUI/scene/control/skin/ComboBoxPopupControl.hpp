@@ -116,10 +116,14 @@ namespace cnaui::scene::control::skin
         std::vector<NodePtr> helpers_;
 
     private:
-        class ContentPopup final : public stage::PopupControl
+        class ContentPopup final : public stage::PopupWindow
         {
         public:
-            explicit ContentPopup(const std::shared_ptr<Parent>& content) : PopupControl(content) { setAutoHide(true); }
+            explicit ContentPopup(const std::shared_ptr<Parent>& content)
+            {
+                setSceneInternal(std::make_shared<Scene>(content, -1, -1, paint::Paint()));
+                setAutoHide(true);
+            }
         };
         [[nodiscard]] NodePtr shown() const { return getSkinnable().isEditable() ? NodePtr(editor()) : getDisplayNode(); }
         [[nodiscard]] double arrowWidth() const { return std::ceil(arrow_->prefWidth(-1)); }

@@ -2,14 +2,19 @@
 #pragma once
 
 #include "CNAUI/scene/control/Label.hpp"
-#include "CNAUI/stage/PopupWindow.hpp"
+#include "CNAUI/scene/control/PopupControl.hpp"
 #include "CNAUI/util/Duration.hpp"
 
 namespace cnaui::scene::control
 {
+    namespace skin
+    {
+        class TooltipSkin;
+    }
+
     /// A hint that appears while the pointer rests over a node. Set it with Control::setTooltip(), or
     /// for other nodes with install().
-    class Tooltip : public stage::PopupControl
+    class Tooltip : public PopupControl
     {
     public:
         explicit Tooltip(const std::string& text = {});
@@ -37,10 +42,6 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::Property<OverrunStyle>& textOverrunProperty() { return label_->textOverrunProperty(); }
         [[nodiscard]] OverrunStyle getTextOverrun() const { return label_->getTextOverrun(); }
         void setTextOverrun(OverrunStyle value) { label_->setTextOverrun(value); }
-        void setPrefWidth(double width) { label_->setPrefWidth(width); }
-        void setMaxWidth(double width) { label_->setMaxWidth(width); }
-        [[nodiscard]] collections::ObservableList<std::string>& getStyleClass() { return label_->getStyleClass(); }
-        void setStyle(const std::string& style) { label_->setStyle(style); }
         /// Whether the pointer rests over the node, so that the tooltip shows or is about to.
         CNAUI_READ_ONLY_BOOL_PROPERTY(Activated, activated)
         CNAUI_PROPERTY(util::Duration, ShowDelay, showDelay)
@@ -50,7 +51,11 @@ namespace cnaui::scene::control
         static void install(Node& node, const std::shared_ptr<Tooltip>& tooltip);
         static void uninstall(Node& node);
 
+    protected:
+        [[nodiscard]] SkinPtr createDefaultSkin() override;
+
     private:
+        friend class skin::TooltipSkin;
         struct Watch;
         Tooltip(const std::shared_ptr<Label>& label, const std::string& text);
         std::shared_ptr<Label> label_;

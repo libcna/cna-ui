@@ -50,6 +50,10 @@ namespace cnaui::stage
 
     protected:
         PopupWindow();
+        /// Called before the popup appears and is measured.
+        virtual void aboutToShow() {}
+        /// A popup is as large as its content, unless its size was set.
+        void aboutToLayOut() override;
 
     private:
         css::OwnedProperty<bool> autoHide_, hideOnEscape_, autoFix_, consumeAutoHidingEvents_;
@@ -81,14 +85,6 @@ namespace cnaui::stage
         css::StoredProperty<Window*> ownerWindow_{this, "ownerWindow", nullptr};
         OwnerNode ownerNode_{*this};
         std::vector<PopupWindow*> children_;
-    };
-
-    /// Base class of popups with a style of their own, such as menus and tooltips.
-    class PopupControl : public PopupWindow
-    {
-    protected:
-        /// @param content fills the popup.
-        explicit PopupControl(const std::shared_ptr<scene::Parent>& content);
     };
 
     /// A popup with any content.

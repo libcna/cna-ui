@@ -269,6 +269,8 @@ namespace cnaui::detail
             if (isAlive(window) && window->getScene())
             {
                 const auto scene = window->getScene();
+                if (scene->getRoot()->isNeedsLayout())
+                    window->aboutToLayOut();
                 scene->pulse();
                 dirty_ = dirty_ || scene->isFrameNeeded();
             }

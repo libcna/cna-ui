@@ -316,7 +316,6 @@ namespace cnaui::fxml
             P(autoHide) P(hideOnEscape) P(autoFix) P(consumeAutoHidingEvents);
         TypeRegistry::add<stage::Popup>("javafx.stage.Popup").base<stage::PopupWindow>()
             L(content, Content);
-        TypeRegistry::add<stage::PopupControl>("javafx.stage.PopupControl").base<stage::PopupWindow>();
         TypeRegistry::add<animation::Animation>("javafx.animation.Animation")
             P(rate) P(delay) P(cycleCount) P(autoReverse) P(onFinished);
         TypeRegistry::add<animation::Transition>("javafx.animation.Transition").base<animation::Animation>()

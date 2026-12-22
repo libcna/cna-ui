@@ -487,6 +487,8 @@ namespace cnaui::stage
             throw std::logic_error("Popup.show: the owner window is not showing");
         if (!isShowing())
         {
+            aboutToShow();
+            aboutToLayOut();
             ownerWindow_.store(&owner);
             // A popup looks like the scene it belongs to.
             if (const auto own = getScene(), from = owner.getScene(); own && from)
@@ -527,6 +529,12 @@ namespace cnaui::stage
         Window::hide();
     }
 
+    void PopupWindow::aboutToLayOut()
+    {
+        if (!explicitWidth_ && !explicitHeight_)
+            sizeToScene();
+    }
+
     void PopupWindow::autoHidden()
     {
         hide();
@@ -538,11 +546,6 @@ namespace cnaui::stage
         class PopupRoot final : public scene::Group
         {
         };
-    }
-
-    PopupControl::PopupControl(const std::shared_ptr<scene::Parent>& content)
-    {
-        setSceneInternal(std::make_shared<scene::Scene>(content, -1, -1, scene::paint::Paint()));
     }
 
     Popup::Popup() { setSceneInternal(std::make_shared<scene::Scene>(std::make_shared<PopupRoot>(), -1, -1, scene::paint::Paint())); }

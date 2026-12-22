@@ -3,12 +3,17 @@
 
 #include "CNAUI/geometry/Enums.hpp"
 #include "CNAUI/scene/control/MenuItem.hpp"
-#include "CNAUI/stage/PopupWindow.hpp"
+#include "CNAUI/scene/control/PopupControl.hpp"
 
 namespace cnaui::scene::control
 {
+    namespace skin
+    {
+        class ContextMenuSkin;
+    }
+
     /// A popup with menu items. Set it with Control::setContextMenu() or show it yourself.
-    class ContextMenu : public stage::PopupControl
+    class ContextMenu : public PopupControl
     {
     public:
         ContextMenu();
@@ -35,7 +40,11 @@ namespace cnaui::scene::control
         /// Called after an item was chosen, to close the menus around this one.
         std::function<void()> onChosen;
 
+    protected:
+        [[nodiscard]] SkinPtr createDefaultSkin() override;
+
     private:
+        friend class skin::ContextMenuSkin;
         class Box;
         explicit ContextMenu(const std::shared_ptr<Box>& box);
         std::shared_ptr<Box> box_;
