@@ -318,9 +318,30 @@ namespace cnaui::animation
                 left = std::max(0.0, childForward ? passed - child.position() : child.position() - (child.total() - passed));
             }
             if (child.move(left, childForward))
-                child.finish();
+            {
+                if (sequential_)
+                    child.finish();
+                else
+                {
+                    // Children that run side by side report together when the cycle ends, as in JavaFX.
+                    ++child.revision_;
+                    child.finished_ = true;
+                    child.setStatus(Status::STOPPED);
+                    part.ended = true;
+                }
+            }
             if (revision() != started)
                 return;
         }
+        if (sequential_ || (forward ? to < getCycleDuration().toMillis() : to > 0))
+            return;
+        for (std::size_t n = 0; n < parts_.size() && revision() == started; ++n) // in the order of the list, also backwards
+            if (std::exchange(parts_[n].ended, false))
+            {
+                const auto held = parts_[n].child;
+                event::ActionEvent event;
+                if (const auto handler = held->getOnFinished())
+                    handler(event);
+            }
     }
 }

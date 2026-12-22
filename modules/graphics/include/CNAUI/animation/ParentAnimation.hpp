@@ -32,6 +32,7 @@ namespace cnaui::animation
             AnimationPtr child;
             double begin, end;
             bool prepared = false;
+            bool ended = false; ///< at its end in this cycle, and not yet reported
         };
         void childrenChanged();
         void updateDuration();

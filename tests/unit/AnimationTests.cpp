@@ -339,3 +339,134 @@ TEST_F(Animations, Timer)
     EXPECT_GT(timer->last, 0);
     EXPECT_EQ(timer.use_count(), 1);
 }
+
+// The order of what animations report, from the log of ~/deps/cnaui-javafx-probes/AnimLab.java in JavaFX 21.
+namespace
+{
+    std::string shown(double value)
+    {
+        std::string text = std::format("{}", std::round(value * 100) / 100.0);
+        return text;
+    }
+    const char* named(Status status) { return status == Status::RUNNING ? "RUNNING" : status == Status::PAUSED ? "PAUSED" : "STOPPED"; }
+}
+
+TEST_F(Animations, OrderOfReportsLikeJavaFX)
+{
+    std::string said;
+    const auto say = [&](const std::string& text) { said += text + "; "; };
+    const auto take = [&] {
+        std::string text = std::exchange(said, {});
+        while (!text.empty() && text.back() == ' ')
+            text.pop_back();
+        return text;
+    };
+    const auto run = [&](int millis) {
+        for (int passed = 0; passed < millis; passed += 10)
+            pass(10);
+    };
+    Property<double> p{nullptr, "p", 0.0};
+    {
+        auto t = std::make_shared<Timeline>(KeyFrame(Duration::ZERO, [&] { say("frame0 p=" + shown(p.get())); }, KeyValue(p, 0.0)),
+                                            KeyFrame(ms(60), [&] { say("frame60 p=" + shown(p.get())); }, KeyValue(p, 10.0)),
+                                            KeyFrame(ms(120), [&] { say("frame120 p=" + shown(p.get())); }, KeyValue(p, 4.0)));
+        t->statusProperty().addListener([&](const auto&, const Status&, const Status& now) { say(std::string("status ") + named(now)); });
+        t->setOnFinished([&, raw = t.get()] { say("finished p=" + shown(p.get()) + " time=" + shown(raw->getCurrentTime().toMillis())); });
+        say(std::string("before play status ") + named(t->getStatus()) + " total " + shown(t->getTotalDuration().toMillis()) + " cycle " + shown(t->getCycleDuration().toMillis()));
+        t->play();
+        say(std::string("after play status ") + named(t->getStatus()));
+        run(200);
+        EXPECT_EQ(take(), "before play status STOPPED total 120 cycle 120; status RUNNING; after play status RUNNING; frame0 p=0; frame60 p=10; frame120 p=4; status STOPPED; finished p=4 time=120;");
+    }
+    {
+        p.set(0);
+        auto t = std::make_shared<Timeline>(KeyFrame(ms(50), [&] { say("frame50 p=" + shown(p.get())); }, KeyValue(p, 10.0)));
+        t->setCycleCount(3);
+        t->setAutoReverse(true);
+        t->setOnFinished([&, raw = t.get()] { say("finished p=" + shown(p.get()) + " time=" + shown(raw->getCurrentTime().toMillis()) + " total " + shown(raw->getTotalDuration().toMillis())); });
+        t->play();
+        run(250);
+        EXPECT_EQ(take(), "frame50 p=10; frame50 p=10; finished p=10 time=50 total 150;");
+    }
+    {
+        p.set(0);
+        auto t = std::make_shared<Timeline>(KeyFrame(ms(100), KeyValue(p, 10.0)));
+        t->statusProperty().addListener([&](const auto&, const Status&, const Status& now) { say(std::string("status ") + named(now)); });
+        t->play();
+        t->jumpTo(ms(50));
+        say("jumpTo 50 p=" + shown(p.get()) + " time=" + shown(t->getCurrentTime().toMillis()));
+        t->pause();
+        say("paused p=" + shown(p.get()));
+        t->jumpTo("end");
+        say("jumpTo end p=" + shown(p.get()) + " time=" + shown(t->getCurrentTime().toMillis()) + " status " + named(t->getStatus()));
+        t->stop();
+        say("stopped p=" + shown(p.get()) + " time=" + shown(t->getCurrentTime().toMillis()));
+        t->playFromStart();
+        t->stop();
+        say("playFromStart then stop p=" + shown(p.get()));
+        t->setRate(-1);
+        t->play();
+        say("rate -1 play: time=" + shown(t->getCurrentTime().toMillis()) + " status " + named(t->getStatus()));
+        t->setOnFinished([&, raw = t.get()] { say("finished backwards p=" + shown(p.get()) + " time=" + shown(raw->getCurrentTime().toMillis())); });
+        t->jumpTo(ms(40));
+        run(100);
+        EXPECT_EQ(take(), "status RUNNING; jumpTo 50 p=5 time=50; status PAUSED; paused p=5; jumpTo end p=10 time=100 status PAUSED; status STOPPED; stopped p=10 time=0; status RUNNING; status STOPPED; "
+                          "playFromStart then stop p=10; status RUNNING; rate -1 play: time=100 status RUNNING; status STOPPED; finished backwards p=10 time=0;");
+    }
+    auto rect = std::make_shared<Rectangle>(10, 10);
+    {
+        auto a = std::make_shared<PauseTransition>(ms(40)), b = std::make_shared<PauseTransition>(ms(40));
+        auto move = std::make_shared<TranslateTransition>(ms(60), rect);
+        move->setToX(30);
+        a->setOnFinished([&] { say("a finished"); });
+        b->setOnFinished([&] { say("b finished x=" + shown(rect->getTranslateX())); });
+        move->setOnFinished([&] { say("move finished x=" + shown(rect->getTranslateX())); });
+        auto seq = std::make_shared<SequentialTransition>(a, move, b);
+        seq->setOnFinished([&, raw = seq.get(), first = a.get()] { say("sequence finished total " + shown(raw->getTotalDuration().toMillis()) + " child status " + named(first->getStatus())); });
+        seq->play();
+        EXPECT_THROW(a->play(), std::logic_error);
+        run(220);
+        EXPECT_EQ(take(), "a finished; move finished x=30; b finished x=30; sequence finished total 140 child status STOPPED;");
+    }
+    {
+        rect->setTranslateX(0);
+        auto fade = std::make_shared<FadeTransition>(ms(40), rect);
+        fade->setFromValue(1);
+        fade->setToValue(0.2);
+        auto scale = std::make_shared<ScaleTransition>(ms(80), rect);
+        scale->setByX(1);
+        auto rotate = std::make_shared<RotateTransition>(ms(60), rect);
+        rotate->setByAngle(90);
+        fade->setOnFinished([&] { say("fade finished opacity=" + shown(rect->getOpacity())); });
+        scale->setOnFinished([&] { say("scale finished x=" + shown(rect->getScaleX())); });
+        rotate->setOnFinished([&] { say("rotate finished angle=" + shown(rect->getRotate())); });
+        auto par = std::make_shared<ParallelTransition>(fade, scale, rotate);
+        par->setCycleCount(2);
+        par->setAutoReverse(true);
+        par->setOnFinished([&, raw = par.get()] {
+            say("parallel finished opacity=" + shown(rect->getOpacity()) + " scale=" + shown(rect->getScaleX()) + " angle=" + shown(rect->getRotate()) + " total " + shown(raw->getTotalDuration().toMillis()));
+        });
+        par->play();
+        run(260);
+        EXPECT_EQ(take(), "fade finished opacity=0.2; scale finished x=2; rotate finished angle=90; fade finished opacity=1; scale finished x=1; rotate finished angle=0; "
+                          "parallel finished opacity=1 scale=1 angle=0 total 160;");
+    }
+    {
+        p.set(0);
+        auto t = std::make_shared<Timeline>(KeyFrame(ms(30), "half", [&] { say("half"); }, KeyValue(p, 5.0)), KeyFrame(ms(60), KeyValue(p, 10.0, Interpolator::DISCRETE)));
+        t->getCuePoints().put("mine", ms(45));
+        t->setCycleCount(Animation::INDEFINITE);
+        say(std::string("indefinite total ") + (t->getTotalDuration().isIndefinite() ? "INDEFINITE" : "finite") + " cycle " + shown(t->getCycleDuration().toMillis()));
+        t->playFrom("half");
+        say("playFrom half time=" + shown(t->getCurrentTime().toMillis()) + " p=" + shown(p.get()));
+        t->pause();
+        t->jumpTo("mine");
+        say("jumpTo mine time=" + shown(t->getCurrentTime().toMillis()) + " p=" + shown(p.get()));
+        t->jumpTo("end");
+        say("jumpTo end time=" + shown(t->getCurrentTime().toMillis()) + " p=" + shown(p.get()));
+        t->jumpTo("start");
+        say("jumpTo start time=" + shown(t->getCurrentTime().toMillis()) + " p=" + shown(p.get()));
+        t->stop();
+        EXPECT_EQ(take(), "indefinite total INDEFINITE cycle 60; playFrom half time=30 p=5; jumpTo mine time=45 p=5; jumpTo end time=60 p=10; jumpTo start time=0 p=0;");
+    }
+}
