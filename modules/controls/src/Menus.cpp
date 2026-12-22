@@ -889,7 +889,7 @@ namespace cnaui::scene::control
             timer = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(tooltip->getShowDelay().toMillis())), [this] {
                 if (node->getScene() == nullptr || node->getScene()->getWindow() == nullptr || !node->isHover())
                     return;
-                tooltip->show(*node, x + 10, y + 16);
+                tooltip->show(*node, x + 10, y + 7); // where JavaFX puts it
                 timer = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(tooltip->getShowDuration().toMillis())), [this] { hide(); });
             });
         }

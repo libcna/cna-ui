@@ -282,3 +282,135 @@ TEST_F(Menus, AcceleratorsOfAContextMenuWorkInTheWholeScene)
     frame();
     EXPECT_EQ(scene->getAccelerators().size(), 0);
 }
+
+#include "CNAUI/collections/FXCollections.hpp"
+#include "CNAUI/scene/control/ChoiceBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/MenuButton.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
+
+// Where popups appear, relative to the control that they belong to, as measured in JavaFX 21
+// (~/deps/cnaui-javafx-probes/PopupLab.java). Sizes of the popups depend on the font and are not compared.
+TEST_F(Menus, PlacesOfPopupsLikeJavaFX)
+{
+    using cnaui::collections::FXCollections;
+    using cnaui::geometry::Side;
+    auto anchor = std::make_shared<Button>("anchor");
+    anchor->setPrefSize(100, 30);
+    anchor->relocate(150, 100);
+    auto menu = std::make_shared<ContextMenu>(std::make_shared<MenuItem>("one"), std::make_shared<MenuItem>("two"));
+    auto tipped = std::make_shared<Button>("tipped");
+    tipped->setPrefSize(100, 30);
+    tipped->relocate(150, 160);
+    auto tip = std::make_shared<Tooltip>("the tip");
+    tipped->setTooltip(tip);
+    auto combo = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    combo->setPrefWidth(120);
+    combo->relocate(150, 220);
+    auto menuButton = std::make_shared<MenuButton>("menu", nullptr, std::make_shared<MenuItem>("first"), std::make_shared<MenuItem>("second"));
+    menuButton->relocate(150, 280);
+    auto file = std::make_shared<Menu>("File", nullptr, std::make_shared<MenuItem>("New"), std::make_shared<Menu>("Recent", nullptr, std::make_shared<MenuItem>("r1")));
+    auto bar = std::make_shared<MenuBar>(file);
+    bar->setPrefWidth(400);
+    auto root = std::make_shared<Pane>(bar, anchor, tipped, combo, menuButton);
+    show(root, 400, 420);
+    frame();
+
+    // The popups that are showing: their top left corners relative to that of a node, and their sizes.
+    struct Place
+    {
+        double x, y, width, height;
+    };
+    const auto popups = [&](const Node& node) {
+        const auto b = node.localToScreen(node.getLayoutBounds());
+        std::vector<Place> places;
+        for (auto* window : cnaui::stage::Window::getWindows())
+            if (window != &stage && window->isShowing())
+                places.push_back({window->getX() - b.getMinX(), window->getY() - b.getMinY(), window->getWidth(), window->getHeight()});
+        return places;
+    };
+    const auto expectAt = [&](const Node& node, double x, double y, const char* what) {
+        const auto places = popups(node);
+        ASSERT_EQ(places.size(), 1U) << what;
+        EXPECT_NEAR(places[0].x, x, 1.5) << what;
+        EXPECT_NEAR(places[0].y, y, 1.5) << what;
+    };
+    const auto size = [&] {
+        menu->show(*anchor, Side::BOTTOM, 0, 0);
+        frame();
+        const auto places = popups(*anchor);
+        menu->hide();
+        frame();
+        return places.empty() ? Place{} : places[0];
+    }();
+    ASSERT_GT(size.width, 0);
+    const std::tuple<Side, double, double, const char*> sides[] = {
+        {Side::TOP, 0, -size.height, "top"}, {Side::BOTTOM, 0, 30, "bottom"}, {Side::LEFT, -size.width, 0, "left"}, {Side::RIGHT, 100, 0, "right"}};
+    for (const auto& [side, x, y, what] : sides)
+    {
+        menu->show(*anchor, side, 0, 0);
+        frame();
+        expectAt(*anchor, x, y, what);
+        menu->hide();
+        frame();
+    }
+    menu->show(*anchor, Side::BOTTOM, 5, 7);
+    frame();
+    expectAt(*anchor, 5, 37, "bottom with an offset");
+    menu->hide();
+    const auto corner = anchor->localToScreen(anchor->getLayoutBounds());
+    menu->show(*anchor, corner.getMinX() + 20, corner.getMinY() + 10);
+    frame();
+    expectAt(*anchor, 20, 10, "at a place");
+    menu->hide();
+    anchor->setContextMenu(menu);
+    click(Point2D(corner.getMinX() + 30, corner.getMinY() + 12), MouseButton::SECONDARY);
+    expectAt(*anchor, 30, 12, "by the other button");
+    menu->hide();
+    frame();
+
+    // A tooltip waits a second, appears 10 to the right of the mouse and 7 below it, and goes soon after the mouse.
+    EXPECT_EQ(tip->getShowDelay().toMillis(), 1000);
+    EXPECT_EQ(tip->getShowDuration().toMillis(), 5000);
+    EXPECT_EQ(tip->getHideDelay().toMillis(), 200);
+    const auto over = tipped->localToScreen(tipped->getLayoutBounds());
+    host.mouseMoved({over.getMinX() + 50, over.getMinY() + 15});
+    frame(std::chrono::milliseconds(350));
+    EXPECT_TRUE(popups(*tipped).empty());
+    frame(std::chrono::milliseconds(1050));
+    frame();
+    expectAt(*tipped, 60, 22, "tooltip");
+    host.mouseMoved({corner.getMinX() + 50, corner.getMinY() + 15});
+    frame(std::chrono::milliseconds(350));
+    frame();
+    EXPECT_TRUE(popups(*tipped).empty());
+
+    // Lists and menus of controls open below them, at their left edge; the list of a combo box is as wide as the box.
+    combo->show();
+    frame();
+    expectAt(*combo, 0, combo->getHeight(), "combo box");
+    EXPECT_NEAR(popups(*combo).at(0).width, 120, 1.5);
+    combo->hide();
+    frame();
+    menuButton->show();
+    frame();
+    expectAt(*menuButton, 0, menuButton->getHeight(), "menu button");
+    menuButton->hide();
+    frame();
+    // The menu of a bar opens below its title, a submenu beside its item, one unit over the edge of the menu.
+    const auto title = bar->lookup(".menu");
+    ASSERT_TRUE(title);
+    click(*title);
+    frame();
+    expectAt(*title, 0, title->getLayoutBounds().getHeight(), "menu of the bar");
+    const auto first = popups(*title).at(0);
+    type(KeyCode::DOWN);
+    type(KeyCode::DOWN);
+    type(KeyCode::RIGHT);
+    frame();
+    const auto both = popups(*title);
+    ASSERT_EQ(both.size(), 2U);
+    EXPECT_NEAR(both[1].x, first.width - 1, 1.5);
+    EXPECT_GT(both[1].y, first.y + 20); // beside the second item
+    EXPECT_LT(both[1].y, first.y + first.height);
+}
