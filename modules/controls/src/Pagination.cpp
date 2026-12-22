@@ -11,6 +11,7 @@
 #include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/control/skin/PaginationSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -151,5 +152,6 @@ namespace cnaui::scene::control
         getStyleClass().setAll("pagination");
         css::setInitial(focusTraversableProperty(), true);
     }
-    SkinPtr Pagination::createDefaultSkin() { return std::make_shared<PaginationSkin>(*this); }
+    skin::PaginationSkin::PaginationSkin(Pagination& control) : PublicSkin(control, [&control] { return std::make_shared<control::PaginationSkin>(control); }) {}
+    SkinPtr Pagination::createDefaultSkin() { return std::make_shared<skin::PaginationSkin>(*this); }
 }

@@ -97,7 +97,10 @@ page describes what is different although the name is the same.
   the tick labels decides how many there are, so another font may give another range. Charts cannot be used in FXML yet.
 - **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
   one origin the parts always win; JavaFX also compares the specificity of the rules.
-- **Skins.** Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
+- **Skins.** The skins of the package `skin` can be derived from: `slider->setSkin(std::make_shared<MySliderSkin>(*slider))`, where `MySliderSkin`
+  overrides `layoutChildren()` or the `compute` functions and may add children. What JavaFX has as protected parts of a skin, such as the
+  highlight of a text field or the cells of a table row, is internal here. The rows of a table get the internal skin of a row, not a `TableRowSkin`.
+  Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
 - **Shapes of regions.** A border on a region with a shape has one color, width and style all around. `cacheShape` and `opaqueInsets` exist
   but have no effect.
 - **Borders.** `BorderStrokeStyle` is a class, as in JavaFX. `BorderRepeat.ROUND` takes the number of pieces that needs the least scaling.

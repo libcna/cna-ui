@@ -14,6 +14,8 @@
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
+#include "CNAUI/scene/control/skin/TextFieldSkin.hpp"
+#include "CNAUI/scene/control/skin/TextAreaSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -459,7 +461,7 @@ namespace cnaui::scene::control
 
     std::optional<Bounds> TextInputControl::textInputArea() const
     {
-        const auto skin = std::dynamic_pointer_cast<TextInputSkin>(getSkin());
+        const auto* skin = detail::skinAs<TextInputSkin>(getSkin());
         return skin && isEditable() ? std::optional(skin->caretArea()) : std::nullopt;
     }
 
@@ -667,6 +669,8 @@ namespace cnaui::scene::control
         };
     }
 
-    SkinPtr TextField::createDefaultSkin() { return std::make_shared<TextFieldSkin>(*this); }
-    SkinPtr TextArea::createDefaultSkin() { return std::make_shared<TextAreaSkin>(*this); }
+    skin::TextFieldSkin::TextFieldSkin(TextField& control) : PublicSkin(control, [&control] { return std::make_shared<control::TextFieldSkin>(control); }) {}
+    SkinPtr TextField::createDefaultSkin() { return std::make_shared<skin::TextFieldSkin>(*this); }
+    skin::TextAreaSkin::TextAreaSkin(TextArea& control) : PublicSkin(control, [&control] { return std::make_shared<control::TextAreaSkin>(control); }) {}
+    SkinPtr TextArea::createDefaultSkin() { return std::make_shared<skin::TextAreaSkin>(*this); }
 }

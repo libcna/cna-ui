@@ -8,6 +8,8 @@
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/ScrollBarSkin.hpp"
+#include "CNAUI/scene/control/skin/ScrollPaneSkin.hpp"
 
 namespace cnaui::css
 {
@@ -133,7 +135,8 @@ namespace cnaui::scene::control
         getStyleClass().add("scroll-bar");
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("horizontal"), true);
     }
-    SkinPtr ScrollBar::createDefaultSkin() { return std::make_shared<ScrollBarSkin>(*this); }
+    skin::ScrollBarSkin::ScrollBarSkin(ScrollBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::ScrollBarSkin>(control); }) {}
+    SkinPtr ScrollBar::createDefaultSkin() { return std::make_shared<skin::ScrollBarSkin>(*this); }
     void ScrollBar::move(double by) { setValue(std::clamp(getValue() + by, getMin(), std::max(getMin(), getMax()))); }
     void ScrollBar::adjustValue(double position)
     {
@@ -389,6 +392,9 @@ namespace cnaui::scene::control
         std::shared_ptr<layout::StackPane> corner_;
         std::shared_ptr<layout::Region> clip_;
         std::shared_ptr<ScrollBar> hbar_, vbar_;
+
+    public:
+        [[nodiscard]] ScrollBar& bar(bool vertical) const { return vertical ? *vbar_ : *hbar_; }
         NodePtr content_;
         Point2D offset_, last_;
         double contentWidth_ = 0, contentHeight_ = 0;
@@ -405,10 +411,13 @@ namespace cnaui::scene::control
     {
         getStyleClass().setAll("scroll-pane");
     }
-    SkinPtr ScrollPane::createDefaultSkin() { return std::make_shared<ScrollPaneSkin>(*this); }
+    skin::ScrollPaneSkin::ScrollPaneSkin(ScrollPane& control) : PublicSkin(control, [&control] { return std::make_shared<control::ScrollPaneSkin>(control); }) {}
+    ScrollBar& skin::ScrollPaneSkin::getHorizontalScrollBar() const { return static_cast<control::ScrollPaneSkin&>(parts()).bar(false); }
+    ScrollBar& skin::ScrollPaneSkin::getVerticalScrollBar() const { return static_cast<control::ScrollPaneSkin&>(parts()).bar(true); }
+    SkinPtr ScrollPane::createDefaultSkin() { return std::make_shared<skin::ScrollPaneSkin>(*this); }
     void ScrollPane::reveal(const Bounds& box)
     {
-        if (const auto skin = std::dynamic_pointer_cast<ScrollPaneSkin>(getSkin()))
+        if (auto* skin = detail::skinAs<ScrollPaneSkin>(getSkin()))
             skin->reveal(box);
     }
 }

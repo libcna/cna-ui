@@ -13,6 +13,10 @@
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/shape/Shape.hpp"
 #include "CNAUI/scene/text/Text.hpp"
+#include "CNAUI/scene/control/skin/SeparatorSkin.hpp"
+#include "CNAUI/scene/control/skin/ProgressIndicatorSkin.hpp"
+#include "CNAUI/scene/control/skin/ProgressBarSkin.hpp"
+#include "CNAUI/scene/control/skin/SliderSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -86,7 +90,8 @@ namespace cnaui::scene::control
         if (orientation != Orientation::HORIZONTAL)
             setOrientation(orientation);
     }
-    SkinPtr Separator::createDefaultSkin() { return std::make_shared<SeparatorSkin>(*this); }
+    skin::SeparatorSkin::SeparatorSkin(Separator& control) : PublicSkin(control, [&control] { return std::make_shared<control::SeparatorSkin>(control); }) {}
+    SkinPtr Separator::createDefaultSkin() { return std::make_shared<skin::SeparatorSkin>(*this); }
 
     // ---- Progress -----------------------------------------------------------------------------
 
@@ -267,9 +272,11 @@ namespace cnaui::scene::control
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("indeterminate"), true);
         setProgress(progress);
     }
-    SkinPtr ProgressIndicator::createDefaultSkin() { return std::make_shared<RingSkin>(*this); }
+    skin::ProgressIndicatorSkin::ProgressIndicatorSkin(ProgressIndicator& control) : PublicSkin(control, [&control] { return std::make_shared<control::RingSkin>(control); }) {}
+    SkinPtr ProgressIndicator::createDefaultSkin() { return std::make_shared<skin::ProgressIndicatorSkin>(*this); }
     ProgressBar::ProgressBar(double progress) : ProgressIndicator(progress) { getStyleClass().setAll("progress-bar"); }
-    SkinPtr ProgressBar::createDefaultSkin() { return std::make_shared<BarSkin>(*this); }
+    skin::ProgressBarSkin::ProgressBarSkin(ProgressBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::BarSkin>(control); }) {}
+    SkinPtr ProgressBar::createDefaultSkin() { return std::make_shared<skin::ProgressBarSkin>(*this); }
 
     // ---- Slider -------------------------------------------------------------------------------
 
@@ -485,7 +492,8 @@ namespace cnaui::scene::control
         showOrientation(*this, Orientation::HORIZONTAL);
         limit();
     }
-    SkinPtr Slider::createDefaultSkin() { return std::make_shared<SliderSkin>(*this); }
+    skin::SliderSkin::SliderSkin(Slider& control) : PublicSkin(control, [&control] { return std::make_shared<control::SliderSkin>(control); }) {}
+    SkinPtr Slider::createDefaultSkin() { return std::make_shared<skin::SliderSkin>(*this); }
     void Slider::limit()
     {
         const double limited = std::clamp(getValue(), getMin(), std::max(getMin(), getMax()));

@@ -6,6 +6,9 @@
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/ToggleButtonSkin.hpp"
+#include "CNAUI/scene/control/skin/RadioButtonSkin.hpp"
+#include "CNAUI/scene/control/skin/CheckBoxSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -176,7 +179,8 @@ namespace cnaui::scene::control
             }
         };
     }
-    SkinPtr ToggleButton::createDefaultSkin() { return std::make_shared<GroupSkin<skin::ButtonSkin>>(*this); }
+    skin::ToggleButtonSkin::ToggleButtonSkin(ToggleButton& control) : PublicSkin(control, [&control] { return std::make_shared<control::GroupSkin<skin::ButtonSkin>>(control); }) {}
+    SkinPtr ToggleButton::createDefaultSkin() { return std::make_shared<skin::ToggleButtonSkin>(*this); }
 
     RadioButton::RadioButton(const std::string& text) : ToggleButton(text)
     {
@@ -188,7 +192,8 @@ namespace cnaui::scene::control
         if (!getToggleGroup() || !isSelected())
             ToggleButton::fire();
     }
-    SkinPtr RadioButton::createDefaultSkin() { return std::make_shared<GroupSkin<skin::MarkedButtonSkin>>(*this, "radio", "dot"); }
+    skin::RadioButtonSkin::RadioButtonSkin(RadioButton& control) : PublicSkin(control, [&control] { return std::make_shared<control::GroupSkin<skin::MarkedButtonSkin>>(control, "radio", "dot"); }) {}
+    SkinPtr RadioButton::createDefaultSkin() { return std::make_shared<skin::RadioButtonSkin>(*this); }
 
     CheckBox::CheckBox(const std::string& text)
         : ButtonBase(text), selected_(this, "selected", false, [this] { pseudoClassStateChanged(pseudo("selected"), isSelected()); }),
@@ -229,7 +234,8 @@ namespace cnaui::scene::control
         }
         fireEvent(ActionEvent());
     }
-    SkinPtr CheckBox::createDefaultSkin() { return std::make_shared<skin::MarkedButtonSkin>(*this, "box", "mark"); }
+    skin::CheckBoxSkin::CheckBoxSkin(CheckBox& control) : PublicSkin(control, [&control] { return std::make_shared<skin::MarkedButtonSkin>(control, "box", "mark"); }) {}
+    SkinPtr CheckBox::createDefaultSkin() { return std::make_shared<skin::CheckBoxSkin>(*this); }
 
     Hyperlink::Hyperlink(const std::string& text, NodePtr graphic)
         : ButtonBase(text, std::move(graphic)), visited_(this, "visited", false, [this] { pseudoClassStateChanged(pseudo("visited"), isVisited()); })

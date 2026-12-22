@@ -15,6 +15,9 @@
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/MenuBarSkin.hpp"
+#include "CNAUI/scene/control/skin/MenuButtonSkin.hpp"
+#include "CNAUI/scene/control/skin/SplitMenuButtonSkin.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::control
@@ -714,7 +717,8 @@ namespace cnaui::scene::control
     }
 
     MenuBar::MenuBar() { getStyleClass().setAll("menu-bar"); }
-    SkinPtr MenuBar::createDefaultSkin() { return std::make_shared<MenuBarSkin>(*this); }
+    skin::MenuBarSkin::MenuBarSkin(MenuBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuBarSkin>(control); }) {}
+    SkinPtr MenuBar::createDefaultSkin() { return std::make_shared<skin::MenuBarSkin>(*this); }
 
     // ---- MenuButton ---------------------------------------------------------------------------
 
@@ -814,7 +818,8 @@ namespace cnaui::scene::control
         showing_.store(showing);
         fireEvent(event::Event(ON_HIDDEN));
     }
-    SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<skin::LabeledSkin>>(*this); }
+    skin::MenuButtonSkin::MenuButtonSkin(MenuButton& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuButtonSkin<skin::LabeledSkin>>(control); }) {}
+    SkinPtr MenuButton::createDefaultSkin() { return std::make_shared<skin::MenuButtonSkin>(*this); }
 
     SplitMenuButton::SplitMenuButton() { getStyleClass().setAll("split-menu-button"); }
     void SplitMenuButton::fire()
@@ -822,7 +827,8 @@ namespace cnaui::scene::control
         if (!isDisabled())
             fireEvent(ActionEvent());
     }
-    SkinPtr SplitMenuButton::createDefaultSkin() { return std::make_shared<MenuButtonSkin<skin::ButtonSkin>>(*this); }
+    skin::SplitMenuButtonSkin::SplitMenuButtonSkin(SplitMenuButton& control) : PublicSkin(control, [&control] { return std::make_shared<control::MenuButtonSkin<skin::ButtonSkin>>(control); }) {}
+    SkinPtr SplitMenuButton::createDefaultSkin() { return std::make_shared<skin::SplitMenuButtonSkin>(*this); }
 
     // ---- Tooltip ------------------------------------------------------------------------------
 

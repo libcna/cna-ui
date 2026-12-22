@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/scene/control/skin/CellSkinBase.hpp"
 #include "CNAUI/scene/control/skin/VirtualFlow.hpp"
 
 #include <algorithm>
@@ -48,12 +49,7 @@ namespace cnaui::scene::control
     void CellBase::setEditing(bool editing) { editing_.store(editing); }
     SkinPtr CellBase::createDefaultSkin()
     {
-        class CellSkin final : public skin::LabeledSkin
-        {
-        public:
-            explicit CellSkin(CellBase& cell) : LabeledSkin(cell) { consumeMouseEvents(false); }
-        };
-        return std::make_shared<CellSkin>(*this);
+        return std::make_shared<skin::CellSkinBase<CellBase>>(*this);
     }
 }
 

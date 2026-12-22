@@ -41,6 +41,8 @@ namespace cnaui::scene::control
         installedSkin_ = next;
         if (next)
             next->install();
+        else
+            getChildren().clear();
         requestLayout();
     }
 
@@ -108,6 +110,8 @@ namespace cnaui::scene::control
 
     // ---- Skin ---------------------------------------------------------------------------------
 
+    Skin::Skin(Control& control) : control_(control) { control.getChildren().clear(); }
+
     void Skin::consumeMouseEvents(bool consume)
     {
         if (consume)
@@ -120,7 +124,7 @@ namespace cnaui::scene::control
     {
         consuming_ = {};
         subscriptions_.clear();
-        getChildren().clear();
+        watched_.clear();
     }
 
     double Skin::computeMinWidth(double, double, double right, double, double left) const

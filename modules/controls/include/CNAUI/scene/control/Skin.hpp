@@ -6,6 +6,10 @@
 
 #include "CNAUI/scene/control/Control.hpp"
 
+namespace cnaui::detail
+{
+    class SkinWithParts;
+}
 namespace cnaui::scene::control
 {
     /// Appearance and behaviour of a control: it creates the nodes inside the control, lays them
@@ -36,7 +40,8 @@ namespace cnaui::scene::control
         /// @}
 
     protected:
-        explicit Skin(Control& control) : control_(control) {}
+        /// Removes the nodes of the skin before.
+        explicit Skin(Control& control);
         [[nodiscard]] Control& control() const { return control_; }
         /// The nodes inside the control.
         [[nodiscard]] collections::ObservableList<NodePtr>& getChildren() const { return control_.getChildren(); }
@@ -102,6 +107,7 @@ namespace cnaui::scene::control
 
     private:
         friend class Control;
+        friend class cnaui::detail::SkinWithParts;
         Control& control_;
         enum class Watch { Change, Invalidation, ListChange };
         struct Watched

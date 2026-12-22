@@ -12,6 +12,7 @@
 #include "CNAUI/scene/control/ToggleGroup.hpp"
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/TabPaneSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -530,12 +531,13 @@ namespace cnaui::scene::control
             old->selected_.store(false);
         if (next)
             next->selected_.store(true);
-        if (auto* skin = dynamic_cast<TabPaneSkin*>(getSkin().get()))
+        if (auto* skin = detail::skinAs<TabPaneSkin>(getSkin()))
             skin->update();
         if (old)
             old->fireEvent(event::Event(Tab::SELECTION_CHANGED_EVENT));
         if (next)
             next->fireEvent(event::Event(Tab::SELECTION_CHANGED_EVENT));
     }
-    SkinPtr TabPane::createDefaultSkin() { return std::make_shared<TabPaneSkin>(*this); }
+    skin::TabPaneSkin::TabPaneSkin(TabPane& control) : PublicSkin(control, [&control] { return std::make_shared<control::TabPaneSkin>(control); }) {}
+    SkinPtr TabPane::createDefaultSkin() { return std::make_shared<skin::TabPaneSkin>(*this); }
 }

@@ -11,6 +11,7 @@
 #include "CNAUI/scene/control/TextInputDialog.hpp"
 #include "CNAUI/scene/layout/GridPane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/control/skin/ButtonBarSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -147,7 +148,8 @@ namespace cnaui::scene::control
         return BUTTON_ORDER_LINUX;
 #endif
     }
-    SkinPtr ButtonBar::createDefaultSkin() { return std::make_shared<ButtonBarSkin>(*this); }
+    skin::ButtonBarSkin::ButtonBarSkin(ButtonBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::ButtonBarSkin>(control); }) {}
+    SkinPtr ButtonBar::createDefaultSkin() { return std::make_shared<skin::ButtonBarSkin>(*this); }
     void ButtonBar::setButtonData(const NodePtr& button, ButtonData data)
     {
         button->getProperties().insert_or_assign(DATA_KEY, data);

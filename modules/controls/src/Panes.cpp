@@ -14,6 +14,10 @@
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/stage/Popup.hpp"
+#include "CNAUI/scene/control/skin/AccordionSkin.hpp"
+#include "CNAUI/scene/control/skin/SplitPaneSkin.hpp"
+#include "CNAUI/scene/control/skin/TitledPaneSkin.hpp"
+#include "CNAUI/scene/control/skin/ToolBarSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -326,7 +330,8 @@ namespace cnaui::scene::control
         const auto it = properties.find(RESIZABLE);
         return it == properties.end() || std::any_cast<bool>(it->second);
     }
-    SkinPtr SplitPane::createDefaultSkin() { return std::make_shared<SplitSkin>(*this); }
+    skin::SplitPaneSkin::SplitPaneSkin(SplitPane& control) : PublicSkin(control, [&control] { return std::make_shared<control::SplitSkin>(control); }) {}
+    SkinPtr SplitPane::createDefaultSkin() { return std::make_shared<skin::SplitPaneSkin>(*this); }
 
     // ---- TitledPane ---------------------------------------------------------------------------
 
@@ -474,7 +479,8 @@ namespace cnaui::scene::control
         pseudoClassStateChanged(pseudo("expanded"), true);
     }
     std::optional<Orientation> TitledPane::getContentBias() const { return getContent() ? getContent()->getContentBias() : std::nullopt; }
-    SkinPtr TitledPane::createDefaultSkin() { return std::make_shared<TitledSkin>(*this); }
+    skin::TitledPaneSkin::TitledPaneSkin(TitledPane& control) : PublicSkin(control, [&control] { return std::make_shared<control::TitledSkin>(control); }) {}
+    SkinPtr TitledPane::createDefaultSkin() { return std::make_shared<skin::TitledPaneSkin>(*this); }
 
     // ---- Accordion ----------------------------------------------------------------------------
 
@@ -560,7 +566,7 @@ namespace cnaui::scene::control
             [[nodiscard]] static std::pair<double, double> measure(TitledPane& pane)
             {
                 (void)pane.prefHeight(-1); // creates the skin
-                if (const auto* skin = dynamic_cast<const TitledSkin*>(pane.getSkin().get()))
+                if (const auto* skin = detail::skinAs<const TitledSkin>(pane.getSkin()))
                     return {skin->titleHeight(), skin->expansion()};
                 return {pane.isExpanded() ? pane.minHeight(-1) : pane.prefHeight(-1), pane.isExpanded() ? 1 : 0};
             }
@@ -597,7 +603,8 @@ namespace cnaui::scene::control
         else if (getExpandedPane() == pane)
             setExpandedPane(nullptr);
     }
-    SkinPtr Accordion::createDefaultSkin() { return std::make_shared<AccordionSkin>(*this); }
+    skin::AccordionSkin::AccordionSkin(Accordion& control) : PublicSkin(control, [&control] { return std::make_shared<control::AccordionSkin>(control); }) {}
+    SkinPtr Accordion::createDefaultSkin() { return std::make_shared<skin::AccordionSkin>(*this); }
 
     // ---- ToolBar ------------------------------------------------------------------------------
 
@@ -732,5 +739,6 @@ namespace cnaui::scene::control
         getStyleClass().setAll("tool-bar");
         showOrientation(*this, Orientation::HORIZONTAL);
     }
-    SkinPtr ToolBar::createDefaultSkin() { return std::make_shared<ToolBarSkin>(*this); }
+    skin::ToolBarSkin::ToolBarSkin(ToolBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::ToolBarSkin>(control); }) {}
+    SkinPtr ToolBar::createDefaultSkin() { return std::make_shared<skin::ToolBarSkin>(*this); }
 }

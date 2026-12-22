@@ -9,6 +9,7 @@
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/skin/LabeledSkin.hpp"
+#include "CNAUI/scene/control/skin/LabelSkin.hpp"
 
 namespace cnaui::css
 {
@@ -43,15 +44,16 @@ namespace cnaui::scene::control
     // ---- Label --------------------------------------------------------------------------------
 
     Label::Label(const std::string& text, NodePtr graphic) : Labeled(text, std::move(graphic)), labelFor_(this, "labelFor", nullptr) { getStyleClass().add("label"); }
-    SkinPtr Label::createDefaultSkin()
+    namespace
     {
-        class LabelSkin final : public skin::LabeledSkin
+        class PlainLabelSkin final : public skin::LabeledSkin
         {
         public:
-            explicit LabelSkin(Labeled& label) : skin::LabeledSkin(label) { consumeMouseEvents(false); }
+            explicit PlainLabelSkin(Labeled& label) : skin::LabeledSkin(label) { consumeMouseEvents(false); }
         };
-        return std::make_shared<LabelSkin>(*this);
     }
+    skin::LabelSkin::LabelSkin(Label& control) : PublicSkin(control, [&control] { return std::make_shared<PlainLabelSkin>(control); }) {}
+    SkinPtr Label::createDefaultSkin() { return std::make_shared<skin::LabelSkin>(*this); }
 }
 
 // ---- Skin -------------------------------------------------------------------------------------

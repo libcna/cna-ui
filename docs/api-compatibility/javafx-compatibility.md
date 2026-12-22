@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 305 |
+| Implemented | 317 |
+| Partially implemented | 200 |
 | Intentionally omitted | 187 |
-| Partially implemented | 177 |
-| Planned | 81 |
+| Planned | 46 |
 | Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 5877 of 6760 (86 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6035 of 7018 (85 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -644,65 +644,65 @@ Of the members of the classes that exist in CNAUI, 5877 of 6760 (86 %) exist by 
 | TextFieldTreeTableCell | Implemented |  |
 | TreeItemPropertyValueFactory | Partially implemented | `call`: listeners and callbacks are functions; refresh() replaces sourceChanged() |
 
-## javafx.scene.control.skin → cnaui::scene::control::skin (9 of 58)
+## javafx.scene.control.skin → cnaui::scene::control::skin (44 of 58)
 
 | Class | Status | Details |
 |---|---|---|
-| AccordionSkin | Planned |  |
-| ButtonBarSkin | Planned |  |
+| AccordionSkin | Implemented |  |
+| ButtonBarSkin | Implemented |  |
 | ButtonSkin | Implemented |  |
-| CellSkinBase | Planned |  |
-| CheckBoxSkin | Planned |  |
+| CellSkinBase | Partially implemented | missing: `cellSizeProperty`, `getCellSize`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| CheckBoxSkin | Partially implemented | missing: `updateChildren` |
 | ChoiceBoxSkin | Implemented |  |
-| ColorPickerSkin | Planned |  |
+| ColorPickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ComboBoxBaseSkin | Planned |  |
 | ComboBoxListViewSkin | Partially implemented | missing: `getConverter`, `getEditor`, `hideOnClickProperty`, `isHideOnClick`, `setHideOnClick`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | ComboBoxPopupControl | Partially implemented | missing: `getConverter`, `getEditor`, `hide`, `show` |
 | ContextMenuSkin | Planned |  |
-| DateCellSkin | Planned |  |
-| DatePickerSkin | Planned |  |
-| HyperlinkSkin | Planned |  |
-| LabelSkin | Planned |  |
-| LabeledSkinBase | Planned |  |
-| ListCellSkin | Planned |  |
+| DateCellSkin | Implemented |  |
+| DatePickerSkin | Partially implemented | missing: `getConverter`, `getDisplayNode`, `getEditor`, `getPopupContent`, `show` |
+| HyperlinkSkin | Implemented |  |
+| LabelSkin | Implemented |  |
+| LabeledSkinBase | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ListCellSkin | Implemented |  |
 | ListViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
-| MenuBarSkin | Planned |  |
-| MenuButtonSkin | Planned |  |
+| MenuBarSkin | Partially implemented | missing: `containerAlignmentProperty`, `getContainerAlignment`, `getSpacing`, `setContainerAlignment`, `setDefaultSystemMenuBar`, `setSpacing`, `spacingProperty`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| MenuButtonSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | MenuButtonSkinBase | Planned |  |
 | NestedTableColumnHeader | Planned |  |
-| PaginationSkin | Planned |  |
-| ProgressBarSkin | Planned |  |
-| ProgressIndicatorSkin | Planned |  |
-| RadioButtonSkin | Planned |  |
-| ScrollBarSkin | Planned |  |
-| ScrollPaneSkin | Planned |  |
-| SeparatorSkin | Planned |  |
-| SliderSkin | Planned |  |
+| PaginationSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| ProgressBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ProgressIndicatorSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| RadioButtonSkin | Partially implemented | missing: `updateChildren` |
+| ScrollBarSkin | Implemented |  |
+| ScrollPaneSkin | Partially implemented | `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| SeparatorSkin | Implemented |  |
+| SliderSkin | Implemented |  |
 | SpinnerSkin | Implemented |  |
-| SplitMenuButtonSkin | Planned |  |
-| SplitPaneSkin | Planned |  |
-| TabPaneSkin | Planned |  |
-| TableCellSkin | Planned |  |
+| SplitMenuButtonSkin | Implemented |  |
+| SplitPaneSkin | Implemented |  |
+| TabPaneSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TableCellSkin | Partially implemented | missing: `tableColumnProperty` |
 | TableCellSkinBase | Planned |  |
 | TableColumnHeader | Planned |  |
 | TableHeaderRow | Planned |  |
-| TableRowSkin | Planned |  |
+| TableRowSkin | Partially implemented | missing: `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableRowSkinBase | Planned |  |
-| TableViewSkin | Planned |  |
+| TableViewSkin | Partially implemented | missing: `getItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TableViewSkinBase | Planned |  |
-| TextAreaSkin | Planned |  |
-| TextFieldSkin | Planned |  |
+| TextAreaSkin | Partially implemented | missing: `addHighlight`, `getCaretBounds`, `getCharacterBounds`, `getIndex`, `getInsertionPoint`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `positionCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFieldSkin | Partially implemented | missing: `addHighlight`, `deleteChar`, `getCharacterBounds`, `getIndex`, `getMenuPosition`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `positionCaret`, `removeHighlight`, `replaceText`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextInputControlSkin | Planned |  |
 | TextInputControlSkin.Direction | Planned |  |
 | TextInputControlSkin.TextUnit | Planned |  |
-| TitledPaneSkin | Planned |  |
-| ToggleButtonSkin | Planned |  |
-| ToolBarSkin | Planned |  |
+| TitledPaneSkin | Partially implemented | missing: `updateChildren` |
+| ToggleButtonSkin | Implemented |  |
+| ToolBarSkin | Partially implemented | `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TooltipSkin | Planned |  |
 | TreeCellSkin | Partially implemented | missing: `getIndent`, `indentProperty`, `setIndent`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TreeTableCellSkin | Planned |  |
-| TreeTableRowSkin | Planned |  |
-| TreeTableViewSkin | Planned |  |
+| TreeTableCellSkin | Partially implemented | missing: `tableColumnProperty` |
+| TreeTableRowSkin | Partially implemented | missing: `createCell`, `getIndent`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `indentProperty`, `setIndent`, `updateCell`, `updateChildren`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TreeTableViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TreeViewSkin | Partially implemented | missing: `getItemCount`, `updateItemCount`; `executeAccessibleAction`, `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | VirtualContainerBase | Planned |  |
 | VirtualFlow | Partially implemented | missing: `addAllToPile`, `getAvailableCell`, `getCell`, `getCellIndex`, `getCells`, `getFirstVisibleCellWithinViewport`, `getHbar`, `getLastVisibleCellWithinViewport`, `getPosition`, `getPrivateCell`, `getVbar`, `isPannable`, `pannableProperty`, `positionProperty`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `scrollToBottom`, `setCellIndex`, `setPannable`, `setPosition` |

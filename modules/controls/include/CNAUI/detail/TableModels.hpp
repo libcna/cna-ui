@@ -5,6 +5,7 @@
 
 #include <set>
 
+#include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/detail/CellValue.hpp"
 #include "CNAUI/detail/ListModels.hpp"
@@ -353,7 +354,12 @@ namespace cnaui::detail
 
     public:
         using View = typename Types::View;
-        void updateOwner(View* view) { view_.store(view); }
+        void updateOwner(View* view)
+        {
+            view_.store(view);
+            if (auto* skin = skinAs<TableRowSkin>(this->getSkin())) // set before the row belonged to the table
+                skin->setTable(view);
+        }
         void updateIndex(int index) override
         {
             Base::updateIndex(index);
@@ -365,7 +371,7 @@ namespace cnaui::detail
             const bool rows = inside && !view->cellSelection();
             this->updateSelected(rows && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
             this->showFocused(rows && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index));
-            if (auto* skin = dynamic_cast<TableRowSkin*>(this->getSkin().get()))
+            if (auto* skin = skinAs<TableRowSkin>(this->getSkin()))
                 skin->update();
         }
 

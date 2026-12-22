@@ -184,6 +184,8 @@ namespace cnaui::detail
     {
     public:
         TableRowSkin(scene::control::CellBase& row, TableControl* table);
+        /// Makes the cells for the columns of a table.
+        void setTable(TableControl* table);
         /// Gives the cells the index of the row.
         void update();
         [[nodiscard]] TableControl::CellPtr cell(int leaf) const { return leaf >= 0 && leaf < static_cast<int>(cells_.size()) ? cells_[static_cast<std::size_t>(leaf)] : nullptr; }
@@ -193,7 +195,7 @@ namespace cnaui::detail
         void layoutChildren(double x, double y, double w, double h) override;
 
     private:
-        TableControl* table_;
+        TableControl* table_ = nullptr;
         std::vector<TableControl::CellPtr> cells_;
     };
 

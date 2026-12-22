@@ -16,6 +16,8 @@
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/util/converter/LocalDateStringConverter.hpp"
+#include "CNAUI/scene/control/skin/DatePickerSkin.hpp"
+#include "CNAUI/scene/control/skin/ColorPickerSkin.hpp"
 
 namespace cnaui::scene::control
 {
@@ -251,7 +253,8 @@ namespace cnaui::scene::control
         setValue(getConverter()->fromString(getEditor()->getText()));
         showInEditor();
     }
-    SkinPtr DatePicker::createDefaultSkin() { return std::make_shared<DatePickerSkin>(*this); }
+    skin::DatePickerSkin::DatePickerSkin(DatePicker& control) : PublicSkin(control, [&control] { return std::make_shared<control::DatePickerSkin>(control); }) {}
+    SkinPtr DatePicker::createDefaultSkin() { return std::make_shared<skin::DatePickerSkin>(*this); }
 
     // ---- ColorPicker --------------------------------------------------------------------------
 
@@ -499,5 +502,6 @@ namespace cnaui::scene::control
         getStyleClass().add("color-picker");
         setValue(color);
     }
-    SkinPtr ColorPicker::createDefaultSkin() { return std::make_shared<ColorPickerSkin>(*this); }
+    skin::ColorPickerSkin::ColorPickerSkin(ColorPicker& control) : PublicSkin(control, [&control] { return std::make_shared<control::ColorPickerSkin>(control); }) {}
+    SkinPtr ColorPicker::createDefaultSkin() { return std::make_shared<skin::ColorPickerSkin>(*this); }
 }

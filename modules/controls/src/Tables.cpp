@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/detail/TableControl.hpp"
 
 #include <algorithm>
@@ -196,7 +197,7 @@ namespace cnaui::detail
             column->attach(nullptr, nullptr);
     }
     SkinPtr TableControl::createDefaultSkin() { return std::make_shared<TableSkin>(*this); }
-    TableSkin* TableControl::tableSkin() const { return dynamic_cast<TableSkin*>(getSkin().get()); }
+    TableSkin* TableControl::tableSkin() const { return skinAs<TableSkin>(getSkin()); }
 
     int TableControl::leafIndex(const Column* column) const
     {
@@ -843,7 +844,7 @@ namespace cnaui::detail
     TableControl::CellPtr TableSkin::cellAt(int row, const TableColumnBase* column) const
     {
         const auto shown = flow_->getVisibleCell(row);
-        const auto* skin = shown ? dynamic_cast<TableRowSkin*>(shown->getSkin().get()) : nullptr;
+        const auto* skin = shown ? skinAs<TableRowSkin>(shown->getSkin()) : nullptr;
         return skin != nullptr ? skin->cell(getSkinnable().leafIndex(column)) : nullptr;
     }
     void TableSkin::showDrag(std::optional<double> line, double from, double to)
@@ -877,7 +878,7 @@ namespace cnaui::detail
         {
             row->updateIndex(i);
             row->applyCss();
-            const auto* skin = dynamic_cast<TableRowSkin*>(row->getSkin().get());
+            const auto* skin = skinAs<TableRowSkin>(row->getSkin());
             if (skin == nullptr)
                 break;
             for (std::size_t c = 0; c < columns.size(); ++c)
@@ -921,11 +922,21 @@ namespace cnaui::detail
 
     // ---- Rows and cells -----------------------------------------------------------------------
 
-    TableRowSkin::TableRowSkin(CellBase& row, TableControl* table) : SkinBase(row), table_(table)
+    TableRowSkin::TableRowSkin(CellBase& row, TableControl* table) : SkinBase(row)
     {
         consumeMouseEvents(false);
+        setTable(table);
+    }
+    void TableRowSkin::setTable(TableControl* table)
+    {
+        if (table_ == table)
+            return;
+        table_ = table;
+        cells_.clear();
+        getChildren().clear();
         if (table_ == nullptr)
             return;
+        auto& row = getSkinnable();
         std::vector<NodePtr> nodes;
         for (const auto& column : table_->leaves())
         {
@@ -944,7 +955,7 @@ namespace cnaui::detail
         for (std::size_t i = 0; i < cells_.size(); ++i)
         {
             cells_[i]->updateIndex(index);
-            if (auto* skin = dynamic_cast<TableCellSkin*>(cells_[i]->getSkin().get()))
+            if (auto* skin = skinAs<TableCellSkin>(cells_[i]->getSkin()))
             {
                 const bool branched = tree != nullptr && i < table_->leaves().size() && table_->leaves()[i].get() == tree && index >= 0 && index < table_->rowCount();
                 const auto branch = branched ? table_->branch(index) : TableControl::Branch{};
