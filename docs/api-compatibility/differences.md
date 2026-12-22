@@ -112,8 +112,8 @@ page describes what is different although the name is the same.
   without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
   follows later in the file; JavaFX fails there. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
-- **Drag and drop** works between the windows inside one native window: a stage, its popups and, inside a game, the other stages. It
-  does not reach from one native window of the application to another yet. Of other applications only files are received: they arrive as one
+- **Drag and drop** works between all windows of the application. Where two of its native windows overlap, the one that was
+  used last counts as the upper one. Of other applications only files are received: they arrive as one
   drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer
   mode if the target did not call `setDropCompleted(true)`, as documented; JavaFX on Linux reports the accepted mode. `TransferMode` is a
   class, so a `switch` uses `TransferMode::Copy` and so on. A `Dragboard` lives as long as its gesture.

@@ -511,9 +511,25 @@ namespace cnaui::detail
     void UiHost::moveGesture(Point2D p, const Modifiers& modifiers)
     {
         const auto gesture = gesture_;
-        const Window* window = windowAt(p);
+        // The pointer may be over another native window of the application. Which of two windows is above the
+        // other is not known here: the one that was used last counts as that.
+        const UiHost* under = this;
+        const Point2D desktop = p + screenOrigin();
+        const auto& all = hosts();
+        for (auto it = all.rbegin(); it != all.rend(); ++it)
+        {
+            const UiHost& host = **it;
+            const Point2D inside = desktop - host.screenOrigin();
+            if (host.main_ != nullptr && (geometry::Bounds(0, 0, host.width_, host.height_).contains(inside) || host.windowAt(inside) != host.main_))
+            {
+                under = &host;
+                p = inside;
+                break;
+            }
+        }
+        const Window* window = under->windowAt(p);
         const auto scene = window != nullptr ? window->getScene() : nullptr;
-        gesture->moved(scene, scene ? p - origin(*window) : p, modifiers);
+        gesture->moved(scene, scene ? p - under->origin(*window) : p, modifiers);
         dirty_ = dirty_ || (!gesture->isFullDrag() && gesture->board()->getDragView() != nullptr);
     }
 

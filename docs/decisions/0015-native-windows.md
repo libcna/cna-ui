@@ -57,7 +57,8 @@ belongs to. What it cannot do is move a window after it was created, raise one, 
   the same 1 % of a processor core at rest as without it, and 2 to 3 % while a caret blinks in the dialog (measured with software
   OpenGL under Xvfb). Effects and large animated scenes there cost processor time, see [rendering](../architecture/rendering.md).
 - A `TRANSPARENT` stage is opaque: CNA creates no windows with transparency.
-- Drag and drop does not reach from one native window of the application to another: a gesture belongs to one host.
+- A drag-and-drop gesture belongs to the host that it began in, which looks for its targets in the other hosts as well. It does not
+  know which of two overlapping native windows is the upper one, and takes the one that was used last.
 - On an X server without a window manager SDL gives the keyboard to every window that it shows, and nothing gives it back when a
   dialog or a popup beyond its window closes. A stage counts as focused while one of its popups has the keyboard, but after that
   a window has to be focused again from outside. With a window manager the keyboard stays with the stage.

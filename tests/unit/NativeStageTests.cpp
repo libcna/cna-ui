@@ -8,6 +8,8 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/input/Clipboard.hpp"
+#include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/image/WritableImage.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/stage/Popup.hpp"
@@ -419,4 +421,53 @@ TEST_F(NativeStages, MonitorsAreScreens)
     EXPECT_EQ(stage::Screen::getScreensForRectangle(1900, 10, 100, 100).size(), 2U);
     EXPECT_EQ(stage::Screen::getScreensForRectangle(2000, 10, 100, 100), std::vector{second});
     EXPECT_TRUE(stage::Screen::getScreensForRectangle(-500, 0, 100, 100).empty());
+}
+
+TEST_F(NativeStages, DragFromOneWindowToAnother)
+{
+    using namespace scene::input;
+    primary.setX(100);
+    primary.setY(50);
+    showPrimary(300, 200);
+    auto root = std::static_pointer_cast<scene::layout::Pane>(primary.getScene()->getRoot());
+    auto source = std::make_shared<scene::layout::Pane>();
+    source->setPrefSize(40, 40);
+    source->setStyle("-fx-background-color: red;");
+    root->getChildren().add(source);
+    frame();
+    source->setOnDragDetected([&](MouseEvent& e) {
+        source->startDragAndDrop(TransferMode::COPY_OR_MOVE).setContent(ClipboardContent().putString("hello"));
+        e.consume();
+    });
+    std::string log;
+    source->setOnDragDone([&](DragEvent& e) { log += std::string(" done ") + (e.getTransferMode() ? std::string(e.getTransferMode()->name()) : "nothing"); });
+
+    Stage other;
+    auto target = std::make_shared<scene::layout::Pane>();
+    other.setScene(content(200, 100, target));
+    other.setX(500);
+    other.setY(50);
+    other.show();
+    ASSERT_EQ(desk.open.size(), 1U);
+    frame();
+    target->setOnDragOver([&](DragEvent& e) {
+        if (e.getDragboard().hasString())
+            e.acceptTransferModes(TransferMode::COPY);
+        log += std::format("over {},{}", e.getX(), e.getY());
+    });
+    target->setOnDragDropped([&](DragEvent& e) {
+        log += " dropped " + e.getDragboard().getString();
+        e.setDropCompleted(true);
+    });
+
+    auto& ui = desk.primary.ui;
+    ui.mouseMoved({10, 10});
+    ui.mousePressed({10, 10});
+    ui.mouseMoved({30, 10});
+    ui.mouseMoved({60, 12});
+    // On the desktop the pointer is now at 530, 70: 30, 20 of the other window. The mouse still belongs to the
+    // window that the button was pressed in.
+    ui.mouseMoved({430, 20});
+    ui.mouseReleased({430, 20});
+    EXPECT_EQ(log, "over 30,20 dropped hello done COPY");
 }
