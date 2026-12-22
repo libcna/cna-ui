@@ -17,6 +17,7 @@ page describes what is different although the name is the same.
 | `list.remove(int)` | `removeAt(int)`; `remove(x)` always removes the element |
 | `WeakInvalidationListener` | `util::ScopedSubscription` |
 | `GridPane.setMargin(node, null)` | `GridPane::setMargin(node, std::nullopt)` |
+| `save::fire` and other method references | a lambda: `[save] { save->fire(); }` |
 | `list.removeAll(a, b)`, `new LinearGradient(0, 0, 1, 0, true, cycle, stop1, stop2)` and other variable arguments | the same; an array is a `std::vector` or a `std::span` |
 | `event.getEventType() == KeyEvent.KEY_PRESSED` | the same |
 | `removeEventHandler(type, handler)` | `removeEventHandler(subscription)` with what `addEventHandler()` returned, because C++ functions cannot be compared |
@@ -67,7 +68,8 @@ page describes what is different although the name is the same.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists.
 - **Dialogs.** A result is a `std::optional<R>`; nothing stands for `null`. A result converter gets a
   `const std::optional<ButtonType>&`.  A `Dialog` is an object with an owner, usually a local variable; destroying it
-  closes it. A dialog made with `std::make_shared` keeps itself alive from `show()` until it is closed.
+  closes it. A dialog made with `std::make_shared` keeps itself alive from `show()` until it is closed. As in JavaFX, a dialog with an
+  owner appears in the middle of it, and one without in the middle of the screen, a third from its top.
 - **Dates.** `java.time.LocalDate` is `std::chrono::year_month_day`, and a value that is not `ok()` stands for `null`. A
   `DatePicker` writes dates as `2024-02-29`, because CNAUI knows no locales; set a `LocalDateStringConverter` with another pattern.
   Weeks start on Monday, the names of months and days are English, and there is no `Chronology`.

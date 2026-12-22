@@ -66,12 +66,12 @@ namespace cnaui::scene::control
             auto& accelerators = scene->getAccelerators();
             const input::KeyCombination key{code};
             if (wanted && add)
-                accelerators[key] = [weak = weak_from_this()] {
+                accelerators.put(key, [weak = weak_from_this()] {
                     if (const auto button = std::static_pointer_cast<Button>(weak.lock()))
                         button->fire();
-                };
+                });
             else if (wanted)
-                accelerators.erase(key);
+                accelerators.remove(key);
         };
         put(KeyCode::ENTER, isDefaultButton());
         put(KeyCode::ESCAPE, isCancelButton());

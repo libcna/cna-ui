@@ -212,3 +212,23 @@ TEST_F(Dialogs, GraphicBesideTheContentWithoutAHeader) // as seen in JavaFX 21
     frame();
     EXPECT_FALSE(plain.getDialogPane()->lookup(".alert-icon"));
 }
+
+TEST_F(Dialogs, AppearInTheMiddleOfTheirOwner) // JavaFX 21: an alert of 360 x 153 over a stage of 400 x 300 at 120, 90 is at 140, 164
+{
+    show(std::make_shared<cnaui::scene::layout::Pane>(), 400, 300);
+    Alert alert(Alert::AlertType::INFORMATION, "Hello");
+    alert.initOwner(&stage);
+    alert.show();
+    frame();
+    EXPECT_EQ(alert.getX(), std::round(stage.getX() + (stage.getWidth() - alert.getWidth()) / 2));
+    EXPECT_EQ(alert.getY(), std::round(stage.getY() + (stage.getHeight() - alert.getHeight()) / 2));
+    alert.close();
+    Alert placed(Alert::AlertType::INFORMATION, "Hello");
+    placed.initOwner(&stage);
+    placed.setX(10);
+    placed.setY(20);
+    placed.show();
+    frame();
+    EXPECT_EQ(placed.getX(), 10);
+    EXPECT_EQ(placed.getY(), 20);
+}

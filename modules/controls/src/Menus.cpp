@@ -710,7 +710,7 @@ namespace cnaui::scene::control
             }
             void add(const input::KeyCombination& key, std::function<void()> action)
             {
-                control().getScene()->getAccelerators()[key] = std::move(action);
+                control().getScene()->getAccelerators().put(key, std::move(action));
                 keys_.insert(key);
             }
             void removeAccelerators()
@@ -718,7 +718,7 @@ namespace cnaui::scene::control
                 if (auto* scene = std::exchange(scene_, nullptr))
                 {
                     for (const auto& key : keys_)
-                        scene->getAccelerators().erase(key);
+                        scene->getAccelerators().remove(key);
                     for (const auto& title : titles_)
                         if (title->mnemonic)
                             scene->removeMnemonic(title->mnemonic);

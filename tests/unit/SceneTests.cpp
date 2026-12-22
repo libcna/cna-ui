@@ -196,7 +196,7 @@ TEST_F(SceneTest, KeysAndAccelerators)
     a->setFocusTraversable(true);
     a->requestFocus();
     a->setOnKeyTyped([&](KeyEvent& e) { typed += e.getCharacter() == "x"; });
-    scene->getAccelerators()[input::KeyCombination::valueOf("Shortcut+S")] = [&] { ++saved; };
+    scene->getAccelerators().put(input::KeyCombination::valueOf("Shortcut+S"), [&] { ++saved; });
     scene->keyTyped("x", {});
     EXPECT_EQ(typed, 1);
     EXPECT_FALSE(scene->keyPressed(KeyCode::S, {}));

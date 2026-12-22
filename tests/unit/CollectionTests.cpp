@@ -270,6 +270,10 @@ TEST(ObservableList, ExtractorReportsUpdates) // JavaFX 21
 
 TEST(ObservableList, SeveralElementsAtOnce)
 {
+    ObservableList<int> sizes;
+    sizes.addAll(11, 13, 16, 20); // numbers are items, not a place
+    EXPECT_EQ(sizes.size(), 4);
+    EXPECT_EQ(sizes.get(0), 11);
     ObservableList<std::string> list{"a", "b", "c", "d", "b"};
     EXPECT_TRUE(list.removeAll("b", "x"));
     EXPECT_EQ(joined(list.asVector()), "acd");

@@ -502,7 +502,8 @@ namespace cnaui::scene
         KeyEvent event(KeyEvent::KEY_PRESSED, {}, code, modifiers);
         if (send(getFocusOwner(), event))
             return true;
-        for (const auto& [combination, action] : std::map(accelerators_))
+        // A copy: an action may change the accelerators.
+        for (const auto& [combination, action] : std::vector<std::pair<input::KeyCombination, std::function<void()>>>(accelerators_.begin(), accelerators_.end()))
             if (combination.match(event) && action)
             {
                 action();

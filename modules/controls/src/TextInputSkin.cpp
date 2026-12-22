@@ -616,6 +616,7 @@ namespace cnaui::scene::control
             explicit TextAreaSkin(TextArea& area) : TextInputSkin(area), scroll_(std::make_shared<ScrollPane>(view_))
             {
                 scroll_->setFocusTraversable(false);
+                scroll_->getProperties()["cnaui.part-of-a-control"] = true; // presses and drags are for the text area
                 scroll_->setFitToHeight(true);
                 scroll_->fitToWidthProperty().bind(area.wrapTextProperty());
                 getChildren().setAll(scroll_);

@@ -106,7 +106,7 @@ TEST_F(Menus, BarWithSubmenuAndAccelerators)
     file->hide();
     // Without the bar there are no accelerators.
     std::static_pointer_cast<VBox>(scene->getRoot())->getChildren().clear();
-    EXPECT_TRUE(scene->getAccelerators().empty());
+    EXPECT_TRUE(scene->getAccelerators().isEmpty());
     bar.reset();
     log.clear();
     type(KeyCode::S, {.control = true});

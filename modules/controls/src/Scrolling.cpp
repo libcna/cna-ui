@@ -179,7 +179,8 @@ namespace cnaui::scene::control
                 registerChangeListener(*property, [&pane] { pane.requestLayout(); });
             registerChangeListener(pane.sceneProperty(), [this] { watchFocus(); });
             watchFocus();
-            consumeMouseEvents(true);
+            // A pane that is a part of another control, as in a text area, leaves the mouse to that control.
+            consumeMouseEvents(!pane.getProperties().contains("cnaui.part-of-a-control"));
             keep(pane.addEventHandler(ScrollEvent::SCROLL, [this](ScrollEvent& event) {
                 const bool sideways = freeHeight() <= 0 && event.getDeltaX() == 0; // the scene has seen to Shift
                 const double dx = sideways ? event.getDeltaY() : event.getDeltaX() * detail::directionOf(control()), dy = sideways ? 0 : event.getDeltaY();

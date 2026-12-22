@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/detail/TouchInput.hpp"
 #include "CNAUI/scene/SceneAntialiasing.hpp"
 #include "CNAUI/scene/Parent.hpp"
@@ -65,7 +66,9 @@ namespace cnaui::scene
         [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return SceneAntialiasing::DISABLED; }
         [[nodiscard]] bool isDepthBuffer() const { return false; }
         /// Actions for keys that no node consumed.
-        [[nodiscard]] std::map<input::KeyCombination, std::function<void()>>& getAccelerators() { return accelerators_; }
+        /// What runs for a combination of keys that no node has used: `getAccelerators().put(KeyCodeCombination(KeyCode::S,
+        /// KeyCombination::SHORTCUT_DOWN), [save] { save->fire(); })`.
+        [[nodiscard]] collections::ObservableMap<input::KeyCombination, std::function<void()>>& getAccelerators() { return accelerators_; }
         using MnemonicPtr = std::shared_ptr<input::Mnemonic>;
         /// Keys that activate a node if no node consumed them. Several nodes with the same keys get the
         /// focus one after the other instead.
@@ -264,7 +267,7 @@ namespace cnaui::scene
         Internal<stage::Window*> window_;
         Internal<Node*> focusOwner_;
         collections::ObservableList<std::string> stylesheets_;
-        std::map<input::KeyCombination, std::function<void()>> accelerators_;
+        collections::ObservableMap<input::KeyCombination, std::function<void()>> accelerators_;
         std::map<input::KeyCombination, std::vector<MnemonicPtr>> mnemonics_;
         css::OwnedProperty<std::any> userData_{this, "userData", std::any()};
         std::map<std::string, std::any> properties_;

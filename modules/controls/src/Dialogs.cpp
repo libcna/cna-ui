@@ -458,6 +458,7 @@ namespace cnaui::scene::control
     }
     void DialogBase::open()
     {
+        const bool placed = stage_.getX() != 0 || stage_.getY() != 0;
         forgetResult();
         fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWING));
         const auto scene = stage_.getScene();
@@ -471,7 +472,14 @@ namespace cnaui::scene::control
                 return;
             event.consume();
             close();
-        });
+        });        // As observed in JavaFX: a dialog that the application has not placed appears in the middle of its owner;
+        // without an owner it is where a stage would be, in the middle of the screen and a third from its top.
+        if (const auto* owner = stage_.getOwner(); !placed && owner != nullptr && owner->isShowing())
+        {
+            stage_.sizeToScene();
+            stage_.setX(std::round(owner->getX() + (owner->getWidth() - stage_.getWidth()) / 2));
+            stage_.setY(std::round(owner->getY() + (owner->getHeight() - stage_.getHeight()) / 2));
+        }
     }
     void DialogBase::show()
     {

@@ -1,10 +1,12 @@
 # Porting a JavaFX application
 
 Packages, classes, methods and enumerations have the names of JavaFX, so most of a port is mechanical.
-Two small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
+Three small JavaFX applications were written and ported for this page, each with the statements of the port in the order of the
 original: [`examples/ported-contacts`](../../examples/ported-contacts) (`Contacts.java` and `main.cpp`: a table with a filter, a
-form, bindings, dialogs and a task) and [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
-shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys). This page lists what had to change and why.
+form, bindings, dialogs and a task), [`examples/ported-sketch`](../../examples/ported-sketch) (`Sketch.java` and `main.cpp`:
+shapes drawn with the mouse, a list with cells of its own, tools, an animation and keys) and
+[`examples/ported-notes`](../../examples/ported-notes) (`Notes.java` and `main.cpp`: a tree, an editor, a search, accelerators, a
+clock and a question before the window closes). This page lists what had to change and why.
 [differences.md](../api-compatibility/differences.md) has the complete list, and
 [javafx-compatibility.md](../api-compatibility/javafx-compatibility.md) tells which classes and members exist.
 
@@ -68,7 +70,9 @@ The compiler names the right one whenever the wrong one is written.
 - **Extractors** return `std::vector<Observable*>` in place of `Observable[]`.
 - **`Optional`** is `std::optional`: `alert.showAndWait().filter(b -> b == ButtonType.YES).ifPresent(...)` becomes
   `if (alert.showAndWait() == ButtonType::YES) ...`.
-- **Strings** are UTF-8 `std::string`s. `text == null || text.isEmpty()` is `text.empty()`, and methods of `String` are those of
+- **Classes of Java that are not JavaFX**, such as `java.time`, `java.io` or `String.format()`, are replaced by what C++ has:
+  `std::chrono`, `std::filesystem`, `std::format`.
+- **Strings** are UTF-8 `std::string`s. Places in a text (`getCaretPosition()`, `selectRange()`) count bytes. `text == null || text.isEmpty()` is `text.empty()`, and methods of `String` are those of
   `std::string` or of your own helpers.
 - **Dialogs.** One that is waited for is a local variable: `Alert alert(...); alert.showAndWait();`. One that is only shown is made
   with `std::make_shared` and stays alive until it is closed: `std::make_shared<Alert>(Alert::AlertType::INFORMATION, "Done")->show();`.

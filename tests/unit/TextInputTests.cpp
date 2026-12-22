@@ -325,3 +325,29 @@ TEST_F(Scrolling, BarValues)
     bar.adjustValue(1);
     EXPECT_EQ(bar.getValue(), 100);
 }
+
+TEST_F(TextInput, AreaTakesTheMouse) // also after it was disabled, as in the notes of examples/ported-notes
+{
+    auto area = std::make_shared<TextArea>();
+    auto other = std::make_shared<TextField>();
+    area->setDisable(true);
+    area->setPrefSize(200, 100);
+    auto box = std::make_shared<cnaui::scene::layout::VBox>(other, area);
+    show(box, 300, 200);
+    other->requestFocus();
+    frame();
+    area->setDisable(false);
+    area->setText("some text");
+    frame();
+    const auto bounds = area->localToScreen(area->getBoundsInLocal());
+    click({bounds.getMinX() + 100, bounds.getMinY() + 80}); // below the text
+    frame();
+    EXPECT_TRUE(area->isFocused());
+    type(std::string("x"));
+    EXPECT_EQ(area->getText(), "some textx"); // the caret went to the end, as the click was below the text
+    const auto line = area->localToScene(Point2D(3, 12));
+    click(line);
+    EXPECT_EQ(area->getCaretPosition(), 0);
+    drag(line, {line.getX() + 200, line.getY()});
+    EXPECT_EQ(area->getSelectedText(), "some textx");
+}
