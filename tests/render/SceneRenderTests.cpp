@@ -96,3 +96,43 @@ TEST_F(SceneRender, LayersArriveOnTheDevice)
     EXPECT_GT(picture.blue(80, 50), 250);
     EXPECT_LT(picture.red(80, 50), 5);
 }
+
+TEST_F(SceneRender, ScenesFromRightToLeftAreMirrored)
+{
+    auto row = std::make_shared<layout::HBox>();
+    auto first = std::make_shared<shape::Rectangle>(20, 40), second = std::make_shared<shape::Rectangle>(20, 40);
+    first->setFill(Color::RED);
+    second->setFill(Color::BLUE);
+    // Half of a picture, which is not mirrored itself.
+    auto canvas = std::make_shared<canvas::Canvas>(20, 40);
+    canvas->getGraphicsContext2D().setFill(Color::LIME);
+    canvas->getGraphicsContext2D().fillRect(0, 0, 10, 40);
+    row->getChildren().addAll(first, second, canvas);
+    row->setNodeOrientation(cnaui::geometry::NodeOrientation::RIGHT_TO_LEFT);
+    const auto picture = show(row, 100, 40);
+    EXPECT_GT(picture.red(90, 20), 250);
+    EXPECT_LT(picture.blue(90, 20), 5);
+    EXPECT_GT(picture.blue(70, 20), 250);
+    EXPECT_LT(picture.red(70, 20), 5);
+    EXPECT_LT(picture.red(45, 20), 5); // lime at the left side of the canvas
+    EXPECT_GT(picture.red(55, 20), 250);
+    EXPECT_GT(picture.red(10, 20), 250);
+}
+
+TEST_F(SceneRender, BlendModesReachTheDevice)
+{
+    auto below = std::make_shared<shape::Rectangle>(0, 0, 60, 40);
+    below->setFill(Color::rgb(200, 100, 50));
+    auto times = std::make_shared<shape::Rectangle>(0, 0, 20, 40), apart = std::make_shared<shape::Rectangle>(20, 0, 20, 40);
+    for (const auto& each : {times, apart})
+        each->setFill(Color::rgb(128, 128, 255));
+    times->setBlendMode(effect::BlendMode::MULTIPLY);
+    apart->setBlendMode(effect::BlendMode::DIFFERENCE);
+    const auto picture = show(std::make_shared<layout::Pane>(below, times, apart), 60, 40);
+    EXPECT_NEAR(picture.red(10, 20), 100, 2);
+    EXPECT_NEAR(picture.green(10, 20), 50, 2);
+    EXPECT_NEAR(picture.blue(10, 20), 50, 2);
+    EXPECT_NEAR(picture.red(30, 20), 72, 2);
+    EXPECT_NEAR(picture.green(30, 20), 28, 2);
+    EXPECT_NEAR(picture.blue(30, 20), 205, 2);
+}
