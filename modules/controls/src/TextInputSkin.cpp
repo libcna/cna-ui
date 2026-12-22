@@ -11,6 +11,7 @@
 #include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/control/PasswordField.hpp"
 #include "CNAUI/scene/control/SeparatorMenuItem.hpp"
+#include "CNAUI/scene/control/ScrollBar.hpp"
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
@@ -628,15 +629,24 @@ namespace cnaui::scene::control
                 registerChangeListener(scroll_->vvalueProperty(), [this] { scrolledByUser(); });
                 registerChangeListener(scroll_->hvalueProperty(), [this] { scrolledByUser(); });
             }
+            /// The room that a scroll bar takes: the preferred size has it for both, as measured in JavaFX, so that the
+            /// columns and rows that were asked for are seen even when the bars appear.
+            [[nodiscard]] double barBreadth(bool vertical) const
+            {
+                for (const auto& node : scroll_->lookupAll(".scroll-bar"))
+                    if (const auto* bar = dynamic_cast<const ScrollBar*>(node.get()); bar != nullptr && (bar->getOrientation() == geometry::Orientation::VERTICAL) == vertical)
+                        return vertical ? bar->prefWidth(-1) : bar->prefHeight(-1);
+                return 0;
+            }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
                 const auto inner = view_->getInsets();
-                return left + std::ceil(area().getPrefColumnCount() * columnWidth()) + inner.getLeft() + inner.getRight() + right;
+                return left + std::ceil(area().getPrefColumnCount() * columnWidth()) + inner.getLeft() + inner.getRight() + barBreadth(true) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {
                 const auto inner = view_->getInsets();
-                return top + std::ceil(area().getPrefRowCount() * lineHeight()) + inner.getTop() + inner.getBottom() + bottom;
+                return top + std::ceil(area().getPrefRowCount() * lineHeight()) + inner.getTop() + inner.getBottom() + barBreadth(false) + bottom;
             }
             [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + 4 * columnWidth() + right; }
             [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + 2 * lineHeight() + bottom; }
