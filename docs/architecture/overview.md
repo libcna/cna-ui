@@ -9,6 +9,8 @@
 | `cnaui::controls` | `modules/controls` | controls, skins, default style sheet | graphics |
 | `cnaui::application` | `modules/application` | `Application`, `Platform`, application life cycle | graphics |
 | `cnaui::cna` | `modules/cna-adapter` | the only code that knows CNA: renderer, input, window, `UiComponent` | application, CNA |
+| `cnaui::media` | `modules/media` | `AudioClip`, on top of an output that another module brings | graphics |
+| `cnaui::cna_media` | `modules/cna-adapter` | the sound of CNA for `cnaui::media` | media, CNA |
 | `cnaui::fxml` | `modules/fxml` | `FXMLLoader`, resource bundles, descriptions of classes (`cnaui::reflect`) | controls |
 | `cnaui::cnaui` | – | all of the above | |
 

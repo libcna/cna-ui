@@ -19,7 +19,7 @@ Contributions have to follow the same rules, see [CONTRIBUTING.md](../../CONTRIB
 ## Relation to CNA
 
 CNA is licensed under the Ms-PL. CNAUI contains no CNA code. The Ms-PL lets a larger work use its own license, but source code of CNA has to stay
-under the Ms-PL, and its notices have to be kept. The modules other than `cnaui::cna` do not depend on CNA.
+under the Ms-PL, and its notices have to be kept. The modules other than `cnaui::cna` and `cnaui::cna_media` do not depend on CNA.
 
 ## Components
 

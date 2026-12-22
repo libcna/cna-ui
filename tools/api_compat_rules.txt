@@ -39,6 +39,7 @@ Intentionally omitted | beans\.value\.(Observable|Writable)(Boolean|Double|Float
 Intentionally omitted | print\..* | outside the scope of a user interface inside a game library
 Unsupported | scene\.(PerspectiveCamera|ParallelCamera|Camera|LightBase|PointLight|AmbientLight|DirectionalLight|SpotLight|SubScene|DepthTest) | 3D scenes; the game draws 3D with CNA
 Unsupported | scene\.shape\.(Box|Cylinder|Sphere|Mesh.*|TriangleMesh.*|ObservableFaceArray|Shape3D|CullFace|DrawMode|VertexFormat)|scene\.paint\.(Material|PhongMaterial) | 3D scenes; the game draws 3D with CNA
+Unsupported | scene\.media\.(Media|MediaPlayer|MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Spectrum|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track|MediaPlayer\..*)(\..*)? | CNA's only player belongs to the game and cannot seek; see decision 12
 Unsupported | scene\.robot\..* | needs control over the whole desktop
 Unsupported | scene\.(Accessible.*) | CNA offers no accessibility interface
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once

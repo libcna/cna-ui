@@ -1,6 +1,6 @@
 # 12. Media and web
 
-Status: accepted (evaluation; nothing is implemented)
+Status: accepted; `AudioClip` is implemented, the rest is an evaluation
 
 ## Context
 
@@ -11,7 +11,7 @@ CNA and may use only its public API.
 
 | JavaFX | CNA | Gap |
 |---|---|---|
-| `AudioClip` | `SoundEffect::FromStream`, `SoundEffectInstance` with volume, pan, pitch | none that matters: `rate` changes the pitch in both |
+| `AudioClip` | `SoundEffect::FromStream`, `SoundEffectInstance` with volume, pan, pitch | `rate` changes the pitch in both, but only from 0.5 to 2; no gapless repetition with a count |
 | `Media`, `MediaPlayer` with sound | `Song`, `MediaPlayer` | one static player for the process, which the game uses for its music; no seeking, no rate |
 | `Media`, `MediaPlayer`, `MediaView` with video | `Video`, `VideoPlayer::GetTexture()` | needs a CNA built with FFmpeg; no seeking except back to the start, no rate, no markers |
 | `AudioSpectrumListener`, `AudioEqualizer` | `GetVisualizationData` for the static player | no equalizer |
@@ -29,8 +29,9 @@ list that refers to a texture of the adapter.
 
 ## Decision
 
-- `cnaui::media` becomes a module of its own when it is built, with `AudioClip` first and `MediaView` after it. An application that
-  has no sound does not link it.
+- `cnaui::media` is a module of its own, with `AudioClip` first and `MediaView` after it. It plays through `detail::loadSound()`,
+  which `cnaui::cna_media` defines, in the same way as decision 4 does it for windows. As both are static libraries, a program
+  without sound contains nothing of them.
 - `MediaPlayer` will not pretend to seek. Until CNA can, `seek()` and `rate` stay missing and the compatibility table says so.
 - `WebView` is unsupported. An optional module on top of CEF is possible without changes to the core: it needs pixels in a node and
   input events, both of which exist. A small formatted text is better made with `TextFlow`.

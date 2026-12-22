@@ -18,7 +18,6 @@ if(NOT TARGET CNA)
     set(CNA_ENABLE_VIDEO OFF CACHE STRING "FFmpeg video playback")
     set(CNA_ENABLE_WAVEBANK_CODECS OFF CACHE STRING "FFmpeg WaveBank codecs")
     set(CNA_ENABLE_FONT_PIPELINE OFF CACHE STRING "SpriteFont source pipeline")
-    set(CNA_AUDIO_PLATFORM "NULL" CACHE STRING "CNA audio platform")
     set(EASYGL_BUILD_TESTS OFF CACHE BOOL "Build easy-gl tests")
     set(EASYGL_BUILD_EXAMPLES OFF CACHE BOOL "Build easy-gl examples")
     # SOFTWARE is linked beside the native renderer so the rendering tests produce the same pixels

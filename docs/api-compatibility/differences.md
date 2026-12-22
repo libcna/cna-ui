@@ -70,6 +70,9 @@ page describes what is different although the name is the same.
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a
   `ScheduledService` must call that of the base class. Its running state changes before the event, not after it.
+- **Sounds.** `AudioClip` reads files, not `http:` addresses. CNA has one position for a sound, so `balance` and `pan` are added; `rate`
+  works from 0.5 to 2. Between the repetitions of a `cycleCount` can be a gap of a frame; `INDEFINITE` has none. Clips belong to the UI
+  thread. `Media`, `MediaPlayer` and `MediaView` do not exist, see [decision 12](../decisions/0012-media-and-web.md).
 - **Charts in FXML.** The axes decide about the types: a `CategoryAxis` has `std::string`, a `NumberAxis` has `double`, so that a chart is for
   example a `LineChart<std::string, double>`; axes of an application cannot be used there. Values of `XYChart.Data` are converted to that
   type, while JavaFX leaves them texts. `PieChart.Data` can be used, which JavaFX's FXML cannot make.

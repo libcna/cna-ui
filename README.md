@@ -8,7 +8,7 @@ CNAUI is an independent project. It is not affiliated with or endorsed by Oracle
 their code.
 
 **Status: early development.** Scene graph, layout, CSS, text, shapes, windows, most controls including lists, trees and tables,
-charts, dialogs, animation, tasks and FXML work. Media, web views, 3D and printing do not exist. The exact state, class by class, is in
+charts, dialogs, animation, tasks, short sounds and FXML work. Video, web views, 3D and printing do not exist. The exact state, class by class, is in
 [docs/api-compatibility/javafx-compatibility.md](docs/api-compatibility/javafx-compatibility.md).
 
 ## An application

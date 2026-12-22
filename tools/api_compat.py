@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(ROOT, "tools", "api_compat_rules.txt")
 OUTPUT = os.path.join(ROOT, "docs", "api-compatibility", "javafx-compatibility.md")
-MODULES = ["base", "graphics", "controls", "application", "fxml"]
+MODULES = ["base", "graphics", "controls", "application", "fxml", "media"]
 # Members every Java object has, and names that exist only because of the Java language.
 IGNORED = {"toString", "equals", "hashCode", "clone", "finalize", "valueOf", "values", "compareTo", "iterator"}
 

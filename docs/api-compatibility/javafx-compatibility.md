@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 331 |
+| Implemented | 334 |
 | Intentionally omitted | 217 |
 | Partially implemented | 202 |
-| Unsupported | 34 |
+| Unsupported | 47 |
 
-Of the members of the classes that exist in CNAUI, 6317 of 7099 (88 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6350 of 7132 (89 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -820,6 +820,27 @@ Of the members of the classes that exist in CNAUI, 6317 of 7099 (88 %) exist by 
 | StackPane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TilePane | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | VBox | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+
+## javafx.scene.media → cnaui::scene::media (3 of 16)
+
+| Class | Status | Details |
+|---|---|---|
+| AudioClip | Implemented |  |
+| AudioEqualizer | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| AudioSpectrumListener | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| AudioTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| EqualizerBand | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| Media | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaErrorEvent | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaException | Implemented |  |
+| MediaException.Type | Implemented |  |
+| MediaMarkerEvent | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaPlayer | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaPlayer.Status | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| MediaView | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| SubtitleTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| Track | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
+| VideoTrack | Unsupported | CNA's only player belongs to the game and cannot seek; see decision 12 |
 
 ## javafx.scene.paint → cnaui::scene::paint (7 of 9)
 
