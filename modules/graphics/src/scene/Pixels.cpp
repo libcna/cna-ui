@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+#include "CNAUI/detail/UiHost.hpp"
+#include "CNAUI/detail/render/Painter.hpp"
+#include "CNAUI/detail/render/SoftwareRenderer.hpp"
+#include "CNAUI/scene/Parent.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/SnapshotParameters.hpp"
+#include "CNAUI/scene/image/WritableImage.hpp"
+
+namespace cnaui::scene::image
+{
+    namespace
+    {
+        using detail::Pixel;
+        std::uint32_t swapRedBlue(std::uint32_t p) { return (p & 0xff00ff00U) | ((p & 255U) << 16) | ((p >> 16) & 255U); }
+        std::uint32_t toStraight(std::uint32_t p)
+        {
+            const std::uint32_t a = p >> 24;
+            if (a == 0 || a == 255)
+                return a == 0 ? 0 : p;
+            const auto channel = [&](unsigned shift) { return std::min(255U, (((p >> shift) & 255U) * 255U + a / 2) / a) << shift; };
+            return (a << 24) | channel(0) | channel(8) | channel(16);
+        }
+        std::uint32_t toPremultiplied(std::uint32_t p)
+        {
+            const std::uint32_t a = p >> 24;
+            const auto channel = [&](unsigned shift) { return (((p >> shift) & 255U) * a + 127U) / 255U << shift; };
+            return (a << 24) | channel(0) | channel(8) | channel(16);
+        }
+        void checkArea(const detail::TextureSource& image, int x, int y, int width, int height)
+        {
+            if (x < 0 || y < 0 || width < 0 || height < 0 || x > image.width() - width || y > image.height() - height)
+                throw std::out_of_range("The pixels " + std::to_string(x) + ", " + std::to_string(y) + " are outside the image");
+        }
+        /// Checks an array and tells its elements per pixel.
+        int checkBuffer(const PixelFormat& format, bool bytes, std::size_t size, int width, int height, int offset, int stride)
+        {
+            using Type = PixelFormat::Type;
+            const auto type = format.getType();
+            if (bytes == (type == Type::INT_ARGB || type == Type::INT_ARGB_PRE))
+                throw std::invalid_argument("The pixel format does not fit the type of the array");
+            const int step = !bytes ? 1 : type == Type::BYTE_RGB ? 3 : 4;
+            if (width > 0 && height > 0 &&
+                (offset < 0 || stride < 0 || static_cast<std::size_t>(offset) + static_cast<std::size_t>(height - 1) * static_cast<std::size_t>(stride) + static_cast<std::size_t>(width * step) > size))
+                throw std::out_of_range("The pixels do not fit into the array");
+            return step;
+        }
+        Pixel at(const detail::TextureSource& image, int x, int y) { return image.pixels()[static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width()) + static_cast<std::size_t>(x)]; }
+    }
+
+    std::uint32_t PixelReader::getArgb(int x, int y) const
+    {
+        checkArea(*source_, x, y, 1, 1);
+        return swapRedBlue(toStraight(at(*source_, x, y)));
+    }
+    paint::Color PixelReader::getColor(int x, int y) const
+    {
+        const std::uint32_t argb = getArgb(x, y);
+        const auto part = [&](unsigned shift) { return ((argb >> shift) & 255U) / 255.0; };
+        return {part(16), part(8), part(0), part(24)};
+    }
+    void PixelReader::getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<std::uint32_t> buffer, int offset, int stride) const
+    {
+        checkArea(*source_, x, y, width, height);
+        (void)checkBuffer(format, false, buffer.size(), width, height, offset, stride);
+        for (int row = 0; row < height; ++row)
+            for (int column = 0; column < width; ++column)
+            {
+                const Pixel p = at(*source_, x + column, y + row);
+                buffer[static_cast<std::size_t>(offset + row * stride + column)] = swapRedBlue(format.isPremultiplied() ? p : toStraight(p));
+            }
+    }
+    void PixelReader::getPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<unsigned char> buffer, int offset, int stride) const
+    {
+        if (!format.isWritable())
+            throw std::invalid_argument("Pixels cannot be read in this format");
+        checkArea(*source_, x, y, width, height);
+        (void)checkBuffer(format, true, buffer.size(), width, height, offset, stride);
+        for (int row = 0; row < height; ++row)
+            for (int column = 0; column < width; ++column)
+            {
+                Pixel p = at(*source_, x + column, y + row);
+                p = swapRedBlue(format.isPremultiplied() ? p : toStraight(p));
+                for (int i = 0; i < 4; ++i)
+                    buffer[static_cast<std::size_t>(offset + row * stride + column * 4 + i)] = static_cast<unsigned char>(p >> (8 * i));
+            }
+    }
+
+    void PixelWriter::write(int x, int y, int width, int height, const Pixel* pixels)
+    {
+        target_->write(x, y, width, height, pixels);
+        if (auto* host = detail::UiHost::current())
+            host->requestFrame();
+    }
+    void PixelWriter::setArgb(int x, int y, std::uint32_t argb)
+    {
+        checkArea(*target_, x, y, 1, 1);
+        const Pixel p = toPremultiplied(swapRedBlue(argb));
+        write(x, y, 1, 1, &p);
+    }
+    void PixelWriter::setColor(int x, int y, const paint::Color& color)
+    {
+        const auto part = [](double value, unsigned shift) { return static_cast<std::uint32_t>(std::lround(value * 255)) << shift; };
+        setArgb(x, y, part(color.getOpacity(), 24) | part(color.getRed(), 16) | part(color.getGreen(), 8) | part(color.getBlue(), 0));
+    }
+    void PixelWriter::setPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<const std::uint32_t> buffer, int offset, int stride)
+    {
+        checkArea(*target_, x, y, width, height);
+        (void)checkBuffer(format, false, buffer.size(), width, height, offset, stride);
+        std::vector<Pixel> block;
+        for (int row = 0; row < height; ++row)
+            for (int column = 0; column < width; ++column)
+            {
+                const Pixel p = swapRedBlue(buffer[static_cast<std::size_t>(offset + row * stride + column)]);
+                block.push_back(format.isPremultiplied() ? p : toPremultiplied(p));
+            }
+        write(x, y, width, height, block.data());
+    }
+    void PixelWriter::setPixels(int x, int y, int width, int height, const PixelFormat& format, std::span<const unsigned char> buffer, int offset, int stride)
+    {
+        checkArea(*target_, x, y, width, height);
+        const int step = checkBuffer(format, true, buffer.size(), width, height, offset, stride);
+        std::vector<Pixel> block;
+        for (int row = 0; row < height; ++row)
+            for (int column = 0; column < width; ++column)
+            {
+                const auto* p = buffer.data() + offset + row * stride + column * step;
+                if (step == 3)
+                    block.push_back(detail::packPixel(p[0], p[1], p[2], 255));
+                else
+                {
+                    const Pixel pixel = detail::packPixel(p[2], p[1], p[0], p[3]);
+                    block.push_back(format.isPremultiplied() ? pixel : toPremultiplied(pixel));
+                }
+            }
+        write(x, y, width, height, block.data());
+    }
+    void PixelWriter::setPixels(int x, int y, int width, int height, const PixelReader& reader, int sourceX, int sourceY)
+    {
+        checkArea(*target_, x, y, width, height);
+        checkArea(*reader.source(), sourceX, sourceY, width, height);
+        std::vector<Pixel> block;
+        for (int row = 0; row < height; ++row)
+            for (int column = 0; column < width; ++column)
+                block.push_back(at(*reader.source(), sourceX + column, sourceY + row));
+        write(x, y, width, height, block.data());
+    }
+
+    WritableImage::WritableImage(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+            throw std::invalid_argument("Image dimensions must be positive (w,h > 0)");
+        target_ = std::make_shared<detail::TextureSource>(width, height);
+        setTexture(target_);
+    }
+    WritableImage::WritableImage(const PixelReader& reader, int x, int y, int width, int height) : WritableImage(width, height)
+    {
+        getPixelWriter()->setPixels(0, 0, width, height, reader, x, y);
+    }
+}
+
+namespace cnaui::scene
+{
+    using geometry::Bounds;
+
+    namespace
+    {
+        /// Draws an area whose top left corner is (x, y).
+        template <typename F>
+        std::shared_ptr<image::WritableImage> picture(double x, double y, double width, double height, std::shared_ptr<image::WritableImage> image, F paint)
+        {
+            constexpr double limit = 16384;
+            if (width > limit || height > limit)
+                throw std::invalid_argument("The snapshot would be too large");
+            if (!image)
+                image = std::make_shared<image::WritableImage>(std::max(1, static_cast<int>(width)), std::max(1, static_cast<int>(height)));
+            const int w = static_cast<int>(image->getWidth()), h = static_cast<int>(image->getHeight());
+            detail::DrawList list;
+            {
+                detail::Painter painter(list, {0, 0, static_cast<double>(w), static_cast<double>(h)});
+                painter.concat(transform::Matrix::translation(-x, -y));
+                paint(painter, Bounds(x, y, w, h));
+            }
+            std::vector<detail::Pixel> pixels(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
+            detail::drawSoftware(list, pixels, w, h);
+            const auto reader = std::make_shared<detail::TextureSource>(w, h, std::move(pixels));
+            image->getPixelWriter()->setPixels(0, 0, w, h, image::PixelReader(reader), 0, 0);
+            return image;
+        }
+    }
+
+    std::shared_ptr<image::WritableImage> Node::snapshot(const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image)
+    {
+        if (getScene() != nullptr)
+            getScene()->pulse();
+        else if (auto* parent = dynamic_cast<Parent*>(this))
+            parent->layout();
+        const auto own = parameters.getTransform() ? parameters.getTransform()->toMatrix() : transform::Matrix();
+        Bounds area = own.transform(getBoundsInParent());
+        if (const auto& view = parameters.getViewport())
+            area = {view->getMinX(), view->getMinY(), view->getWidth(), view->getHeight()};
+        else if (area.isEmpty())
+            area = {0, 0, 1, 1};
+        const double x = std::floor(area.getMinX()), y = std::floor(area.getMinY());
+        return picture(x, y, std::ceil(area.getMaxX()) - x, std::ceil(area.getMaxY()) - y, std::move(image), [&](detail::Painter& painter, const Bounds& all) {
+            painter.fillRect(all, parameters.getFill());
+            painter.concat(own);
+            render(painter);
+        });
+    }
+
+    std::shared_ptr<image::WritableImage> Node::snapshot(std::nullptr_t, std::shared_ptr<image::WritableImage> image) { return snapshot(SnapshotParameters(), std::move(image)); }
+
+    std::shared_ptr<image::WritableImage> Scene::snapshot(std::shared_ptr<image::WritableImage> image)
+    {
+        pulse();
+        const bool needed = frameNeeded_;
+        image = picture(0, 0, std::ceil(getWidth()), std::ceil(getHeight()), std::move(image), [this](detail::Painter& painter, const Bounds&) { paint(painter); });
+        frameNeeded_ = needed; // the window still has to show it
+        return image;
+    }
+}

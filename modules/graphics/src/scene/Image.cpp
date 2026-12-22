@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/scene/image/Image.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -24,9 +26,28 @@
 
 namespace cnaui::scene::image
 {
-    Image::Image(const std::string& url) : url_(url)
+    Image::Image(const std::string& url, bool backgroundLoading) : url_(url), backgroundLoading_(backgroundLoading) { load(); }
+    Image::Image(const std::string& url, double requestedWidth, double requestedHeight, bool preserveRatio, bool smooth, bool backgroundLoading)
+        : url_(url), requestedWidth_(std::max(0.0, requestedWidth)), requestedHeight_(std::max(0.0, requestedHeight)), preserveRatio_(preserveRatio), smooth_(smooth), backgroundLoading_(backgroundLoading)
     {
-        std::string path = url;
+        load();
+    }
+
+    void Image::setTexture(detail::TexturePtr texture)
+    {
+        texture_ = std::move(texture);
+        width_.store(texture_->width());
+        height_.store(texture_->height());
+    }
+    void Image::fail(const std::string& message)
+    {
+        exception_.store(message);
+        error_.store(true);
+    }
+
+    void Image::load()
+    {
+        std::string path = url_;
         if (path.starts_with("file://"))
             path.erase(0, 7);
         else if (path.starts_with("file:"))
@@ -34,7 +55,7 @@ namespace cnaui::scene::image
         std::ifstream file(path, std::ios::binary);
         if (!file)
         {
-            error_ = "Cannot open '" + path + "'";
+            fail("Cannot open '" + path + "'");
             return;
         }
         const std::vector<char> content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -57,7 +78,48 @@ namespace cnaui::scene::image
         if (pixels)
             assign(width, height, pixels.get());
         else
-            error_ = std::string("Cannot decode image: ") + stbi_failure_reason();
+            fail(std::string("Cannot decode image: ") + stbi_failure_reason());
+    }
+
+    namespace
+    {
+        std::vector<detail::Pixel> transposed(const std::vector<detail::Pixel>& pixels, int width, int height)
+        {
+            std::vector<detail::Pixel> result;
+            result.reserve(pixels.size());
+            for (int x = 0; x < width; ++x)
+                for (int y = 0; y < height; ++y)
+                    result.push_back(pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)]);
+            return result;
+        }
+        /// Changes the width. Smooth: each new pixel is the mean of the old ones around it, weighted by
+        /// distance, over at least one old pixel to each side.
+        std::vector<detail::Pixel> scaleRows(const std::vector<detail::Pixel>& pixels, int width, int height, int newWidth, bool smooth)
+        {
+            const double step = static_cast<double>(width) / newWidth, reach = std::max(1.0, step);
+            std::vector<detail::Pixel> result(static_cast<std::size_t>(newWidth) * static_cast<std::size_t>(height));
+            for (int x = 0; x < newWidth; ++x)
+            {
+                const double center = (x + 0.5) * step - 0.5;
+                const int first = smooth ? static_cast<int>(std::ceil(center - reach)) : static_cast<int>(std::lround(center));
+                const int last = smooth ? static_cast<int>(std::floor(center + reach)) : first;
+                for (int y = 0; y < height; ++y)
+                {
+                    double sum[4] = {}, total = 0;
+                    for (int from = first; from <= last; ++from)
+                    {
+                        const double weight = smooth ? 1 - std::abs(from - center) / reach : 1;
+                        const auto p = pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(std::clamp(from, 0, width - 1))];
+                        for (unsigned i = 0; i < 4; ++i)
+                            sum[i] += weight * ((p >> (8 * i)) & 255U);
+                        total += weight;
+                    }
+                    const auto mean = [&](int i) { return static_cast<std::uint32_t>(std::lround(sum[i] / total)); };
+                    result[static_cast<std::size_t>(y) * static_cast<std::size_t>(newWidth) + static_cast<std::size_t>(x)] = detail::packPixel(mean(0), mean(1), mean(2), mean(3));
+                }
+            }
+            return result;
+        }
     }
 
     void Image::assign(int width, int height, const unsigned char* rgba)
@@ -69,7 +131,22 @@ namespace cnaui::scene::image
             const auto scaled = [&](std::size_t c) { return (rgba[i * 4 + c] * a + 127) / 255; };
             pixels[i] = detail::packPixel(scaled(0), scaled(1), scaled(2), a);
         }
-        texture_ = std::make_shared<detail::TextureSource>(width, height, std::move(pixels));
+        double w = requestedWidth_ > 0 ? requestedWidth_ : width, h = requestedHeight_ > 0 ? requestedHeight_ : height;
+        if (preserveRatio_ && (requestedWidth_ > 0 || requestedHeight_ > 0))
+        {
+            const double byWidth = requestedWidth_ > 0 ? w / width : h / height, byHeight = requestedHeight_ > 0 ? h / height : byWidth;
+            const double factor = std::min(byWidth, byHeight);
+            w = width * factor;
+            h = height * factor;
+        }
+        const int newWidth = std::max(1, static_cast<int>(std::lround(w))), newHeight = std::max(1, static_cast<int>(std::lround(h)));
+        if (newWidth != width)
+            pixels = scaleRows(pixels, width, height, newWidth, smooth_);
+        if (newHeight != height)
+        {
+            pixels = transposed(scaleRows(transposed(pixels, newWidth, height), height, newWidth, newHeight, smooth_), newHeight, newWidth);
+        }
+        setTexture(std::make_shared<detail::TextureSource>(newWidth, newHeight, std::move(pixels)));
     }
 
     paint::Color Image::getColor(int x, int y) const

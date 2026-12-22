@@ -6,13 +6,13 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Planned | 236 |
-| Partially implemented | 188 |
-| Implemented | 168 |
+| Planned | 230 |
+| Partially implemented | 190 |
+| Implemented | 172 |
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4524 of 5681 (79 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4567 of 5717 (79 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -428,7 +428,7 @@ Of the members of the classes that exist in CNAUI, 4524 of 5681 (79 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (5 of 24)
+## javafx.scene → cnaui::scene (6 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -445,14 +445,14 @@ Of the members of the classes that exist in CNAUI, 4524 of 5681 (79 %) exist by 
 | Group | Implemented |  |
 | ImageCursor | Planned |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getPseudoClassStates`, `getStyleableParent`, `inputMethodRequestsProperty`, `intersects`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `screenToLocal`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `snapshot`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Node | Partially implemented | missing: `blendModeProperty`, `cacheHintProperty`, `cacheProperty`, `computeAreaInScreen`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getBlendMode`, `getCacheHint`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getInitialCursor`, `getInitialFocusTraversable`, `getInputMethodRequests`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getPseudoClassStates`, `getStyleableParent`, `inputMethodRequestsProperty`, `intersects`, `isCache`, `localToParentTransformProperty`, `localToSceneTransformProperty`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `screenToLocal`, `setBlendMode`, `setCache`, `setCacheHint`, `setDisabled`, `setEventDispatcher`, `setFocused`, `setHover`, `setInputMethodRequests`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setPressed`, `usesMirroring`; `accessibleHelpProperty`, `accessibleRoleDescriptionProperty`, `accessibleRoleProperty`, `accessibleTextProperty`, `executeAccessibleAction`, `getAccessibleHelp`, `getAccessibleRole`, `getAccessibleRoleDescription`, `getAccessibleText`, `notifyAccessibleAttributeChanged`, `queryAccessibleAttribute`, `setAccessibleHelp`, `setAccessibleRole`, `setAccessibleRoleDescription`, `setAccessibleText`: CNA offers no accessibility interface; `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | missing: `requestParentLayout`, `setNeedsLayout`, `updateBounds`; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | missing: `addPostLayoutPulseListener`, `addPreLayoutPulseListener`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getAntiAliasing`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getUserAgentStylesheet`, `getX`, `getY`, `isDepthBuffer`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `removePostLayoutPulseListener`, `removePreLayoutPulseListener`, `setEventDispatcher`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setUserAgentStylesheet`, `snapshot`, `userAgentStylesheetProperty`, `xProperty`, `yProperty`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
+| Scene | Partially implemented | missing: `addPostLayoutPulseListener`, `addPreLayoutPulseListener`, `effectiveNodeOrientationProperty`, `eventDispatcherProperty`, `getAntiAliasing`, `getEffectiveNodeOrientation`, `getEventDispatcher`, `getNodeOrientation`, `getOnScrollFinished`, `getOnScrollStarted`, `getUserAgentStylesheet`, `getX`, `getY`, `isDepthBuffer`, `nodeOrientationProperty`, `onScrollFinishedProperty`, `onScrollStartedProperty`, `removePostLayoutPulseListener`, `removePreLayoutPulseListener`, `setEventDispatcher`, `setNodeOrientation`, `setOnScrollFinished`, `setOnScrollStarted`, `setUserAgentStylesheet`, `userAgentStylesheetProperty`, `xProperty`, `yProperty`; `cameraProperty`, `getCamera`, `setCamera`: two dimensions only; `getOnRotate`, `getOnRotationFinished`, `getOnRotationStarted`, `getOnSwipeDown`, `getOnSwipeLeft`, `getOnSwipeRight`, `getOnSwipeUp`, `getOnTouchMoved`, `getOnTouchPressed`, `getOnTouchReleased`, `getOnTouchStationary`, `getOnZoom`, `getOnZoomFinished`, `getOnZoomStarted`, `onRotateProperty`, `onRotationFinishedProperty`, `onRotationStartedProperty`, `onSwipeDownProperty`, `onSwipeLeftProperty`, `onSwipeRightProperty`, `onSwipeUpProperty`, `onTouchMovedProperty`, `onTouchPressedProperty`, `onTouchReleasedProperty`, `onTouchStationaryProperty`, `onZoomFinishedProperty`, `onZoomProperty`, `onZoomStartedProperty`, `setOnRotate`, `setOnRotationFinished`, `setOnRotationStarted`, `setOnSwipeDown`, `setOnSwipeLeft`, `setOnSwipeRight`, `setOnSwipeUp`, `setOnTouchMoved`, `setOnTouchPressed`, `setOnTouchReleased`, `setOnTouchStationary`, `setOnZoom`, `setOnZoomFinished`, `setOnZoomStarted`: touch gestures are not handled yet |
 | SceneAntialiasing | Unsupported | 3D scenes; the game draws 3D with CNA |
-| SnapshotParameters | Planned |  |
+| SnapshotParameters | Partially implemented | missing: `isDepthBuffer`, `setDepthBuffer`; `getCamera`, `setCamera`: two dimensions only |
 | SnapshotResult | Planned |  |
 | SpotLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | SubScene | Unsupported | 3D scenes; the game draws 3D with CNA |
@@ -737,18 +737,18 @@ Of the members of the classes that exist in CNAUI, 4524 of 5681 (79 %) exist by 
 | SepiaTone | Planned |  |
 | Shadow | Planned |  |
 
-## javafx.scene.image → cnaui::scene::image (2 of 9)
+## javafx.scene.image → cnaui::scene::image (7 of 9)
 
 | Class | Status | Details |
 |---|---|---|
-| Image | Partially implemented | missing: `cancel`, `errorProperty`, `exceptionProperty`, `getPixelReader`, `getProgress`, `getRequestedHeight`, `getRequestedWidth`, `heightProperty`, `isBackgroundLoading`, `isPreserveRatio`, `isSmooth`, `progressProperty`, `widthProperty` |
+| Image | Implemented |  |
 | ImageView | Partially implemented | missing: `SMOOTH_DEFAULT`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | PixelBuffer | Planned |  |
-| PixelFormat | Planned |  |
-| PixelFormat.Type | Planned |  |
-| PixelReader | Planned |  |
-| PixelWriter | Planned |  |
-| WritableImage | Planned |  |
+| PixelFormat | Partially implemented | missing: `createByteIndexedInstance`, `createByteIndexedPremultipliedInstance`, `getArgb` |
+| PixelFormat.Type | Partially implemented | missing: `BYTE_INDEXED` |
+| PixelReader | Implemented |  |
+| PixelWriter | Implemented |  |
+| WritableImage | Implemented |  |
 | WritablePixelFormat | Planned |  |
 
 ## javafx.scene.input → cnaui::scene::input (20 of 34)

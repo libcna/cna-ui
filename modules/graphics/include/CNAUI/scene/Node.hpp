@@ -29,6 +29,14 @@ namespace cnaui::scene::input
 {
     class Mnemonic;
 }
+namespace cnaui::scene::image
+{
+    class WritableImage;
+}
+namespace cnaui::scene
+{
+    class SnapshotParameters;
+}
 namespace cnaui::scene
 {
     class Node;
@@ -66,6 +74,10 @@ namespace cnaui::scene
         [[nodiscard]] virtual std::string_view getTypeSelector() const { return "Node"; }
         /// Brings the styles of this node and its descendants up to date right now.
         void applyCss();
+        /// A picture of the node as it looks now, drawn into @p image if there is one. A node outside a
+        /// scene has no styles, so controls should be in one.
+        std::shared_ptr<image::WritableImage> snapshot(const SnapshotParameters& parameters, std::shared_ptr<image::WritableImage> image = nullptr);
+        std::shared_ptr<image::WritableImage> snapshot(std::nullptr_t = nullptr, std::shared_ptr<image::WritableImage> image = nullptr);
         /// Finds the first node matching a CSS selector in this subtree, or nullptr.
         [[nodiscard]] NodePtr lookup(const std::string& selector);
         template <typename T>

@@ -77,6 +77,8 @@ page describes what is different although the name is the same.
   same application. A `DataFormat` may be created twice.
 - **Transforms** are two-dimensional. `Node::getLocalToSceneTransform()` and `getLocalToParentTransform()` return a `Matrix`, an immutable
   value with the same getters as `Transform`; `Affine` is the adjustable transform of JavaFX.
+- **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; there is no
+  variant with a callback. Pixel arrays are spans of `std::uint32_t` (ARGB) or bytes, and byte-indexed formats are missing.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.

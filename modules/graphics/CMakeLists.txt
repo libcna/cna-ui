@@ -2,7 +2,7 @@
 cnaui_add_module(graphics
     SOURCES
         src/render/DrawList.cpp src/render/Path2D.cpp src/render/SvgPath.cpp src/render/PathRasterizer.cpp src/render/RenderCache.cpp
-        src/render/Painter.cpp
+        src/render/Painter.cpp src/render/SoftwareRenderer.cpp src/scene/Pixels.cpp
         src/animation/Animation.cpp src/animation/Transitions.cpp
         src/concurrent/Worker.cpp
         src/css/CssParser.cpp src/css/StyleConverter.cpp src/css/StyleEngine.cpp

@@ -119,6 +119,8 @@ namespace cnaui::scene
         /// Whether something changed since the last call of paint().
         [[nodiscard]] bool isFrameNeeded() const { return frameNeeded_; }
         void requestFrame() { frameNeeded_ = true; }
+        /// A picture of the scene as it looks now, drawn into @p image if there is one.
+        std::shared_ptr<image::WritableImage> snapshot(std::shared_ptr<image::WritableImage> image = nullptr);
         void paint(detail::Painter& painter);
         void resize(double width, double height);
         /// Sizes a scene without a given size to its content.

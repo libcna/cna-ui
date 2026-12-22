@@ -26,6 +26,7 @@ add_executable(cnaui_unit_tests
     unit/EventTests.cpp
     unit/FxmlTests.cpp
     unit/PickerTests.cpp
+    unit/ImageTests.cpp
     unit/LayoutTests.cpp
     unit/SceneTests.cpp
     unit/ShapeTests.cpp
