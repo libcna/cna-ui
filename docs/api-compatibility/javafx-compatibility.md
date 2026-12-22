@@ -12,7 +12,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Intentionally omitted | 156 |
 | Unsupported | 36 |
 
-Of the members of the classes that exist in CNAUI, 4697 of 5729 (81 %) exist by name.
+Of the members of the classes that exist in CNAUI, 4724 of 5729 (82 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -893,10 +893,10 @@ Of the members of the classes that exist in CNAUI, 4697 of 5729 (81 %) exist by 
 | FontSmoothingType | Planned |  |
 | FontWeight | Partially implemented | missing: `findByName`, `findByWeight`, `getWeight` |
 | HitInfo | Implemented |  |
-| Text | Partially implemented | missing: `baselineOffsetProperty`, `boundsTypeProperty`, `caretBiasProperty`, `caretPositionProperty`, `caretShape`, `caretShapeProperty`, `fontSmoothingTypeProperty`, `getBoundsType`, `getCaretPosition`, `getCaretShape`, `getFontSmoothingType`, `getSelectionEnd`, `getSelectionFill`, `getSelectionShape`, `getSelectionStart`, `isCaretBias`, `rangeShape`, `selectionEndProperty`, `selectionFillProperty`, `selectionShapeProperty`, `selectionStartProperty`, `setBoundsType`, `setCaretBias`, `setCaretPosition`, `setFontSmoothingType`, `setSelectionEnd`, `setSelectionFill`, `setSelectionStart`, `underlineShape`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| Text | Partially implemented | missing: `baselineOffsetProperty`, `boundsTypeProperty`, `caretShapeProperty`, `fontSmoothingTypeProperty`, `getBoundsType`, `getFontSmoothingType`, `selectionShapeProperty`, `setBoundsType`, `setFontSmoothingType`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 | TextAlignment | Implemented |  |
 | TextBoundsType | Implemented |  |
-| TextFlow | Partially implemented | missing: `caretShape`, `getTabSize`, `hitTest`, `rangeShape`, `setTabSize`, `setWidth`, `tabSizeProperty`, `underlineShape`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
+| TextFlow | Partially implemented | missing: `setWidth`, `usesMirroring`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `queryAccessibleAttribute`: CNA offers no accessibility interface |
 
 ## javafx.scene.transform → cnaui::scene::transform (9 of 9)
 

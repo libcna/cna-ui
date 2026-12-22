@@ -5,6 +5,7 @@
 #include <string>
 
 #include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/scene/shape/Path.hpp"
 #include "CNAUI/scene/shape/Shape.hpp"
 #include "CNAUI/scene/text/Font.hpp"
 
@@ -24,6 +25,8 @@ namespace cnaui::scene::text
     private:
         int charIndex_, insertionIndex_;
     };
+
+    using PathElements = std::vector<std::shared_ptr<shape::PathElement>>;
 
     /// Text at a position, with line breaks at newlines and at the wrapping width.
     ///
@@ -52,6 +55,23 @@ namespace cnaui::scene::text
         CNAUI_BOOL_PROPERTY(Underline, underline)
         CNAUI_BOOL_PROPERTY(Strikethrough, strikethrough)
         [[nodiscard]] HitInfo hitTest(const geometry::Point2D& point) const;
+        /// The selected part is painted with the selection fill; -1: nothing is selected. To show a
+        /// background fill a Path of getSelectionShape() behind the text.
+        CNAUI_PROPERTY(int, SelectionStart, selectionStart)
+        CNAUI_PROPERTY(int, SelectionEnd, selectionEnd)
+        CNAUI_PROPERTY(paint::Paint, SelectionFill, selectionFill)
+        /// For getCaretShape(); -1: no caret.
+        CNAUI_PROPERTY(int, CaretPosition, caretPosition)
+        CNAUI_BOOL_PROPERTY(CaretBias, caretBias)
+        /// Outlines in the coordinates of the text, for a Path.
+        /// @{
+        [[nodiscard]] PathElements getSelectionShape() const;
+        [[nodiscard]] PathElements getCaretShape() const;
+        /// @param leading whether the caret is before the character or after it.
+        [[nodiscard]] PathElements caretShape(int charIndex, bool leading) const;
+        [[nodiscard]] PathElements rangeShape(int start, int end) const;
+        [[nodiscard]] PathElements underlineShape(int start, int end) const;
+        /// @}
         [[nodiscard]] double getBaselineOffset() const override { return layout().baseline(); }
         using Shape::contains;
         [[nodiscard]] bool contains(double x, double y) const override { return getBoundsInLocal().contains(x, y); }
@@ -84,6 +104,10 @@ namespace cnaui::scene::text
         css::StyleableProperty<double> lineSpacing_;
         css::StyleableProperty<int> tabSize_;
         css::StyleableProperty<bool> underline_, strikethrough_;
+        css::OwnedProperty<int> selectionStart_{this, "selectionStart", -1, [this] { requestRepaint(); }}, selectionEnd_{this, "selectionEnd", -1, [this] { requestRepaint(); }},
+            caretPosition_{this, "caretPosition", -1};
+        css::OwnedProperty<paint::Paint> selectionFill_{this, "selectionFill", paint::Color::WHITE, [this] { requestRepaint(); }};
+        css::OwnedProperty<bool> caretBias_{this, "caretBias", true};
         mutable std::optional<detail::TextLayout> layout_;
         std::optional<Part> part_;
     };

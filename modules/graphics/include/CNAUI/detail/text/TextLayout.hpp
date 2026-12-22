@@ -76,6 +76,8 @@ namespace cnaui::detail
         /// Zero-width box of the caret before @p index.
         [[nodiscard]] Bounds caret(int index) const;
         [[nodiscard]] std::vector<Bounds> range(int start, int end) const;
+        /// Where the lines below a range are.
+        [[nodiscard]] std::vector<Bounds> underline(int start, int end) const;
 
         void paint(Painter& painter, double x, double y, const scene::paint::Paint& paint, bool underline = false, bool strikethrough = false) const;
         /// Paints the spans whose index satisfies the caller's choice; used by TextFlow.

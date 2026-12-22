@@ -83,6 +83,8 @@ page describes what is different although the name is the same.
   `requestFocus()` also raises a window. `alwaysOnTop`, `icons`, `fullScreenExitHint` and render scales are missing.
 - **Skins.** Listeners registered by a skin take no argument. A skin measures through `computePrefWidth(height, top, right, bottom, left)` and the like, as in JavaFX.
 - **Shapes of regions.** A border on a region with a shape has one color and width all around. `cacheShape` and `opaqueInsets` are missing.
+- **Text** is kerned, so some words are a little narrower than in JavaFX. `selectionShape` and `caretShape` are getters without
+  properties. `FontWeight.findByName()` and the like do not exist, because C++ enumerations have no methods.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on
   many keyboards. A `CheckBox` or `ToggleButton` is toggled by its mnemonic; JavaFX only sends the `ActionEvent`. Underlines are shown
   while Alt is held.

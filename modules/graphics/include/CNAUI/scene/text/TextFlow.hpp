@@ -17,6 +17,14 @@ namespace cnaui::scene::text
         CNAUI_PANE_CONSTRUCTORS(TextFlow)
         CNAUI_PROPERTY(text::TextAlignment, TextAlignment, textAlignment)
         CNAUI_PROPERTY(double, LineSpacing, lineSpacing)
+        CNAUI_PROPERTY(int, TabSize, tabSize)
+        /// @name As in Text; the indices refer to the texts of all children in a row
+        /// @{
+        [[nodiscard]] HitInfo hitTest(const geometry::Point2D& point) const;
+        [[nodiscard]] PathElements caretShape(int charIndex, bool leading) const;
+        [[nodiscard]] PathElements rangeShape(int start, int end) const;
+        [[nodiscard]] PathElements underlineShape(int start, int end) const;
+        /// @}
         [[nodiscard]] std::optional<geometry::Orientation> getContentBias() const override { return geometry::Orientation::HORIZONTAL; }
         [[nodiscard]] double getBaselineOffset() const override;
 
@@ -33,6 +41,7 @@ namespace cnaui::scene::text
         [[nodiscard]] std::shared_ptr<detail::TextLayout> arrange(double wrappingWidth) const;
         css::StyleableProperty<text::TextAlignment> textAlignment_;
         css::StyleableProperty<double> lineSpacing_;
+        css::StyleableProperty<int> tabSize_;
         std::vector<std::weak_ptr<Node>> parts_;
     };
 }

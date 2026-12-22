@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
+#include <algorithm>
 #include <cmath>
 
 #include "CNAUI/scene/text/TextFlow.hpp"
+#include "CNAUI/detail/text/Unicode.hpp"
 
 namespace cnaui::scene::text
 {
@@ -17,6 +19,53 @@ namespace cnaui::scene::text
           underline_(this, this, "underline", "-fx-underline", false, [this] { requestRepaint(); }), strikethrough_(this, this, "strikethrough", "-fx-strikethrough", false, [this] { requestRepaint(); })
     {
     }
+
+    namespace
+    {
+        PathElements rectangles(const std::vector<geometry::Bounds>& boxes, double x, double y)
+        {
+            PathElements result;
+            for (const auto& b : boxes)
+            {
+                const double x0 = x + b.getMinX(), y0 = y + b.getMinY(), x1 = x + b.getMaxX(), y1 = y + b.getMaxY();
+                result.push_back(std::make_shared<shape::MoveTo>(x0, y0));
+                for (const auto& [px, py] : {std::pair(x1, y0), std::pair(x1, y1), std::pair(x0, y1), std::pair(x0, y0)})
+                    result.push_back(std::make_shared<shape::LineTo>(px, py));
+            }
+            return result;
+        }
+        PathElements caretLine(const detail::TextLayout& layout, int charIndex, bool leading, double x, double y)
+        {
+            const int size = static_cast<int>(layout.text().size());
+            const int index = std::clamp(charIndex, 0, size);
+            const auto b = layout.caret(leading || index == size ? index : detail::nextGrapheme(layout.text(), index));
+            return {std::make_shared<shape::MoveTo>(x + b.getMinX(), y + b.getMinY()), std::make_shared<shape::LineTo>(x + b.getMinX(), y + b.getMaxY())};
+        }
+    }
+
+    PathElements Text::caretShape(int charIndex, bool leading) const
+    {
+        if (part_)
+            return caretLine(*part_->layout, part_->start + std::clamp(charIndex, 0, part_->end - part_->start), leading, 0, 0);
+        const auto o = origin();
+        return caretLine(layout(), charIndex, leading, o.getX(), o.getY());
+    }
+    PathElements Text::rangeShape(int start, int end) const
+    {
+        if (part_)
+            return rectangles(part_->layout->range(part_->start + std::max(0, start), std::min(part_->end, part_->start + end)), 0, 0);
+        const auto o = origin();
+        return rectangles(layout().range(start, end), o.getX(), o.getY());
+    }
+    PathElements Text::underlineShape(int start, int end) const
+    {
+        if (part_)
+            return rectangles(part_->layout->underline(part_->start + std::max(0, start), std::min(part_->end, part_->start + end)), 0, 0);
+        const auto o = origin();
+        return rectangles(layout().underline(start, end), o.getX(), o.getY());
+    }
+    PathElements Text::getSelectionShape() const { return getSelectionStart() >= 0 && getSelectionEnd() > getSelectionStart() ? rangeShape(getSelectionStart(), getSelectionEnd()) : PathElements(); }
+    PathElements Text::getCaretShape() const { return getCaretPosition() >= 0 ? caretShape(getCaretPosition(), isCaretBias()) : PathElements(); }
 
     void Text::textChanged()
     {
@@ -87,22 +136,34 @@ namespace cnaui::scene::text
 
     void Text::paint(detail::Painter& painter) const
     {
-        if (!getFill().isVisible())
-            return;
-        if (part_)
-        {
-            part_->layout->paintSpan(painter, part_->span, 0, 0, getFill(), isUnderline(), isStrikethrough());
-            return;
-        }
-        const auto o = origin();
-        layout().paint(painter, o.getX(), o.getY(), getFill(), isUnderline(), isStrikethrough());
+        const auto& all = part_ ? *part_->layout : layout();
+        const auto o = part_ ? geometry::Point2D() : origin();
+        const auto draw = [&](const paint::Paint& fill) {
+            if (fill.isVisible())
+                all.paintSpan(painter, part_ ? part_->span : -1, o.getX(), o.getY(), fill, isUnderline(), isStrikethrough());
+        };
+        if (getSelectionStart() < 0 || getSelectionEnd() <= getSelectionStart())
+            return draw(getFill());
+        const int first = part_ ? part_->start : 0, last = part_ ? part_->end : static_cast<int>(all.text().size());
+        const int start = std::min(last, first + getSelectionStart()), end = std::min(last, first + getSelectionEnd());
+        const auto drawRange = [&](int from, int to, const paint::Paint& fill) {
+            for (const auto& box : all.range(from, to))
+            {
+                const detail::Painter::Scope scope(painter);
+                painter.clip(Bounds(o.getX() + box.getMinX(), o.getY() + box.getMinY(), box.getWidth(), box.getHeight()));
+                draw(fill);
+            }
+        };
+        drawRange(first, start, getFill());
+        drawRange(start, end, getSelectionFill());
+        drawRange(end, last, getFill());
     }
 
     // ---- TextFlow -----------------------------------------------------------------------------
 
     TextFlow::TextFlow()
         : textAlignment_(this, this, "textAlignment", "-fx-text-alignment", text::TextAlignment::LEFT, [this] { requestLayout(); }),
-          lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { requestLayout(); })
+          lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { requestLayout(); }), tabSize_(this, this, "tabSize", "-fx-tab-size", 8, [this] { requestLayout(); })
     {
     }
 
@@ -130,8 +191,18 @@ namespace cnaui::scene::text
         options.wrappingWidth = std::max(0.0, wrappingWidth);
         options.alignment = getTextAlignment();
         options.lineSpacing = getLineSpacing();
+        options.tabSize = getTabSize();
         return std::make_shared<detail::TextLayout>(spans, options);
     }
+
+    HitInfo TextFlow::hitTest(const geometry::Point2D& point) const
+    {
+        const auto hit = arrange(std::max(1.0, innerWidth()))->hitTest(point.getX() - snappedLeftInset(), point.getY() - snappedTopInset());
+        return {hit.index, hit.insertion};
+    }
+    PathElements TextFlow::caretShape(int charIndex, bool leading) const { return caretLine(*arrange(std::max(1.0, innerWidth())), charIndex, leading, snappedLeftInset(), snappedTopInset()); }
+    PathElements TextFlow::rangeShape(int start, int end) const { return rectangles(arrange(std::max(1.0, innerWidth()))->range(start, end), snappedLeftInset(), snappedTopInset()); }
+    PathElements TextFlow::underlineShape(int start, int end) const { return rectangles(arrange(std::max(1.0, innerWidth()))->underline(start, end), snappedLeftInset(), snappedTopInset()); }
 
     double TextFlow::computePrefWidth(double) const { return snappedLeftInset() + snapSize(arrange(0)->width()) + snappedRightInset(); }
     double TextFlow::computePrefHeight(double width) const

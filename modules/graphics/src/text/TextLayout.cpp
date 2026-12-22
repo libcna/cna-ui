@@ -459,6 +459,23 @@ namespace cnaui::detail
         return result;
     }
 
+    std::vector<Bounds> TextLayout::underline(int start, int end) const
+    {
+        std::vector<Bounds> result;
+        for (const auto& line : lines_)
+            for (const auto& run : line.runs)
+            {
+                if (run.glyphs.empty())
+                    continue;
+                const auto [first, last] = std::ranges::minmax(run.glyphs, {}, &Glyph::cluster);
+                const auto& m = run.face->metrics();
+                for (const auto& box : range(std::max(start, first.cluster), std::min(end, last.clusterEnd)))
+                    if (box.getMinY() == line.y)
+                        result.emplace_back(box.getMinX(), line.y + line.ascent + m.underlinePosition * run.size, box.getWidth(), m.underlineThickness * run.size);
+            }
+        return result;
+    }
+
     void TextLayout::paint(Painter& painter, double x, double y, const scene::paint::Paint& paint, bool underline, bool strikethrough) const
     {
         paintSpan(painter, -1, x, y, paint, underline, strikethrough);

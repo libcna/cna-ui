@@ -33,6 +33,7 @@ add_executable(cnaui_unit_tests
     unit/SkinTests.cpp
     unit/TableTests.cpp
     unit/TextInputTests.cpp
+    unit/TextNodeTests.cpp
     unit/TextTests.cpp
     unit/TransformTests.cpp
     unit/TreeTests.cpp
