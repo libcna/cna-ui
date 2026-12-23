@@ -26,7 +26,8 @@ public:
     void start(stage::Stage& stage) override
     {
         auto button = std::make_shared<scene::control::Button>("Say hello");
-        button->setOnAction([button] { button->setText("Hello, World!"); });
+        // The handler belongs to the button, so it takes the button by a raw pointer: a shared_ptr would keep it forever.
+        button->setOnAction([raw = button.get()] { raw->setText("Hello, World!"); });
         stage.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::StackPane>(button), 320, 200));
         stage.setTitle("Hello");
         stage.show();
@@ -51,7 +52,7 @@ The user interface uses the game's window, device and loop and is drawn over the
 
 ## Building
 
-Needed: CMake 3.23, Ninja, a C++23 compiler (developed with GCC 14), FreeType, a HarfBuzz source checkout, ccache for the presets,
+Needed: CMake 3.25, Ninja, a C++23 compiler (developed with GCC 14), FreeType, a HarfBuzz source checkout, ccache for the presets,
 and CNA with its own dependencies in the directory next to this one.
 
 ```sh

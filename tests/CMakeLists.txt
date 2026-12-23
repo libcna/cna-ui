@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-if(NOT TARGET gtest_main)
+# GTest::gtest_main is what both a googletest checkout and an installed googletest (find_package) provide.
+if(NOT TARGET GTest::gtest_main)
     set(CNAUI_GOOGLETEST_ROOT "${PROJECT_SOURCE_DIR}/../cna/vendor/googletest" CACHE PATH "googletest checkout")
     if(EXISTS "${CNAUI_GOOGLETEST_ROOT}/CMakeLists.txt")
         set(INSTALL_GTEST OFF CACHE BOOL "Install googletest")
@@ -88,7 +89,7 @@ add_executable(cnaui_unit_tests
 target_include_directories(cnaui_unit_tests PRIVATE support)
 set_source_files_properties(unit/FxmlCoverageTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_WRITABLE=\"${PROJECT_SOURCE_DIR}/tests/data/javafx-writable.txt\"")
 set_source_files_properties(unit/DefaultsTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_DEFAULTS=\"${PROJECT_SOURCE_DIR}/tests/data/javafx-defaults.txt\"")
-target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui::media cnaui::application gtest_main cnaui_build_flags)
+target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui::media cnaui::application GTest::gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
 
 if(CNAUI_BUILD_CNA)
@@ -96,7 +97,7 @@ if(CNAUI_BUILD_CNA)
         integration/UiComponentTests.cpp)
     target_include_directories(cnaui_render_tests PRIVATE support "${PROJECT_SOURCE_DIR}/modules/cna-adapter/src")
     target_compile_definitions(cnaui_render_tests PRIVATE CNAUI_TEST_FONT="${PROJECT_SOURCE_DIR}/third_party/dejavu/DejaVuSans.ttf")
-    target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna cnaui::controls cnaui::media gtest_main cnaui_build_flags)
+    target_link_libraries(cnaui_render_tests PRIVATE cnaui::cna cnaui::controls cnaui::media GTest::gtest_main cnaui_build_flags)
     # What the native windows of stages are like is asked of SDL, as the adapter does it.
     find_package(SDL3 CONFIG QUIET)
     if(TARGET SDL3::SDL3)
