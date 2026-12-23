@@ -188,6 +188,9 @@ page describes what is different although the name is the same.
   (`-fx-scale-z`, `-fx-translate-z`). `-fx-cell-size` works as measured in JavaFX (`tests/unit/CssPropertyTests.cpp`): the cell
   of a list is at least that large, the row of a table exactly that high, the cells of trees and tables do not look at it, and
   a fixed cell size wins.
+- **The selection of a tree table** ends when the tree table gets another root, as in JavaFX and as in a tree. An item inside
+  a collapsed item that is selected is told as the selected item without a selected row, in JavaFX and here; a `TreeView`
+  shows such an item (`SelectionLikeJavaFX.ATreeTable`).
 - **What setters keep.** `tests/data/javafx-setters.txt` holds what the getters of JavaFX 21 tell after their setters were given
   numbers, also negative ones, large ones and `NaN`; the tests `tests/unit/Setters*Tests.cpp`, which
   `tools/gen_setters_test.py` writes from that file, do the same here (2100 values). JavaFX limits or refuses very little, and so

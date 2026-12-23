@@ -16,6 +16,7 @@
 #include "CNAUI/scene/control/RadioButton.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/TreeTableView.hpp"
 #include "CNAUI/scene/control/TreeView.hpp"
 #include "CNAUI/scene/control/ToggleButton.hpp"
 #include "CNAUI/scene/control/ToggleGroup.hpp"
@@ -1253,4 +1254,41 @@ TEST_F(SelectionLikeJavaFX, ATable)
         {"table cells / select(2)", "item d->c, index 1->2, cells -[] +[2/first, 2/second], indices -[] +[2], items -[] +[c], focus 1/first->2/second"},
         {"table cells / selectAll", "item d->a, index 1->4, cells -[] +[2/second, 3/first, 4/first, 4/second], indices -[] +[4], items -[] +[a], focus 1/first->4/second"},
     });
+}
+
+// A tree table, measured with ~/deps/cnaui-javafx-probes/TreeTableSelLab.java: a new root ends the selection, as in a
+// tree. Unlike a tree, a tree table does not show an item inside a collapsed item that is selected: it tells the item as
+// selected and has no selected row, in JavaFX and here.
+TEST_F(SelectionLikeJavaFX, ATreeTable)
+{
+    using namespace cnaui::scene::control;
+    const auto item = [](const std::string& value) { return std::make_shared<TreeItem<std::string>>(value); };
+    auto a = item("a"), a1 = item("a1"), b = item("b"), root = item("root");
+    a->getChildren().add(a1);
+    root->getChildren().addAll({a, b});
+    root->setExpanded(true);
+    auto tree = std::make_shared<TreeTableView<std::string>>(root);
+    auto column = std::make_shared<TreeTableColumn<std::string, std::string>>("first");
+    tree->getColumns().add(column);
+    show(tree, 300, 300);
+    auto& model = *tree->getSelectionModel();
+    EXPECT_EQ(tree->getExpandedItemCount(), 3);
+    model.select(a1);
+    EXPECT_FALSE(a->isExpanded());
+    EXPECT_EQ(tree->getExpandedItemCount(), 3);
+    EXPECT_EQ(model.getSelectedIndex(), -1);
+    EXPECT_EQ(model.getSelectedItem(), a1);
+    auto other = item("other");
+    other->getChildren().add(item("o1"));
+    other->setExpanded(true);
+    tree->setRoot(other);
+    EXPECT_EQ(model.getSelectedIndex(), -1);
+    EXPECT_EQ(model.getSelectedItem(), nullptr);
+    EXPECT_TRUE(model.getSelectedIndices().isEmpty());
+    EXPECT_EQ(tree->getExpandedItemCount(), 2);
+    model.select(1);
+    tree->setRoot(nullptr);
+    EXPECT_EQ(model.getSelectedIndex(), -1);
+    EXPECT_TRUE(model.getSelectedItems().isEmpty());
+    EXPECT_EQ(tree->getExpandedItemCount(), 0);
 }

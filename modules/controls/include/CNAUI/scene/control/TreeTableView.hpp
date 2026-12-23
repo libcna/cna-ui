@@ -274,6 +274,8 @@ namespace cnaui::scene::control
         void rootChanged()
         {
             changes_ = {};
+            if (const auto& selection = this->getSelectionModel()) // another tree: nothing of it is selected
+                selection->clearSelection();
             expandHiddenRoot();
             if (const auto& root = getRoot())
                 changes_ = root->addEventHandler(TreeItem<S>::treeNotificationEvent(), [this](typename TreeItem<S>::TreeModificationEvent& event) {
