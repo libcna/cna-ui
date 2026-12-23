@@ -212,15 +212,20 @@ page describes what is different although the name is the same.
   A pane with `snapToPixel` off counts its padding, its children and their places as they are, as in JavaFX; the lines of a
   label stay whole pixels high also then (`LayoutSnapLikeJavaFX`). The circle of a radio button does not snap to pixels in
   JavaFX, so a radio button is 17.2 high at 13 where a check box is 17.5.
-- **Sizes of controls.** With the same font, 35 of the 39 controls that were measured have exactly the preferred and the
-  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the four that
-  differ, each by less than a pixel and a half but for the least size of an empty table (34 by 34 against 16 by 43):
-  `DatePicker`, `ColorPicker`, the turning `ProgressIndicator`, `TableView`. A choice box is as wide as the
+- **Sizes of controls.** With the same font, 37 of the 39 controls that were measured have exactly the preferred and the
+  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the two that
+  differ: the turning `ProgressIndicator` by less than a pixel and the least size of an empty `TableView` (34 by 34
+  against 16 by 43). A choice box is as wide as the
   text of its value with its button or as the menu of its items, whichever is wider, and wants 50 without items
   (`PublicSkins.ChoiceBoxSizesLikeJavaFX`); JavaFX measures that menu with its default font, so its width depends on the
   machine there, while CNAUI's default font is always DejaVu Sans 13. A combo box wants the width of its list: the value
   with the button, or the widest item in a cell of a list with the insets of the list and 30 pixels more, whichever is wider
-  (`PublicSkins.ComboBoxSizesLikeJavaFX`, 32 boxes at four sizes of the font). A labelled control without text is a line high, also
+  (`PublicSkins.ComboBoxSizesLikeJavaFX`, 32 boxes at four sizes of the font). The button of a combo box, a date picker or a
+  colour picker counts its padding in whole pixels and its arrow rounded up; the calendar of a date picker is as large as
+  its padding in whole pixels (7 to 15 at 9 to 20 pixels). A colour picker is as wide as its label with the longest name
+  that it shows, whatever colour it has; it names the 30 colours that JavaFX 21 names (Black, Dark Magenta, Light Yellow,
+  Medium Blue, ...) and writes every other colour, and a named one that is not opaque, as `#rrggbb`
+  (`PublicSkins.ColorPickerLikeJavaFX`, 152 colours). A labelled control without text is a line high, also
   at least. A scroll pane
   can become 36 by 36 and wants 100 by 100 with nothing in it; a menu bar can become as narrow as its titles cut to their dots. A combo box is at least 50 wide, the row of tabs wants 15 more than its tabs, a progress indicator
   is as wide as the text "Done" (which it shows at 100 %) or 52.73 by 52.5 when its progress is not known, a scroll bar is 15

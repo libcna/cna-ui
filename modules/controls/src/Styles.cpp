@@ -400,10 +400,14 @@ namespace cnaui::scene::control
 .date-cell:selected { -fx-background: -fx-selection-bar; }
 .date-cell:disabled { -fx-opacity: 0.3; }
 .date-picker > .date-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-min-width: 7em; }
+.date-picker > .arrow-button > .arrow {
+    -fx-padding: 0.416667em 0.416667em 0.333333em 0.333333em;
+    -fx-shape: "M0,2 H10 V10 H0 Z M1,4 V9 H9 V4 Z M2,0 H3 V2 H2 Z M7,0 H8 V2 H7 Z";
+}
 
 .color-picker > .arrow-button { -fx-padding: 0.5em 0.666667em 0.5em 0; } /* 17.7 wide, as in JavaFX */
-.color-picker > .color-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-pref-width: 9.77em; -fx-graphic-text-gap: 0.5em; -fx-text-fill: -fx-text-base-color; }
-.picker-color { -fx-background-color: -fx-box-border; -fx-padding: 1; -fx-max-width: 14; -fx-max-height: 14; }
+.color-picker > .color-picker-label { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-text-fill: -fx-text-base-color; }
+.picker-color { -fx-background-color: -fx-box-border; -fx-padding: 0.5; } /* 13 by 13 around its square of 12, as in JavaFX */
 .color-palette { -fx-padding: 0.833em; -fx-spacing: 0.5em; }
 .color-picker-grid { -fx-hgap: 0; -fx-vgap: 0; }
 .color-square { -fx-padding: 1; -fx-background-color: -fx-box-border; }

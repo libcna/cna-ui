@@ -27,13 +27,13 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 532 of 532 tests pass (505 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 505 of
-  505. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 534 of 534 tests pass (507 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 507 of
+  507. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
-  writable members of FXML. Sizes with the same font: 35 of 39 controls have exactly the preferred and the least size
+  writable members of FXML. Sizes with the same font: 37 of 39 controls have exactly the preferred and the least size
   of JavaFX; of 28 controls that hold something, those that differ are named in `tests/unit/FilledSizeTests.cpp`.
 - What differs on purpose or is not done is in `docs/api-compatibility/differences.md`. Keep it true.
 
@@ -204,9 +204,7 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
 
 - `TableView`: least size 34 by 34 against 16 by 43 when empty and 14 by 28 with a column (`min-fx.txt`); a column is
   51 wide against 47, the label of its heading 51 against 43.
-- `ColorPicker`: 145 wide against 144.72, and right only at this font: JavaFX has 104.5 at 9 and 211.1 at 20, a rule
-  that is not linear in the font and was not found yet.
-- `DatePicker` 198 against 197.25; the turning `ProgressIndicator` 52.73 by 52.5 against 51.96 by 52.73.
+- The turning `ProgressIndicator` 52.73 by 52.5 against 51.96 by 52.73.
 - `Slider` with ticks: 38.2 high against 39.91, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
 - A cell of a list that lies across is 43 wide against 42.47.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep

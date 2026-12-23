@@ -78,7 +78,11 @@ namespace cnaui::scene::control::skin
         [[nodiscard]] virtual NodePtr getDisplayNode() const = 0;
 
         // As measured in JavaFX 21 a combo box is at least 50 wide, whatever its font and whatever it shows.
-        [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return std::max(50.0, left + std::ceil(shown()->prefWidth(-1)) + arrowWidth() + right); }
+        [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+        {
+            const double display = shown()->prefWidth(-1);
+            return std::max(50.0, left + (roundsDisplay() ? std::ceil(display) : display) + arrowWidth() + right);
+        }
         [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(std::max(shown()->prefHeight(-1), arrow_->prefHeight(-1))) + bottom; }
         [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 50; }
         [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
@@ -121,9 +125,21 @@ namespace cnaui::scene::control::skin
         /// Invisible children, for example for measuring.
         std::vector<NodePtr> helpers_;
 
-        /// The size that the button with the arrow wants.
-        [[nodiscard]] double arrowButtonWidth() const { return std::ceil(arrow_->prefWidth(-1)); }
+        /// The width that the button with the arrow takes: as measured in JavaFX 21 (DatePickerLab, ComboWidthLab), its
+        /// padding in whole pixels and the arrow rounded up, 27 for a padding of 8.7 and an arrow of 8.6.
+        [[nodiscard]] double arrowWidth() const
+        {
+            double inner = 0;
+            for (const auto& child : arrow_->getChildrenUnmodifiable())
+                if (child->isManaged())
+                    inner = std::max(inner, arrow_->snapSize(child->prefWidth(-1)));
+            return arrow_->snappedLeftInset() + inner + arrow_->snappedRightInset();
+        }
+        /// Whether the preferred width counts the value or the editor in whole pixels; a date picker does not.
+        [[nodiscard]] virtual bool roundsDisplay() const { return true; }
         [[nodiscard]] double arrowButtonExactWidth() const { return arrow_->prefWidth(-1); }
+        /// The button with the arrow, whose only child is the arrow.
+        [[nodiscard]] layout::StackPane& arrowButton() const { return *arrow_; }
         [[nodiscard]] double arrowButtonHeight() const { return std::ceil(arrow_->prefHeight(-1)); }
 
     private:
@@ -137,7 +153,6 @@ namespace cnaui::scene::control::skin
             }
         };
         [[nodiscard]] NodePtr shown() const { return getSkinnable().isEditable() ? NodePtr(editor()) : getDisplayNode(); }
-        [[nodiscard]] double arrowWidth() const { return std::ceil(arrow_->prefWidth(-1)); }
         void open()
         {
             auto& c = getSkinnable();

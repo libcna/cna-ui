@@ -809,6 +809,297 @@ font 40 parts of One: button cell 'One' min 92.14 x 75.00 pref 135.45 x 75.00 pa
     EXPECT_EQ(log, javafx);
 }
 
+// JavaFX 21, tools/javafx-probes/ColorPickerLab.java (colorpicker-fx.txt): a colour picker is as wide as its button and
+// its label would be with the longest name that it shows, "Dark Magenta", whatever colour it has; it names 30 colours of
+// javafx.scene.paint.Color, and every other colour, or a named one that is not opaque, by its red, green and blue.
+TEST_F(PublicSkins, ColorPickerLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 min 12.00 x 12.00 pref 104.50 x 19.00 | #123456 min 12.00 x 12.00 pref 104.50 x 19.00 | label min 37.58 x 19.00 pref 55.17 x 19.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow-button min 12.00 x 12.00 pref 12.00 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=0.0]
+font 10 min 13.70 x 14.00 pref 115.55 x 20.00 | #123456 min 13.70 x 14.00 pref 115.55 x 20.00 | label min 40.54 x 20.00 pref 60.08 x 20.00 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7] | arrow-button min 13.70 x 14.00 pref 13.70 x 14.00 padding Insets [top=5.0, right=6.7, bottom=5.0, left=0.0]
+font 11 min 15.30 x 15.00 pref 123.61 x 22.00 | #123456 min 15.30 x 15.00 pref 123.61 x 22.00 | label min 41.49 x 22.00 pref 62.98 x 22.00 padding Insets [top=3.7, right=7.3, bottom=3.7, left=7.3] | arrow-button min 15.30 x 15.00 pref 15.30 x 15.00 padding Insets [top=5.5, right=7.3, bottom=5.5, left=0.0]
+font 12 min 16.00 x 16.00 pref 133.66 x 23.00 | #123456 min 16.00 x 16.00 pref 133.66 x 23.00 | label min 44.44 x 23.00 pref 67.89 x 23.00 padding Insets [top=4.0, right=8.0, bottom=4.0, left=8.0] | arrow-button min 16.00 x 16.00 pref 16.00 x 16.00 padding Insets [top=6.0, right=8.0, bottom=6.0, left=0.0]
+font 13 min 17.70 x 18.00 pref 144.72 x 24.00 | #123456 min 17.70 x 18.00 pref 144.72 x 24.00 | label min 47.40 x 24.00 pref 72.80 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow-button min 17.70 x 18.00 pref 17.70 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+font 14 min 19.30 x 19.00 pref 152.77 x 28.00 | #123456 min 19.30 x 19.00 pref 152.77 x 28.00 | label min 48.35 x 28.00 pref 75.71 x 28.00 padding Insets [top=4.7, right=9.3, bottom=4.7, left=9.3] | arrow-button min 19.30 x 19.00 pref 19.30 x 19.00 padding Insets [top=7.0, right=9.3, bottom=7.0, left=0.0]
+font 16 min 21.70 x 22.00 pref 173.88 x 30.00 | #123456 min 21.70 x 22.00 pref 173.88 x 30.00 | label min 54.26 x 30.00 pref 85.52 x 30.00 padding Insets [top=5.3, right=10.7, bottom=5.3, left=10.7] | arrow-button min 21.70 x 22.00 pref 21.70 x 22.00 padding Insets [top=8.0, right=10.7, bottom=8.0, left=0.0]
+font 20 min 27.30 x 27.00 pref 211.10 x 39.00 | #123456 min 27.30 x 27.00 pref 211.10 x 39.00 | label min 62.07 x 39.00 pref 101.15 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow-button min 27.30 x 27.00 pref 27.30 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=0.0]
+)fx";
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    using cnaui::scene::paint::Color;
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v + 1e-9);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::function<std::string()>> later;
+    for (const int size : {9, 10, 11, 12, 13, 14, 16, 20})
+    {
+        auto box = std::make_shared<cnaui::scene::layout::VBox>();
+        box->setFillWidth(false);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        auto white = std::make_shared<ColorPicker>(), other = std::make_shared<ColorPicker>(Color::web("#123456"));
+        box->getChildren().addAll({white, other});
+        root->getChildren().add(box);
+        later.emplace_back([=] {
+            const auto& label = dynamic_cast<const Region&>(*white->lookup(".color-picker-label"));
+            const auto& button = dynamic_cast<const Region&>(*white->lookup(".arrow-button"));
+            return "font " + std::to_string(size) + " " + m(*white) + " | #123456 " + m(*other) + " | label " + m(label) + " padding " + label.getPadding().toString() +
+                   " | arrow-button " + m(button) + " padding " + button.getPadding().toString() + "\n";
+        });
+    }
+    auto named = std::make_shared<ColorPicker>();
+    root->getChildren().add(named);
+    show(root, 900, 900);
+    frame();
+    std::string log;
+    for (const auto& line : later)
+        log += line();
+    EXPECT_EQ(log, javafx);
+
+    struct Named
+    {
+        const char* name;
+        Color color;
+        const char* text;
+    };
+    const Named all[] = {
+        {"TRANSPARENT", Color::TRANSPARENT, "Transparent"},
+        {"ALICEBLUE", Color::ALICEBLUE, "#f0f8ff"},
+        {"ANTIQUEWHITE", Color::ANTIQUEWHITE, "#faebd7"},
+        {"AQUA", Color::AQUA, "Cyan"},
+        {"AQUAMARINE", Color::AQUAMARINE, "#7fffd4"},
+        {"AZURE", Color::AZURE, "#f0ffff"},
+        {"BEIGE", Color::BEIGE, "#f5f5dc"},
+        {"BISQUE", Color::BISQUE, "#ffe4c4"},
+        {"BLACK", Color::BLACK, "Black"},
+        {"BLANCHEDALMOND", Color::BLANCHEDALMOND, "#ffebcd"},
+        {"BLUE", Color::BLUE, "Blue"},
+        {"BLUEVIOLET", Color::BLUEVIOLET, "#8a2be2"},
+        {"BROWN", Color::BROWN, "#a52a2a"},
+        {"BURLYWOOD", Color::BURLYWOOD, "#deb887"},
+        {"CADETBLUE", Color::CADETBLUE, "#5f9ea0"},
+        {"CHARTREUSE", Color::CHARTREUSE, "#7fff00"},
+        {"CHOCOLATE", Color::CHOCOLATE, "#d2691e"},
+        {"CORAL", Color::CORAL, "#ff7f50"},
+        {"CORNFLOWERBLUE", Color::CORNFLOWERBLUE, "#6495ed"},
+        {"CORNSILK", Color::CORNSILK, "#fff8dc"},
+        {"CRIMSON", Color::CRIMSON, "#dc143c"},
+        {"CYAN", Color::CYAN, "Cyan"},
+        {"DARKBLUE", Color::DARKBLUE, "Dark Blue"},
+        {"DARKCYAN", Color::DARKCYAN, "Dark Cyan"},
+        {"DARKGOLDENROD", Color::DARKGOLDENROD, "#b8860b"},
+        {"DARKGRAY", Color::DARKGRAY, "Dark Gray"},
+        {"DARKGREEN", Color::DARKGREEN, "Dark Green"},
+        {"DARKGREY", Color::DARKGREY, "Dark Gray"},
+        {"DARKKHAKI", Color::DARKKHAKI, "#bdb76b"},
+        {"DARKMAGENTA", Color::DARKMAGENTA, "Dark Magenta"},
+        {"DARKOLIVEGREEN", Color::DARKOLIVEGREEN, "#556b2f"},
+        {"DARKORANGE", Color::DARKORANGE, "#ff8c00"},
+        {"DARKORCHID", Color::DARKORCHID, "#9932cc"},
+        {"DARKRED", Color::DARKRED, "Dark Red"},
+        {"DARKSALMON", Color::DARKSALMON, "#e9967a"},
+        {"DARKSEAGREEN", Color::DARKSEAGREEN, "#8fbc8f"},
+        {"DARKSLATEBLUE", Color::DARKSLATEBLUE, "#483d8b"},
+        {"DARKSLATEGRAY", Color::DARKSLATEGRAY, "#2f4f4f"},
+        {"DARKSLATEGREY", Color::DARKSLATEGREY, "#2f4f4f"},
+        {"DARKTURQUOISE", Color::DARKTURQUOISE, "#00ced1"},
+        {"DARKVIOLET", Color::DARKVIOLET, "#9400d3"},
+        {"DEEPPINK", Color::DEEPPINK, "#ff1493"},
+        {"DEEPSKYBLUE", Color::DEEPSKYBLUE, "#00bfff"},
+        {"DIMGRAY", Color::DIMGRAY, "#696969"},
+        {"DIMGREY", Color::DIMGREY, "#696969"},
+        {"DODGERBLUE", Color::DODGERBLUE, "#1e90ff"},
+        {"FIREBRICK", Color::FIREBRICK, "#b22222"},
+        {"FLORALWHITE", Color::FLORALWHITE, "#fffaf0"},
+        {"FORESTGREEN", Color::FORESTGREEN, "#228b22"},
+        {"FUCHSIA", Color::FUCHSIA, "Magenta"},
+        {"GAINSBORO", Color::GAINSBORO, "#dcdcdc"},
+        {"GHOSTWHITE", Color::GHOSTWHITE, "#f8f8ff"},
+        {"GOLD", Color::GOLD, "#ffd700"},
+        {"GOLDENROD", Color::GOLDENROD, "#daa520"},
+        {"GRAY", Color::GRAY, "Gray"},
+        {"GREEN", Color::GREEN, "Green"},
+        {"GREENYELLOW", Color::GREENYELLOW, "#adff2f"},
+        {"GREY", Color::GREY, "Gray"},
+        {"HONEYDEW", Color::HONEYDEW, "#f0fff0"},
+        {"HOTPINK", Color::HOTPINK, "#ff69b4"},
+        {"INDIANRED", Color::INDIANRED, "#cd5c5c"},
+        {"INDIGO", Color::INDIGO, "#4b0082"},
+        {"IVORY", Color::IVORY, "#fffff0"},
+        {"KHAKI", Color::KHAKI, "#f0e68c"},
+        {"LAVENDER", Color::LAVENDER, "#e6e6fa"},
+        {"LAVENDERBLUSH", Color::LAVENDERBLUSH, "#fff0f5"},
+        {"LAWNGREEN", Color::LAWNGREEN, "#7cfc00"},
+        {"LEMONCHIFFON", Color::LEMONCHIFFON, "#fffacd"},
+        {"LIGHTBLUE", Color::LIGHTBLUE, "Light Blue"},
+        {"LIGHTCORAL", Color::LIGHTCORAL, "#f08080"},
+        {"LIGHTCYAN", Color::LIGHTCYAN, "Light Cyan"},
+        {"LIGHTGOLDENRODYELLOW", Color::LIGHTGOLDENRODYELLOW, "#fafad2"},
+        {"LIGHTGRAY", Color::LIGHTGRAY, "Light Gray"},
+        {"LIGHTGREEN", Color::LIGHTGREEN, "Light Green"},
+        {"LIGHTGREY", Color::LIGHTGREY, "Light Gray"},
+        {"LIGHTPINK", Color::LIGHTPINK, "#ffb6c1"},
+        {"LIGHTSALMON", Color::LIGHTSALMON, "#ffa07a"},
+        {"LIGHTSEAGREEN", Color::LIGHTSEAGREEN, "#20b2aa"},
+        {"LIGHTSKYBLUE", Color::LIGHTSKYBLUE, "#87cefa"},
+        {"LIGHTSLATEGRAY", Color::LIGHTSLATEGRAY, "#778899"},
+        {"LIGHTSLATEGREY", Color::LIGHTSLATEGREY, "#778899"},
+        {"LIGHTSTEELBLUE", Color::LIGHTSTEELBLUE, "#b0c4de"},
+        {"LIGHTYELLOW", Color::LIGHTYELLOW, "Light Yellow"},
+        {"LIME", Color::LIME, "Lime"},
+        {"LIMEGREEN", Color::LIMEGREEN, "#32cd32"},
+        {"LINEN", Color::LINEN, "#faf0e6"},
+        {"MAGENTA", Color::MAGENTA, "Magenta"},
+        {"MAROON", Color::MAROON, "Maroon"},
+        {"MEDIUMAQUAMARINE", Color::MEDIUMAQUAMARINE, "#66cdaa"},
+        {"MEDIUMBLUE", Color::MEDIUMBLUE, "Medium Blue"},
+        {"MEDIUMORCHID", Color::MEDIUMORCHID, "#ba55d3"},
+        {"MEDIUMPURPLE", Color::MEDIUMPURPLE, "#9370db"},
+        {"MEDIUMSEAGREEN", Color::MEDIUMSEAGREEN, "#3cb371"},
+        {"MEDIUMSLATEBLUE", Color::MEDIUMSLATEBLUE, "#7b68ee"},
+        {"MEDIUMSPRINGGREEN", Color::MEDIUMSPRINGGREEN, "#00fa9a"},
+        {"MEDIUMTURQUOISE", Color::MEDIUMTURQUOISE, "#48d1cc"},
+        {"MEDIUMVIOLETRED", Color::MEDIUMVIOLETRED, "#c71585"},
+        {"MIDNIGHTBLUE", Color::MIDNIGHTBLUE, "#191970"},
+        {"MINTCREAM", Color::MINTCREAM, "#f5fffa"},
+        {"MISTYROSE", Color::MISTYROSE, "#ffe4e1"},
+        {"MOCCASIN", Color::MOCCASIN, "#ffe4b5"},
+        {"NAVAJOWHITE", Color::NAVAJOWHITE, "#ffdead"},
+        {"NAVY", Color::NAVY, "Navy"},
+        {"OLDLACE", Color::OLDLACE, "#fdf5e6"},
+        {"OLIVE", Color::OLIVE, "Olive"},
+        {"OLIVEDRAB", Color::OLIVEDRAB, "#6b8e23"},
+        {"ORANGE", Color::ORANGE, "Orange"},
+        {"ORANGERED", Color::ORANGERED, "#ff4500"},
+        {"ORCHID", Color::ORCHID, "#da70d6"},
+        {"PALEGOLDENROD", Color::PALEGOLDENROD, "#eee8aa"},
+        {"PALEGREEN", Color::PALEGREEN, "#98fb98"},
+        {"PALETURQUOISE", Color::PALETURQUOISE, "#afeeee"},
+        {"PALEVIOLETRED", Color::PALEVIOLETRED, "#db7093"},
+        {"PAPAYAWHIP", Color::PAPAYAWHIP, "#ffefd5"},
+        {"PEACHPUFF", Color::PEACHPUFF, "#ffdab9"},
+        {"PERU", Color::PERU, "#cd853f"},
+        {"PINK", Color::PINK, "Pink"},
+        {"PLUM", Color::PLUM, "#dda0dd"},
+        {"POWDERBLUE", Color::POWDERBLUE, "#b0e0e6"},
+        {"PURPLE", Color::PURPLE, "Purple"},
+        {"RED", Color::RED, "Red"},
+        {"ROSYBROWN", Color::ROSYBROWN, "#bc8f8f"},
+        {"ROYALBLUE", Color::ROYALBLUE, "#4169e1"},
+        {"SADDLEBROWN", Color::SADDLEBROWN, "#8b4513"},
+        {"SALMON", Color::SALMON, "#fa8072"},
+        {"SANDYBROWN", Color::SANDYBROWN, "#f4a460"},
+        {"SEAGREEN", Color::SEAGREEN, "#2e8b57"},
+        {"SEASHELL", Color::SEASHELL, "#fff5ee"},
+        {"SIENNA", Color::SIENNA, "#a0522d"},
+        {"SILVER", Color::SILVER, "#c0c0c0"},
+        {"SKYBLUE", Color::SKYBLUE, "#87ceeb"},
+        {"SLATEBLUE", Color::SLATEBLUE, "#6a5acd"},
+        {"SLATEGRAY", Color::SLATEGRAY, "#708090"},
+        {"SLATEGREY", Color::SLATEGREY, "#708090"},
+        {"SNOW", Color::SNOW, "#fffafa"},
+        {"SPRINGGREEN", Color::SPRINGGREEN, "#00ff7f"},
+        {"STEELBLUE", Color::STEELBLUE, "#4682b4"},
+        {"TAN", Color::TAN, "#d2b48c"},
+        {"TEAL", Color::TEAL, "Teal"},
+        {"THISTLE", Color::THISTLE, "#d8bfd8"},
+        {"TOMATO", Color::TOMATO, "#ff6347"},
+        {"TURQUOISE", Color::TURQUOISE, "#40e0d0"},
+        {"VIOLET", Color::VIOLET, "#ee82ee"},
+        {"WHEAT", Color::WHEAT, "#f5deb3"},
+        {"WHITE", Color::WHITE, "White"},
+        {"WHITESMOKE", Color::WHITESMOKE, "#f5f5f5"},
+        {"YELLOW", Color::YELLOW, "Yellow"},
+        {"YELLOWGREEN", Color::YELLOWGREEN, "#9acd32"},
+        {"#8b008b80", Color::web("#8b008b80"), "#8b008b"},
+        {"#12345600", Color::web("#12345600"), "#123456"},
+        {"#123456", Color::web("#123456"), "#123456"},
+        {"#ff0000fe", Color::web("#ff0000fe"), "#ff0000"},
+    };
+    const auto& label = dynamic_cast<const Label&>(*named->lookup(".color-picker-label"));
+    for (const auto& [name, color, text] : all)
+    {
+        named->setValue(color);
+        frame();
+        EXPECT_EQ(label.getText(), text) << name;
+    }
+}
+
+// JavaFX 21, tools/javafx-probes/DatePickerLab.java (datepicker-fx.txt, at 9 to 20 pixels): a date picker is its editor as
+// it is and its button with the padding in whole pixels and the calendar, whose padding is in whole pixels too. CNAUI
+// writes dates as 2026-12-23 where JavaFX in the locale en_US writes 12/23/2026 (differences.md, Dates).
+TEST_F(PublicSkins, DatePickerLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 '' columns 12: min 50.00 x 17.00 pref 135.79 x 17.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 10.00 x 17.00 pref 116.79 x 17.00 padding Insets [top=3.0, right=5.2, bottom=3.0, left=5.2] | arrow-button min 19.00 x 13.00 pref 19.00 x 13.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 9 '2026-12-23' columns 12: min 50.00 x 17.00 pref 135.79 x 17.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 10.00 x 17.00 pref 116.79 x 17.00 padding Insets [top=3.0, right=5.2, bottom=3.0, left=5.2] | arrow-button min 19.00 x 13.00 pref 19.00 x 13.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 9 '' columns 5: min 50.00 x 17.00 pref 73.49 x 17.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 10.00 x 17.00 pref 54.49 x 17.00 padding Insets [top=3.0, right=5.2, bottom=3.0, left=5.2] | arrow-button min 19.00 x 13.00 pref 19.00 x 13.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 10 '' columns 12: min 50.00 x 20.00 pref 151.65 x 20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 20.00 pref 130.65 x 20.00 padding Insets [top=3.3, right=5.8, bottom=3.3, left=5.8] | arrow-button min 20.40 x 13.60 pref 20.40 x 13.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 10 '2026-12-23' columns 12: min 50.00 x 20.00 pref 151.65 x 20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 20.00 pref 130.65 x 20.00 padding Insets [top=3.3, right=5.8, bottom=3.3, left=5.8] | arrow-button min 20.40 x 13.60 pref 20.40 x 13.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 10 '' columns 5: min 50.00 x 20.00 pref 82.44 x 20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 20.00 pref 61.44 x 20.00 padding Insets [top=3.3, right=5.8, bottom=3.3, left=5.8] | arrow-button min 20.40 x 13.60 pref 20.40 x 13.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7] | arrow min 7.00 x 7.00 pref 7.00 x 7.00
+font 11 '' columns 12: min 50.00 x 22.00 pref 165.52 x 22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 22.00 pref 142.52 x 22.00 padding Insets [top=3.7, right=6.4, bottom=3.7, left=6.4] | arrow-button min 23.60 x 16.40 pref 23.60 x 16.40 padding Insets [top=3.7, right=7.3, bottom=3.7, left=7.3] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 11 '2026-12-23' columns 12: min 50.00 x 22.00 pref 165.52 x 22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 22.00 pref 142.52 x 22.00 padding Insets [top=3.7, right=6.4, bottom=3.7, left=6.4] | arrow-button min 23.60 x 16.40 pref 23.60 x 16.40 padding Insets [top=3.7, right=7.3, bottom=3.7, left=7.3] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 11 '' columns 5: min 50.00 x 22.00 pref 89.38 x 22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 12.00 x 22.00 pref 66.38 x 22.00 padding Insets [top=3.7, right=6.4, bottom=3.7, left=6.4] | arrow-button min 23.60 x 16.40 pref 23.60 x 16.40 padding Insets [top=3.7, right=7.3, bottom=3.7, left=7.3] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 12 '' columns 12: min 50.00 x 23.00 pref 181.38 x 23.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 14.00 x 23.00 pref 156.38 x 23.00 padding Insets [top=4.0, right=7.0, bottom=4.0, left=7.0] | arrow-button min 25.00 x 17.00 pref 25.00 x 17.00 padding Insets [top=4.0, right=8.0, bottom=4.0, left=8.0] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 12 '2026-12-23' columns 12: min 50.00 x 23.00 pref 181.38 x 23.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 14.00 x 23.00 pref 156.38 x 23.00 padding Insets [top=4.0, right=7.0, bottom=4.0, left=7.0] | arrow-button min 25.00 x 17.00 pref 25.00 x 17.00 padding Insets [top=4.0, right=8.0, bottom=4.0, left=8.0] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 12 '' columns 5: min 50.00 x 23.00 pref 98.33 x 23.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 14.00 x 23.00 pref 73.33 x 23.00 padding Insets [top=4.0, right=7.0, bottom=4.0, left=7.0] | arrow-button min 25.00 x 17.00 pref 25.00 x 17.00 padding Insets [top=4.0, right=8.0, bottom=4.0, left=8.0] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 13 '' columns 12: min 50.00 x 24.00 pref 197.25 x 24.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 24.00 pref 170.25 x 24.00 padding Insets [top=4.3, right=7.6, bottom=4.3, left=7.6] | arrow-button min 26.40 x 17.60 pref 26.40 x 17.60 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 13 '2026-12-23' columns 12: min 50.00 x 24.00 pref 197.25 x 24.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 24.00 pref 170.25 x 24.00 padding Insets [top=4.3, right=7.6, bottom=4.3, left=7.6] | arrow-button min 26.40 x 17.60 pref 26.40 x 17.60 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 13 '' columns 5: min 50.00 x 24.00 pref 107.27 x 24.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 24.00 pref 80.27 x 24.00 padding Insets [top=4.3, right=7.6, bottom=4.3, left=7.6] | arrow-button min 26.40 x 17.60 pref 26.40 x 17.60 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow min 9.00 x 9.00 pref 9.00 x 9.00
+font 14 '' columns 12: min 50.00 x 28.00 pref 211.11 x 28.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 28.00 pref 182.11 x 28.00 padding Insets [top=4.7, right=8.2, bottom=4.7, left=8.2] | arrow-button min 29.60 x 20.40 pref 29.60 x 20.40 padding Insets [top=4.7, right=9.3, bottom=4.7, left=9.3] | arrow min 11.00 x 11.00 pref 11.00 x 11.00
+font 14 '2026-12-23' columns 12: min 50.00 x 28.00 pref 211.11 x 28.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 28.00 pref 182.11 x 28.00 padding Insets [top=4.7, right=8.2, bottom=4.7, left=8.2] | arrow-button min 29.60 x 20.40 pref 29.60 x 20.40 padding Insets [top=4.7, right=9.3, bottom=4.7, left=9.3] | arrow min 11.00 x 11.00 pref 11.00 x 11.00
+font 14 '' columns 5: min 50.00 x 28.00 pref 114.21 x 28.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 16.00 x 28.00 pref 85.21 x 28.00 padding Insets [top=4.7, right=8.2, bottom=4.7, left=8.2] | arrow-button min 29.60 x 20.40 pref 29.60 x 20.40 padding Insets [top=4.7, right=9.3, bottom=4.7, left=9.3] | arrow min 11.00 x 11.00 pref 11.00 x 11.00
+font 16 '' columns 12: min 50.00 x 30.00 pref 241.84 x 30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 18.00 x 30.00 pref 207.84 x 30.00 padding Insets [top=5.3, right=9.3, bottom=5.3, left=9.3] | arrow-button min 33.40 x 22.60 pref 33.40 x 22.60 padding Insets [top=5.3, right=10.7, bottom=5.3, left=10.7] | arrow min 12.00 x 12.00 pref 12.00 x 12.00
+font 16 '2026-12-23' columns 12: min 50.00 x 30.00 pref 241.84 x 30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 18.00 x 30.00 pref 207.84 x 30.00 padding Insets [top=5.3, right=9.3, bottom=5.3, left=9.3] | arrow-button min 33.40 x 22.60 pref 33.40 x 22.60 padding Insets [top=5.3, right=10.7, bottom=5.3, left=10.7] | arrow min 12.00 x 12.00 pref 12.00 x 12.00
+font 16 '' columns 5: min 50.00 x 30.00 pref 131.10 x 30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 18.00 x 30.00 pref 97.10 x 30.00 padding Insets [top=5.3, right=9.3, bottom=5.3, left=9.3] | arrow-button min 33.40 x 22.60 pref 33.40 x 22.60 padding Insets [top=5.3, right=10.7, bottom=5.3, left=10.7] | arrow min 12.00 x 12.00 pref 12.00 x 12.00
+font 20 '' columns 12: min 50.00 x 39.00 pref 302.30 x 39.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 24.00 x 39.00 pref 261.30 x 39.00 padding Insets [top=6.7, right=11.7, bottom=6.7, left=11.7] | arrow-button min 41.60 x 28.40 pref 41.60 x 28.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow min 15.00 x 15.00 pref 15.00 x 15.00
+font 20 '2026-12-23' columns 12: min 50.00 x 39.00 pref 302.30 x 39.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 24.00 x 39.00 pref 261.30 x 39.00 padding Insets [top=6.7, right=11.7, bottom=6.7, left=11.7] | arrow-button min 41.60 x 28.40 pref 41.60 x 28.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow min 15.00 x 15.00 pref 15.00 x 15.00
+font 20 '' columns 5: min 50.00 x 39.00 pref 163.88 x 39.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | editor min 24.00 x 39.00 pref 122.88 x 39.00 padding Insets [top=6.7, right=11.7, bottom=6.7, left=11.7] | arrow-button min 41.60 x 28.40 pref 41.60 x 28.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow min 15.00 x 15.00 pref 15.00 x 15.00
+)fx";
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v + 1e-9);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::function<std::string()>> later;
+    for (const int size : {9, 10, 11, 12, 13, 14, 16, 20})
+    {
+        auto box = std::make_shared<cnaui::scene::layout::VBox>();
+        box->setFillWidth(false);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        auto empty = std::make_shared<DatePicker>(), dated = std::make_shared<DatePicker>(DatePicker::LocalDate{std::chrono::year{2026}, std::chrono::month{12}, std::chrono::day{23}}), columns = std::make_shared<DatePicker>();
+        columns->getEditor()->setPrefColumnCount(5);
+        box->getChildren().addAll({empty, dated, columns});
+        root->getChildren().add(box);
+        later.emplace_back([=] {
+            std::string text;
+            for (const auto& d : {empty, dated, columns})
+            {
+                const auto& editor = *d->getEditor();
+                const auto& button = dynamic_cast<const Region&>(*d->lookup(".arrow-button"));
+                const auto& arrow = dynamic_cast<const Region&>(*d->lookup(".arrow"));
+                text += "font " + std::to_string(size) + " '" + editor.getText() + "' columns " + std::to_string(editor.getPrefColumnCount()) + ": " + m(*d) + " padding " +
+                        d->getPadding().toString() + " | editor " + m(editor) + " padding " + editor.getPadding().toString() + " | arrow-button " + m(button) + " padding " +
+                        button.getPadding().toString() + " | arrow " + m(arrow) + "\n";
+            }
+            return text;
+        });
+    }
+    show(root, 900, 900);
+    frame();
+    std::string log;
+    for (const auto& line : later)
+        log += line();
+    EXPECT_EQ(log, javafx);
+}
+
 TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
 {
     const auto c = measuredControls();
@@ -833,8 +1124,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     frame();
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
-        {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
-        {"ColorPicker", {145.0, 24.0, 17.7, 18.0}},
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
         {"TableView", {247.21, 400.0, 34.0, 34.0}}
     };
@@ -853,7 +1142,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 35);
+    EXPECT_GE(exact, 37);
 }
 
 #include <set>

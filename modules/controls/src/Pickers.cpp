@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "CNAUI/detail/Orientation.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/ColorPicker.hpp"
 #include "CNAUI/scene/control/DatePicker.hpp"
@@ -187,12 +188,27 @@ namespace cnaui::scene::control
             LocalDate marked_ = today();
         };
 
+        /// The calendar that a date picker shows in its button. As measured in JavaFX 21 (DatePickerLab), it is as large
+        /// as its padding in whole pixels: 7, 9, 11, 12 and 15 at 9, 13, 14, 16 and 20.
+        class CalendarIcon final : public layout::Region
+        {
+        protected:
+            [[nodiscard]] double computePrefWidth(double) const override { return snappedLeftInset() + snappedRightInset(); }
+            [[nodiscard]] double computePrefHeight(double) const override { return snappedTopInset() + snappedBottomInset(); }
+            [[nodiscard]] double computeMinWidth(double height) const override { return computePrefWidth(height); }
+            [[nodiscard]] double computeMinHeight(double width) const override { return computePrefHeight(width); }
+        };
+
         class DatePickerSkin final : public skin::ComboBoxPopupControl<LocalDate>
         {
         public:
             explicit DatePickerSkin(DatePicker& picker) : ComboBoxPopupControl(picker), shown_(std::make_shared<Label>())
             {
                 shown_->getStyleClass().add("date-picker-label");
+                auto icon = std::make_shared<CalendarIcon>();
+                icon->getStyleClass().setAll("arrow");
+                icon->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
+                arrowButton().getChildren().setAll(icon);
                 shown_->textProperty().bind(picker.getEditor()->textProperty());
                 shown_->setMouseTransparent(true);
                 picker.getEditor()->promptTextProperty().bind(picker.promptTextProperty());
@@ -204,6 +220,8 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return calendar_; }
             [[nodiscard]] NodePtr getDisplayNode() const override { return shown_; }
+            /// As measured in JavaFX 21 (tools/javafx-probes/DatePickerLab.java): the editor as it is, 170.25 and 27 at 13.
+            [[nodiscard]] bool roundsDisplay() const override { return false; }
 
         protected:
             [[nodiscard]] std::shared_ptr<TextField> editor() const override { return picker().getEditor(); }
@@ -265,18 +283,27 @@ namespace cnaui::scene::control
 
     namespace
     {
-        std::string colorText(const Color& color)
+        /// The colours that a colour picker of JavaFX 21 shows by name (tools/javafx-probes/ColorPickerLab.java).
+        const std::vector<std::pair<std::string, Color>>& namedColors()
         {
             static const std::vector<std::pair<std::string, Color>> known{
-                {"White", Color::WHITE}, {"Black", Color::BLACK}, {"Red", Color::RED}, {"Green", Color::GREEN}, {"Blue", Color::BLUE}, {"Yellow", Color::YELLOW}, {"Orange", Color::ORANGE},
-                {"Purple", Color::PURPLE}, {"Gray", Color::GRAY}, {"Brown", Color::BROWN}, {"Pink", Color::PINK}, {"Cyan", Color::CYAN}, {"Magenta", Color::MAGENTA}, {"Lime", Color::LIME},
-                {"Navy", Color::NAVY}, {"Teal", Color::TEAL}, {"Olive", Color::OLIVE}, {"Maroon", Color::MAROON}, {"Silver", Color::SILVER}, {"Transparent", Color::TRANSPARENT}};
-            for (const auto& [name, value] : known)
-                if (value == color)
+                {"Transparent", Color::TRANSPARENT}, {"Cyan", Color::CYAN}, {"Black", Color::BLACK}, {"Blue", Color::BLUE}, {"Dark Blue", Color::DARKBLUE},
+                {"Dark Cyan", Color::DARKCYAN}, {"Dark Gray", Color::DARKGRAY}, {"Dark Green", Color::DARKGREEN}, {"Dark Magenta", Color::DARKMAGENTA},
+                {"Dark Red", Color::DARKRED}, {"Magenta", Color::MAGENTA}, {"Gray", Color::GRAY}, {"Green", Color::GREEN}, {"Light Blue", Color::LIGHTBLUE},
+                {"Light Cyan", Color::LIGHTCYAN}, {"Light Gray", Color::LIGHTGRAY}, {"Light Green", Color::LIGHTGREEN}, {"Light Yellow", Color::LIGHTYELLOW},
+                {"Lime", Color::LIME}, {"Maroon", Color::MAROON}, {"Medium Blue", Color::MEDIUMBLUE}, {"Navy", Color::NAVY}, {"Olive", Color::OLIVE},
+                {"Orange", Color::ORANGE}, {"Pink", Color::PINK}, {"Purple", Color::PURPLE}, {"Red", Color::RED}, {"Teal", Color::TEAL}, {"White", Color::WHITE},
+                {"Yellow", Color::YELLOW}};
+            return known;
+        }
+        /// The name of the colour, or its red, green and blue: a colour that is not opaque has no name but transparency.
+        std::string colorText(const Color& color)
+        {
+            for (const auto& [name, value] : namedColors())
+                if (value == color && (color.isOpaque() || color == Color::TRANSPARENT))
                     return name;
             const auto part = [](double c) { return static_cast<int>(std::lround(c * 255)); };
-            auto text = std::format("#{:02x}{:02x}{:02x}", part(color.getRed()), part(color.getGreen()), part(color.getBlue()));
-            return color.isOpaque() ? text : text + std::format("{:02x}", part(color.getOpacity()));
+            return std::format("#{:02x}{:02x}{:02x}", part(color.getRed()), part(color.getGreen()), part(color.getBlue()));
         }
 
         constexpr int COLUMNS = 12;
@@ -395,6 +422,17 @@ namespace cnaui::scene::control
             }
             // As measured in JavaFX a colour picker can become as small as its button with the arrow.
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return arrowButtonExactWidth(); }
+            /// As measured in JavaFX 21 (tools/javafx-probes/ColorPickerLab.java): as wide as the button and the label with
+            /// the longest name that it can show, whatever colour it has; 144.72 at 13, with "Dark Magenta".
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                double longest = 0;
+                for (const auto& [name, value] : namedColors())
+                    longest = std::max(longest, detail::TextLayout::measure(name, label_->getFont()));
+                const auto& graphic = label_->getGraphic();
+                const double label = label_->snappedLeftInset() + (graphic ? graphic->prefWidth(-1) + label_->getGraphicTextGap() : 0) + longest + label_->snappedRightInset();
+                return left + label + arrowWidth() + right;
+            }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return arrowButtonHeight(); }
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return palette_; }
             [[nodiscard]] NodePtr getDisplayNode() const override { return label_; }
