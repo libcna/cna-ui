@@ -735,3 +735,55 @@ TEST(ValuesLikeJavaFX, MoreTextsOfColorsPaintsAndDurations)
                   javaText(Point2D(1, 1).angle(Point2D(1, 1))) + " | " + javaText(Point2D(1, 0).angle(-1, 0)) + " | " + Point2D(1, 2).multiply(3).toString(),
               "Point2D [x = 0.6, y = 0.8] | Point2D [x = 0.0, y = 0.0] | Point2D [x = 0.7071067811865475, y = 0.7071067811865475] | NaN | 0.0 | 180.0 | Point2D [x = 3.0, y = 6.0]");
 }
+
+// JavaFX 21, tools/javafx-probes/StopNormLab.java (stopnorm-fx.txt): a gradient puts its stops in order of their offsets
+// as given and holds those to 0..1; of stops at one place only the last stays at 0, the first at 1, the first and the
+// last between; the ends get the colours of their neighbours. A Stop keeps the offset it was given.
+TEST(ValuesLikeJavaFX, StopsOfGradients)
+{
+    using cnaui::scene::paint::Color;
+    using cnaui::scene::paint::CycleMethod;
+    using cnaui::scene::paint::LinearGradient;
+    using cnaui::scene::paint::RadialGradient;
+    using cnaui::scene::paint::Stop;
+    const Color R = Color::RED, B = Color::BLUE, L = Color::LIME, Y = Color::YELLOW;
+    const std::vector<std::pair<std::string, std::vector<Stop>>> cases = {
+        {"0.2 red, 0.1 blue", {Stop(0.2, R), Stop(0.1, B)}},
+        {"0.5 red, 0.3 blue, 0.8 lime", {Stop(0.5, R), Stop(0.3, B), Stop(0.8, L)}},
+        {"1.5 red, 1 blue", {Stop(1.5, R), Stop(1, B)}},
+        {"-0.5 red, 0.5 blue", {Stop(-0.5, R), Stop(0.5, B)}},
+        {"0 red, 0 blue, 1 lime", {Stop(0, R), Stop(0, B), Stop(1, L)}},
+        {"0.3 red, 0.3 blue, 0.3 lime, 1 yellow", {Stop(0.3, R), Stop(0.3, B), Stop(0.3, L), Stop(1, Y)}},
+        {"1 red, 1 blue, 1 lime", {Stop(1, R), Stop(1, B), Stop(1, L)}},
+        {"0.5 red", {Stop(0.5, R)}},
+        {"none", {}},
+        {"2 red, 0.5 blue", {Stop(2, R), Stop(0.5, B)}},
+        {"0.2 red, 2 blue, 0.8 lime", {Stop(0.2, R), Stop(2, B), Stop(0.8, L)}},
+        {"0.3 red, 0.3 blue, 0.6 lime", {Stop(0.3, R), Stop(0.3, B), Stop(0.6, L)}},
+    };
+    std::string shown;
+    for (const auto& [name, stops] : cases)
+    {
+        const LinearGradient g(0, 0, 0, 1, true, CycleMethod::NO_CYCLE, stops);
+        const RadialGradient r(0, 0, 0.5, 0.5, 0.5, true, CycleMethod::NO_CYCLE, stops);
+        shown += name + " ->";
+        for (const auto& stop : g.getStops())
+            shown += " " + stop.getColor().toString() + " " + cnaui::detail::javaText(stop.getOffset());
+        shown += (r.getStops() == g.getStops() ? "" : " (radial differs)") + std::string("\n");
+    }
+    shown += "Stop(1.5).getOffset() = " + cnaui::detail::javaText(Stop(1.5, R).getOffset()) + ", Stop(-0.5) = " + cnaui::detail::javaText(Stop(-0.5, R).getOffset()) + "\n";
+    EXPECT_EQ(shown, R"(0.2 red, 0.1 blue -> 0x0000ffff 0.0 0x0000ffff 0.1 0xff0000ff 0.2 0xff0000ff 1.0
+0.5 red, 0.3 blue, 0.8 lime -> 0x0000ffff 0.0 0x0000ffff 0.3 0xff0000ff 0.5 0x00ff00ff 0.8 0x00ff00ff 1.0
+1.5 red, 1 blue -> 0x0000ffff 0.0 0x0000ffff 1.0
+-0.5 red, 0.5 blue -> 0xff0000ff 0.0 0x0000ffff 0.5 0x0000ffff 1.0
+0 red, 0 blue, 1 lime -> 0x0000ffff 0.0 0x00ff00ff 1.0
+0.3 red, 0.3 blue, 0.3 lime, 1 yellow -> 0xff0000ff 0.0 0xff0000ff 0.3 0x00ff00ff 0.3 0xffff00ff 1.0
+1 red, 1 blue, 1 lime -> 0xff0000ff 0.0 0xff0000ff 1.0
+0.5 red -> 0xff0000ff 0.0 0xff0000ff 1.0
+none -> 0x00000000 0.0 0x00000000 1.0
+2 red, 0.5 blue -> 0x0000ffff 0.0 0x0000ffff 0.5 0xff0000ff 1.0
+0.2 red, 2 blue, 0.8 lime -> 0xff0000ff 0.0 0xff0000ff 0.2 0x00ff00ff 0.8 0x0000ffff 1.0
+0.3 red, 0.3 blue, 0.6 lime -> 0xff0000ff 0.0 0xff0000ff 0.3 0x0000ffff 0.3 0x00ff00ff 0.6 0x00ff00ff 1.0
+Stop(1.5).getOffset() = 1.5, Stop(-0.5) = -0.5
+)");
+}

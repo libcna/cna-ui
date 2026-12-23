@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/css/StyleConverter.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <numbers>
@@ -66,29 +67,45 @@ namespace cnaui::css
 
         double luminance(const Color& c) { return 0.3 * c.getRed() + 0.59 * c.getGreen() + 0.11 * c.getBlue(); }
 
-        std::optional<Stop> toStop(const CssValue& value, const Units& units)
+        /// A stop as a style sheet writes it: where it is, if it says so, and whether that is a length rather than a
+        /// share of the way.
+        struct CssStop
+        {
+            Color color;
+            double offset = -1; ///< -1: not said
+            bool length = false;
+            bool percent = false;
+        };
+
+        std::optional<CssStop> toStop(const CssValue& value)
         {
             const auto parts = value.parts();
             const auto color = toColor(*parts[0]);
             if (!color)
                 return std::nullopt;
-            double offset = -1; // filled in later
+            CssStop stop{*color};
             if (parts.size() > 1)
             {
-                // A share of the way; JavaFX refuses a length here as well.
-                bool percent = false;
-                const auto share = toSize(*parts[1], units, &percent);
-                if (!share || !percent)
+                const CssValue& position = *parts[1];
+                if (position.kind != Kind::Number)
                     return std::nullopt;
-                offset = *share;
+                // As measured in JavaFX 21 (GradientStopLab): a percentage or a number up to 1 is a share of the way, held
+                // to 0..1; a larger number or one with a unit is a length.
+                if (position.text == "%")
+                    stop.offset = std::clamp(position.number / 100, 0.0, 1.0), stop.percent = true;
+                else if (position.text.empty() && position.number <= 1)
+                    stop.offset = std::max(position.number, 0.0);
+                else
+                    stop.offset = 1, stop.length = true;
             }
-            Stop stop(0, *color);
-            stop.offset = offset;
             return stop;
         }
 
-        /// Stops without a position are spread evenly between their neighbours.
-        void spread(std::vector<Stop>& stops)
+        /// Stops without a position are spread evenly between their neighbours. @p percents: reckoned in percent, as a
+        /// style sheet of JavaFX 21 does (GradientStopLab: 60.0% between 30% and 90%, where Paint.valueOf() says
+        /// 60.00000000000001%).
+        template <typename S>
+        void spread(std::vector<S>& stops, bool percents = false)
         {
             if (stops.empty())
                 return;
@@ -105,8 +122,35 @@ namespace cnaui::css
                     ++next;
                 const double from = stops[i - 1].offset, step = (stops[next].offset - from) / static_cast<double>(next - i + 1);
                 for (std::size_t k = i; k < next; ++k)
-                    stops[k].offset = from + step * static_cast<double>(k - i + 1);
+                {
+                    const auto n = static_cast<double>(next - i + 1), at = static_cast<double>(k - i + 1);
+                    stops[k].offset = percents ? (from * 100 + (stops[next].offset * 100 - from * 100) * at / n) / 100 : from + step * at;
+                }
             }
+        }
+
+        /// The stops of a gradient of a style sheet, as measured in JavaFX 21 (GradientStopLab): the first stop at the end
+        /// of the way ends them, or else the first stop with a length; stops with a length before it are left out; a stop
+        /// before its predecessor moves up to it. Fewer than two stops make no gradient.
+        std::optional<std::vector<Stop>> gradientStops(std::vector<CssStop> stops, bool strict)
+        {
+            // Paint.valueOf() refuses any position but a percentage instead (GradientStopLab, "valueOf").
+            if (strict ? stops.empty() || std::ranges::any_of(stops, [](const CssStop& stop) { return stop.offset >= 0 && !stop.percent; }) : stops.size() < 2)
+                return std::nullopt;
+            spread(stops, !strict);
+            auto end = std::ranges::find_if(stops, [](const CssStop& stop) { return !stop.length && stop.offset >= 1; });
+            if (end == stops.end())
+                end = std::ranges::find_if(stops, &CssStop::length);
+            std::vector<Stop> result;
+            for (auto it = stops.begin(); it != stops.end(); ++it)
+            {
+                if (it != end && it->length)
+                    continue;
+                result.emplace_back(result.empty() ? it->offset : std::max(it->offset, result.back().offset), it->color);
+                if (it == end)
+                    break;
+            }
+            return result;
         }
 
         std::optional<CycleMethod> toCycle(const CssValue& value)
@@ -120,12 +164,12 @@ namespace cnaui::css
             return std::nullopt;
         }
 
-        std::optional<Paint> toLinearGradient(const CssValue& value, const Units& units)
+        std::optional<Paint> toLinearGradient(const CssValue& value, const Units& units, bool strict)
         {
             double x0 = 0, y0 = 0, x1 = 0, y1 = 1;
             bool proportional = true;
             CycleMethod cycle = CycleMethod::NO_CYCLE;
-            std::vector<Stop> stops;
+            std::vector<CssStop> stops;
             for (std::size_t i = 0; i < value.items.size(); ++i)
             {
                 const auto parts = value.items[i].parts();
@@ -166,24 +210,24 @@ namespace cnaui::css
                     cycle = *method;
                     continue;
                 }
-                const auto stop = toStop(value.items[i], units);
+                const auto stop = toStop(value.items[i]);
                 if (!stop)
                     return std::nullopt;
                 stops.push_back(*stop);
             }
-            if (stops.empty())
+            auto made = gradientStops(std::move(stops), strict);
+            if (!made)
                 return std::nullopt;
-            spread(stops);
-            return Paint(LinearGradient(x0, y0, x1, y1, proportional, cycle, std::move(stops)));
+            return Paint(LinearGradient(x0, y0, x1, y1, proportional, cycle, std::move(*made)));
         }
 
-        std::optional<Paint> toRadialGradient(const CssValue& value, const Units& units)
+        std::optional<Paint> toRadialGradient(const CssValue& value, const Units& units, bool strict)
         {
             double focusAngle = 0, focusDistance = 0, x = 0, y = 0, radius = 0; // without a center it is the corner, as in JavaFX
             bool sized = false;
             bool proportional = true;
             CycleMethod cycle = CycleMethod::NO_CYCLE;
-            std::vector<Stop> stops;
+            std::vector<CssStop> stops;
             for (const auto& item : value.items)
             {
                 const auto parts = item.parts();
@@ -207,15 +251,15 @@ namespace cnaui::css
                 }
                 else if (const auto method = toCycle(item))
                     cycle = *method;
-                else if (const auto stop = toStop(item, units))
+                else if (const auto stop = toStop(item))
                     stops.push_back(*stop);
                 else
                     return std::nullopt;
             }
-            if (stops.empty() || !sized) // the radius must be said
+            auto made = gradientStops(std::move(stops), strict);
+            if (!made || !sized) // the radius must be said
                 return std::nullopt;
-            spread(stops);
-            return Paint(RadialGradient(focusAngle, focusDistance, x, y, radius, proportional, cycle, std::move(stops)));
+            return Paint(RadialGradient(focusAngle, focusDistance, x, y, radius, proportional, cycle, std::move(*made)));
         }
     }
 
@@ -240,8 +284,8 @@ namespace cnaui::css
                 const auto base = toColor(value.items[0]);
                 std::vector<Stop> stops;
                 for (std::size_t i = 1; i < value.items.size(); ++i)
-                    if (const auto stop = toStop(value.items[i], {}))
-                        stops.push_back(*stop);
+                    if (const auto stop = toStop(value.items[i]); stop && (stop->offset < 0 || stop->percent))
+                        stops.emplace_back(stop->offset, stop->color);
                 spread(stops);
                 return base && !stops.empty() ? std::optional(colorAt(stops, luminance(*base))) : std::nullopt;
             }
@@ -262,14 +306,14 @@ namespace cnaui::css
         }
     }
 
-    std::optional<Paint> toPaint(const CssValue& value, const Units& units)
+    std::optional<Paint> toPaint(const CssValue& value, const Units& units, bool strict)
     {
         if (value.isIdentifier("null") || value.isIdentifier("none"))
             return Paint();
         if (value.kind == Kind::Function && value.text == "linear-gradient")
-            return toLinearGradient(value, units);
+            return toLinearGradient(value, units, strict);
         if (value.kind == Kind::Function && value.text == "radial-gradient")
-            return toRadialGradient(value, units);
+            return toRadialGradient(value, units, strict);
         if (value.kind == Kind::Function && value.text == "ladder" && !value.items.empty())
         {
             // A ladder may lead to gradients; those are not interpolated, the nearest step below wins.
@@ -327,7 +371,7 @@ namespace cnaui::scene::paint
     Paint Paint::valueOf(std::string_view text)
     {
         const bool blank = !text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0; // refused by JavaFX
-        const auto paint = blank ? std::nullopt : css::toPaint(css::CssParser::parseValue(text), {});
+        const auto paint = blank ? std::nullopt : css::toPaint(css::CssParser::parseValue(text), {}, true);
         if (!paint)
             throw std::invalid_argument("Invalid paint specification: '" + std::string(text) + "'");
         return *paint;

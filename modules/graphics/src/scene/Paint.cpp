@@ -203,13 +203,37 @@ namespace cnaui::scene::paint
         return std::format("0x{:02x}{:02x}{:02x}{:02x}", byte(red_), byte(green_), byte(blue_), byte(opacity_));
     }
 
-    Stop::Stop(double stopOffset, const Color& stopColor) : offset(std::clamp(stopOffset, 0.0, 1.0)), color(stopColor) {}
+    // A Stop keeps the offset it is given; the gradient holds it to 0..1 (StopNormLab).
+    Stop::Stop(double stopOffset, const Color& stopColor) : offset(stopOffset), color(stopColor) {}
 
-    std::vector<Stop> normalizeStops(std::vector<Stop> stops)
+    std::vector<Stop> normalizeStops(std::vector<Stop> given)
     {
-        if (stops.empty())
+        if (given.empty())
             return {{0, Color::TRANSPARENT}, {1, Color::TRANSPARENT}};
-        std::ranges::stable_sort(stops, {}, &Stop::offset);
+        if (given.size() == 1)
+            return {{0, given.front().color}, {1, given.front().color}};
+        // As measured in JavaFX 21 (StopNormLab): in order of the offsets as given, held to 0..1; of stops at one place
+        // only the last stays at 0, the first at 1, the first and the last between.
+        std::ranges::stable_sort(given, {}, &Stop::offset);
+        for (auto& stop : given)
+            stop.offset = std::clamp(stop.offset, 0.0, 1.0);
+        std::vector<Stop> stops;
+        for (std::size_t i = 0; i < given.size();)
+        {
+            std::size_t j = i;
+            while (j + 1 < given.size() && given[j + 1].offset == given[i].offset)
+                ++j;
+            if (given[i].offset <= 0)
+                stops.push_back(given[j]);
+            else if (given[i].offset >= 1 || i == j)
+                stops.push_back(given[i]);
+            else
+            {
+                stops.push_back(given[i]);
+                stops.push_back(given[j]);
+            }
+            i = j + 1;
+        }
         if (stops.front().offset > 0)
             stops.insert(stops.begin(), Stop(0, stops.front().color));
         if (stops.back().offset < 1)

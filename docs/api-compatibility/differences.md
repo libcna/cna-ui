@@ -388,6 +388,8 @@ page describes what is different although the name is the same.
 - **Texts of values.** `toString()` of points, insets, boxes, colors, gradients, durations, key combinations and transforms gives what
   JavaFX writes, and `valueOf()` reads what it reads, with these differences. `Rectangle2D` is the same class as `BoundingBox`: it
   writes itself as one, rectangles that only touch intersect, and a negative size is an empty box, not an error.
+  `Paint.valueOf()` refuses a gradient stop whose position is not a percentage even in a gradient measured in pixels, where
+  JavaFX takes the length as a share of the gradient's length (`from 0px 0px to 0px 100px, red 30` puts red at 30%).
   `KeyCombination::valueOf()` also takes the names of the enumerators ("PAGE_UP") and "Escape", "Control" and "Cmd", which JavaFX
   reads as characters that no key types or refuses; a combination of the key `UNDEFINED` is "no combination", where JavaFX has
   `null`. A quarter turn is exact, where JavaFX has numbers such as 6.1e-17. A concatenation of transforms of different kinds is an

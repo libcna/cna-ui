@@ -19,7 +19,7 @@ namespace cnaui::scene::paint
 {
     enum class CycleMethod { NO_CYCLE, REFLECT, REPEAT };
 
-    /// One color of a gradient at an offset from 0 to 1.
+    /// One color of a gradient at an offset; the gradient holds the offset to 0..1 (a Stop keeps what it is given).
     struct Stop
     {
         Stop(double stopOffset, const Color& stopColor);

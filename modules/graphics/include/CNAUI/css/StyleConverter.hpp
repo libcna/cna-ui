@@ -36,7 +36,9 @@ namespace cnaui::css
     /// Lengths in pixels: px (or no unit), em, ex, pt, pc, in, cm, mm. A percentage gives its
     /// number divided by 100 and sets @p percent.
     [[nodiscard]] std::optional<double> toSize(const CssValue& value, const Units& units, bool* percent = nullptr);
-    [[nodiscard]] std::optional<scene::paint::Paint> toPaint(const CssValue& value, const Units& units);
+    /// @param strict as Paint.valueOf() reads a gradient: a stop at a position that is not a percentage makes no paint,
+    /// where a style sheet leaves it out.
+    [[nodiscard]] std::optional<scene::paint::Paint> toPaint(const CssValue& value, const Units& units, bool strict = false);
     [[nodiscard]] std::optional<scene::paint::Color> toColor(const CssValue& value);
 
     template <>

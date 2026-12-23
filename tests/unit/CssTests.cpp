@@ -446,3 +446,188 @@ background of the inline style: none
 )fx";
     EXPECT_EQ(log, javafx.substr(0, javafx.find("background of .three")));
 }
+
+// JavaFX 21, tools/javafx-probes/GradientStopLab.java (gradientstop-fx.txt): the stops of a gradient in a style sheet. A
+// percentage or a number up to 1 is a share of the way; the first stop at the end of the way ends the stops, or else the
+// first stop with a length (a larger number, or a number with a unit); other stops with a length are left out; a stop
+// before its predecessor moves up to it. Paint.valueOf() refuses all of these but percentages.
+TEST_F(Css, StopsOfGradientsLikeJavaFX)
+{
+    const std::vector<std::string> styles = {
+        "linear-gradient(to bottom, black 60, #141414 60.1%, black 100%)",
+        "linear-gradient(to bottom, red 60, blue 100%)",
+        "linear-gradient(to bottom, red 60px, blue 100%)",
+        "linear-gradient(to bottom, red 0.5, blue)",
+        "linear-gradient(to bottom, red, blue 50, lime)",
+        "linear-gradient(to bottom, red 1em, blue)",
+        "linear-gradient(from 0px 0px to 0px 100px, red 30, blue 100%)",
+        "linear-gradient(to bottom, red 20%, blue 10%)",
+        "radial-gradient(radius 50%, red 30, blue)",
+        "linear-gradient(to bottom, red 1, blue)",
+        "linear-gradient(to bottom, red 0, blue 1)",
+        "linear-gradient(to bottom, red 1.5, blue)",
+        "linear-gradient(to bottom, red -0.2, blue)",
+        "linear-gradient(to bottom, red 150%, blue)",
+        "linear-gradient(to bottom, red -20%, blue)",
+        "linear-gradient(to bottom, red, blue, lime)",
+        "linear-gradient(to bottom, red 60)",
+        "linear-gradient(to bottom, red 60, blue 70)",
+        "linear-gradient(to bottom, red, blue 30%, lime, yellow 90%)",
+        "linear-gradient(to bottom, red 2, blue 3, lime 100%)",
+        "linear-gradient(to bottom, red 2, blue 0.5)",
+        "linear-gradient(to bottom, red 0.2, blue 2, lime 0.8)",
+        "linear-gradient(to bottom, red 0.2, blue 2)",
+        "linear-gradient(to bottom, red 0.2, blue 2, lime 3)",
+        "linear-gradient(to bottom, red 2, blue)",
+        "linear-gradient(to bottom, red, blue 2)",
+        "linear-gradient(to bottom, red 0.5, blue 0.3)",
+        "linear-gradient(to bottom, red 50%, blue 0.3)",
+        "linear-gradient(to bottom, red 0.5, blue 1.2, lime 1.1)",
+        "linear-gradient(to bottom, red 0.3, blue 0.3, lime 0.3, yellow)",
+        "linear-gradient(to bottom, red 1, blue 1, lime 1)",
+        "linear-gradient(to bottom, red 0, blue 0, lime)",
+        "linear-gradient(to bottom, red, green, blue, white)",
+        "linear-gradient(to bottom, red 10%, green, blue, white 70%)",
+        "linear-gradient(to bottom, red 0.1, green, blue, white 0.7)",
+        "linear-gradient(to bottom, red 15%, green, blue, yellow, white 85%)",
+    };
+    auto box = std::make_shared<VBox>();
+    for (const auto& style : styles)
+    {
+        auto region = std::make_shared<Region>();
+        region->setPrefSize(100, 200);
+        region->setStyle("-fx-background-color: " + style + ";");
+        box->getChildren().add(region);
+    }
+    show(box, 200, 600);
+    std::string shown;
+    for (std::size_t i = 0; i < styles.size(); ++i)
+    {
+        const auto& region = static_cast<const Region&>(*box->getChildren().get(static_cast<int>(i)));
+        const auto& fills = region.getBackground().getFills();
+        std::string parsed;
+        try
+        {
+            parsed = cnaui::scene::paint::Paint::valueOf(styles[i]).toString();
+        }
+        catch (const std::invalid_argument&)
+        {
+            parsed = "IllegalArgumentException";
+        }
+        shown += styles[i] + "\n    -> " + (fills.empty() ? "no background" : fills.front().getFill().toString()) + "\n    valueOf " + parsed + "\n";
+    }
+    // gradientstop-fx.txt but for one line: Paint.valueOf() of JavaFX measures a length against a gradient in pixels
+    // (30 of 100 pixels: 30%); CNAUI refuses it, as it does in a gradient of shares (differences.md).
+    std::string expected = R"(linear-gradient(to bottom, black 60, #141414 60.1%, black 100%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x141414ff 0.0%, 0x141414ff 60.099999999999994%, 0x000000ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 60, blue 100%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 60px, blue 100%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.5, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 50.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red, blue 50, lime)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x00ff00ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 1em, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(from 0px 0px to 0px 100px, red 30, blue 100%)
+    -> linear-gradient(from 0.0px 0.0px to 0.0px 100.0px, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf linear-gradient(from 0.0px 0.0px to 0.0px 100.0px, 0xff0000ff 0.0%, 0xff0000ff 30.0%, 0x0000ffff 100.0%)
+linear-gradient(to bottom, red 20%, blue 10%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 20.0%, 0x0000ffff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 20.0%, 0x0000ffff 100.0%)
+radial-gradient(radius 50%, red 30, blue)
+    -> radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 0.0% 0.0%, radius 50.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 1, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0, blue 1)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 1.5, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red -0.2, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 150%, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+linear-gradient(to bottom, red -20%, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+linear-gradient(to bottom, red, blue, lime)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 50.0%, 0x00ff00ff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 50.0%, 0x00ff00ff 100.0%)
+linear-gradient(to bottom, red 60)
+    -> no background
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 60, blue 70)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red, blue 30%, lime, yellow 90%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 30.0%, 0x00ff00ff 60.0%, 0xffff00ff 90.0%, 0xffff00ff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 30.0%, 0x00ff00ff 60.00000000000001%, 0xffff00ff 90.0%, 0xffff00ff 100.0%)
+linear-gradient(to bottom, red 2, blue 3, lime 100%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x00ff00ff 0.0%, 0x00ff00ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 2, blue 0.5)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.2, blue 2, lime 0.8)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.2, blue 2)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.2, blue 2, lime 3)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 2, blue)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red, blue 2)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.5, blue 0.3)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 50.0%, 0x0000ffff 50.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 50%, blue 0.3)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 50.0%, 0x0000ffff 50.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.5, blue 1.2, lime 1.1)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 50.0%, 0x0000ffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0.3, blue 0.3, lime 0.3, yellow)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 30.0%, 0x00ff00ff 30.0%, 0xffff00ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 1, blue 1, lime 1)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 0, blue 0, lime)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0x0000ffff 0.0%, 0x00ff00ff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red, green, blue, white)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x008000ff 33.333333333333336%, 0x0000ffff 66.66666666666667%, 0xffffffff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x008000ff 33.33333333333333%, 0x0000ffff 66.66666666666666%, 0xffffffff 100.0%)
+linear-gradient(to bottom, red 10%, green, blue, white 70%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 10.0%, 0x008000ff 30.0%, 0x0000ffff 50.0%, 0xffffffff 70.0%, 0xffffffff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 10.0%, 0x008000ff 30.0%, 0x0000ffff 50.0%, 0xffffffff 70.0%, 0xffffffff 100.0%)
+linear-gradient(to bottom, red 0.1, green, blue, white 0.7)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 10.0%, 0x008000ff 30.0%, 0x0000ffff 50.0%, 0xffffffff 70.0%, 0xffffffff 100.0%)
+    valueOf IllegalArgumentException
+linear-gradient(to bottom, red 15%, green, blue, yellow, white 85%)
+    -> linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 15.0%, 0x008000ff 32.5%, 0x0000ffff 50.0%, 0xffff00ff 67.5%, 0xffffffff 85.0%, 0xffffffff 100.0%)
+    valueOf linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 15.0%, 0x008000ff 32.49999999999999%, 0x0000ffff 50.0%, 0xffff00ff 67.5%, 0xffffffff 85.0%, 0xffffffff 100.0%)
+)";
+    const std::string javafx = "    valueOf linear-gradient(from 0.0px 0.0px to 0.0px 100.0px, 0xff0000ff 0.0%, 0xff0000ff 30.0%, 0x0000ffff 100.0%)";
+    expected.replace(expected.find(javafx), javafx.size(), "    valueOf IllegalArgumentException");
+    EXPECT_EQ(shown, expected);
+}
