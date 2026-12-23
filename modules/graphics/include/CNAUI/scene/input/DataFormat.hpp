@@ -23,7 +23,14 @@ namespace cnaui::scene::input
         /// The format with this identifier, if one was created.
         [[nodiscard]] static std::optional<DataFormat> lookupMimeType(std::string_view mimeType);
         [[nodiscard]] const std::vector<std::string>& getIdentifiers() const { return identifiers_; }
-        [[nodiscard]] std::string toString() const { return "[" + identifiers_.front() + "]"; }
+        /// All identifiers, as JavaFX writes them: `[application/x-java-file-list, java.file-list]`
+        [[nodiscard]] std::string toString() const
+        {
+            std::string text = "[";
+            for (const auto& identifier : identifiers_)
+                text += (text.size() > 1 ? ", " : "") + identifier;
+            return text + "]";
+        }
         friend bool operator==(const DataFormat&, const DataFormat&) = default;
         friend auto operator<=>(const DataFormat&, const DataFormat&) = default;
 

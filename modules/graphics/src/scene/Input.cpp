@@ -321,7 +321,8 @@ namespace cnaui::scene::input
     bool Clipboard::setContent(const ClipboardContent& content)
     {
         content_ = content;
-        return !backend_.write || backend_.write(content.getString());
+        const bool written = !backend_.write || backend_.write(content.getString());
+        return written && !content.isEmpty(); // an empty content clears the clipboard and tells false, as in JavaFX
     }
     std::any Clipboard::getContent(const DataFormat& format) const
     {

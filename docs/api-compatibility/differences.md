@@ -162,6 +162,12 @@ page describes what is different although the name is the same.
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.
+- **The clipboard** gives back what JavaFX 21 gives back (`tests/unit/ClipboardTests.cpp`): a content that is set replaces
+  everything and is copied, an empty content clears the clipboard and tells `false`, a clipboard without files tells an empty
+  list. A `ClipboardContent` has the functions of the map that it is in JavaFX (`size()`, `containsKey()`, `get()`, `keySet()`,
+  `remove()`, `clear()`). Different on purpose: `putString()` and its like return the content, so that they can be chained,
+  where JavaFX returns `true`; a `DataFormat` may be made more than once with the same identifiers, where JavaFX throws; a
+  value of the wrong kind is read as an empty one, where JavaFX throws a `ClassCastException`.
 - **The state of a graphics context** is that of JavaFX 21 (`tests/unit/CanvasStateTests.cpp`): the defaults, the values that
   are refused (a line width or a miter limit that is not above 0, dashes with a negative length, an offset that is no number),
   dashes of an odd number of lengths taken twice, what `save()` and `restore()` keep, and a path that lies where it was made.

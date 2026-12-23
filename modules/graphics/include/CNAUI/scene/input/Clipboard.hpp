@@ -57,6 +57,33 @@ namespace cnaui::scene::input
         [[nodiscard]] Files getFiles() const { return get<Files>(DataFormat::FILES); }
         /// All formats with their values.
         [[nodiscard]] const std::map<DataFormat, std::any>& data() const { return data_; }
+        /// @name What the map that a ClipboardContent of JavaFX is has as well
+        /// @{
+        [[nodiscard]] int size() const { return static_cast<int>(data_.size()); }
+        [[nodiscard]] bool isEmpty() const { return data_.empty(); }
+        [[nodiscard]] bool containsKey(const DataFormat& format) const { return data_.contains(format); }
+        /// The value of a format, or an empty one.
+        [[nodiscard]] std::any get(const DataFormat& format) const
+        {
+            const auto it = data_.find(format);
+            return it == data_.end() ? std::any() : it->second;
+        }
+        [[nodiscard]] std::set<DataFormat> keySet() const
+        {
+            std::set<DataFormat> formats;
+            for (const auto& entry : data_)
+                formats.insert(entry.first);
+            return formats;
+        }
+        /// Takes a format out; tells what it held.
+        std::any remove(const DataFormat& format)
+        {
+            std::any old = get(format);
+            data_.erase(format);
+            return old;
+        }
+        void clear() { data_.clear(); }
+        /// @}
 
     private:
         std::map<DataFormat, std::any> data_;
