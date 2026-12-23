@@ -147,9 +147,8 @@ namespace cnaui::detail
         {
             for (int i = 0; i < getItemCount(); ++i)
                 if (valuesEqual(getModelItem(i), item))
-                    return select(i);
-            this->setSelectedIndex(-1);
-            this->setSelectedItem(item);
+                    return isSelected(i) ? void() : select(i); // an item that is selected already stays as it is, as in JavaFX
+            this->setSelection(-1, item);
         }
         void selectIndices(const std::vector<int>& indices) override
         {
@@ -183,12 +182,17 @@ namespace cnaui::detail
                 return;
             auto rest = indices_.asVector();
             std::erase(rest, index);
-            const int lead = rest.empty() ? -1 : this->getSelectedIndex();
-            store(std::move(rest), lead);
+            const bool none = rest.empty();
+            store(std::move(rest), none ? -1 : this->getSelectedIndex());
+            if (none)
+                focus(-1); // as in JavaFX: with the last selected row the focus goes
         }
         void clearSelection() override
         {
+            const bool any = !indices_.isEmpty() || this->getSelectedIndex() != -1;
             store({}, -1);
+            if (any)
+                focus(-1);
         }
         [[nodiscard]] bool isSelected(int index) const override { return std::ranges::binary_search(indices_.asVector(), index); }
         [[nodiscard]] bool isEmpty() const override { return indices_.isEmpty(); }
@@ -210,7 +214,7 @@ namespace cnaui::detail
                 return;
             }
             if (shift.everything() || getItemCount() == 0)
-                return followsItems() ? selectAgain(this->getSelectedItem()) : clearSelection();
+                return followsItems() ? selectAgain(this->getSelectedItem()) : store({}, -1); // the focus is the focus model's affair here
             std::vector<int> kept;
             bool replaced = false;
             for (const int index : indices_)
@@ -251,13 +255,37 @@ namespace cnaui::detail
             for (const int index : indices)
                 items.push_back(getModelItem(index));
             const T item = lead >= 0 ? getModelItem(lead) : T();
-            const bool same = indices == indices_.asVector();
-            if (!same)
-                indices_.setAll(std::move(indices));
-            if (!same || !std::ranges::equal(items, items_.asVector(), [](const T& a, const T& b) { return valuesEqual(a, b); }))
-                items_.setAll(std::move(items));
-            this->setSelectedIndex(lead);
-            this->setSelectedItem(item);
+            // The lists report what leaves and what comes, not a new list each time: a listener that looks at
+            // getAddedSubList() and getRemoved() sees the rows that changed. Rows that stay are not touched.
+            const auto old = indices_.asVector();
+            if (indices != old)
+            {
+                for (std::size_t i = old.size(); i-- > 0;) // from the end, so that the places before stay
+                    if (!std::ranges::binary_search(indices, old[i]))
+                    {
+                        std::size_t first = i;
+                        while (first > 0 && !std::ranges::binary_search(indices, old[first - 1]))
+                            --first;
+                        items_.remove(static_cast<int>(first), static_cast<int>(i + 1));
+                        indices_.remove(static_cast<int>(first), static_cast<int>(i + 1));
+                        i = first;
+                    }
+                for (std::size_t i = 0; i < indices.size(); ++i)
+                    if (!std::ranges::binary_search(old, indices[i]))
+                    {
+                        std::size_t last = i + 1;
+                        while (last < indices.size() && !std::ranges::binary_search(old, indices[last]))
+                            ++last;
+                        items_.addAll(static_cast<int>(i), std::vector<T>(items.begin() + static_cast<std::ptrdiff_t>(i), items.begin() + static_cast<std::ptrdiff_t>(last)));
+                        indices_.addAll(static_cast<int>(i), std::vector<int>(indices.begin() + static_cast<std::ptrdiff_t>(i), indices.begin() + static_cast<std::ptrdiff_t>(last)));
+                        i = last - 1;
+                    }
+            }
+            // The same rows with other items in them, after a change of the items.
+            for (std::size_t i = 0; i < items.size() && i < static_cast<std::size_t>(items_.size()); ++i)
+                if (!valuesEqual(items_.get(static_cast<int>(i)), items[i]))
+                    items_.set(static_cast<int>(i), items[i]);
+            this->setSelection(lead, item);
         }
 
     private:
@@ -268,7 +296,7 @@ namespace cnaui::detail
             for (int i = 0; i < getItemCount(); ++i)
                 if (valuesEqual(getModelItem(i), wanted))
                     return clearAndSelect(i);
-            clearSelection();
+            store({}, -1);
         }
         void step(int index)
         {

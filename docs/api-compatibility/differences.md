@@ -68,6 +68,14 @@ page describes what is different although the name is the same.
   belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a
   rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
   finds properties in the `TypeRegistry`, see FXML.
+- **Reports of a selection.** As in JavaFX, a listener of the selected index or item finds the other one changed already, the lists
+  of selected indices and items tell what left and what came, `clearSelection()` takes the focus away, and the value of a
+  `ComboBox` stays when its items are replaced by others. The steps of `tests/unit/SelectionTests.cpp` are those of JavaFX 21, but
+  for its oddities, which the test names: in a single selection it does not report the row that goes; `selectPrevious()` at the first
+  row and `selectNext()` at the last empty the lists and leave the index; `selectAll()`, a sorted list and a change of the selection
+  mode take everything away and put it back; a new list with equal items is selected again. The order of the reports inside one
+  step is that of JavaFX for a `ListView` and a `ToggleGroup`; a `ComboBox`, a `ChoiceBox` and a `TabPane` report the same changes in
+  an order of their own.
 - **Selection after a change of the items.** As observed in JavaFX: a new predicate of a `FilteredList` replaces all items; a
   `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
   with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is

@@ -17,8 +17,17 @@ namespace cnaui::scene::control
         virtual ~SelectionModel() = default;
         SelectionModel(const SelectionModel&) = delete;
         SelectionModel& operator=(const SelectionModel&) = delete;
-        CNAUI_READ_ONLY_PROPERTY(int, SelectedIndex, selectedIndex)
-        CNAUI_READ_ONLY_PROPERTY(T, SelectedItem, selectedItem)
+        /// @name The selected index and item
+        /// Both change together: a listener of either finds the other one changed already when it asks
+        /// getSelectedIndex() or getSelectedItem(). The item is reported first, as in JavaFX.
+        /// @{
+        [[nodiscard]] const beans::property::ReadOnlyProperty<int>& selectedIndexProperty() const { return selectedIndex_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<int>& selectedIndexProperty() { return selectedIndex_; }
+        [[nodiscard]] int getSelectedIndex() const { return index_; }
+        [[nodiscard]] const beans::property::ReadOnlyProperty<T>& selectedItemProperty() const { return selectedItem_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<T>& selectedItemProperty() { return selectedItem_; }
+        [[nodiscard]] const T& getSelectedItem() const { return item_; }
+        /// @}
         /// Selects only this index.
         virtual void clearAndSelect(int index) = 0;
         virtual void select(int index) = 0;
@@ -41,11 +50,24 @@ namespace cnaui::scene::control
 
     protected:
         SelectionModel() : selectedIndex_(this, "selectedIndex", -1), selectedItem_(this, "selectedItem", T()) {}
-        void setSelectedIndex(int index) { selectedIndex_.store(index); }
-        void setSelectedItem(const T& item) { selectedItem_.store(item); }
+        void setSelectedIndex(int index) { setSelection(index, T(item_)); }
+        void setSelectedItem(const T& item) { setSelection(index_, item); }
+        /// Index and item at once. A listener that selects something else has the last word.
+        void setSelection(int index, const T& item)
+        {
+            const auto change = ++changes_;
+            index_ = index;
+            item_ = item;
+            selectedItem_.store(item);
+            if (change == changes_)
+                selectedIndex_.store(index);
+        }
 
     private:
         css::StoredProperty<int> selectedIndex_;
         css::StoredProperty<T> selectedItem_;
+        int index_ = -1; ///< what the getters tell, set before any listener is called
+        T item_ = T();
+        unsigned changes_ = 0;
     };
 }

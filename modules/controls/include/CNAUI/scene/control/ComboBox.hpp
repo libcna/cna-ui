@@ -104,9 +104,20 @@ namespace cnaui::scene::control
         {
             size_ = getItems().size();
             changes_ = getItems().addListener([this](typename collections::ObservableList<T>::Change& change) { itemsChanged(detail::IndexShift::of(change, std::exchange(size_, getItems().size()))); });
-            if (getSelectionModel())
-                if (const int index = getSelectionModel()->getSelectedIndex(); index >= 0)
-                    getSelectionModel()->clearSelection();
+            keepValue();
+        }
+        /// After other items altogether: the value stays, as in JavaFX, and is selected again if it is among them.
+        void keepValue()
+        {
+            const auto model = getSelectionModel();
+            if (!model || model->getSelectedIndex() < 0)
+                return;
+            const T value = this->getValue();
+            if (indexOf(value) >= 0)
+                return model->selectItem(value);
+            selection_ = {};
+            model->clearSelection();
+            watchSelection();
         }
         void itemsChanged(const detail::IndexShift& shift)
         {
@@ -121,6 +132,8 @@ namespace cnaui::scene::control
                     model->selectItem(item);
                 return;
             }
+            if (shift.everything() && !getItems().isEmpty())
+                return keepValue(); // as after setAll()
             const auto now = shift.everything() ? std::nullopt : shift(old);
             if (now)
                 return model->select(*now);

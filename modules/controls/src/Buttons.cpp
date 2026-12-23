@@ -103,11 +103,17 @@ namespace cnaui::scene::control
     {
         if (changing_)
             return;
+        // The order of the reports is that of JavaFX: the toggles that go off, the group, the toggle that goes on;
+        // without a new toggle the group comes first.
+        if (toggle != nullptr && !toggle->isSelected() && toggles_.contains(toggle))
+            return toggle->setSelected(true); // which comes back here, before the toggle tells its listeners
+        if (toggle == nullptr)
+            selectedToggle_.store(nullptr);
         changing_ = true;
         for (Toggle* other : std::vector<Toggle*>(toggles_.asVector()))
             if (other != toggle && other->isSelected())
                 other->setSelected(false);
-        if (toggle != nullptr)
+        if (toggle != nullptr && !toggle->isSelected()) // one of another group, or of none
             toggle->setSelected(true);
         changing_ = false;
         selectedToggle_.store(toggle);

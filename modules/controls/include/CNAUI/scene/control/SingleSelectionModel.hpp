@@ -16,17 +16,14 @@ namespace cnaui::scene::control
         {
             if (index < 0 || index >= getItemCount())
                 return;
-            const T item = getModelItem(index); // listeners may change the list
-            this->setSelectedIndex(index);
-            this->setSelectedItem(item);
+            this->setSelection(index, getModelItem(index));
         }
         void selectItem(const T& item) override
         {
             for (int i = 0; i < getItemCount(); ++i)
                 if (getModelItem(i) == item)
                     return select(i);
-            this->setSelectedIndex(-1);
-            this->setSelectedItem(item);
+            this->setSelection(-1, item);
         }
         void clearSelection(int index) override
         {
@@ -35,8 +32,7 @@ namespace cnaui::scene::control
         }
         void clearSelection() override
         {
-            this->setSelectedIndex(-1);
-            this->setSelectedItem(T());
+            this->setSelection(-1, T());
         }
         [[nodiscard]] bool isSelected(int index) const override { return this->getSelectedIndex() == index; }
         [[nodiscard]] bool isEmpty() const override { return getItemCount() == 0 || this->getSelectedIndex() == -1; }

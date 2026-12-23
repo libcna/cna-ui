@@ -275,7 +275,8 @@ TEST_F(Lists, ComboBoxSelection)
     box->getItems().add("q");
     EXPECT_EQ(model->getSelectedIndex(), 1);
     box->getItems().setAll("q", "a");
-    EXPECT_EQ(box->getValue(), "");
+    EXPECT_EQ(box->getValue(), "q"); // the value stays when the items are replaced, as in JavaFX
+    EXPECT_EQ(model->getSelectedIndex(), 0);
     box->getItems().setAll("x", "y", "z");
     click(*box);
     ASSERT_TRUE(box->isShowing());
