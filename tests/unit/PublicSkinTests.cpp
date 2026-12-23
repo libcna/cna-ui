@@ -613,3 +613,52 @@ TEST_F(PublicSkins, DISABLED_PrintStructure)
             std::printf("  %s\n", path.c_str());
     }
 }
+
+// Selectors that a style sheet written for JavaFX uses for the inner parts of controls; the structure was read from
+// JavaFX 21 with ~/deps/cnaui-javafx-probes/StructureLab.java.
+TEST_F(PublicSkins, SelectorsOfJavaFXFindTheParts)
+{
+    using namespace cnaui::scene::control;
+    auto tabs = std::make_shared<TabPane>();
+    for (int i = 0; i < 12; ++i)
+        tabs->getTabs().add(std::make_shared<Tab>("A long title " + std::to_string(i), std::make_shared<Label>("content")));
+    auto bar = std::make_shared<MenuBar>();
+    bar->getMenus().addAll(std::make_shared<Menu>("File"), std::make_shared<Menu>("Edit"));
+    auto buttons = std::make_shared<ButtonBar>();
+    buttons->getButtons().addAll(std::make_shared<cnaui::scene::control::Button>("OK"), std::make_shared<cnaui::scene::control::Button>("Cancel"));
+    auto list = std::make_shared<ListView<std::string>>();
+    for (int i = 0; i < 30; ++i)
+        list->getItems().add("A row that is far wider than the list " + std::to_string(i));
+    list->setPrefSize(120, 100);
+    list->setMaxSize(120, 100); // so that both bars are needed
+    auto table = std::make_shared<TableView<std::string>>();
+    table->getColumns().add(std::make_shared<TableColumn<std::string, std::string>>("Column"));
+    table->setPrefHeight(80);
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(bar, tabs, buttons, list, table);
+    show(root, 400, 500);
+    frame();
+    for (const char* selector : {
+             ".tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label",
+             ".tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-close-button",
+             ".tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .focus-indicator",
+             ".tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button > .arrow",
+             ".tab-pane > .tab-header-area > .tab-header-background",
+             ".menu-bar > .container > .menu-button",
+             ".menu-bar > .container > .menu",
+             ".button-bar > .container > .button",
+             ".list-view > .virtual-flow > .corner",
+             ".list-view > .virtual-flow > .clipped-container > .sheet > .list-cell",
+             ".table-view > .column-header-background > .nested-column-header > .column-header",
+         })
+        EXPECT_NE(root->lookup(selector), nullptr) << selector;
+    // The corner is there where both bars are.
+    const auto corner = list->lookup(".corner");
+    ASSERT_NE(corner, nullptr);
+    EXPECT_TRUE(corner->isVisible());
+    EXPECT_GT(corner->getLayoutBounds().getWidth(), 5);
+    EXPECT_NEAR(corner->getLayoutX() + corner->getLayoutBounds().getWidth(), list->getWidth() - 2, 1.01); // inside the frame of the list
+    // A tab's label is no .label, so that a rule for labels leaves the tabs alone.
+    EXPECT_FALSE(root->lookup(".tab-label")->getStyleClass().contains("label"));
+    // The buttons of a bar keep the size the bar gives them.
+    EXPECT_GE(root->lookup(".button-bar > .container > .button")->getLayoutBounds().getWidth(), 70);
+}

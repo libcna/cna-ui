@@ -27,6 +27,12 @@ namespace cnaui::scene::control
         constexpr const char* UNIFORM_KEY = "cnaui.ButtonBar.uniform";
         constexpr double GAP = 10;
 
+        /// Holds parts that its owner places: it has the style class that JavaFX gives such a container and lays out
+        /// nothing by itself.
+        struct Holder final : layout::Pane
+        {
+            void layoutChildren() override {}
+        };
         class ButtonBarSkin final : public SkinBase<ButtonBar>
         {
         public:
@@ -71,7 +77,8 @@ namespace cnaui::scene::control
                     count += each.node != nullptr;
                 }
                 const double rest = std::max(0.0, w - used - std::max(0, count - 1) * GAP);
-                double at = x + (growing == 0 ? rest : 0);
+                container_->resizeRelocate(x, y, w, h); // the buttons stand in it, as in JavaFX: .button-bar > .container
+                double at = growing == 0 ? rest : 0;
                 bool first = true;
                 for (const auto& each : items)
                 {
@@ -84,7 +91,7 @@ namespace cnaui::scene::control
                         at += GAP;
                     first = false;
                     const double height = std::min(h, std::ceil(each.node->prefHeight(each.width)));
-                    each.node->resizeRelocate(std::round(at), std::round(y + (h - height) / 2), each.width, height);
+                    each.node->resizeRelocate(std::round(at), std::round((h - height) / 2), each.width, height);
                     at += each.width;
                 }
             }
@@ -95,9 +102,12 @@ namespace cnaui::scene::control
                 Node* node; ///< null for free width
                 double width;
             };
+            std::shared_ptr<layout::Pane> container_ = std::make_shared<Holder>();
             void update()
             {
-                getChildren().setAll(getSkinnable().getButtons().asVector());
+                container_->getStyleClass().setAll("container");
+                container_->getChildren().setAll(getSkinnable().getButtons().asVector());
+                getChildren().setAll(container_);
                 control().requestLayout();
             }
             /// The buttons from the left to the right.

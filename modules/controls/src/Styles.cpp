@@ -39,7 +39,7 @@ namespace cnaui::scene::control
 }
 .root:overlay { -fx-background-color: transparent; }
 
-.label { -fx-text-fill: -fx-text-background-color; }
+.label, .tab-label { -fx-text-fill: -fx-text-background-color; }
 .label:disabled, .button:disabled, .toggle-button:disabled, .check-box:disabled, .radio-button:disabled, .hyperlink:disabled { -fx-opacity: 0.45; }
 
 .button, .toggle-button {
@@ -126,7 +126,7 @@ namespace cnaui::scene::control
     -fx-padding: 1;
 }
 .scroll-pane:focused { -fx-background-color: -fx-focus-color, -fx-background; }
-.scroll-pane > .corner { -fx-background-color: derive(-fx-background, -5%); }
+.scroll-pane > .corner, .virtual-flow > .corner { -fx-background-color: derive(-fx-background, -5%); }
 
 .separator { -fx-padding: 1 0 1 0; }
 .separator:vertical { -fx-padding: 0 2 0 2; }

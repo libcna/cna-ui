@@ -537,6 +537,12 @@ namespace cnaui::scene::control
     {
         class MenuBarSkin final : public SkinBase<MenuBar>
         {
+            /// Holds parts that its owner places: it has the style class that JavaFX gives such a container and lays out
+            /// nothing by itself.
+            struct Holder final : layout::Pane
+            {
+                void layoutChildren() override {}
+            };
             struct Title final : layout::StackPane
             {
                 explicit Title(const MenuPtr& forMenu) : menu(forMenu), label(std::make_shared<Label>())
@@ -748,7 +754,7 @@ namespace cnaui::scene::control
             }
 
             std::vector<std::shared_ptr<Title>> titles_;
-            std::shared_ptr<layout::Pane> container_ = std::make_shared<layout::Pane>();
+            std::shared_ptr<layout::Pane> container_ = std::make_shared<Holder>();
             std::shared_ptr<ContextMenu> popup_;
             int open_ = -1;
             Scene* scene_ = nullptr; ///< valid: a scene leaves its nodes before it is destroyed

@@ -54,6 +54,12 @@ namespace cnaui::scene::control
             const TabPane& pane_;
         };
 
+        /// Holds parts that its owner places: it has the style class that JavaFX gives such a container and lays out
+        /// nothing by itself.
+        struct Holder final : layout::Pane
+        {
+            void layoutChildren() override {}
+        };
         /// The row of tabs. At the left or right side the whole row is rotated, so it always lays
         /// out its tabs from left to right.
         class TabRow final : public layout::Region
@@ -65,7 +71,7 @@ namespace cnaui::scene::control
                     getStyleClass().setAll(tab->getStyleClass().asVector());
                     setId(tab->getId());
                     setStyle(tab->getStyle());
-                    label->getStyleClass().add("tab-label");
+                    label->getStyleClass().setAll("tab-label"); // alone, as in JavaFX: a rule for .label does not mean tabs
                     label->setMouseTransparent(true);
                     label->textProperty().bind(tab->textProperty());
                     watches.emplace_back(tab->graphicProperty().subscribe([this] { showGraphic(); }));
@@ -154,7 +160,7 @@ namespace cnaui::scene::control
                 std::shared_ptr<Label> label;
                 std::shared_ptr<layout::StackPane> close;
                 std::shared_ptr<layout::StackPane> holder = std::make_shared<layout::StackPane>(); ///< of the graphic
-                std::shared_ptr<layout::Pane> container = std::make_shared<layout::Pane>();
+                std::shared_ptr<layout::Pane> container = std::make_shared<Holder>();
                 std::shared_ptr<layout::Region> focus = std::make_shared<layout::Region>();
                 double held = 0; ///< where the pointer holds the tab
                 bool dragged = false;

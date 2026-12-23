@@ -382,6 +382,7 @@ namespace cnaui::detail
               dragged_(part<StackPane>("column-drag-header")), draggedLabel_(std::make_shared<Label>())
         {
             getStyleClass().setAll("column-header-background");
+            view_->getStyleClass().setAll("nested-column-header"); // the name that JavaFX gives the row of headers
             view_->setClip(clip_);
             auto image = part("show-hide-column-image");
             image->setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);

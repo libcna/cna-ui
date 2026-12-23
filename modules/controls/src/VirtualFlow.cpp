@@ -8,6 +8,7 @@
 
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/skin/LabeledSkin.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
 
 namespace cnaui::scene::control
 {
@@ -75,7 +76,11 @@ namespace cnaui::scene::control::skin
             bar->setFocusTraversable(false);
             bar->setVisible(false);
         }
-        getChildren().setAll(view_, lengthBar_, breadthBar_);
+        // The last child fills the corner between the two bars, as in JavaFX: .virtual-flow > .corner
+        auto corner = std::make_shared<layout::StackPane>();
+        corner->getStyleClass().setAll("corner");
+        corner->setVisible(false);
+        getChildren().setAll(view_, lengthBar_, breadthBar_, corner);
         lengthBar_->valueProperty().subscribe([this] { barMoved(); });
         breadthBar_->valueProperty().subscribe([this] {
             const double offset = breadthOffset();
@@ -311,6 +316,11 @@ namespace cnaui::scene::control::skin
         breadthBar_->setVisible(across);
         vertical ? lengthBar_->resizeRelocate(vw, 0, lengthBarSize, vh) : lengthBar_->resizeRelocate(0, vh, vw, lengthBarSize);
         vertical ? breadthBar_->resizeRelocate(0, vh, vw, breadthBarSize) : breadthBar_->resizeRelocate(vw, 0, breadthBarSize, vh);
+        if (const auto corner = getChildren().get(getChildren().size() - 1); corner->getStyleClass().contains("corner"))
+        {
+            corner->setVisible(along && across);
+            corner->resizeRelocate(vw, vh, vertical ? lengthBarSize : breadthBarSize, vertical ? breadthBarSize : lengthBarSize);
+        }
         const double hidden = std::max(0.0, widest - innerBreadth);
         breadthBar_->setMin(0);
         breadthBar_->setMax(hidden);
