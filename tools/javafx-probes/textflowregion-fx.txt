@@ -1,0 +1,8 @@
+text, region 20.3x10.4: flow 29.00x24.00 pref 28.69x23.07 baseline 12.07; Region 21.00x11.00 at 8.00,1.00 pref 20.30x10.40 baseline -Infinity
+text, region 20x30: flow 28.00x43.00 pref 27.69x42.07 baseline 12.07; Region 20.00x12.00 at 8.00,0.00 pref 20.00x30.00 baseline -Infinity
+region 20x10.4 alone: flow 20.00x11.00 pref 20.00x11.00 baseline 0.00; Region 20.00x0.00 at 0.00,0.00 pref 20.00x10.40 baseline -Infinity
+text, rect 10x40, region 20x10: flow 38.00x50.00 pref 37.69x50.00 baseline 40.00; Rectangle 10.00x40.00 at 8.00,0.00 pref 10.00x40.00 baseline 40.00 Region 20.00x10.00 at 18.00,30.00 pref 20.00x10.00 baseline -Infinity
+text, region 20x10, rect 10x40: flow 38.00x50.00 pref 37.69x50.00 baseline 40.00; Region 20.00x10.00 at 8.00,30.00 pref 20.00x10.00 baseline -Infinity Rectangle 10.00x40.00 at 28.00,0.00 pref 10.00x40.00 baseline 40.00
+text, region 20x10 unbounded max: flow 28.00x23.00 pref 27.69x22.07 baseline 12.07; Region 20.00x12.00 at 8.00,0.00 pref 20.00x10.00 baseline -Infinity
+text, button, text: flow 43.00x24.00 pref 42.39x24.00 baseline 17.00; Button 27.00x24.00 at 8.00,0.00 pref 26.25x24.00 baseline 17.00
+text, vertical separator: flow 14.00x23.00 pref 13.69x22.07 baseline 12.07; Separator 6.00x12.00 at 8.00,0.00 pref 6.00x10.00 baseline -Infinity

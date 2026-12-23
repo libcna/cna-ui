@@ -1,0 +1,18 @@
+rect at 16.00,2.00 c at 36.22
+hit 2.00 -> charIndex: 0, isLeading: true, insertionIndex: 0
+hit 10.00 -> charIndex: 1, isLeading: true, insertionIndex: 1
+hit 18.00 -> charIndex: 2, isLeading: true, insertionIndex: 2
+hit 22.00 -> charIndex: 2, isLeading: true, insertionIndex: 2
+hit 30.00 -> charIndex: 2, isLeading: false, insertionIndex: 3
+hit 38.00 -> charIndex: 3, isLeading: true, insertionIndex: 3
+hit 42.00 -> charIndex: 3, isLeading: false, insertionIndex: 4
+hit 46.00 -> charIndex: 4, isLeading: true, insertionIndex: 4
+hit 50.00 -> charIndex: 4, isLeading: false, insertionIndex: 5
+hit 70.00 -> charIndex: 4, isLeading: false, insertionIndex: 5
+caret 0 at 0.00
+caret 1 at 7.97
+caret 2 at 16.22
+caret 3 at 36.22
+caret 4 at 43.37
+caret 5 at 51.62
+range 1..4: 7.97,0.00

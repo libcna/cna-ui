@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,15 @@ namespace cnaui::detail
         {
             std::string text;
             scene::text::Font font;
+            /// A node in a TextFlow: as wide as `width`, standing on the baseline with `ascent` above it and `descent`
+            /// below.
+            struct Box
+            {
+                double width = 0, ascent = 0, descent = 0;
+            };
+            /// If set, the span is a node rather than text: one position long whatever `text` is, breaking lines as a
+            /// letter does (as the object replacement character U+FFFC), drawn by nobody here.
+            std::optional<Box> box = std::nullopt;
         };
         struct Options
         {
@@ -37,7 +47,7 @@ namespace cnaui::detail
         };
         struct Run
         {
-            std::shared_ptr<FontFace> face;
+            std::shared_ptr<FontFace> face; ///< null for a span with a box
             double size;
             int span;
             bool rightToLeft;

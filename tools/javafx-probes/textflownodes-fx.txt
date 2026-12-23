@@ -1,0 +1,32 @@
+unbounded: size 510.00x72.00 pref 509.15x72.00 baseline 65.00
+    text 'Lets have' at 0.00,0.00
+    Rectangle at 69.50,2.50 bounds 85.00x65.00 baseline 65.00
+    text ', then a button' at 152.27,0.00
+    Button at 253.00,48.00 bounds 72.00x24.00 baseline 17.00 size 72.00x24.00
+    text ', and a box' at 325.35,0.00
+    Rectangle at 402.00,57.00 bounds 20.00x8.00 baseline 8.00
+    text 'and the end.' at 422.34,0.00
+width 300: size 300.00x93.00 pref 300.00x72.00 baseline 65.00
+    text 'Lets have' at 0.00,0.00
+    Rectangle at 69.50,2.50 bounds 85.00x65.00 baseline 65.00
+    text ', then a button' at 152.27,0.00
+    Button at 0.00,68.00 bounds 72.00x24.00 baseline 17.00 size 72.00x24.00
+    text ', and a box' at 72.00,68.07
+    Rectangle at 149.00,77.00 bounds 20.00x8.00 baseline 8.00
+    text 'and the end.' at 168.98,68.07
+width 150: size 150.00x138.00 pref 150.00x72.00 baseline 12.07
+    text 'Lets have' at 0.00,0.00
+    Rectangle at 2.50,17.50 bounds 85.00x65.00 baseline 65.00
+    text ', then a button' at 0.00,15.13
+    Button at 47.00,83.00 bounds 72.00x24.00 baseline 17.00 size 72.00x24.00
+    text ', and a box' at 0.00,83.20
+    Rectangle at 69.00,111.00 bounds 20.00x8.00 baseline 8.00
+    text 'and the end.' at 0.00,107.20
+width 60: size 60.00x211.00 pref 60.00x72.00 baseline 12.07
+    text 'Lets have' at 0.00,0.00
+    Rectangle at 2.50,32.50 bounds 85.00x65.00 baseline 65.00
+    text ', then a button' at 0.00,95.27
+    Button at 0.00,126.00 bounds 72.00x24.00 baseline 17.00 size 72.00x24.00
+    text ', and a box' at 0.00,149.53
+    Rectangle at 28.00,169.00 bounds 20.00x8.00 baseline 8.00
+    text 'and the end.' at 0.00,164.66

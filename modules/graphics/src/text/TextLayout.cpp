@@ -26,6 +26,7 @@ namespace cnaui::detail
     namespace
     {
         constexpr std::uint32_t latin = 0x4C61746E; // 'Latn'
+        constexpr std::uint32_t boxGlyph = 0xFFFFFFFE; ///< the one glyph of a span with a box
 
         /// Embedding levels per character: a reduced form of the Unicode bidirectional algorithm
         /// that knows strong characters, numbers and neutrals, but no explicit embeddings.
@@ -87,7 +88,8 @@ namespace cnaui::detail
         for (const auto& span : spans)
         {
             spanStarts.push_back(static_cast<int>(text_.size()));
-            text_ += span.text;
+            // A box takes one position, as a node does in a TextFlow of JavaFX.
+            text_ += span.box ? std::string_view("\x1A") : std::string_view(span.text);
         }
         for (int start = 0;;)
         {
@@ -120,7 +122,7 @@ namespace cnaui::detail
         for (int at = start; at < end;)
         {
             const auto [c, n] = decodeAt(text_, at);
-            chars.push_back(c);
+            chars.push_back(spans[static_cast<std::size_t>(spanAt(at))].box ? U'\uFFFC' : c);
             offsets.push_back(at);
             at += n;
         }
@@ -135,6 +137,12 @@ namespace cnaui::detail
         {
             const int span = spanAt(offsets[i]);
             const Font& font = spans[static_cast<std::size_t>(span)].font;
+            if (spans[static_cast<std::size_t>(span)].box)
+            {
+                items.push_back({offsets[i], offsets[i + 1], nullptr, font.getSize(), span, levels[i], {}});
+                scripts.push_back(0);
+                continue;
+            }
             const std::uint32_t script = scriptOf(chars[i]);
             const bool attached = !items.empty() && chars[i] >= 0x300 && nextGrapheme(text_, offsets[i - 1]) > offsets[i];
             const bool tab = chars[i] == '\t', afterTab = i > 0 && chars[i - 1] == '\t';
@@ -142,7 +150,7 @@ namespace cnaui::detail
             // A blank stays in the font of its neighbour rather than starting a new item.
             if (!items.empty() && isSpace(chars[i]) && items.back().span == span)
                 face = items.back().face;
-            const bool same = !items.empty() && items.back().span == span && items.back().level == levels[i] && items.back().face == face && !tab && !afterTab &&
+            const bool same = !items.empty() && items.back().face && items.back().span == span && items.back().level == levels[i] && items.back().face == face && !tab && !afterTab &&
                               (script == 0 || scripts.back() == 0 || script == scripts.back());
             if (same)
             {
@@ -157,6 +165,11 @@ namespace cnaui::detail
         for (std::size_t i = 0; i < items.size(); ++i)
         {
             Item& item = items[i];
+            if (!item.face)
+            {
+                item.glyphs.push_back({boxGlyph, item.start, item.end, 0, 0, spans[static_cast<std::size_t>(item.span)].box->width, 0});
+                continue;
+            }
             if (text_[static_cast<std::size_t>(item.start)] == '\t')
             {
                 item.glyphs.push_back({0xFFFFFFFF, item.start, item.end, 0, 0, 0, 0});
@@ -196,8 +209,9 @@ namespace cnaui::detail
                 descent = std::max(descent, face.metrics().descent * size);
                 gap = std::max(gap, face.metrics().lineGap * size);
             };
-            const Font& first = spans[static_cast<std::size_t>(spanAt(lineStart))].font;
-            extend(*first.face(), first.getSize());
+            // A line of boxes alone is as high as they are.
+            if (const Span& first = spans[static_cast<std::size_t>(spanAt(lineStart))]; !first.box)
+                extend(*first.font.face(), first.font.getSize());
             std::vector<int> runLevels;
             for (std::size_t i = from.item; i <= to.item && i < items.size(); ++i)
             {
@@ -205,7 +219,14 @@ namespace cnaui::detail
                 const std::size_t a = i == from.item ? from.glyph : 0, b = i == to.item ? to.glyph : item.glyphs.size();
                 if (a >= b)
                     continue;
-                extend(*item.face, item.size);
+                if (item.face)
+                    extend(*item.face, item.size);
+                else
+                {
+                    const auto& box = *spans[static_cast<std::size_t>(item.span)].box;
+                    line.ascent = std::max(line.ascent, box.ascent);
+                    descent = std::max(descent, box.descent);
+                }
                 line.runs.push_back({item.face, item.size, item.span, item.level % 2 != 0, 0, 0, {item.glyphs.begin() + static_cast<std::ptrdiff_t>(a), item.glyphs.begin() + static_cast<std::ptrdiff_t>(b)}});
                 runLevels.push_back(item.level);
             }
@@ -465,7 +486,7 @@ namespace cnaui::detail
         for (const auto& line : lines_)
             for (const auto& run : line.runs)
             {
-                if (run.glyphs.empty())
+                if (run.glyphs.empty() || !run.face)
                     continue;
                 const auto [first, last] = std::ranges::minmax(run.glyphs, {}, &Glyph::cluster);
                 const auto& m = run.face->metrics();
@@ -491,7 +512,7 @@ namespace cnaui::detail
             const double baseline = y + line.y + line.ascent;
             for (const auto& run : line.runs)
             {
-                if (span >= 0 && run.span != span)
+                if ((span >= 0 && run.span != span) || !run.face)
                     continue;
                 for (const auto& glyph : run.glyphs)
                     if (glyph.id != 0xFFFFFFFF)
@@ -512,7 +533,7 @@ namespace cnaui::detail
         for (const auto& line : lines_)
             for (const auto& run : line.runs)
             {
-                if (span >= 0 && run.span != span)
+                if ((span >= 0 && run.span != span) || !run.face)
                     continue;
                 const double baseline = y + line.y + line.ascent;
                 for (const auto& glyph : run.glyphs)

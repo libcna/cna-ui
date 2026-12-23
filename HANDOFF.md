@@ -27,9 +27,9 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 544 of 544 tests pass (517 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 517 of
-  517. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 548 of 548 tests pass (521 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 521 of
+  521. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -232,8 +232,8 @@ Behaviour and structure:
 - The bounds in the parent of a rotated arc, curve or path are those of the turned box; JavaFX turns the outline.
 - The lines of `GridPane.setGridLinesVisible(true)` lie as in JavaFX but are blue; JavaFX draws them grey (136 on a
   background of 244), seen in the GridPane sample of Ensemble8.
-- A `TextFlow` lays out only its `Text` children; JavaFX places other nodes (a rectangle, a button, an image) inline on
-  the baseline, breaks lines around them and makes the line as high as they need (TextFlow sample of Ensemble8).
+- A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run
+  (differences.md). Moving it needs the part of the flow to be drawn from that place.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.
 - An axis without a chart tells side `BOTTOM` where JavaFX tells null.
 - Native Wayland: an undecorated stage cannot be moved by a title bar of the application; leaving full screen puts

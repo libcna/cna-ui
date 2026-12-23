@@ -263,12 +263,47 @@ namespace cnaui::scene::text
                 node->textChanged();
     }
 
+    namespace
+    {
+        double clamp(double value, double low, double high) { return std::max(low, std::min(value, high)); }
+        double up(double value) { return std::ceil(value - 1e-6); }
+
+        /// The room of a node that is not a Text in a TextFlow, as measured in JavaFX 21 (TextFlowSizeLab,
+        /// TextFlowRegionLab): a resizable node as large as it wants in whole pixels, any other its layout bounds. A node
+        /// whose baseline is its height counts as lying wholly below the baseline.
+        detail::TextLayout::Span::Box boxOf(const Node& node)
+        {
+            double width = node.getLayoutBounds().getWidth(), height = node.getLayoutBounds().getHeight();
+            if (node.isResizable())
+            {
+                if (node.getContentBias() == geometry::Orientation::VERTICAL)
+                {
+                    height = clamp(node.prefHeight(-1), node.minHeight(-1), node.maxHeight(-1));
+                    width = clamp(node.prefWidth(height), node.minWidth(height), node.maxWidth(height));
+                }
+                else
+                {
+                    width = clamp(node.prefWidth(-1), node.minWidth(-1), node.maxWidth(-1));
+                    const double given = node.getContentBias() == geometry::Orientation::HORIZONTAL ? width : -1;
+                    height = clamp(node.prefHeight(given), node.minHeight(given), node.maxHeight(given));
+                }
+                width = up(width);
+                height = up(height);
+            }
+            const double offset = node.getBaselineOffset();
+            const double ascent = offset == Node::BASELINE_OFFSET_SAME_AS_HEIGHT ? 0 : offset;
+            return {width, ascent, height - ascent};
+        }
+    }
+
     std::shared_ptr<detail::TextLayout> TextFlow::arrange(double wrappingWidth) const
     {
         std::vector<detail::TextLayout::Span> spans;
         for (const Node* child : getManagedChildren())
             if (const auto* text = dynamic_cast<const Text*>(child))
                 spans.push_back({text->getText(), text->getFont()});
+            else
+                spans.push_back({{}, Font(), boxOf(*child)});
         detail::TextLayout::Options options;
         options.wrappingWidth = std::max(0.0, wrappingWidth);
         options.alignment = detail::visualAlignment(*this, getTextAlignment());
@@ -286,13 +321,15 @@ namespace cnaui::scene::text
     PathElements TextFlow::rangeShape(int start, int end) const { return rectangles(arrange(std::max(1.0, innerWidth()))->range(start, end), snappedLeftInset(), snappedTopInset()); }
     PathElements TextFlow::underlineShape(int start, int end) const { return rectangles(arrange(std::max(1.0, innerWidth()))->underline(start, end), snappedLeftInset(), snappedTopInset()); }
 
-    double TextFlow::computePrefWidth(double) const { return snappedLeftInset() + snapSize(arrange(0)->width()) + snappedRightInset(); }
+    // Not in whole pixels, as measured in JavaFX 21 (TextFlowSizeLab): the parent rounds.
+    double TextFlow::computePrefWidth(double) const { return snappedLeftInset() + arrange(0)->width() + snappedRightInset(); }
     double TextFlow::computePrefHeight(double width) const
     {
         const double inner = width < 0 ? 0 : std::max(1.0, width - snappedLeftInset() - snappedRightInset());
-        return snappedTopInset() + snapSize(arrange(inner)->height()) + snappedBottomInset();
+        return snappedTopInset() + arrange(inner)->height() + snappedBottomInset();
     }
-    double TextFlow::getBaselineOffset() const { return snappedTopInset() + arrange(0)->baseline(); }
+    // The first line as the flow is now broken into lines (TextFlowNodesLab).
+    double TextFlow::getBaselineOffset() const { return snappedTopInset() + arrange(getWidth() > 0 ? std::max(1.0, innerWidth()) : 0)->baseline(); }
 
     void TextFlow::layoutChildren()
     {
@@ -303,7 +340,26 @@ namespace cnaui::scene::text
         {
             auto* text = dynamic_cast<Text*>(child);
             if (text == nullptr)
+            {
+                // As measured in JavaFX 21 (TextFlowNodesLab, TextFlowRegionLab): the node stands on the baseline of its
+                // line, at a whole pixel; the text after it goes on from where the node would begin unrounded. A node whose
+                // baseline is its height reaches up from the baseline as far as the line does, in whole pixels, and its
+                // maximum lets it.
+                const auto box = boxOf(*child);
+                for (const auto& line : layout->lines())
+                    for (const auto& run : line.runs)
+                        if (run.span == span)
+                        {
+                            const bool hangs = child->getBaselineOffset() == BASELINE_OFFSET_SAME_AS_HEIGHT;
+                            if (child->isResizable())
+                                child->resize(box.width, hangs ? up(clamp(snapPositionY(line.ascent), child->minHeight(box.width), child->maxHeight(box.width))) : box.ascent + box.descent);
+                            const double above = hangs ? child->getLayoutBounds().getHeight() : child->getBaselineOffset();
+                            child->relocate(snapPositionX(snappedLeftInset() + line.x + run.x), snapPositionY(snappedTopInset() + line.y + line.ascent - above));
+                        }
+                ++span;
+                ++at;
                 continue;
+            }
             const int length = static_cast<int>(text->getText().size());
             text->part_ = Text::Part{layout, span++, at, at + length};
             at += length;

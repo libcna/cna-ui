@@ -24,7 +24,12 @@ page describes what is different although the name is the same.
 
 ## Behaviour
 
-- **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units.
+- **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units. A node other
+  than a `Text` in a `TextFlow` counts as one position, as in JavaFX.
+- **A `Text` in a `TextFlow`** stays at the flow's top left corner (inside its insets) and draws its part of the flow
+  from there; JavaFX moves it to where its first run begins (to the start of the line when it spans several lines).
+  Its letters are in the same places either way; `getLayoutX()`, `getLayoutY()` and its bounds in the flow differ. After
+  a node in a flow, a hyphen lets the line break before a following letter in CNAUI but not in JavaFX.
 - **Editing a text.** The methods of `TextInputControl` do what those of JavaFX 21 do, step by step (`tests/unit/TextEditTests.cpp`).
   The caret moves by words as in JavaFX on Linux and Windows, on every system: a word is what stands between blanks, and the
   end of a line is a stop of its own. A range that ends before it starts is a `std::invalid_argument`, one outside of the text a
