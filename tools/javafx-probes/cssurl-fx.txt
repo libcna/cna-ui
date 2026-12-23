@@ -1,0 +1,4 @@
+background of .one: <dir>/img/a.png
+border image of .two: <dir>/sheets/img2/b.png
+background of .three: none
+background of the inline style: none

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <charconv>
 #include <deque>
+#include <filesystem>
 #include <format>
 #include <stdexcept>
 #include <unordered_map>
@@ -420,6 +421,30 @@ namespace cnaui::css
             break;
         }
         return text;
+    }
+
+    std::shared_ptr<const Stylesheet> CssParser::parse(std::string_view docbase, std::string_view text) const
+    {
+        auto sheet = std::make_shared<Stylesheet>(*parse(text));
+        const std::string directory(docbase.substr(0, docbase.find_last_of('/') + 1));
+        if (directory.empty())
+            return sheet;
+        // As measured in JavaFX 21 (CssUrlLab): relative to the style sheet.
+        const auto resolve = [&directory](auto& self, CssValue& value) -> void {
+            if (value.kind == CssValue::Kind::Url)
+            {
+                const auto colon = value.text.find(':'), slash = value.text.find('/');
+                const bool scheme = colon != std::string::npos && (slash == std::string::npos || colon < slash);
+                if (!value.text.empty() && !value.text.starts_with('/') && !scheme)
+                    value.text = std::filesystem::path(directory + value.text).lexically_normal().generic_string();
+            }
+            for (auto& item : value.items)
+                self(self, item);
+        };
+        for (auto& rule : sheet->rules_)
+            for (auto& declaration : rule.declarations)
+                resolve(resolve, declaration.value);
+        return sheet;
     }
 
     std::shared_ptr<const Stylesheet> CssParser::parse(std::string_view text) const

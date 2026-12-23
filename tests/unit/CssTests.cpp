@@ -3,8 +3,11 @@
 // (tools/javafx-probes/CssLab.java).
 #include "UiFixture.hpp"
 
+#include <filesystem>
 #include <format>
+#include <fstream>
 
+#include "CNAUI/css/CssValue.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
@@ -403,4 +406,43 @@ TEST_F(Css, StyleablePropertiesOfAProgramLikeJavaFX)
     em.text = "em";
     EXPECT_EQ(cnaui::css::StyleConverter<>::getSizeConverter().convert(em, units), 15.0);
     EXPECT_FALSE(cnaui::css::StyleConverter<>::getBooleanConverter().convert(em, units).has_value());
+}
+
+// JavaFX 21, tools/javafx-probes/CssUrlLab.java (cssurl-fx.txt): a relative url() of a style sheet names a file next to
+// the sheet. Different: an address with a leading '/' is a path of the file system here, in JavaFX the root of the
+// class path; and an image is named by its path, where JavaFX writes a file: URL.
+TEST_F(Css, RelativeUrlsOfStyleSheetsLikeJavaFX)
+{
+    const auto parsed = cnaui::css::CssParser().parse("/app/css/a.css", ".a { -fx-background-image: url(\"../img/a.png\"), url(http://h/b.png); -fx-border-image-source: url(/abs.png); -fx-x: url(c.png) }");
+    std::string urls;
+    for (const auto& declaration : parsed->getRules().at(0).getDeclarations())
+        urls += declaration.getParsedValue().toString() + "; ";
+    EXPECT_EQ(urls, "url(/app/img/a.png), url(http://h/b.png); url(/abs.png); url(/app/css/c.png); ");
+
+    const auto dir = std::filesystem::path(::testing::TempDir()) / "cnaui-css-urls";
+    std::filesystem::create_directories(dir / "sheets");
+    {
+        std::ofstream sheet(dir / "sheets" / "a.css");
+        sheet << ".one { -fx-background-image: url(\"../img/a.png\"); }\n"
+                 ".two { -fx-border-image-source: url(img2/b.png); -fx-border-image-width: 1; -fx-border-image-slice: 1; }\n";
+    }
+    const auto one = std::make_shared<Region>(), two = std::make_shared<Region>(), four = std::make_shared<Region>();
+    one->getStyleClass().add("one");
+    two->getStyleClass().add("two");
+    four->setStyle("-fx-background-image: url(\"c.png\");");
+    const auto root = std::make_shared<Pane>(one, two, four);
+    const auto scene = std::make_shared<Scene>(root, 100, 100);
+    scene->getStylesheets().add((dir / "sheets" / "a.css").string());
+    root->applyCss();
+    const std::string base = dir.generic_string() + "/";
+    const auto named = [&base](const std::string& url) { return url.starts_with(base) ? "<dir>/" + url.substr(base.size()) : url; };
+    std::string log = "background of .one: " + (one->getBackground().getImages().empty() ? "none" : named(one->getBackground().getImages().at(0).getImage()->getUrl())) + "\n";
+    log += "border image of .two: " + (two->getBorder().getImages().empty() ? "none" : named(two->getBorder().getImages().at(0).getImage()->getUrl())) + "\n";
+    std::filesystem::remove_all(dir);
+    const std::string javafx = R"fx(background of .one: <dir>/img/a.png
+border image of .two: <dir>/sheets/img2/b.png
+background of .three: none
+background of the inline style: none
+)fx";
+    EXPECT_EQ(log, javafx.substr(0, javafx.find("background of .three")));
 }

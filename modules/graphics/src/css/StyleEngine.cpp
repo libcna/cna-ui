@@ -134,7 +134,7 @@ namespace cnaui::detail
                     }
                     text.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
                 }
-                const auto parsed = css::CssParser().parse(text);
+                const auto parsed = data ? css::CssParser().parse(text) : css::CssParser().parse(path, text);
                 for (const auto& error : parsed->getErrors())
                     std::fprintf(stderr, "CNAUI CSS: %s:%d: %s\n", data ? "data" : path.c_str(), error.line, error.message.c_str());
                 const auto directory = path.substr(0, path.find_last_of('/') + 1);

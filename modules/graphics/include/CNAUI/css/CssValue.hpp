@@ -120,6 +120,10 @@ namespace cnaui::css
     {
     public:
         [[nodiscard]] std::shared_ptr<const Stylesheet> parse(std::string_view text) const;
+        /// Parses a style sheet that lies at @p docbase (a path or a file: URL). As in JavaFX, a relative url() of a
+        /// declaration then names a file next to the style sheet: `url("../img/a.png")` in `/app/css/a.css` becomes
+        /// `/app/img/a.png`. An address with a scheme or a leading '/' is kept as it is.
+        [[nodiscard]] std::shared_ptr<const Stylesheet> parse(std::string_view docbase, std::string_view text) const;
         /// Parses the declarations of Node::setStyle(); they become one rule without selectors.
         [[nodiscard]] std::shared_ptr<const Stylesheet> parseInlineStyle(std::string_view text) const;
         /// Parses a single value. Throws std::invalid_argument when that is not possible.

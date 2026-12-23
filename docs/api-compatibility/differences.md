@@ -60,8 +60,10 @@ page describes what is different although the name is the same.
   `SimpleStyleableXProperty`, `css::converter`), with these differences: a property registers itself with its bean, so the bean is
   needed and no class lists its meta data (`getCssMetaData()` of a property is `nullptr` for the properties of CNAUI's own classes);
   the factory returns the property itself, which becomes a member; where JavaFX has `null` for a value or an origin there is the
-  default value of the type and `StyleOrigin::USER_AGENT`; `URLConverter` gives the URL as written, not resolved against the style
-  sheet; an effect is a `dropshadow()` or `innershadow()`. There are no transitions. `Application.STYLESHEET_CASPIAN` and `STYLESHEET_MODENA` both
+  default value of the type and `StyleOrigin::USER_AGENT`; a relative `url()` of a style sheet names a file next to the
+  sheet, as in JavaFX (`Css.RelativeUrlsOfStyleSheetsLikeJavaFX`, `CssParser::parse(docbase, text)`), but an address with a leading
+  `/` is a path of the file system, where JavaFX takes it from the root of the class path, and `URLConverter` gives the address as
+  the sheet has it then, a path rather than a `file:` URL; an effect is a `dropshadow()` or `innershadow()`. There are no transitions. `Application.STYLESHEET_CASPIAN` and `STYLESHEET_MODENA` both
   mean the look of CNAUI.
 - **No value.** Items of `ListView<T>`, `ComboBox<T>` and others are values, not references. Where JavaFX has `null` (no selected
   item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
