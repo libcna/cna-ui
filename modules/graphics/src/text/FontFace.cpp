@@ -129,7 +129,13 @@ namespace cnaui::detail
         hb_buffer_set_direction(buffer, rightToLeft ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
         hb_buffer_set_script(buffer, static_cast<hb_script_t>(script));
         hb_buffer_set_language(buffer, hb_language_get_default());
-        hb_shape(handles_->font, buffer, nullptr, 0);
+        // As measured in JavaFX 21 (KernLab.java among the probes) a text is as wide as its letters one after another:
+        // pairs of letters are not moved together and letters are not joined. So the texts of a program take the room
+        // that they take in JavaFX.
+        static const hb_feature_t plain[] = {{HB_TAG('k', 'e', 'r', 'n'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END},
+                                             {HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END},
+                                             {HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END}};
+        hb_shape(handles_->font, buffer, plain, 3);
 
         unsigned count = 0;
         const auto* infos = hb_buffer_get_glyph_infos(buffer, &count);

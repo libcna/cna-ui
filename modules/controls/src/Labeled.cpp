@@ -188,6 +188,16 @@ namespace cnaui::scene::control::skin
         return options;
     }
 
+    namespace
+    {
+        // As measured in JavaFX 21 the padding of the label counts in whole pixels, rounded up: 5.4 are 6.
+        geometry::Insets snappedLabelPadding(const Labeled& l)
+        {
+            const auto& pad = l.getLabelPadding();
+            return {l.snapSize(pad.getTop()), l.snapSize(pad.getRight()), l.snapSize(pad.getBottom()), l.snapSize(pad.getLeft())};
+        }
+    }
+
     double LabeledSkin::computePrefWidth(double, double, double right, double, double left) const
     {
         const auto& l = getSkinnable();
@@ -200,7 +210,7 @@ namespace cnaui::scene::control::skin
             const double g = graphic->prefWidth(-1);
             width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + textWidth : std::max(g, textWidth);
         }
-        return left + l.getLabelPadding().getLeft() + width + l.getLabelPadding().getRight() + right;
+        return left + snappedLabelPadding(l).getLeft() + width + snappedLabelPadding(l).getRight() + right;
     }
 
     double LabeledSkin::computePrefHeight(double width, double top, double right, double bottom, double left) const
@@ -208,7 +218,7 @@ namespace cnaui::scene::control::skin
         const auto& l = getSkinnable();
         const auto text = displayedText();
         const auto graphic = shownGraphic();
-        double available = width < 0 ? 0 : std::max(1.0, width - left - right - l.getLabelPadding().getLeft() - l.getLabelPadding().getRight());
+        double available = width < 0 ? 0 : std::max(1.0, width - left - right - snappedLabelPadding(l).getLeft() - snappedLabelPadding(l).getRight());
         if (graphic && isHorizontal() && available > 0)
             available = std::max(1.0, available - graphic->prefWidth(-1) - l.getGraphicTextGap());
         // Whole pixels for the text, as JavaFX has them: a label of one line of 15.13 is 16 high.
@@ -221,7 +231,7 @@ namespace cnaui::scene::control::skin
             const auto display = l.getContentDisplay();
             height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + textHeight : std::max(g, textHeight);
         }
-        return top + l.getLabelPadding().getTop() + height + l.getLabelPadding().getBottom() + bottom;
+        return top + snappedLabelPadding(l).getTop() + height + snappedLabelPadding(l).getBottom() + bottom;
     }
 
     double LabeledSkin::computeMinWidth(double, double, double right, double, double left) const
@@ -239,7 +249,7 @@ namespace cnaui::scene::control::skin
             const double g = graphic->minWidth(-1);
             width = text.empty() ? g : isHorizontal() ? g + l.getGraphicTextGap() + width : std::max(g, width);
         }
-        return left + l.getLabelPadding().getLeft() + width + l.getLabelPadding().getRight() + right;
+        return left + snappedLabelPadding(l).getLeft() + width + snappedLabelPadding(l).getRight() + right;
     }
 
     double LabeledSkin::computeMinHeight(double, double top, double, double bottom, double) const
@@ -255,7 +265,7 @@ namespace cnaui::scene::control::skin
             const auto display = l.getContentDisplay();
             height = !text.empty() && (display == ContentDisplay::TOP || display == ContentDisplay::BOTTOM) ? g + l.getGraphicTextGap() + height : std::max(g, height);
         }
-        return top + l.getLabelPadding().getTop() + height + l.getLabelPadding().getBottom() + bottom;
+        return top + snappedLabelPadding(l).getTop() + height + snappedLabelPadding(l).getBottom() + bottom;
     }
 
     double LabeledSkin::computeMaxWidth(double, double, double, double, double) const { return getSkinnable().prefWidth(-1); }
@@ -278,13 +288,13 @@ namespace cnaui::scene::control::skin
         (void)right;
         (void)bottom;
         (void)left;
-        return top + l.getLabelPadding().getTop() + offset;
+        return top + snappedLabelPadding(l).getTop() + offset;
     }
 
     void LabeledSkin::layoutLabelInArea(double x, double y, double w, double h)
     {
         auto& l = getSkinnable();
-        const auto& pad = l.getLabelPadding();
+        const auto pad = snappedLabelPadding(l);
         x += pad.getLeft();
         y += pad.getTop();
         w = std::max(0.0, w - pad.getLeft() - pad.getRight());

@@ -154,7 +154,7 @@ namespace cnaui::scene::control
                     const double nw = std::min(w, snapSize(node.prefWidth(-1))), nh = std::min(h, snapSize(node.prefHeight(-1)));
                     node.resizeRelocate(snapPosition(x + (w - nw) / 2), snapPosition((h - nh) / 2), nw, nh);
                 }
-                static constexpr double GAP = 6;
+                static constexpr double GAP = 8; ///< with the cross of 8 the close button takes 16, as in JavaFX
                 TabRow& row;
                 TabPtr tab;
                 std::shared_ptr<Label> label;
@@ -215,7 +215,9 @@ namespace cnaui::scene::control
             }
 
         protected:
-            [[nodiscard]] double computePrefWidth(double) const override { return snappedLeftInset() + tabsWidth() + snappedRightInset(); }
+            // As measured in JavaFX 21 (TabWidthLab.java among the probes) the row of tabs wants 15 more than its tabs and
+            // its insets, however many tabs there are.
+            [[nodiscard]] double computePrefWidth(double) const override { return snappedLeftInset() + tabsWidth() + 15 + snappedRightInset(); }
             [[nodiscard]] double computePrefHeight(double) const override
             {
                 double height = 0;

@@ -57,7 +57,7 @@ TEST_F(TextNodes, TextShapes)
     const auto both = text.rangeShape(3, 8);
     ASSERT_EQ(both.size(), 10U);
     near(both, 5, 10, 24.72);
-    near(both, 7, 42.01 - 1.17, 48); // CNAUI moves the "o" closer to the "W"
+    near(both, 7, 42.01, 48); // the "o" is not moved closer to the "W", as in JavaFX
     const auto line = text.underlineShape(1, 3);
     ASSERT_EQ(line.size(), 5U);
     near(line, 0, 25.04, 20.39);

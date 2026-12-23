@@ -198,9 +198,10 @@ page describes what is different although the name is the same.
   `StackPane`, a `BorderPane` and a `FlowPane` count their insets as they are when they tell their sizes, while `HBox`, `VBox`,
   `GridPane`, `AnchorPane`, `TilePane` and the skins of controls round them to whole pixels; an `AnchorPane` rounds its anchors.
   Different: a pane with `snapToPixel` off still gives its children whole sizes.
-- **Sizes of controls.** With the same font, 16 of 39 controls that were measured have exactly the preferred size of JavaFX and
-  most others are within a pixel (`PublicSkins.DefaultSizesAreThoseOfJavaFX`); a combo box is at least 50 wide. Still
-  different: `TabPane` (61 against 80 wide), `ProgressIndicator`, `ColorPicker` (140 against 144.7).
+- **Sizes of controls.** With the same font, most of the 39 controls that were measured have exactly the preferred size of
+  JavaFX and the others are within a pixel or two (`PublicSkins.DefaultSizesAreThoseOfJavaFX`); a combo box is at least 50
+  wide, and the row of tabs wants 15 more than its tabs. Still different: `ProgressIndicator` and `ColorPicker` (140 against
+  144.7 wide).
 - **What styled nodes tell.** `tests/data/javafx-styled.txt` holds what the nodes of JavaFX 21 tell once they are in a scene and
   its style sheet has been applied; the tests `tests/unit/Styled*Tests.cpp` compare 1400 of these values. What differs is in
   `tests/unit/StyledKnown.cpp` with the reason: the colours are those of the own style sheet of CNAUI; the cells of trees and
@@ -306,7 +307,8 @@ page describes what is different although the name is the same.
 - **Borders.** `BorderStrokeStyle` is a class, as in JavaFX. `BorderRepeat.ROUND` takes the number of pieces that needs the least scaling.
   Widths in percent are drawn as computed; JavaFX draws them one pixel wide. Dashes meet a little differently at corners whose sides have
   different styles.
-- **Text** is kerned, so some words are a little narrower than in JavaFX. `fontSmoothingType` has no effect: letters
+- **Text** is as wide as in JavaFX with the same font (measured with `KernLab.java` among the probes): pairs of letters are
+  not moved together and letters are not joined, so a text is as wide as its letters one after another. `fontSmoothingType` has no effect: letters
   have shades of gray. `LOGICAL_VERTICAL_CENTER` gives the same bounds as `LOGICAL`. `FontWeight.findByName()` returns an
   empty `std::optional` for unknown names.
 - **Mnemonics** are the letters A to Z and digits, and only the left Alt key triggers them, because the right one types characters on

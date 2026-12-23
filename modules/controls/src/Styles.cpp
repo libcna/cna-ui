@@ -83,7 +83,7 @@ namespace cnaui::scene::control
 .check-box:selected > .box > .mark, .check-box:indeterminate > .box > .mark { -fx-background-color: -fx-light-text-color; }
 .check-box:selected > .box, .check-box:indeterminate > .box { -fx-control-inner-background: -fx-accent; }
 .check-box:indeterminate > .box > .mark { -fx-shape: "M0,0 H10 V2 H0 z"; -fx-scale-shape: false; }
-.radio-button > .radio > .dot { -fx-padding: 4; -fx-background-radius: 1em; -fx-background-color: null; }
+.radio-button > .radio > .dot { -fx-padding: 0.333333em; -fx-background-radius: 1em; -fx-background-color: null; }
 .radio-button:selected > .radio { -fx-control-inner-background: -fx-accent; }
 .radio-button:selected > .radio > .dot { -fx-background-color: -fx-light-text-color; }
 
