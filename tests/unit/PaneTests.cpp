@@ -3,6 +3,7 @@
 
 #include <format>
 
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/scene/control/Accordion.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
@@ -519,5 +520,51 @@ side at 760.00 width 150.00
 stack 500 wide: child at -130.00 width 760.00
 as root 900 wide: outer width 900.00, tree at 0.00 width 236.00, right at 236.00 width 910.00
 as root 200 high: center at 30.00,40.00 size 270.00x400.00, left at 40.00 height 400.00, bottom at 440.00
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/SplitRemoveLab.java (splitremove-fx.txt): items removed from a SplitPane that is showing
+// take their dividers with them, the rest keep their places; a divider keeps the middle of its bar at a whole pixel.
+// CNAUI threw "Index 0, Size 0" here.
+TEST_F(Panes, ItemsLeaveASplitPaneLikeJavaFX)
+{
+    const auto named = [](const char* name) {
+        auto r = std::make_shared<Region>();
+        r->setId(name);
+        return r;
+    };
+    auto a = named("a"), b = named("b"), c = named("c");
+    auto split = std::make_shared<SplitPane>(a, b, c);
+    show(split, 400, 100);
+    const auto state = [&] {
+        std::string s = "dividers " + std::to_string(split->getDividers().size()) + " [";
+        const auto positions = split->getDividerPositions();
+        for (std::size_t i = 0; i < positions.size(); ++i)
+            s += (i > 0 ? ", " : "") + cnaui::detail::javaText(positions[i]);
+        s += "], widths";
+        for (const auto& item : split->getItems())
+            s += " " + item->getId() + "=" + std::format("{:.1f}", static_cast<const Region&>(*item).getWidth());
+        return s;
+    };
+    split->setDividerPositions(0.3, 0.6);
+    frame();
+    std::string shown = "three: " + state() + "\n";
+    split->getItems().remove(b);
+    frame();
+    shown += "b removed: " + state() + "\n";
+    split->getItems().remove(c);
+    frame();
+    shown += "c removed: " + state() + "\n";
+    split->getItems().remove(a);
+    frame();
+    shown += "a removed: " + state() + "\n";
+    split->getItems().addAll(a, b);
+    frame();
+    shown += "a and b added: " + state() + "\n";
+    EXPECT_EQ(shown, R"(three: dividers 2 [0.2989949748743719, 0.6005025125628141], widths a=116.0 b=114.0 c=156.0
+b removed: dividers 1 [0.2989949748743719], widths a=116.0 c=276.0
+c removed: dividers 0 [], widths a=398.0
+a removed: dividers 0 [], widths
+a and b added: dividers 1 [0.5], widths a=196.0 b=196.0
 )");
 }

@@ -1,0 +1,5 @@
+three: dividers 2 [0.2989949748743719, 0.6005025125628141], widths a=116.0 b=114.0 c=156.0
+b removed: dividers 1 [0.2989949748743719], widths a=116.0 c=276.0
+c removed: dividers 0 [], widths a=398.0
+a removed: dividers 0 [], widths
+a and b added: dividers 1 [0.5], widths a=196.0 b=196.0

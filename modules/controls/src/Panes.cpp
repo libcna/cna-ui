@@ -104,7 +104,9 @@ namespace cnaui::scene::control
                 }
                 length_ = length;
                 std::ranges::fill(moved_, false);
-                double at = vertical() ? y : x;
+                const double origin = vertical() ? y : x;
+                double at = origin;
+                std::vector<double> barStarts;
                 for (std::size_t i = 0; i < parts_.size(); ++i)
                 {
                     const double from = std::round(at), to = std::round(at + sizes_[i]);
@@ -112,18 +114,17 @@ namespace cnaui::scene::control
                     at += sizes_[i];
                     if (i < bars_.size())
                     {
+                        barStarts.push_back(std::round(at) - origin);
                         place(*bars_[i], std::round(at), thickness_, x, y, across);
                         at += thickness_;
                     }
                 }
+                // As measured in JavaFX 21 (SplitRemoveLab): a divider keeps the middle of the bar where it was placed,
+                // at a whole pixel.
                 storing_ = true;
-                double middle = -thickness_ / 2;
                 for (std::size_t i = 0; i < bars_.size(); ++i)
-                {
-                    middle += sizes_[i] + thickness_;
                     if (auto& divider = *getSkinnable().getDividers().get(static_cast<int>(i)); !divider.positionProperty().isBound())
-                        divider.setPosition(middle / length);
-                }
+                        divider.setPosition((barStarts[i] + thickness_ / 2) / length);
                 storing_ = false;
             }
 
@@ -301,13 +302,15 @@ namespace cnaui::scene::control
     {
         getStyleClass().setAll("split-pane");
         showOrientation(*this, Orientation::HORIZONTAL);
-        items_.addListener([this](collections::ObservableList<NodePtr>::Change&) {
+        // The dividers follow the items before anyone else hears of them: the skin listens for invalidation, which comes
+        // before changes, and builds its bars for the dividers.
+        items_.addListener(beans::InvalidationListener([this](const beans::Observable&) {
             const int wanted = std::max(0, items_.size() - 1);
             while (dividers_.size() > wanted)
                 dividers_.removeAt(dividers_.size() - 1);
             while (dividers_.size() < wanted)
                 dividers_.add(std::make_shared<Divider>());
-        });
+        }));
     }
     void SplitPane::setDividerPosition(int divider, double position)
     {
