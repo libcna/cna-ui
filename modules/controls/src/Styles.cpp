@@ -333,10 +333,12 @@ namespace cnaui::scene::control
 .column-header, .show-hide-columns-button, .column-drag-header { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 0 1 1 0; }
 .column-header:hover { -fx-color: -fx-hover-base; }
 .column-header:pressed { -fx-color: -fx-pressed-base; }
-.column-header > .label { -fx-alignment: center; -fx-font-weight: bold; -fx-padding: 0.385em 0.583em 0.385em 0.583em; -fx-text-fill: -fx-text-base-color; }
+.column-header { -fx-size: 2em; }
+.column-header > .label { -fx-alignment: center; -fx-font-weight: bold; -fx-padding: 0 0.583em 0 0.583em; -fx-text-fill: -fx-text-base-color; }
 .column-header > .arrow, .show-hide-column-image { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 .column-header > .sort-order { -fx-font-size: 0.8em; -fx-text-fill: -fx-mark-color; }
-.show-hide-columns-button { -fx-padding: 0 0.4em 0 0.4em; }
+.show-hide-columns-button { -fx-padding: 0.166667em; }
+.show-hide-column-image { -fx-padding: 0.25em; } /* the button can become 11.4 wide at 13, as in JavaFX */
 .column-drag-header { -fx-opacity: 0.7; -fx-alignment: center; }
 .column-resize-line { -fx-background-color: -fx-accent; }
 .column-overlay { -fx-background-color: rgba(0, 0, 0, 0.08); }

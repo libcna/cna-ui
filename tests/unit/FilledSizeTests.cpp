@@ -106,8 +106,8 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
         // The arrow of a row is as high as the row leaves it, 16; in JavaFX it reaches a pixel over it.
         {"TreeView of two", "TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x16.00 | "
                             ".tree-disclosure-node > .arrow 6.00x9.00"},
-        // A column is as wide as its heading with the room for the arrow of the sorting; the least size is another one.
-        {"TableView of two columns", "TableView of two columns         pref  247.21 x  400.00  min   34.00 x   34.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | "
+        // A column is as wide as its heading with the room for the arrow of the sorting.
+        {"TableView of two columns", "TableView of two columns         pref  247.21 x  400.00  min   14.00 x   28.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | "
                                      ".column-header .label 51.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 51.00x24.00"},
         // The titles are 26 high and the bar has a line of 1 below them.
         {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},

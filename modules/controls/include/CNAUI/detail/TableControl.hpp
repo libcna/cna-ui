@@ -165,8 +165,8 @@ namespace cnaui::detail
 
         [[nodiscard]] double computePrefWidth(double height, double top, double right, double bottom, double left) const override;
         [[nodiscard]] double computePrefHeight(double width, double top, double right, double bottom, double left) const override;
-        [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 34; }
-        [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 34; }
+        [[nodiscard]] double computeMinWidth(double height, double top, double right, double bottom, double left) const override;
+        [[nodiscard]] double computeMinHeight(double width, double top, double right, double bottom, double left) const override;
         void layoutChildren(double x, double y, double w, double h) override;
 
     private:

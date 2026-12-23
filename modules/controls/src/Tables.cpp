@@ -302,7 +302,9 @@ namespace cnaui::detail
     class ColumnHeader final : public Region
     {
     public:
-        ColumnHeader(TableColumnPtr column, bool leaf) : column_(std::move(column)), leaf_(leaf), label_(std::make_shared<Label>()), arrow_(part("arrow")), order_(part<Label>("sort-order"))
+        ColumnHeader(TableColumnPtr column, bool leaf)
+            : size(this, this, "size", "-fx-size", 20.0, [this] { requestLayout(); }), column_(std::move(column)), leaf_(leaf), label_(std::make_shared<Label>()), arrow_(part("arrow")),
+              order_(part<Label>("sort-order"))
         {
             getStyleClass().setAll("column-header");
             for (const auto& name : column_->getStyleClass())
@@ -342,10 +344,16 @@ namespace cnaui::detail
             requestLayout();
         }
         std::vector<ColumnHeader*> inner;
+        /// The least height of the heading, as -fx-size of a TableColumnHeader of JavaFX: 2em in its style sheet, 18, 26
+        /// and 40 at 9, 13 and 20 pixels (tools/javafx-probes/TableMinLab.java).
+        css::StyleableProperty<double> size;
 
     protected:
         [[nodiscard]] double computePrefWidth(double) const override { return std::ceil(label_->prefWidth(-1)) + sortWidth() + getInsets().getLeft() + getInsets().getRight(); }
-        [[nodiscard]] double computePrefHeight(double) const override { return std::ceil(label_->prefHeight(-1)) + getInsets().getTop() + getInsets().getBottom(); }
+        [[nodiscard]] double computePrefHeight(double) const override
+        {
+            return std::max(size.get(), std::ceil(label_->prefHeight(-1)) + getInsets().getTop() + getInsets().getBottom());
+        }
         [[nodiscard]] double computeMinWidth(double) const override { return 0; }
         void layoutChildren() override
         {
@@ -457,9 +465,13 @@ namespace cnaui::detail
             for (const double each : levels())
                 height += each;
             if (headers_.empty())
-                height = std::ceil(draggedLabel_->prefHeight(-1)) + 8;
+                height = 24; // without columns, at every size of the font, as measured in JavaFX 21 (TableMinLab)
             return height + getInsets().getTop() + getInsets().getBottom();
         }
+        // As measured in JavaFX 21 (TableMinLab): as narrow as the button for the columns, even while it is hidden, and as
+        // high as it wants to be.
+        [[nodiscard]] double computeMinWidth(double) const override { return std::ceil(button_->minWidth(-1)); }
+        [[nodiscard]] double computeMinHeight(double width) const override { return computePrefHeight(width); }
         void layoutChildren() override
         {
             const double w = getWidth(), h = getHeight();
@@ -906,6 +918,17 @@ namespace cnaui::detail
 
     double TableSkin::computePrefWidth(double, double, double, double, double) const { return cnaui::detail::LIST_WIDTH; } // whatever the columns are, as in JavaFX
     double TableSkin::computePrefHeight(double, double, double, double, double) const { return 400; }
+    // As measured in JavaFX 21 (TableMinLab): the header, and while the placeholder shows, that and a pixel more.
+    double TableSkin::computeMinWidth(double, double, double right, double, double left) const
+    {
+        const double placeholder = empty_->isVisible() ? std::ceil(empty_->minWidth(-1)) + 1 : 0;
+        return left + std::max(header_->minWidth(-1), placeholder) + right;
+    }
+    double TableSkin::computeMinHeight(double, double top, double, double bottom, double) const
+    {
+        const double placeholder = empty_->isVisible() ? std::ceil(empty_->minHeight(-1)) + 1 : 0;
+        return top + header_->minHeight(-1) + placeholder + bottom;
+    }
 
     void TableSkin::layoutChildren(double x, double y, double w, double h)
     {

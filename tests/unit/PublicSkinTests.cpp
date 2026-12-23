@@ -1100,6 +1100,82 @@ font 20 '' columns 5: min 50.00 x 39.00 pref 163.88 x 39.00 padding Insets [top=
     EXPECT_EQ(log, javafx);
 }
 
+// JavaFX 21, tools/javafx-probes/TableMinLab.java (tablemin-fx.txt, the sizes of the tables): a table can become as small
+// as its insets and its header, which is as wide as its hidden button for the columns; while the placeholder shows, as
+// that and a pixel more in each direction.
+TEST_F(PublicSkins, TableMinimumLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 no columns, empty: min 12.00 x 38.00 pref 247.21 x 400.00
+font 9 no columns, items: min 12.00 x 38.00 pref 247.21 x 400.00
+font 9 one column, empty: min 12.00 x 32.00 pref 247.21 x 400.00
+font 9 one column, items: min 10.00 x 20.00 pref 247.21 x 400.00
+font 9 two columns, items: min 10.00 x 20.00 pref 247.21 x 400.00
+font 9 own placeholder: min 12.00 x 32.00 pref 247.21 x 400.00
+font 9 no placeholder: min 12.00 x 32.00 pref 247.21 x 400.00
+font 13 no columns, empty: min 16.00 x 43.00 pref 247.21 x 400.00
+font 13 no columns, items: min 16.00 x 43.00 pref 247.21 x 400.00
+font 13 one column, empty: min 16.00 x 45.00 pref 247.21 x 400.00
+font 13 one column, items: min 14.00 x 28.00 pref 247.21 x 400.00
+font 13 two columns, items: min 14.00 x 28.00 pref 247.21 x 400.00
+font 13 own placeholder: min 16.00 x 45.00 pref 247.21 x 400.00
+font 13 no placeholder: min 16.00 x 45.00 pref 247.21 x 400.00
+font 20 no columns, empty: min 23.00 x 52.00 pref 247.21 x 400.00
+font 20 no columns, items: min 23.00 x 52.00 pref 247.21 x 400.00
+font 20 one column, empty: min 23.00 x 68.00 pref 247.21 x 400.00
+font 20 one column, items: min 19.00 x 42.00 pref 247.21 x 400.00
+font 20 two columns, items: min 19.00 x 42.00 pref 247.21 x 400.00
+font 20 own placeholder: min 23.00 x 68.00 pref 247.21 x 400.00
+font 20 no placeholder: min 23.00 x 68.00 pref 247.21 x 400.00
+)fx";
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    using cnaui::scene::layout::Region;
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v + 1e-9);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    const auto table = [](int columns, std::vector<std::string> items) {
+        auto t = std::make_shared<TableView<std::string>>(FXCollections::observableArrayList<std::string>(std::move(items)));
+        for (int i = 0; i < columns; ++i)
+        {
+            auto c = std::make_shared<TableColumn<std::string, std::string>>(i == 0 ? "First" : "A longer heading");
+            c->setCellValueFactory([](auto& data) { return data.getValue(); });
+            t->getColumns().add(c);
+        }
+        return t;
+    };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::pair<std::string, std::shared_ptr<TableView<std::string>>>> all;
+    for (const int size : {9, 13, 20})
+    {
+        auto box = std::make_shared<cnaui::scene::layout::VBox>();
+        box->setFillWidth(false);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        const std::string font = "font " + std::to_string(size) + " ";
+        auto placeholder = table(1, {});
+        placeholder->setPlaceholder(std::make_shared<Label>("Nothing here at all"));
+        auto none = table(1, {});
+        none->setPlaceholder(nullptr);
+        for (auto [name, t] : std::vector<std::pair<std::string, std::shared_ptr<TableView<std::string>>>>{
+                 {"no columns, empty", table(0, {})}, {"no columns, items", table(0, {"a", "b"})}, {"one column, empty", table(1, {})},
+                 {"one column, items", table(1, {"a", "b"})}, {"two columns, items", table(2, {"a", "b"})}, {"own placeholder", placeholder}, {"no placeholder", none}})
+        {
+            box->getChildren().add(t);
+            all.emplace_back(font + name, t);
+        }
+        root->getChildren().add(box);
+    }
+    show(root, 900, 3000);
+    frame();
+    std::string log;
+    for (const auto& [name, t] : all)
+        log += name + ": " + m(*t) + "\n";
+    EXPECT_EQ(log, javafx);
+}
+
 TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
 {
     const auto c = measuredControls();
@@ -1125,7 +1201,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
-        {"TableView", {247.21, 400.0, 34.0, 34.0}}
     };
     int exact = 0;
     for (const auto& [name, k] : c)
@@ -1142,7 +1217,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 37);
+    EXPECT_GE(exact, 38);
 }
 
 #include <set>

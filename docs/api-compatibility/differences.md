@@ -219,10 +219,12 @@ page describes what is different although the name is the same.
   A pane with `snapToPixel` off counts its padding, its children and their places as they are, as in JavaFX; the lines of a
   label stay whole pixels high also then (`LayoutSnapLikeJavaFX`). The circle of a radio button does not snap to pixels in
   JavaFX, so a radio button is 17.2 high at 13 where a check box is 17.5.
-- **Sizes of controls.** With the same font, 37 of the 39 controls that were measured have exactly the preferred and the
-  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the two that
-  differ: the turning `ProgressIndicator` by less than a pixel and the least size of an empty `TableView` (34 by 34
-  against 16 by 43). A choice box is as wide as the
+- **Sizes of controls.** With the same font, 38 of the 39 controls that were measured have exactly the preferred and the
+  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the one that
+  differs, the turning `ProgressIndicator`, for which JavaFX itself tells two sizes depending on what else is in the scene.
+  A table can become as small as its insets and its header, which is as narrow as its hidden button for the columns and at
+  least `-fx-size` high (2em, as in JavaFX), and while its placeholder shows, as that and a pixel more each way
+  (`PublicSkins.TableMinimumLikeJavaFX`). A choice box is as wide as the
   text of its value with its button or as the menu of its items, whichever is wider, and wants 50 without items
   (`PublicSkins.ChoiceBoxSizesLikeJavaFX`); JavaFX measures that menu with its default font, so its width depends on the
   machine there, while CNAUI's default font is always DejaVu Sans 13. A combo box wants the width of its list: the value
