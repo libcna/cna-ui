@@ -143,7 +143,7 @@ namespace cnaui::scene::control
 .progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.754em; }
 
 .slider > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; -fx-padding: 2.5; }
-.slider > .thumb { -fx-background-color: transparent, -fx-outer-border, -fx-color; -fx-background-insets: 0, 0, 1; -fx-background-radius: 1em; -fx-padding: 8; }
+.slider > .thumb { -fx-background-color: transparent, -fx-outer-border, -fx-color; -fx-background-insets: 0, 0, 1; -fx-background-radius: 1em; -fx-padding: 0.583333em; }
 .slider > .thumb:hover { -fx-color: -fx-hover-base; }
 .slider > .thumb:pressed { -fx-color: -fx-pressed-base; }
 .slider:focused > .thumb { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }

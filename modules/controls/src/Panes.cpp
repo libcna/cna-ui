@@ -396,7 +396,7 @@ namespace cnaui::scene::control
             }
 
             [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + r + std::max(title_->prefWidth(-1), content_->prefWidth(-1)); }
-            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + std::max(title_->minWidth(-1), content_->minWidth(-1)); }
+            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + std::max(title_->prefWidth(-1), content_->minWidth(-1)); } // the title does not shrink, as in JavaFX
             [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override
             {
                 return t + b + control().snapSize(title_->prefHeight(-1)) + control().snapSize(content_->prefHeight(w < 0 ? -1 : std::max(0.0, w - l - r))) * expansion_;

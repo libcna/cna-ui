@@ -553,7 +553,7 @@ namespace cnaui::scene::control
                 return left + field().getPrefColumnCount() * columnWidth() + right; // not rounded, as in JavaFX: 170.25 for 12 columns
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; } // whole pixels, as in JavaFX
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + columnWidth() + right; }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + right; } // as in JavaFX: 16
             [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
             [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + TextLayout("x", input().getFont()).baseline(); }

@@ -403,7 +403,9 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
     EXPECT_EQ(accordion->prefHeight(-1), 24);
 }
 
+#include <array>
 #include <cstdio>
+#include <map>
 #include "CNAUI/scene/control/ButtonBar.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
 #include "CNAUI/scene/control/ChoiceBox.hpp"
@@ -429,8 +431,12 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 
 // Not a test: prints the default sizes of the controls in the format of ~/deps/cnaui-javafx-probes/ProbeSizes.java, to
 // compare the two side by side. Run it with --gtest_also_run_disabled_tests --gtest_filter=*PrintDefaultSizes.
-TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
+namespace
 {
+    using Measured = std::vector<std::pair<std::string, std::shared_ptr<cnaui::scene::control::Control>>>;
+    /// The controls whose sizes ~/deps/cnaui-javafx-probes/ProbeSizes.java measures in JavaFX, with the same names.
+    Measured measuredControls()
+    {
     using namespace cnaui::scene::control;
     using cnaui::collections::FXCollections;
     using Push = cnaui::scene::control::Button;
@@ -486,6 +492,55 @@ TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
     auto wide = std::make_shared<TextField>();
     wide->setPrefColumnCount(20);
     put("Tooltip-less TextField 20", wide);
+        return c;
+    }
+    // What ProbeSizes.java prints with JavaFX 21 and the font DejaVu Sans 13, which is that of the tests.
+    const char* const SIZES_OF_JAVAFX = R"fx(
+Button OK                          pref   36.76 x   24.00  min   30.40 x   24.00
+Button Cancel                      pref   62.04 x   24.00  min   30.40 x   24.00
+ToggleButton                       pref   62.01 x   24.00  min   30.40 x   24.00
+CheckBox                           pref   63.99 x   17.50  min   36.40 x   17.50
+RadioButton                        pref   60.82 x   17.20  min   36.40 x   17.20
+Label                              pref   35.07 x   16.00  min   12.40 x   16.00
+Hyperlink                          pref   30.99 x   22.00  min   20.40 x   22.00
+TextField                          pref  170.25 x   24.00  min   16.00 x   24.00
+PasswordField                      pref  170.25 x   24.00  min   16.00 x   24.00
+TextArea                           pref  546.16 x  173.33  min   44.85 x   37.13
+Spinner                            pref  170.25 x   24.00  min   16.00 x   24.00
+ComboBox empty                     pref   50.00 x   24.00  min   50.00 x   24.00
+ComboBox items                     pref   86.00 x   24.00  min   50.00 x   24.00
+ComboBox editable                  pref  198.00 x   24.00  min   50.00 x   24.00
+ChoiceBox                          pref   72.00 x   24.00  min   48.10 x   24.00
+DatePicker                         pref  197.25 x   24.00  min   50.00 x   24.00
+ColorPicker                        pref  144.72 x   24.00  min   17.70 x   18.00
+Slider                             pref  140.00 x   15.20  min   45.60 x   15.20
+Slider vertical                    pref   15.20 x  140.00  min   15.20 x   45.60
+ProgressBar                        pref  100.00 x   19.60  min    0.00 x    0.00
+ProgressIndicator                  pref   31.31 x   41.00  min    0.00 x    0.00
+ProgressIndicator indeterminate    pref   51.96 x   52.73  min    0.00 x    0.00
+ScrollBar                          pref  100.00 x   15.00  min   52.00 x   15.00
+Separator                          pref   10.00 x    3.00  min   10.00 x    3.00
+MenuButton                         pref   71.69 x   24.00  min   48.40 x   24.00
+SplitMenuButton                    pref   45.00 x   24.00  min   45.00 x   24.00
+ListView                           pref  247.21 x  400.00  min    2.00 x    2.00
+TableView                          pref  247.21 x  400.00  min   16.00 x   43.00
+TreeView                           pref  247.21 x  400.00  min    2.00 x    2.00
+TabPane                            pref   80.00 x   47.00  min    0.00 x    0.00
+TitledPane                         pref   66.00 x   41.00  min   66.00 x   41.00
+Accordion                          pref   66.00 x   24.00  min   66.00 x   24.00
+ToolBar                            pref   51.00 x   34.00  min   24.00 x   34.00
+MenuBar                            pref   59.00 x   27.00  min   49.00 x   27.00
+Pagination                         pref  166.00 x   46.00  min   70.00 x   46.00
+ButtonBar                          pref    0.00 x    0.00  min    0.00 x    0.00
+ScrollPane                         pref   51.77 x   18.00  min   36.00 x   36.00
+SplitPane                          pref   25.00 x   18.00  min   25.00 x   18.00
+Tooltip-less TextField 20          pref  273.08 x   24.00  min   16.00 x   24.00
+)fx";
+}
+
+TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
+{
+    const auto c = measuredControls();
     auto box = std::make_shared<cnaui::scene::layout::VBox>();
     for (const auto& [name, control] : c)
         box->getChildren().add(control);
@@ -493,6 +548,50 @@ TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
     frame();
     for (const auto& [name, k] : c)
         std::printf("%-34s pref %7.2f x %7.2f  min %7.2f x %7.2f\n", name.c_str(), k->prefWidth(-1), k->prefHeight(-1), k->minWidth(-1), k->minHeight(-1));
+}
+
+// Every size that ProbeSizes.java measured, to a hundredth of a pixel; the sizes that differ are named with what they are
+// here, so that a change of them shows.
+TEST_F(PublicSkins, SizesOfJavaFX)
+{
+    const auto c = measuredControls();
+    auto box = std::make_shared<cnaui::scene::layout::VBox>();
+    for (const auto& [name, control] : c)
+        box->getChildren().add(control);
+    show(box, 600, 3000);
+    frame();
+    // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
+    const std::map<std::string, std::array<double, 4>> different{
+        {"RadioButton", {60.82, 17.6, 36.4, 17.6}},
+        {"TextArea", {546.2, 174.6, 53.42, 32.27}},
+        {"Spinner", {170.25, 24.0, 46.0, 24.0}},
+        {"ComboBox items", {85.0, 24.0, 50.0, 24.0}},
+        {"ChoiceBox", {73.4, 24.0, 55.4, 24.0}},
+        {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
+        {"ColorPicker", {140.0, 24.0, 50.0, 24.0}},
+        {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
+        {"TableView", {247.21, 400.0, 34.0, 34.0}},
+        {"ToolBar", {51.0, 34.0, 34.0, 34.0}},
+        {"MenuBar", {59.0, 27.0, 27.0, 27.0}},
+        {"Pagination", {166.0, 46.0, 166.0, 46.0}},
+        {"ScrollPane", {51.77, 18.0, 44.0, 44.0}}
+    };
+    int exact = 0;
+    for (const auto& [name, k] : c)
+    {
+        const std::string all = SIZES_OF_JAVAFX;
+        const auto at = all.find("\n" + name + " ");
+        ASSERT_NE(at, std::string::npos) << name;
+        double fx[4] = {};
+        ASSERT_EQ(std::sscanf(all.c_str() + at + 35, " pref %lf x %lf min %lf x %lf", &fx[0], &fx[1], &fx[2], &fx[3]), 4) << name;
+        const double ours[4] = {k->prefWidth(-1), k->prefHeight(-1), k->minWidth(-1), k->minHeight(-1)};
+        const auto known = different.find(name);
+        for (int i = 0; i < 4; ++i)
+            EXPECT_NEAR(ours[i], known != different.end() ? known->second[static_cast<std::size_t>(i)] : fx[i], 0.011)
+                << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
+        exact += known == different.end() ? 1 : 0;
+    }
+    EXPECT_GE(exact, 26);
 }
 
 #include <set>

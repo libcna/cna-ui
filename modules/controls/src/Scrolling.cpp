@@ -106,8 +106,8 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + right + (vertical() ? thickness() : 100); }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + bottom + (vertical() ? 100 : thickness()); }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + right + (vertical() ? thickness() : 2 * MIN_THUMB); }
-            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + bottom + (vertical() ? 2 * MIN_THUMB : thickness()); }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + right + (vertical() ? thickness() : minLength()); }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + bottom + (vertical() ? minLength() : thickness()); }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return vertical() ? control().prefWidth(-1) : layout::Region::MAX_VALUE; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return vertical() ? layout::Region::MAX_VALUE : control().prefHeight(-1); }
             void layoutChildren(double x, double y, double w, double h) override
@@ -141,6 +141,8 @@ namespace cnaui::scene::control
         private:
             static constexpr double MIN_THUMB = 20;
             [[nodiscard]] bool vertical() const { return getSkinnable().getOrientation() == Orientation::VERTICAL; }
+            /// As measured in JavaFX: 52 for a bar that is 15 thick, which is its two buttons and twice its thickness.
+            [[nodiscard]] double minLength() const { return 2 * (thickness() - 4) + 2 * thickness(); }
             [[nodiscard]] double thickness() const { return std::max(vertical() ? track_->prefWidth(-1) : track_->prefHeight(-1), vertical() ? thumb_->prefWidth(-1) : thumb_->prefHeight(-1)); }
             [[nodiscard]] double along(Point2D p) const { return vertical() ? p.getY() : p.getX(); }
             [[nodiscard]] double trackLength() const { return vertical() ? track_->getHeight() : track_->getWidth(); }

@@ -405,8 +405,9 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { (void)left, (void)right; return detail::LIST_WIDTH; }
             [[nodiscard]] double computePrefHeight(double, double, double, double, double) const override { return 400; }
-            [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 34; }
-            [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 34; }
+            // As in JavaFX the least size is what the insets take: 2 by 2.
+            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r; }
+            [[nodiscard]] double computeMinHeight(double, double t, double, double b, double) const override { return t + b; }
             void layoutChildren(double x, double y, double w, double h) override { flow_->resizeRelocate(x, y, w, h); }
 
         private:

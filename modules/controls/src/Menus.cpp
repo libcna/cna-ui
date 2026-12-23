@@ -811,6 +811,7 @@ namespace cnaui::scene::control
             [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return Base::computeMinWidth(h, t, r, b, l) + arrowWidth(); }
             [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return Base::computePrefWidth(h, t, r, b, l) + arrowWidth(); }
             [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override { return Base::computePrefHeight(w < 0 ? -1 : std::max(0.0, w - arrowWidth()), t, r, b, l); }
+            [[nodiscard]] double computeMinHeight(double w, double t, double r, double b, double l) const override { return computePrefHeight(w, t, r, b, l); } // as high as it wants to be, as in JavaFX
             void layoutChildren(double x, double y, double w, double h) override
             {
                 const double aw = arrowWidth();
