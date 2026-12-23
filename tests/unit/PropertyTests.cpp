@@ -3,7 +3,11 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
 
 #include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
@@ -541,4 +545,94 @@ TEST(JavaFormat, AsStringFormatOfJava) // every result is that of String.format(
     EXPECT_EQ(width.asString()->get(), "7.0");
     EXPECT_EQ(width.asString("%.1f")->get(), "7.0");
     EXPECT_THROW((void)Bindings::format("%d %d", count), std::invalid_argument);
+}
+
+// JavaFX 21, tools/javafx-probes/BindingsConstantLab.java (bindingsconstant-fx.txt): Bindings.add, subtract, multiply,
+// divide, max and min take a constant on either side, and the result is of the wider kind.
+namespace
+{
+    template <typename T>
+    std::string kindOf()
+    {
+        if constexpr (std::is_same_v<T, int>)
+            return "IntegerBinding";
+        else if constexpr (std::is_same_v<T, long long>)
+            return "LongBinding";
+        else if constexpr (std::is_same_v<T, float>)
+            return "FloatBinding";
+        else
+            return "DoubleBinding";
+    }
+    template <typename B>
+    std::string described(const std::string& what, const B& binding)
+    {
+        using T = std::decay_t<decltype(binding->get())>;
+        const auto value = binding->get();
+        const std::string text = std::is_integral_v<T> ? std::to_string(value) : cnaui::detail::javaText(static_cast<double>(value));
+        return what + " = " + text + " (" + kindOf<T>() + ")\n";
+    }
+}
+
+TEST(Bindings, ConstantsOnEitherSideLikeJavaFX)
+{
+    using cnaui::beans::binding::Bindings;
+    cnaui::beans::property::IntegerProperty i(7);
+    cnaui::beans::property::LongProperty l(7);
+    cnaui::beans::property::FloatProperty f(7.5f);
+    cnaui::beans::property::DoubleProperty d(7.5);
+    std::string shown;
+    shown += described("add(i, 2)", Bindings::add(i, 2));
+    shown += described("add(2, i)", Bindings::add(2, i));
+    shown += described("add(i, 2L)", Bindings::add(i, 2LL));
+    shown += described("add(i, 2.5f)", Bindings::add(i, 2.5f));
+    shown += described("add(i, 2.5)", Bindings::add(i, 2.5));
+    shown += described("add(l, 2)", Bindings::add(l, 2));
+    shown += described("add(f, 2)", Bindings::add(f, 2));
+    shown += described("add(f, 2L)", Bindings::add(f, 2LL));
+    shown += described("add(d, 2f)", Bindings::add(d, 2.0f));
+    shown += described("subtract(i, 2)", Bindings::subtract(i, 2));
+    shown += described("subtract(2, i)", Bindings::subtract(2, i));
+    shown += described("multiply(d, 2)", Bindings::multiply(d, 2));
+    shown += described("multiply(3.0, i)", Bindings::multiply(3.0, i));
+    shown += described("divide(i, 2)", Bindings::divide(i, 2));
+    shown += described("divide(20, i)", Bindings::divide(20, i));
+    shown += described("divide(i, 2.0)", Bindings::divide(i, 2.0));
+    shown += described("divide(l, 2)", Bindings::divide(l, 2));
+    shown += described("max(i, 9)", Bindings::max(i, 9));
+    shown += described("max(9.5, i)", Bindings::max(9.5, i));
+    shown += described("min(i, 3L)", Bindings::min(i, 3LL));
+    shown += described("min(3f, d)", Bindings::min(3.0f, d));
+    EXPECT_EQ(shown, R"(add(i, 2) = 9 (IntegerBinding)
+add(2, i) = 9 (IntegerBinding)
+add(i, 2L) = 9 (LongBinding)
+add(i, 2.5f) = 9.5 (FloatBinding)
+add(i, 2.5) = 9.5 (DoubleBinding)
+add(l, 2) = 9 (LongBinding)
+add(f, 2) = 9.5 (FloatBinding)
+add(f, 2L) = 9.5 (FloatBinding)
+add(d, 2f) = 9.5 (DoubleBinding)
+subtract(i, 2) = 5 (IntegerBinding)
+subtract(2, i) = -5 (IntegerBinding)
+multiply(d, 2) = 15.0 (DoubleBinding)
+multiply(3.0, i) = 21.0 (DoubleBinding)
+divide(i, 2) = 3 (IntegerBinding)
+divide(20, i) = 2 (IntegerBinding)
+divide(i, 2.0) = 3.5 (DoubleBinding)
+divide(l, 2) = 3 (LongBinding)
+max(i, 9) = 9 (IntegerBinding)
+max(9.5, i) = 9.5 (DoubleBinding)
+min(i, 3L) = 3 (LongBinding)
+min(3f, d) = 3.0 (DoubleBinding)
+)");
+    // JavaFX throws ArithmeticException when the value of an integer division by zero is asked for; CNAUI throws
+    // std::domain_error then (differences.md). A division of decimals gives Infinity.
+    const auto byZero = Bindings::divide(i, 0);
+    EXPECT_THROW((void)byZero->get(), std::domain_error);
+    EXPECT_TRUE(std::isinf(Bindings::divide(d, 0)->get()));
+    // A binding follows its observable; an expression's result can stand on either side as well.
+    const auto sum = Bindings::add(i, 2);
+    i.set(10);
+    EXPECT_EQ(sum->get(), 12);
+    EXPECT_DOUBLE_EQ(Bindings::multiply(Bindings::multiply(d, d), 2.0)->get(), 112.5);
+    EXPECT_EQ(Bindings::subtract(100, Bindings::add(i, i))->get(), 80);
 }

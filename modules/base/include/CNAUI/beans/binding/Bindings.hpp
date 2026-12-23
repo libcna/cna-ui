@@ -98,6 +98,76 @@ namespace cnaui::beans::binding
             return combine(a, b, [](A x, B y) { return std::min<C>(static_cast<C>(x), static_cast<C>(y)); });
         }
 
+        /// The same with a constant on either side. The kind of the result is that of JavaFX (BindingsConstantLab): the
+        /// wider of the two, as std::common_type gives it.
+        /// @{
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto add(const value::ObservableValue<A>& a, B b)
+        {
+            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x + b); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto add(A a, const value::ObservableValue<B>& b)
+        {
+            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a + y); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto subtract(const value::ObservableValue<A>& a, B b)
+        {
+            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x - b); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto subtract(A a, const value::ObservableValue<B>& b)
+        {
+            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a - y); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto multiply(const value::ObservableValue<A>& a, B b)
+        {
+            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x * b); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto multiply(A a, const value::ObservableValue<B>& b)
+        {
+            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a * y); });
+        }
+        /// Integer division by zero throws std::domain_error when the value is computed.
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto divide(const value::ObservableValue<A>& a, B b)
+        {
+            return map(a, [b](A x) { return divideValues(x, b); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto divide(A a, const value::ObservableValue<B>& b)
+        {
+            return map(b, [a](B y) { return divideValues(a, y); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto max(const value::ObservableValue<A>& a, B b)
+        {
+            using C = std::common_type_t<A, B>;
+            return map(a, [b](A x) { return std::max<C>(static_cast<C>(x), static_cast<C>(b)); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto max(A a, const value::ObservableValue<B>& b)
+        {
+            using C = std::common_type_t<A, B>;
+            return map(b, [a](B y) { return std::max<C>(static_cast<C>(a), static_cast<C>(y)); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto min(const value::ObservableValue<A>& a, B b)
+        {
+            using C = std::common_type_t<A, B>;
+            return map(a, [b](A x) { return std::min<C>(static_cast<C>(x), static_cast<C>(b)); });
+        }
+        template <Numeric A, Numeric B>
+        [[nodiscard]] static auto min(A a, const value::ObservableValue<B>& b)
+        {
+            using C = std::common_type_t<A, B>;
+            return map(b, [a](B y) { return std::min<C>(static_cast<C>(a), static_cast<C>(y)); });
+        }
+        /// @}
+
         template <typename T>
         [[nodiscard]] static BindingPtr<bool> equal(const value::ObservableValue<T>& a, const value::ObservableValue<T>& b)
         {
@@ -265,6 +335,20 @@ namespace cnaui::beans::binding
         }
 
         /// The same for results of other expressions, which are pointers. @{
+#define CNAUI_BINDINGS_POINTER_FORM(name)                                                                                  \
+    template <typename A, typename B>                                                                                      \
+        requires(requires(const A& a) { a->getValue(); } || requires(const B& b) { b->getValue(); })                     \
+    [[nodiscard]] static auto name(const A& a, const B& b)                                                                 \
+    {                                                                                                                      \
+        return name(observable(a), observable(b));                                                                         \
+    }
+        CNAUI_BINDINGS_POINTER_FORM(add)
+        CNAUI_BINDINGS_POINTER_FORM(subtract)
+        CNAUI_BINDINGS_POINTER_FORM(multiply)
+        CNAUI_BINDINGS_POINTER_FORM(divide)
+        CNAUI_BINDINGS_POINTER_FORM(max)
+        CNAUI_BINDINGS_POINTER_FORM(min)
+#undef CNAUI_BINDINGS_POINTER_FORM
         template <typename A, typename B>
             requires(requires(const A& a) { a->getValue(); } || requires(const B& b) { b->getValue(); })
         [[nodiscard]] static BindingPtr<bool> and_(const A& a, const B& b) { return and_(observable(a), observable(b)); }
