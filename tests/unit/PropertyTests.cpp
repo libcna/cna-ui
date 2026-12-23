@@ -2,7 +2,12 @@
 // Expected values marked "JavaFX 21" were observed by running the same steps on OpenJFX 21.0.5.
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <limits>
+
 #include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/collections/ObservableMap.hpp"
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/util/Duration.hpp"
 #include "CNAUI/util/converter/NumberStringConverter.hpp"
@@ -39,6 +44,101 @@ TEST(Property, ChangeListenerGetsOldAndNewValue)
     name.set("b");
     name.set("c");
     EXPECT_EQ(log, (std::vector<std::string>{"a>b", "b>c"}));
+}
+
+// JavaFX 21, tools/javafx-probes/NanLab.java (nan-fx.txt): a property that is set compares with != (NaN is set again and
+// invalidates again; 0.0 and -0.0 are the same), its change listeners and the collections compare as equals() does
+// (two NaN are the same, 0.0 and -0.0 are not). The lines of an ObjectProperty<Double> are left out: JavaFX compares
+// its boxes by reference when it is set, values here have no identity.
+TEST(Property, FloatingValuesAreComparedAsInJavaFX)
+{
+    const char* const javafx = R"fx(set NaN
+  double invalidated
+  double changed 0.0 -> NaN
+  float invalidated
+  float changed 0.0 -> NaN
+set NaN
+  double invalidated
+  float invalidated
+set 0.0
+  double invalidated
+  double changed NaN -> 0.0
+  float invalidated
+  float changed NaN -> 0.0
+set -0.0
+set -0.0
+set 0.0
+set Infinity
+  double invalidated
+  double changed 0.0 -> Infinity
+  float invalidated
+  float changed 0.0 -> Infinity
+set Infinity
+set NaN twice without reading in between
+  double invalidated
+  double changed Infinity -> NaN
+  double invalidated
+list indexOf NaN 0, contains -0.0 false, indexOf -0.0 -1
+map put NaN again
+map put 0.0, then -0.0
+  map a NaN -> 0.0
+  map a 0.0 -> -0.0
+change listener limits NaN: value NaN, 1 call(s)
+)fx";
+    std::string log;
+    const auto line = [&log](const std::string& text) { log += text + "\n"; };
+    DoubleProperty d(0);
+    FloatProperty f(0);
+    const auto watch = [&line](const std::string& name, auto& property) {
+        property.addListener([&line, name](const Observable&) { line("  " + name + " invalidated"); });
+        property.addListener([&line, name](const auto&, const auto& a, const auto& b) { line("  " + name + " changed " + detail::javaText(a) + " -> " + detail::javaText(b)); });
+    };
+    watch("double", d);
+    watch("float", f);
+    const double nan = std::numeric_limits<double>::quiet_NaN(), infinity = std::numeric_limits<double>::infinity();
+    for (const double v : {nan, nan, 0.0, -0.0, -0.0, 0.0, infinity, infinity})
+    {
+        line("set " + detail::javaText(v));
+        d.set(v);
+        (void)d.get();
+        f.set(static_cast<float>(v));
+        (void)f.get();
+    }
+    line("set NaN twice without reading in between");
+    d.set(nan);
+    d.set(nan);
+    (void)d.get();
+
+    auto list = collections::FXCollections::observableArrayList<double>(nan, 0.0);
+    line("list indexOf NaN " + std::to_string(list->indexOf(nan)) + ", contains -0.0 " + (list->contains(-0.0) ? "true" : "false") + ", indexOf -0.0 " +
+         std::to_string(list->indexOf(-0.0)));
+    collections::ObservableMap<std::string, double> map;
+    map.put("a", nan);
+    map.addListener([&line](const collections::ObservableMap<std::string, double>::Change& c) { line("  map " + c.getKey() + " " + detail::javaText(c.getValueRemoved()) + " -> " + detail::javaText(c.getValueAdded())); });
+    line("map put NaN again");
+    map.put("a", nan);
+    line("map put 0.0, then -0.0");
+    map.put("a", 0.0);
+    map.put("a", -0.0);
+
+    // A change listener that limits the value and sets it again ends for NaN. (One that listens to invalidation ends
+    // neither in JavaFX nor here, so it is not tried.)
+    DoubleProperty limited(0);
+    int calls = 0;
+    limited.addListener([&](const auto&, const double&, const double& now) {
+        ASSERT_LE(++calls, 10) << "does not end";
+        limited.set(std::clamp(now, 0.0, 10.0));
+    });
+    limited.set(nan);
+    line("change listener limits NaN: value " + detail::javaText(limited.get()) + ", " + std::to_string(calls) + " call(s)");
+    EXPECT_EQ(log, javafx);
+
+    auto replaced = collections::FXCollections::observableArrayList<double>(nan, -0.0, 0.0);
+    EXPECT_TRUE(collections::FXCollections::replaceAll(*replaced, nan, 1.0));
+    EXPECT_TRUE(collections::FXCollections::replaceAll(*replaced, -0.0, 2.0));
+    EXPECT_EQ(replaced->asVector(), (std::vector<double>{1.0, 2.0, 0.0}));
+    EXPECT_TRUE(replaced->removeAll(std::vector<double>{0.0}));
+    EXPECT_EQ(replaced->asVector(), (std::vector<double>{1.0, 2.0}));
 }
 
 TEST(Property, SubscribeVariants)

@@ -413,8 +413,8 @@ namespace cnaui::scene::control::skin
             underline_->setOpacity(there ? 1 : 0);
             if (const auto range = there ? measured.range(index, end) : std::vector<geometry::Bounds>(); !range.empty())
             {
-                const auto& line = measured.lines()[static_cast<std::size_t>(measured.lineOf(index))];
-                const double below = std::round(ty) + std::round(line.y + line.ascent) + 1.5;
+                const auto& marked = measured.lines()[static_cast<std::size_t>(measured.lineOf(index))];
+                const double below = std::round(ty) + std::round(marked.y + marked.ascent) + 1.5;
                 underline_->setStartX(std::round(tx) + range.front().getMinX());
                 underline_->setEndX(std::round(tx) + range.front().getMaxX());
                 underline_->setStartY(below);

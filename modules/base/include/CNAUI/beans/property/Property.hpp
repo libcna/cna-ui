@@ -62,7 +62,7 @@ namespace cnaui::beans::property
         {
             if (isBound())
                 throw std::runtime_error(describe() + "A bound value cannot be set.");
-            if (detail::valuesEqual(value_, newValue))
+            if (detail::settingChangesNothing(value_, newValue))
                 return;
             value_ = std::move(newValue);
             markInvalid();
@@ -205,7 +205,7 @@ namespace cnaui::beans::property
         /// Replaces the value even when the property is bound. For owners only.
         void storeValue(T newValue)
         {
-            if (detail::valuesEqual(value_, newValue))
+            if (detail::settingChangesNothing(value_, newValue))
                 return;
             value_ = std::move(newValue);
             markInvalid();

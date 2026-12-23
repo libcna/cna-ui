@@ -1,0 +1,46 @@
+set NaN
+  double invalidated
+  double changed 0.0 -> NaN
+  float invalidated
+  float changed 0.0 -> NaN
+  object invalidated
+  object changed 0.0 -> NaN
+set NaN
+  double invalidated
+  float invalidated
+  object invalidated
+set 0.0
+  double invalidated
+  double changed NaN -> 0.0
+  float invalidated
+  float changed NaN -> 0.0
+  object invalidated
+  object changed NaN -> 0.0
+set -0.0
+  object invalidated
+  object changed 0.0 -> -0.0
+set -0.0
+  object invalidated
+set 0.0
+  object invalidated
+  object changed -0.0 -> 0.0
+set Infinity
+  double invalidated
+  double changed 0.0 -> Infinity
+  float invalidated
+  float changed 0.0 -> Infinity
+  object invalidated
+  object changed 0.0 -> Infinity
+set Infinity
+  object invalidated
+set NaN twice without reading in between
+  double invalidated
+  double changed Infinity -> NaN
+  double invalidated
+list indexOf NaN 0, contains -0.0 false, indexOf -0.0 -1
+map put NaN again
+map put 0.0, then -0.0
+  map a NaN -> 0.0
+  map a 0.0 -> -0.0
+change listener limits NaN: value NaN, 1 call(s)
+  invalidation listener: does not end

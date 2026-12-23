@@ -138,9 +138,10 @@ namespace cnaui::collections
         static bool replaceAll(ObservableList<T>& list, const T& value, const T& with)
         {
             auto items = list.asVector();
-            if (std::ranges::find(items, value) == items.end())
+            const auto same = [&value](const T& item) { return detail::valuesEqual(item, value); };
+            if (std::ranges::none_of(items, same))
                 return false;
-            std::ranges::replace(items, value, with);
+            std::ranges::replace_if(items, same, with);
             return list.setAll(std::move(items));
         }
         template <typename T>

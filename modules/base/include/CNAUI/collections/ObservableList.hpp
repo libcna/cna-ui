@@ -48,10 +48,10 @@ namespace cnaui::collections
         [[nodiscard]] const_iterator end() const { return items_.end(); }
         [[nodiscard]] const std::vector<T>& asVector() const { return items_; }
 
-        /// Index of the first equal element, or -1.
+        /// Index of the first equal element, or -1. Elements are compared as Java's equals() does (NaN is found).
         [[nodiscard]] int indexOf(const T& item) const
         {
-            const auto it = std::ranges::find(items_, item);
+            const auto it = std::ranges::find_if(items_, [&item](const T& element) { return detail::valuesEqual(element, item); });
             return it == items_.end() ? -1 : static_cast<int>(it - items_.begin());
         }
         [[nodiscard]] bool contains(const T& item) const { return indexOf(item) >= 0; }
@@ -167,7 +167,7 @@ namespace cnaui::collections
     public:
         bool removeAll(const std::vector<T>& items)
         {
-            return removeWhere([&items](const T& item) { return std::ranges::find(items, item) != items.end(); });
+            return removeWhere([&items](const T& item) { return std::ranges::any_of(items, [&item](const T& other) { return detail::valuesEqual(item, other); }); });
         }
         template <typename... Items>
             requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items &&, T> && ...))
@@ -177,7 +177,7 @@ namespace cnaui::collections
         }
         bool retainAll(const std::vector<T>& items)
         {
-            return removeWhere([&items](const T& item) { return std::ranges::find(items, item) == items.end(); });
+            return removeWhere([&items](const T& item) { return std::ranges::none_of(items, [&item](const T& other) { return detail::valuesEqual(item, other); }); });
         }
         template <typename... Items>
             requires(sizeof...(Items) > 0 && (std::is_convertible_v<Items &&, T> && ...))

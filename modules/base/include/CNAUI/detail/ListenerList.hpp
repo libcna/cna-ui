@@ -2,7 +2,10 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
+#include <concepts>
 #include <cstdint>
+#include <type_traits>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -119,8 +122,23 @@ namespace cnaui::detail
         std::shared_ptr<State> state_;
     };
 
+    /// Whether two values are the same as Java's equals() decides it, which is how change events and collections of
+    /// JavaFX compare: two NaN are the same, 0.0 and -0.0 are not. Types without == are never the same.
     template <typename T>
     [[nodiscard]] bool valuesEqual(const T& a, const T& b)
+    {
+        if constexpr (std::is_floating_point_v<T>)
+            return a == b ? std::signbit(a) == std::signbit(b) : std::isnan(a) && std::isnan(b);
+        else if constexpr (requires { { a == b } -> std::convertible_to<bool>; })
+            return a == b;
+        else
+            return false;
+    }
+
+    /// Whether setting @p b on a property that holds @p a changes nothing, as JavaFX decides it with !=: NaN always
+    /// differs, so that a property set to NaN again is invalidated again, and 0.0 is the same as -0.0.
+    template <typename T>
+    [[nodiscard]] bool settingChangesNothing(const T& a, const T& b)
     {
         if constexpr (requires { { a == b } -> std::convertible_to<bool>; })
             return a == b;

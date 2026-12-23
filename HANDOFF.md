@@ -24,10 +24,12 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 
 ## 2. State
 
-- Branch `develop`. The last commit of the work is the one that adds this file; `git log --oneline | head -30` tells
-  what the last steps were, each commit message says what was measured and adopted.
-- `ctest`: 524 of 524 tests pass (497 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand). The unit suite ran clean under valgrind after the last change of focus handling.
+- Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
+  `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
+  was measured and adopted.
+- `ctest`: 525 of 525 tests pass (498 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 498 of
+  498. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -187,6 +189,8 @@ They are in `docs/api-compatibility/differences.md` and in the tests. The ones t
   lines are `whole(line gap)` apart. A text area counts its rows with the unrounded line height.
 - The padding of a label is rounded up and not counted when the label shows nothing.
 - `-fx-cell-size`: 24, the default, means "as high as the content"; a list cell is the greater of both otherwise.
+- Setting a property compares with `==` (`detail::settingChangesNothing`), change listeners and collections compare as
+  Java's `equals()` (`detail::valuesEqual`): NaN set again invalidates again but is no change, 0.0 and -0.0 differ.
 - A window counts as showing from `WINDOW_SHOWING`; windows owned by a hidden window hide. A node is in one place
   only (child, root or clip). The scene knows the new focus owner before the listeners hear of it.
 
@@ -209,9 +213,6 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
 
 Behaviour and structure:
 
-- `detail::valuesEqual()` in `CNAUI/detail/ListenerList.hpp` should take two NaN as equal: a property whose change
-  handler limits the value and sets it again never ends for NaN. `Slider` is repaired alone. The header is included
-  everywhere, so do it together with other changes of headers of `base`.
 - Style classes of parts that differ from JavaFX (`StructureLab.java`, the disabled test
   `PublicSkins.DISABLED_PrintStructure`): the text of a `MenuButton` is a child and not a `label`; the title of a
   `TitledPane` holds a `label` where JavaFX has the `text`; the text of a text input is a node `content`, not `text`;

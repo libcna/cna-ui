@@ -143,6 +143,10 @@ page describes what is different although the name is the same.
   of its methods, what a filtered and a sorted view report, the order of invalidation and change listeners, lazy bindings and
   properties that are bound in both directions. Two things differ: a text has no `null` apart from the empty text, and
   `subscribe()` with a function without arguments does not compute a lazy value, as `addListener()` does.
+- **Numbers of floating point** are compared as in JavaFX (`Property.FloatingValuesAreComparedAsInJavaFX`): setting a property
+  compares with `!=`, so NaN set again invalidates again and 0.0 does not become -0.0; change listeners and collections compare as
+  Java's `equals()`, so they do not report NaN replaced by NaN, `indexOf(NaN)` finds it and 0.0 and -0.0 are different elements. An
+  `ObjectProperty<Double>` of JavaFX is invalidated by every new box, even of the same number; here it is a `DoubleProperty`.
 - **Extractors.** `FXCollections::observableArrayList<T>(extractor)` reports `wasUpdated()` like JavaFX. The extractor returns a
   `std::vector<beans::Observable*>`, and these observables must live as long as the element is in the list, so the elements are usually
   shared pointers.

@@ -39,7 +39,7 @@ namespace cnaui::scene::input
         explicit KeyCombination(KeyCode code, Down... down) : code_(code)
         {
             checkKey();
-            unsigned given = 0;
+            [[maybe_unused]] unsigned given = 0; // unused without modifiers
             (require(down, given), ...);
         }
         KeyCombination(KeyCode code, ModifierValue shift, ModifierValue control, ModifierValue alt, ModifierValue meta, ModifierValue shortcut)
@@ -114,7 +114,7 @@ namespace cnaui::scene::input
         template <typename... Down>
         explicit KeyCharacterCombination(std::string_view character, Down... down) : KeyCombination(character)
         {
-            unsigned given = 0;
+            [[maybe_unused]] unsigned given = 0; // unused without modifiers
             (require(down, given), ...);
         }
         [[nodiscard]] const std::string& getCharacter() const { return character(); }
