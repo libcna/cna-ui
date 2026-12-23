@@ -67,6 +67,12 @@ namespace cnaui::scene
         [[nodiscard]] virtual double computePrefHeight(double width) const;
         [[nodiscard]] Bounds computeLayoutBounds() const override { return childBounds(); }
         [[nodiscard]] Bounds computeContentBounds() const override { return childBounds(); }
+
+    public:
+        /// Around the children as they are seen, not around the box of all of them.
+        [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
+
+    protected:
         [[nodiscard]] Bounds childBounds() const;
         [[nodiscard]] bool isPerformingLayout() const { return performingLayout_; }
         /// Called after children were added or removed.

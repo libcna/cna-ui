@@ -55,6 +55,12 @@ namespace cnaui::scene::shape
         /// How far the outline reaches beyond the figure.
         [[nodiscard]] double strokeReach() const;
         [[nodiscard]] Bounds computeLayoutBounds() const override;
+
+    public:
+        /// A circle and an ellipse stay round when they are turned; other shapes are their boxes.
+        [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
+
+    protected:
         void paint(detail::Painter& painter) const override;
         [[nodiscard]] bool paintsOverlapping() const override { return hasStroke() && getFill().isVisible(); }
 

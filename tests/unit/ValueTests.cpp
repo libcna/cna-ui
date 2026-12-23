@@ -437,7 +437,7 @@ TEST(ValuesLikeJavaFX, Geometry)
     SAME(s, "Point2D", Point2D(1, 2.5).toString());
     SAME(s, "Point2D ops", javaText(Point2D(3, 4).magnitude()) + " " + Point2D(3, 4).normalize().toString() + " " + javaText(Point2D(1, 0).angle(Point2D(0, 1))) + " " +
                                Point2D(1, 2).midpoint(Point2D(3, 6)).toString() + " " + javaText(Point2D(1, 2).dotProduct(3, 4)) + " " + javaText(Point2D(0, 0).distance(3, 4)));
-    EXPECT_NEAR(Point2D(0, 0).angle(Point2D(1, 0), Point2D(1, 1)), 45, 1e-9); // JavaFX: 45.00000000000001
+    SAME(s, "Point2D angle 3", javaText(Point2D(0, 0).angle(Point2D(1, 0), Point2D(1, 1))));
     SAME(s, "Point2D interpolate", Point2D(0, 0).interpolate(Point2D(10, 20), 0.25).toString());
     SAME(s, "Insets", Insets(1, 2, 3, 4).toString());
     SAME(s, "Insets one", Insets(5).toString());
@@ -732,6 +732,6 @@ TEST(ValuesLikeJavaFX, MoreTextsOfColorsPaintsAndDurations)
                              "LINEAR-GRADIENT(to right, red, blue)"})
         SAME(s, std::string("paint ") + text, tryIt([&] { return Paint::valueOf(text).toString(); }));
     EXPECT_EQ(Point2D(3, 4).normalize().toString() + " | " + Point2D(0, 0).normalize().toString() + " | " + Point2D(1, 1).normalize().toString() + " | " + javaText(Point2D(0, 0).angle(1, 0)) + " | " +
-                  std::string(Point2D(1, 1).angle(Point2D(1, 1)) < 1e-5 ? "0.0" : "not 0") + " | " + javaText(Point2D(1, 0).angle(-1, 0)) + " | " + Point2D(1, 2).multiply(3).toString(),
+                  javaText(Point2D(1, 1).angle(Point2D(1, 1))) + " | " + javaText(Point2D(1, 0).angle(-1, 0)) + " | " + Point2D(1, 2).multiply(3).toString(),
               "Point2D [x = 0.6, y = 0.8] | Point2D [x = 0.0, y = 0.0] | Point2D [x = 0.7071067811865475, y = 0.7071067811865475] | NaN | 0.0 | 180.0 | Point2D [x = 3.0, y = 6.0]");
 }

@@ -126,6 +126,12 @@ namespace cnaui::scene::layout
         [[nodiscard]] virtual double computeMaxHeight(double) const { return MAX_VALUE; }
         [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
         [[nodiscard]] Bounds computeContentBounds() const override;
+
+    public:
+        /// A region is a box of its own, whatever is in it.
+        [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override { return Node::transformedBounds(matrix); }
+
+    protected:
         void childLayoutBoundsChanged() override { requestLayout(); }
         [[nodiscard]] std::optional<double> shadowCorner() const override;
         [[nodiscard]] bool paintsOverlapping() const override;

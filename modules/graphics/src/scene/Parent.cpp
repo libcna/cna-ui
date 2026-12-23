@@ -206,6 +206,17 @@ namespace cnaui::scene
         return bounds;
     }
 
+    Node::Bounds Parent::transformedBounds(const transform::Matrix& matrix) const
+    {
+        if (getEffect() || getClip()) // which change what is seen of the whole
+            return Node::transformedBounds(matrix);
+        Bounds bounds;
+        for (const auto& child : children_)
+            if (child->isVisible())
+                bounds = bounds.united(child->transformedBounds(matrix * child->getLocalToParentTransform()));
+        return bounds;
+    }
+
     bool Parent::contains(double x, double y) const
     {
         return std::ranges::any_of(children_, [&](const NodePtr& child) { return child->isVisible() && child->contains(child->parentToLocal({x, y})); });

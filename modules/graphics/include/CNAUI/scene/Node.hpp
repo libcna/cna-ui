@@ -187,6 +187,11 @@ namespace cnaui::scene
         [[nodiscard]] Bounds localToParent(const Bounds& b) const { return getLocalToParentTransform().transform(b); }
         [[nodiscard]] Bounds localToScene(const Bounds& b) const { return getLocalToSceneTransform().transform(b); }
         [[nodiscard]] Bounds sceneToLocal(const Bounds& b) const;
+        [[nodiscard]] Bounds parentToLocal(const Bounds& b) const;
+        /// The box around what the node shows, in the coordinates that @p matrix leads to from its own. It is as small
+        /// as what is seen: a group asks its children, and a circle is still round when it is turned. The bounds in the
+        /// parent are these for the transform of the node. Not part of JavaFX.
+        [[nodiscard]] virtual Bounds transformedBounds(const transform::Matrix& matrix) const;
         [[nodiscard]] Point2D localToScreen(Point2D p) const;
         [[nodiscard]] Bounds localToScreen(const Bounds& b) const;
         [[nodiscard]] Point2D screenToLocal(Point2D p) const;

@@ -139,7 +139,7 @@ namespace cnaui::scene::effect
             return kernel;
         }
         /// Width of one box for the shadow of a given width.
-        double boxWidth(double width) { return std::max(1.0, std::floor(width / 3)); }
+        double boxWidth(double width) { return std::max(1.0, std::round(width / 3)); }
         int passes(BlurType type) { return type == BlurType::ONE_PASS_BOX ? 1 : type == BlurType::TWO_PASS_BOX ? 2 : 3; }
         Kernel shadowKernel(BlurType type, double width, double scale)
         {
@@ -147,7 +147,9 @@ namespace cnaui::scene::effect
         }
         double shadowReach(BlurType type, double width)
         {
-            return type == BlurType::GAUSSIAN ? std::max(0.0, (width - 1) / 2) : std::ceil((boxWidth(width) - 1) / 2) * passes(type);
+            // As measured in JavaFX for radii from 0 to 127: all passes together, rounded up once; a Gaussian shadow
+            // reaches as far as its radius, rounded up.
+            return type == BlurType::GAUSSIAN ? std::ceil(std::max(0.0, (width - 1) / 2)) : std::ceil((boxWidth(width) - 1) * passes(type) / 2);
         }
 
         /// Blurs along rows and columns; the result is larger by the reach of the kernels.
@@ -354,7 +356,7 @@ namespace cnaui::scene::effect
 
     // ---- Blurs --------------------------------------------------------------------------------
 
-    Bounds GaussianBlur::boundsFor(const Bounds& content) const { return input_.bounds(content).expanded(std::max(0.0, getRadius())); }
+    Bounds GaussianBlur::boundsFor(const Bounds& content) const { return input_.bounds(content).expanded(std::clamp(getRadius(), 0.0, 63.0)); }
     Raster GaussianBlur::apply(const EffectContext& context, const Raster& source) const
     {
         const Kernel kernel = gaussian(std::clamp(getRadius(), 0.0, 63.0) * context.scale);
@@ -365,7 +367,8 @@ namespace cnaui::scene::effect
     Bounds BoxBlur::boundsFor(const Bounds& content) const
     {
         const Bounds b = input_.bounds(content);
-        const double x = std::ceil(std::max(0.0, getWidth() - 1) / 2 * getIterations()), y = std::ceil(std::max(0.0, getHeight() - 1) / 2 * getIterations());
+        const int passes = std::clamp(getIterations(), 0, 3); // the limits of JavaFX, as for the picture
+        const double x = std::ceil(std::max(0.0, std::min(getWidth(), 255.0) - 1) / 2 * passes), y = std::ceil(std::max(0.0, std::min(getHeight(), 255.0) - 1) / 2 * passes);
         return {b.getMinX() - x, b.getMinY() - y, b.getWidth() + 2 * x, b.getHeight() + 2 * y};
     }
     Raster BoxBlur::apply(const EffectContext& context, const Raster& source) const

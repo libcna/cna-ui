@@ -332,6 +332,11 @@ namespace cnaui::scene
     }
     Node::Point2D Node::parentToLocal(Point2D p) const { return inverse(getLocalToParentTransform(), p); }
     Node::Point2D Node::sceneToLocal(Point2D p) const { return inverse(getLocalToSceneTransform(), p); }
+    Node::Bounds Node::parentToLocal(const Bounds& b) const
+    {
+        const Matrix& m = getLocalToParentTransform();
+        return m.determinant() == 0 ? Bounds() : m.createInverse().transform(b);
+    }
     Node::Bounds Node::sceneToLocal(const Bounds& b) const
     {
         const Matrix m = getLocalToSceneTransform();
@@ -359,7 +364,8 @@ namespace cnaui::scene
         return bounds;
     }
 
-    Node::Bounds Node::computeBoundsInParent() const { return getLocalToParentTransform().transform(getBoundsInLocal()); }
+    Node::Bounds Node::computeBoundsInParent() const { return transformedBounds(getLocalToParentTransform()); }
+    Node::Bounds Node::transformedBounds(const Matrix& matrix) const { return matrix.transform(getBoundsInLocal()); }
 
     void Node::requestRepaint() const
     {

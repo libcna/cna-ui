@@ -84,6 +84,25 @@ namespace cnaui::scene::shape
     }
 
     // The numbers of these rules are those that JavaFX 21 gives; see tests/unit/ShapeTests.cpp.
+    Node::Bounds Shape::transformedBounds(const transform::Matrix& matrix) const
+    {
+        const bool round = dynamic_cast<const Circle*>(this) != nullptr || dynamic_cast<const Ellipse*>(this) != nullptr;
+        const bool upright = matrix.getMxy() == 0 && matrix.getMyx() == 0;
+        if (!round || upright || getEffect() || getClip())
+            return Node::transformedBounds(matrix);
+        // The figure with its outline is an ellipse again, which is flattened where it will stand.
+        const Bounds box = getLayoutBounds();
+        if (box.isEmpty())
+            return box;
+        Path2D whole;
+        whole.addEllipse(box.getCenterX(), box.getCenterY(), box.getWidth() / 2, box.getHeight() / 2);
+        Bounds bounds;
+        for (const auto& line : whole.flatten(matrix, 0.0005))
+            for (const auto& point : line.points)
+                bounds = bounds.united({point.getX(), point.getY(), 0, 0});
+        return bounds;
+    }
+
     Node::Bounds Shape::computeLayoutBounds() const
     {
         const Bounds box = path().bounds();

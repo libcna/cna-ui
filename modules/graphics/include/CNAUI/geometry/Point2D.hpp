@@ -39,7 +39,8 @@ namespace cnaui::geometry
         /// Between two vectors in degrees, from 0 to 180; NaN when one of them has no length.
         [[nodiscard]] double angle(Point2D p) const
         {
-            const double lengths = magnitude() * p.magnitude();
+            // One root of the product, as in JavaFX: two equal directions are 0 degrees exactly.
+            const double lengths = std::sqrt((x_ * x_ + y_ * y_) * (p.x_ * p.x_ + p.y_ * p.y_));
             return lengths == 0.0 ? std::nan("") : std::acos(std::clamp(dotProduct(p) / lengths, -1.0, 1.0)) * 180.0 / std::numbers::pi;
         }
         [[nodiscard]] double angle(double x, double y) const { return angle({x, y}); }
