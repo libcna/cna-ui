@@ -1,0 +1,12 @@
+cell-size none font 9: row 24.00 pref 24.00 | cell 24.00 pref 17.00
+cell-size none font 13: row 24.00 pref 24.00 | cell 24.00 pref 22.00
+cell-size none font 20: row 33.00 pref 33.00 | cell 33.00 pref 33.00
+cell-size 18 font 9: row 18.00 pref 18.00 | cell 18.00 pref 17.00
+cell-size 18 font 13: row 18.00 pref 18.00 | cell 18.00 pref 22.00
+cell-size 18 font 20: row 18.00 pref 18.00 | cell 18.00 pref 33.00
+cell-size 30 font 9: row 30.00 pref 30.00 | cell 30.00 pref 17.00
+cell-size 30 font 13: row 30.00 pref 30.00 | cell 30.00 pref 22.00
+cell-size 30 font 20: row 33.00 pref 33.00 | cell 33.00 pref 33.00
+cell-size 2em font 9: row 18.00 pref 18.00 | cell 18.00 pref 17.00
+cell-size 2em font 13: row 26.00 pref 26.00 | cell 26.00 pref 22.00
+cell-size 2em font 20: row 40.00 pref 40.00 | cell 40.00 pref 33.00

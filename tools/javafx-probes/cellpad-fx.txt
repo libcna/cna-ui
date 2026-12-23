@@ -1,0 +1,12 @@
+TableView 9: .table-row-cell h 24.00 pref 24.00 min 17.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .table-cell h 24.00 pref 17.00 min 17.00 padding 1.5/1.5/1.5/1.5 insets 2.50/2.50/2.50/2.50
+TreeTableView 9: .tree-table-row-cell h 24.00 pref 24.00 min 16.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .tree-table-cell h 24.00 pref 16.00 min 16.00 padding 2.3/1.5/0.7/1.5 insets 3.30/2.50/1.70/2.50
+ListView 9: .list-cell h 15.00 pref 15.00 min 15.00 padding 2.3/5.2/2.3/5.2 insets 2.30/5.20/2.30/5.20
+TreeView 9: .tree-cell h 15.00 pref 15.00 min 15.00 padding 2.3/2.3/2.3/2.3 insets 2.30/2.30/2.30/2.30
+TableView 13: .table-row-cell h 24.00 pref 24.00 min 22.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .table-cell h 24.00 pref 22.00 min 22.00 padding 2.2/2.2/2.2/2.2 insets 3.20/3.20/3.20/3.20
+TreeTableView 13: .tree-table-row-cell h 24.00 pref 24.00 min 22.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .tree-table-cell h 24.00 pref 22.00 min 22.00 padding 3.3/2.2/1.1/2.2 insets 4.30/3.20/2.10/3.20
+ListView 13: .list-cell h 22.00 pref 22.00 min 22.00 padding 3.3/7.6/3.3/7.6 insets 3.30/7.60/3.30/7.60
+TreeView 13: .tree-cell h 22.00 pref 22.00 min 22.00 padding 3.3/3.3/3.3/3.3 insets 3.30/3.30/3.30/3.30
+TableView 20: .table-row-cell h 33.00 pref 33.00 min 33.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .table-cell h 33.00 pref 33.00 min 33.00 padding 3.3/3.3/3.3/3.3 insets 4.30/4.30/4.30/4.30
+TreeTableView 20: .tree-table-row-cell h 34.00 pref 34.00 min 34.00 padding 0.0/0.0/0.0/0.0 insets 0.00/0.00/0.00/0.00 .tree-table-cell h 34.00 pref 34.00 min 34.00 padding 5.0/3.3/1.7/3.3 insets 6.00/4.30/2.70/4.30
+ListView 20: .list-cell h 35.00 pref 35.00 min 35.00 padding 5.0/11.7/5.0/11.7 insets 5.00/11.70/5.00/11.70
+TreeView 20: .tree-cell h 35.00 pref 35.00 min 35.00 padding 5.0/5.0/5.0/5.0 insets 5.00/5.00/5.00/5.00

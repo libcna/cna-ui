@@ -350,7 +350,10 @@ namespace cnaui::scene::control
 .tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:filled:selected { -fx-background: -fx-selection-bar; }
 .table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell:focused,
 .tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
-.table-cell, .tree-table-cell { -fx-padding: 0.25em 0.583em 0.25em 0.583em; -fx-background-color: transparent; -fx-text-fill: -fx-text-background-color; -fx-border-color: transparent derive(-fx-background, -9%) transparent transparent; }
+.table-cell { -fx-padding: 0.166667em; }
+.tree-table-cell { -fx-padding: 0.25em 0.166667em 0.083333em 0.166667em; }
+.check-box-table-cell { -fx-alignment: center; -fx-padding: 0; }
+.table-cell, .tree-table-cell { -fx-background-color: transparent; -fx-text-fill: -fx-text-background-color; -fx-border-color: transparent derive(-fx-background, -9%) transparent transparent; }
 .table-cell:selected, .tree-table-cell:selected { -fx-background: -fx-selection-bar-non-focused; -fx-background-color: -fx-background; }
 .table-view:focused > .virtual-flow > .clipped-container > .sheet > .table-row-cell > .table-cell:selected,
 .tree-table-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell > .tree-table-cell:selected { -fx-background: -fx-selection-bar; }

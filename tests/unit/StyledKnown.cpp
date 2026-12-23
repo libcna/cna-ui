@@ -10,20 +10,6 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         {"* textFill", "0x1f2933ff"},
         {"Hyperlink textFill", "0x2f7dd1ff"},
         {"* tickLabelFill", "0x313e4bff"},
-        // The cells of trees and tables have the padding that makes their rows as high as those of JavaFX with the font of
-        // CNAUI, whose lines are lower.
-        {"CheckBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"CheckBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ChoiceBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ChoiceBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ComboBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ComboBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ProgressBarTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ProgressBarTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TextFieldTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TextFieldTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
         {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
@@ -31,7 +17,6 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         {"SplitMenuButton padding", "Insets [top=4.3, right=0.0, bottom=4.3, left=8.7]"},
         {"TextArea padding", "Insets [top=1.0, right=1.0, bottom=1.0, left=1.0]"},
         // The text of a menu button is its child, not a label inside; a date cell is in the middle as in a date picker.
-        {"CheckBoxTableCell alignment", "CENTER_LEFT"},
         {"DateCell alignment", "CENTER"},
         {"MenuButton alignment", "CENTER_LEFT"},
         // The text field inside has the focus, not the control around it.

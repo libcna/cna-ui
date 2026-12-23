@@ -6,6 +6,7 @@
 
 #include "CNAUI/collections/transformation/FilteredList.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/TreeTableView.hpp"
 #include "CNAUI/scene/control/cell/MapValueFactory.hpp"
 #include "CNAUI/scene/control/cell/ComboBoxTableCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
@@ -411,8 +412,7 @@ TEST_F(Tables, EditingWithAComboBoxByTheMouse)
 // is fitted once, at the first layout after it came into a table that has items then. It takes the larger of its heading,
 // measured in the default font whatever the font of the header, and 20, and of its first 30 cells, each as wide as its
 // content (its insets with the border in whole pixels) and 10, without rounding. Headers and cells take the width rounded
-// up, the next column starts there. The cells here get the padding of JavaFX (2.2), whose cells of tables differ from
-// those of CNAUI (StyledKnown.cpp).
+// up, the next column starts there.
 TEST_F(Tables, ColumnsFitTheirContentLikeJavaFX)
 {
     using Texts = TableView<std::string>;
@@ -446,9 +446,7 @@ TEST_F(Tables, ColumnsFitTheirContentLikeJavaFX)
     own->getColumns().get(0)->setPrefWidth(120);
     const auto font = make({"x"}, {"A longer heading"});
     font->setStyle("-fx-font-size: 20px;");
-    const auto root = std::make_shared<VBox>(two, heading, cells, rows, empty, own, font);
-    root->getStylesheets().add("data:text/css,.table-cell { -fx-padding: 2.2; }");
-    show(root, 500, 900);
+    show(std::make_shared<VBox>(two, heading, cells, rows, empty, own, font), 500, 900);
     frame();
 
     EXPECT_EQ(width(two) + " " + width(two, 1), "48.3042 119.8296");
@@ -473,4 +471,78 @@ TEST_F(Tables, ColumnsFitTheirContentLikeJavaFX)
     own->getColumns().add(third);
     frame();
     EXPECT_EQ(width(own, 1), "163.7988");
+}
+
+// JavaFX 21 with DejaVu Sans, tools/javafx-probes/RowSizeLab.java (rowsize-fx.txt) and CellPadLab.java (cellpad-fx.txt): a
+// row of a table is as high as -fx-cell-size when that is less than 24, else as high as that or its highest cell; cells of
+// tables are padded 0.166667em, those of tree tables 0.25em 0.166667em 0.083333em 0.166667em, both inside a border of 1.
+TEST_F(Tables, RowsAreAsHighAsInJavaFX)
+{
+    using Texts = TableView<std::string>;
+    using Column = TableColumn<std::string, std::string>;
+    std::vector<std::pair<std::string, std::shared_ptr<Control>>> all;
+    std::string css;
+    for (const char* size : {"none", "18", "30", "2em"})
+        for (const char* font : {"9", "13", "20"})
+        {
+            auto made = std::make_shared<Texts>(FXCollections::observableArrayList<std::string>("a", "b"));
+            auto column = std::make_shared<Column>("C");
+            column->setCellValueFactory([](const auto& d) { return std::make_shared<cnaui::beans::property::StringProperty>(d.getValue()); });
+            made->getColumns().add(column);
+            const std::string id = "t" + std::to_string(all.size());
+            made->setId(id);
+            made->setStyle(std::string("-fx-font-family: 'DejaVu Sans'; -fx-font-size: ") + font + "px;");
+            if (std::string(size) != "none")
+                css += "#" + id + " .table-row-cell { -fx-cell-size: " + size + "; } ";
+            made->setPrefSize(200, 100);
+            all.emplace_back(std::string("table cell-size ") + size + " font " + font, made);
+        }
+    for (const char* font : {"9", "13", "20"})
+    {
+        auto root = std::make_shared<TreeItem<std::string>>("r");
+        root->getChildren().add(std::make_shared<TreeItem<std::string>>("c"));
+        root->setExpanded(true);
+        auto made = std::make_shared<TreeTableView<std::string>>(root);
+        auto column = std::make_shared<TreeTableColumn<std::string, std::string>>("C");
+        column->setCellValueFactory([](auto& d) { return d.getValue()->getValue(); });
+        made->getColumns().add(column);
+        made->setStyle(std::string("-fx-font-family: 'DejaVu Sans'; -fx-font-size: ") + font + "px;");
+        made->setPrefSize(200, 100);
+        all.emplace_back(std::string("tree table font ") + font, made);
+    }
+    auto box = std::make_shared<VBox>();
+    for (const auto& [name, control] : all)
+        box->getChildren().add(control);
+    box->getStylesheets().add("data:text/css," + css);
+    show(box, 400, 2000);
+    frame();
+    std::string log;
+    for (const auto& [name, control] : all)
+    {
+        log += name + ":";
+        for (const char* part : {".table-row-cell", ".tree-table-row-cell", ".table-cell", ".tree-table-cell"})
+            for (const auto& node : control->lookupAll(part))
+                if (const auto cell = std::dynamic_pointer_cast<CellBase>(node); cell && cell->getIndex() == 0 && !cell->isEmpty())
+                {
+                    log += std::format(" {} {:.2f}", part, cell->getHeight());
+                    break;
+                }
+        log += "\n";
+    }
+    EXPECT_EQ(log, R"(table cell-size none font 9: .table-row-cell 24.00 .table-cell 24.00
+table cell-size none font 13: .table-row-cell 24.00 .table-cell 24.00
+table cell-size none font 20: .table-row-cell 33.00 .table-cell 33.00
+table cell-size 18 font 9: .table-row-cell 18.00 .table-cell 18.00
+table cell-size 18 font 13: .table-row-cell 18.00 .table-cell 18.00
+table cell-size 18 font 20: .table-row-cell 18.00 .table-cell 18.00
+table cell-size 30 font 9: .table-row-cell 30.00 .table-cell 30.00
+table cell-size 30 font 13: .table-row-cell 30.00 .table-cell 30.00
+table cell-size 30 font 20: .table-row-cell 33.00 .table-cell 33.00
+table cell-size 2em font 9: .table-row-cell 18.00 .table-cell 18.00
+table cell-size 2em font 13: .table-row-cell 26.00 .table-cell 26.00
+table cell-size 2em font 20: .table-row-cell 40.00 .table-cell 40.00
+tree table font 9: .tree-table-row-cell 24.00 .tree-table-cell 24.00
+tree table font 13: .tree-table-row-cell 24.00 .tree-table-cell 24.00
+tree table font 20: .tree-table-row-cell 34.00 .tree-table-cell 34.00
+)");
 }
