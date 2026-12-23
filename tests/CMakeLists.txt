@@ -43,6 +43,7 @@ add_executable(cnaui_unit_tests
     unit/ImageSizeTests.cpp
     unit/CanvasStateTests.cpp
     unit/ClipboardTests.cpp
+    unit/LayoutSnapTests.cpp
     unit/GettersKnown.cpp
     unit/GettersGraphicsTests.cpp
     unit/GettersControlsAToMTests.cpp

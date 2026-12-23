@@ -71,15 +71,15 @@ namespace cnaui::scene::control
     -fx-background-color: transparent, -fx-outer-border, -fx-control-inner-background;
     -fx-background-insets: 0, 0, 1;
     -fx-background-radius: 5, 3, 2;
-    -fx-padding: 5;
+    -fx-padding: 0.166667em 0.166667em 0.25em 0.25em;
 }
-.radio-button > .radio { -fx-background-radius: 1em; }
+.radio-button > .radio { -fx-background-radius: 1em; -fx-padding: 0.333333em; }
 .check-box:focused > .box, .radio-button:focused > .radio {
     -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background;
     -fx-background-insets: -2, 0, 1;
 }
 .check-box:armed > .box, .radio-button:armed > .radio { -fx-control-inner-background: derive(-fx-color, 0%); }
-.check-box > .box > .mark { -fx-padding: 4 5 4 5; -fx-background-color: null; -fx-shape: "M0,5 L2,3 L4,5 L9,0 L11,2 L4,9 z"; }
+.check-box > .box > .mark { -fx-padding: 0.416667em 0.416667em 0.5em 0.5em; -fx-background-color: null; -fx-shape: "M0,5 L2,3 L4,5 L9,0 L11,2 L4,9 z"; }
 .check-box:selected > .box > .mark, .check-box:indeterminate > .box > .mark { -fx-background-color: -fx-light-text-color; }
 .check-box:selected > .box, .check-box:indeterminate > .box { -fx-control-inner-background: -fx-accent; }
 .check-box:indeterminate > .box > .mark { -fx-shape: "M0,0 H10 V2 H0 z"; -fx-scale-shape: false; }
@@ -166,7 +166,7 @@ namespace cnaui::scene::control
 
 .menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; }
 .menu-bar > .container > .menu-button {
-    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%);
+    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-label-padding: 0; -fx-background: derive(-fx-base, 20%);
     -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0;
 }
 .menu-bar > .container > .menu-button:hover { -fx-background-color: derive(-fx-base, -6%); }
@@ -187,17 +187,17 @@ namespace cnaui::scene::control
     -fx-background-radius: 5, 4, 3;
     -fx-text-fill: -fx-text-base-color;
 }
-.menu-button { -fx-padding: 0.333em 0.5em 0.333em 0.667em; }
-.split-menu-button { -fx-padding: 0.333em 0 0.333em 0.667em; }
+.menu-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-label-padding: 0 0.666667em 0 0; }
+.split-menu-button { -fx-padding: 0.333333em 0 0.333333em 0.666667em; -fx-label-padding: 0 0.666667em 0 0; }
 .menu-button:hover, .split-menu-button:hover { -fx-color: -fx-hover-base; }
 .menu-button:armed, .menu-button:showing, .split-menu-button:armed { -fx-color: -fx-pressed-base; }
 .menu-button:focused, .split-menu-button:focused { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
 .menu-button:disabled, .split-menu-button:disabled { -fx-opacity: 0.45; }
-.menu-button > .arrow-button { -fx-padding: 0 0 0 0.5em; }
-.split-menu-button > .arrow-button { -fx-padding: 0 0.5em 0 0.5em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: -3 0 -3 0, -3 0 -3 1; -fx-background-radius: 0 3 3 0; }
+.menu-button > .arrow-button { -fx-padding: 0; }
+.split-menu-button > .arrow-button { -fx-padding: 0 0.666667em 0 0.666667em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: -3 0 -3 0, -3 0 -3 1; -fx-background-radius: 0 3 3 0; }
 .split-menu-button > .arrow-button:hover { -fx-color: -fx-hover-base; }
 .split-menu-button:showing > .arrow-button { -fx-color: -fx-pressed-base; }
-.arrow-button > .arrow, .tab-down-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+.arrow-button > .arrow, .tab-down-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; }
 
 .split-pane { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
 .split-pane-divider { -fx-background-color: -fx-box-border, derive(-fx-background, -4%); -fx-padding: 0 2 0 2; }
@@ -212,8 +212,8 @@ namespace cnaui::scene::control
 .titled-pane:collapsed > .title { -fx-background-radius: 3, 2; }
 .titled-pane > .title:hover { -fx-color: -fx-hover-base; }
 .titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
-.titled-pane > .title > .arrow-button { -fx-padding: 0 0.5em 0 0; }
-.titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+.titled-pane > .title > .arrow-button { -fx-padding: 0 0.769em 0 0; }
+.titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 0.3125em 0.25em 0.3125em 0.25em; }
 .titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
 /* A layout pane that is the content gets room around its children, as seen in JavaFX; other contents do not. */
 .titled-pane > .content > AnchorPane, .titled-pane > .content > BorderPane, .titled-pane > .content > FlowPane,
@@ -280,12 +280,12 @@ namespace cnaui::scene::control
 .combo-box-base:disabled, .choice-box:disabled, .spinner:disabled { -fx-opacity: 0.45; }
 .combo-box-base > .arrow-button { -fx-padding: 0.5em 0.667em 0.5em 0.833em; }
 .choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0.667em; }
-.combo-box-base:editable > .arrow-button { -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 0 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
+.combo-box-base:editable > .arrow-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 0 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
 .combo-box-base > .list-cell { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-background-color: transparent; -fx-background: -fx-color; -fx-text-fill: -fx-text-base-color; }
 .combo-box-base > .text-field { -fx-background-color: -fx-control-inner-background; -fx-background-insets: 1 0 1 1; -fx-background-radius: 3 0 0 3; }
 .choice-box { -fx-padding: 0 0 0 0.667em; }
 .choice-box > .label { -fx-padding: 0.333em 0 0.333em 0; -fx-text-fill: -fx-text-base-color; }
-.open-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
+.open-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; }
 .combo-box-list { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2); }
 .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell, .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:odd { -fx-background: -fx-control-inner-background; }
 .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover { -fx-background: derive(-fx-accent, 75%); }
@@ -395,9 +395,10 @@ namespace cnaui::scene::control
 .color-square { -fx-padding: 1; -fx-background-color: -fx-box-border; }
 .color-square:hover, .color-square:selected { -fx-background-color: -fx-focus-color, -fx-control-inner-background, -fx-box-border; -fx-background-insets: -2, -1, 0; -fx-view-order: -1; }
 
-.pagination > .pagination-control { -fx-alignment: center; -fx-padding: 0.4em 0 0.4em 0; -fx-spacing: 0.25em; }
-.pagination-control > .control-box { -fx-alignment: center; -fx-spacing: 2; }
-.control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 2em; -fx-min-height: 2em; }
+.pagination > .pagination-control { -fx-alignment: center; -fx-padding: 0; -fx-spacing: 0; -fx-font-size: 0.917em; }
+.pagination-control > .control-box { -fx-alignment: center; -fx-spacing: 2; -fx-padding: 0.416667em 0 0 0; }
+.control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 1.8em; -fx-min-height: 1.8em; }
+.pagination-control > .page-information { -fx-padding: 0.375em 0 0 0; }
 .pagination.bullet > .pagination-control > .control-box > .number-button { -fx-min-width: 1em; -fx-min-height: 1em; -fx-max-width: 1em; -fx-max-height: 1em; -fx-background-radius: 1em; -fx-text-fill: transparent; -fx-font-size: 0.6em; }
 .pagination:focused > .pagination-control > .control-box > .number-button:selected { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; -fx-color: -fx-accent; }
 

@@ -220,37 +220,39 @@ namespace cnaui::scene::layout
     }
     std::optional<Orientation> StackPane::getContentBias() const { return firstBias(getManagedChildren()); }
 
+    // As measured in JavaFX 21 (SnapLab.java among the probes) a StackPane and a BorderPane count their insets as they are
+    // when they tell their sizes; the boxes, the grid and the anchor pane round them to whole pixels.
     double StackPane::computeMinWidth(double height) const
     {
         double result = 0;
-        const double inner = height < 0 ? -1 : height - snappedTopInset() - snappedBottomInset();
+        const double inner = height < 0 ? -1 : height - getInsets().getTop() - getInsets().getBottom();
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaMinWidth(*child, marginOf(*child, stackMargin), inner));
-        return snappedLeftInset() + result + snappedRightInset();
+        return getInsets().getLeft() + result + getInsets().getRight();
     }
     double StackPane::computePrefWidth(double height) const
     {
         double result = 0;
-        const double inner = height < 0 ? -1 : height - snappedTopInset() - snappedBottomInset();
+        const double inner = height < 0 ? -1 : height - getInsets().getTop() - getInsets().getBottom();
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaPrefWidth(*child, marginOf(*child, stackMargin), inner));
-        return snappedLeftInset() + result + snappedRightInset();
+        return getInsets().getLeft() + result + getInsets().getRight();
     }
     double StackPane::computeMinHeight(double width) const
     {
         double result = 0;
-        const double inner = width < 0 ? -1 : width - snappedLeftInset() - snappedRightInset();
+        const double inner = width < 0 ? -1 : width - getInsets().getLeft() - getInsets().getRight();
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaMinHeight(*child, marginOf(*child, stackMargin), inner));
-        return snappedTopInset() + result + snappedBottomInset();
+        return getInsets().getTop() + result + getInsets().getBottom();
     }
     double StackPane::computePrefHeight(double width) const
     {
         double result = 0;
-        const double inner = width < 0 ? -1 : width - snappedLeftInset() - snappedRightInset();
+        const double inner = width < 0 ? -1 : width - getInsets().getLeft() - getInsets().getRight();
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaPrefHeight(*child, marginOf(*child, stackMargin), inner));
-        return snappedTopInset() + result + snappedBottomInset();
+        return getInsets().getTop() + result + getInsets().getBottom();
     }
 
     void StackPane::layoutChildren()
@@ -260,7 +262,9 @@ namespace cnaui::scene::layout
         for (Node* child : children)
         {
             const Pos pos = getAlignment(*child).value_or(getAlignment());
-            layoutInArea(*child, snappedLeftInset(), snappedTopInset(), innerWidth(), innerHeight(), baseline, marginOf(*child, stackMargin), true, true, pos.getHpos(), pos.getVpos(), isSnapToPixel());
+            // As measured in JavaFX: the room is what the insets leave as they are, the place is the rounded inset.
+            const auto& insets = getInsets();
+            layoutInArea(*child, snappedLeftInset(), snappedTopInset(), getWidth() - insets.getLeft() - insets.getRight(), getHeight() - insets.getTop() - insets.getBottom(), baseline, marginOf(*child, stackMargin), true, true, pos.getHpos(), pos.getVpos(), isSnapToPixel());
         }
     }
 
@@ -330,12 +334,12 @@ namespace cnaui::scene::layout
         };
         // The sides keep their preferred width even in a small pane.
         const double middle = width(left_, false) + width(center_, minimum) + width(right_, false);
-        return snappedLeftInset() + std::max({middle, width(top_, minimum), width(bottom_, minimum)}) + snappedRightInset();
+        return getInsets().getLeft() + std::max({middle, width(top_, minimum), width(bottom_, minimum)}) + getInsets().getRight();
     }
 
     double BorderPane::heightOf(double width, bool minimum) const
     {
-        const double inner = width < 0 ? -1 : std::max(0.0, width - snappedLeftInset() - snappedRightInset());
+        const double inner = width < 0 ? -1 : std::max(0.0, width - getInsets().getLeft() - getInsets().getRight());
         const auto height = [&](const Place& place, double given, bool useMinimum) {
             const Node* node = place.node();
             const Insets m = node != nullptr ? marginOf(*node, borderMargin) : Insets();
@@ -345,12 +349,14 @@ namespace cnaui::scene::layout
         const double leftWidth = sideWidth(left_), rightWidth = sideWidth(right_);
         const double centerWidth = inner < 0 ? -1 : std::max(0.0, inner - leftWidth - rightWidth);
         const double middle = std::max({height(left_, inner < 0 ? -1 : leftWidth, minimum), height(center_, centerWidth, minimum), height(right_, inner < 0 ? -1 : rightWidth, minimum)});
-        return snappedTopInset() + height(top_, inner, false) + middle + height(bottom_, inner, false) + snappedBottomInset();
+        return getInsets().getTop() + height(top_, inner, false) + middle + height(bottom_, inner, false) + getInsets().getBottom();
     }
 
     void BorderPane::layoutChildren()
     {
-        double x = snappedLeftInset(), y = snappedTopInset(), w = std::max(0.0, innerWidth()), h = std::max(0.0, innerHeight());
+        // As measured in JavaFX: the room is what the insets leave as they are, the place is the rounded inset.
+        const auto& insets = getInsets();
+        double x = snappedLeftInset(), y = snappedTopInset(), w = std::max(0.0, getWidth() - insets.getLeft() - insets.getRight()), h = std::max(0.0, getHeight() - insets.getTop() - insets.getBottom());
         const auto place = [&](Node& child, double ax, double ay, double aw, double ah, Pos fallback) {
             const Pos pos = getAlignment(child).value_or(fallback);
             layoutInArea(child, ax, ay, aw, ah, 0, marginOf(child, borderMargin), true, true, pos.getHpos(), pos.getVpos() == VPos::BASELINE ? VPos::TOP : pos.getVpos(), isSnapToPixel());

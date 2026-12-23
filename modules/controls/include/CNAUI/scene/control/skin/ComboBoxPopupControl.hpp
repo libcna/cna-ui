@@ -77,9 +77,10 @@ namespace cnaui::scene::control::skin
         /// What the control shows while it is not editable.
         [[nodiscard]] virtual NodePtr getDisplayNode() const = 0;
 
-        [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + std::ceil(shown()->prefWidth(-1)) + arrowWidth() + right; }
+        // As measured in JavaFX 21 a combo box is at least 50 wide, whatever its font and whatever it shows.
+        [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return std::max(50.0, left + std::ceil(shown()->prefWidth(-1)) + arrowWidth() + right); }
         [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(std::max(shown()->prefHeight(-1), arrow_->prefHeight(-1))) + bottom; }
-        [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrowWidth() + 20 + right; }
+        [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 50; }
         [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
         [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return this->control().prefWidth(-1); }
         [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }

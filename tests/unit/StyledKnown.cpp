@@ -33,7 +33,7 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         {"ChoiceBox padding", "Insets [top=0.0, right=0.0, bottom=0.0, left=8.7]"},
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
         {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
-        {"MenuButton padding", "Insets [top=4.3, right=6.5, bottom=4.3, left=8.7]"},
+        {"MenuButton padding", "Insets [top=4.3, right=8.7, bottom=4.3, left=8.7]"},
         {"Separator padding", "Insets [top=1.0, right=0.0, bottom=1.0, left=0.0]"},
         {"SplitMenuButton padding", "Insets [top=4.3, right=0.0, bottom=4.3, left=8.7]"},
         {"TextArea padding", "Insets [top=1.0, right=1.0, bottom=1.0, left=1.0]"},
@@ -44,6 +44,9 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         // The text field inside has the focus, not the control around it.
         {"DatePicker focusTraversable", "false"},
         {"Spinner focusTraversable", "false"},
+        // The text of a menu button is its child, so the room between the text and the arrow is its label padding.
+        {"MenuButton labelPadding", "Insets [top=0.0, right=8.7, bottom=0.0, left=0.0]"},
+        {"SplitMenuButton labelPadding", "Insets [top=0.0, right=8.7, bottom=0.0, left=0.0]"},
         // The whole row of a table takes the mouse.
         {"TableRow pickOnBounds", "true"},
         {"TreeTableRow pickOnBounds", "true"},

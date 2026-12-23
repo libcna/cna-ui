@@ -194,6 +194,13 @@ page describes what is different although the name is the same.
 - **Lengths of style sheets.** As measured in JavaFX 21, a length in `em` or `ex` is rounded to tenths of a pixel, also the
   size of a font; the other units are not rounded. So the padding of a button is 4.3 and 8.7 with a font of 13 pixels, as in
   JavaFX.
+- **Insets that are no whole pixels.** As measured in JavaFX 21 (`tests/unit/LayoutSnapTests.cpp`), a `Region`, a `Pane`, a
+  `StackPane`, a `BorderPane` and a `FlowPane` count their insets as they are when they tell their sizes, while `HBox`, `VBox`,
+  `GridPane`, `AnchorPane`, `TilePane` and the skins of controls round them to whole pixels; an `AnchorPane` rounds its anchors.
+  Different: a pane with `snapToPixel` off still gives its children whole sizes.
+- **Sizes of controls.** With the same font, 16 of 39 controls that were measured have exactly the preferred size of JavaFX and
+  most others are within a pixel (`PublicSkins.DefaultSizesAreThoseOfJavaFX`); a combo box is at least 50 wide. Still
+  different: `TabPane` (61 against 80 wide), `ProgressIndicator`, `ColorPicker` (140 against 144.7).
 - **What styled nodes tell.** `tests/data/javafx-styled.txt` holds what the nodes of JavaFX 21 tell once they are in a scene and
   its style sheet has been applied; the tests `tests/unit/Styled*Tests.cpp` compare 1400 of these values. What differs is in
   `tests/unit/StyledKnown.cpp` with the reason: the colours are those of the own style sheet of CNAUI; the cells of trees and

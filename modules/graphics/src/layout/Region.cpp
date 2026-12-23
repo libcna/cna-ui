@@ -592,15 +592,17 @@ namespace cnaui::scene::layout
         return wanted == USE_COMPUTED_SIZE ? computeMaxHeight(width) : wanted == USE_PREF_SIZE ? prefHeight(width) : wanted;
     }
 
-    double Region::computeMinWidth(double) const { return snappedLeftInset() + snappedRightInset(); }
-    double Region::computeMinHeight(double) const { return snappedTopInset() + snappedBottomInset(); }
+    // As measured in JavaFX 21 (SnapLab.java among the probes) a region counts its insets as they are, not rounded to
+    // whole pixels; the panes that round them say so themselves.
+    double Region::computeMinWidth(double) const { return getInsets().getLeft() + getInsets().getRight(); }
+    double Region::computeMinHeight(double) const { return getInsets().getTop() + getInsets().getBottom(); }
     double Region::computePrefWidth(double height) const
     {
-        return getChildren().isEmpty() ? snappedLeftInset() + snappedRightInset() : snappedLeftInset() + snapSize(Parent::computePrefWidth(height)) + snappedRightInset();
+        return getInsets().getLeft() + (getChildren().isEmpty() ? 0 : Parent::computePrefWidth(height)) + getInsets().getRight();
     }
     double Region::computePrefHeight(double width) const
     {
-        return getChildren().isEmpty() ? snappedTopInset() + snappedBottomInset() : snappedTopInset() + snapSize(Parent::computePrefHeight(width)) + snappedBottomInset();
+        return getInsets().getTop() + (getChildren().isEmpty() ? 0 : Parent::computePrefHeight(width)) + getInsets().getBottom();
     }
 
     namespace

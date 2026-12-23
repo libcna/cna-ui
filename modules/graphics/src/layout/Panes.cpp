@@ -51,10 +51,10 @@ namespace cnaui::scene::layout
         for (const Node* child : getManagedChildren())
         {
             const auto left = anchor(*child, anchorLeft), right = anchor(*child, anchorRight);
-            const double offset = left ? *left : right ? 0 : child->getLayoutX() + child->getLayoutBounds().getMinX();
+            const double offset = left ? snapSpace(*left) : right ? 0 : child->getLayoutX() + child->getLayoutBounds().getMinX(); // anchors are rounded, as in JavaFX
             // A child stretched between two anchors can shrink, any other keeps its size.
             const double width = minimum && left && right ? child->minWidth(-1) : bounded(child->prefWidth(-1), child->minWidth(-1), child->maxWidth(-1));
-            result = std::max(result, offset + std::ceil(width - 1e-6) + right.value_or(0));
+            result = std::max(result, offset + std::ceil(width - 1e-6) + snapSpace(right.value_or(0)));
         }
         return snappedLeftInset() + result + snappedRightInset();
     }
@@ -65,9 +65,9 @@ namespace cnaui::scene::layout
         for (const Node* child : getManagedChildren())
         {
             const auto top = anchor(*child, anchorTop), bottom = anchor(*child, anchorBottom);
-            const double offset = top ? *top : bottom ? 0 : child->getLayoutY() + child->getLayoutBounds().getMinY();
+            const double offset = top ? snapSpace(*top) : bottom ? 0 : child->getLayoutY() + child->getLayoutBounds().getMinY();
             const double height = minimum && top && bottom ? child->minHeight(-1) : bounded(child->prefHeight(-1), child->minHeight(-1), child->maxHeight(-1));
-            result = std::max(result, offset + std::ceil(height - 1e-6) + bottom.value_or(0));
+            result = std::max(result, offset + std::ceil(height - 1e-6) + snapSpace(bottom.value_or(0)));
         }
         return snappedTopInset() + result + snappedBottomInset();
     }
@@ -77,7 +77,10 @@ namespace cnaui::scene::layout
         const double x0 = snappedLeftInset(), y0 = snappedTopInset(), w = getWidth(), h = getHeight();
         for (Node* child : getManagedChildren())
         {
-            const auto left = anchor(*child, anchorLeft), right = anchor(*child, anchorRight), top = anchor(*child, anchorTop), bottom = anchor(*child, anchorBottom);
+            auto left = anchor(*child, anchorLeft), right = anchor(*child, anchorRight), top = anchor(*child, anchorTop), bottom = anchor(*child, anchorBottom);
+            for (auto* distance : {&left, &right, &top, &bottom}) // to whole pixels, as in JavaFX
+                if (*distance)
+                    *distance = snapSpace(**distance);
             if (child->isResizable())
             {
                 double cw = -1, ch = -1;
@@ -172,7 +175,7 @@ namespace cnaui::scene::layout
         double result = 0;
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaPrefWidth(*child, marginOf(*child, flowMargin)));
-        return snappedLeftInset() + result + snappedRightInset();
+        return getInsets().getLeft() + result + getInsets().getRight();
     }
     double FlowPane::computeMinHeight(double width) const
     {
@@ -181,7 +184,7 @@ namespace cnaui::scene::layout
         double result = 0;
         for (const Node* child : getManagedChildren())
             result = std::max(result, areaPrefHeight(*child, marginOf(*child, flowMargin)));
-        return snappedTopInset() + result + snappedBottomInset();
+        return getInsets().getTop() + result + getInsets().getBottom();
     }
     double FlowPane::computePrefWidth(double height) const
     {
@@ -189,17 +192,17 @@ namespace cnaui::scene::layout
         if (horizontal())
             result = getPrefWrapLength(); // as in JavaFX, however little there is to show
         else
-            result = breadthOf(runs(height < 0 ? getPrefWrapLength() : height - snappedTopInset() - snappedBottomInset()));
-        return snappedLeftInset() + result + snappedRightInset();
+            result = breadthOf(runs(height < 0 ? getPrefWrapLength() : height - getInsets().getTop() - getInsets().getBottom()));
+        return getInsets().getLeft() + result + getInsets().getRight();
     }
     double FlowPane::computePrefHeight(double width) const
     {
         double result = 0;
         if (horizontal())
-            result = breadthOf(runs(width < 0 ? getPrefWrapLength() : width - snappedLeftInset() - snappedRightInset()));
+            result = breadthOf(runs(width < 0 ? getPrefWrapLength() : width - getInsets().getLeft() - getInsets().getRight()));
         else
             result = getPrefWrapLength();
-        return snappedTopInset() + result + snappedBottomInset();
+        return getInsets().getTop() + result + getInsets().getBottom();
     }
 
     void FlowPane::layoutChildren()
@@ -279,7 +282,7 @@ namespace cnaui::scene::layout
         double extent(int count, double tile, double gap) { return count <= 0 ? 0 : count * tile + (count - 1) * gap; }
     }
 
-    double TilePane::computeMinWidth(double height) const { return horizontal() ? snappedLeftInset() + getTileWidth() + snappedRightInset() : computePrefWidth(height); }
+    double TilePane::computeMinWidth(double height) const { return horizontal() ? getInsets().getLeft() + getTileWidth() + getInsets().getRight() : computePrefWidth(height); } // the insets as they are, as in JavaFX
     double TilePane::computeMinHeight(double width) const { return horizontal() ? computePrefHeight(width) : snappedTopInset() + getTileHeight() + snappedBottomInset(); }
     double TilePane::computePrefWidth(double height) const
     {
