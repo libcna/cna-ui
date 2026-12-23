@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
+
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
@@ -89,15 +93,68 @@ namespace cnaui::scene::control
 
     void ToggleGroup::add(Toggle& toggle)
     {
-        toggles_.add(&toggle);
-        if (toggle.isSelected())
-            selectToggle(&toggle);
+        if (!toggles_.contains(&toggle))
+            toggles_.add(&toggle);
     }
     void ToggleGroup::remove(Toggle& toggle)
     {
+        const auto previous = std::exchange(leaving_, &toggle);
         toggles_.remove(&toggle);
-        if (getSelectedToggle() == &toggle)
-            selectedToggle_.store(nullptr);
+        leaving_ = previous;
+    }
+    void ToggleGroup::ToggleList::onProposedChange(const std::vector<Toggle*>& items, int from, int to)
+    {
+        // As observed in JavaFX: a toggle that is in the list already is refused, unless the whole list is replaced.
+        const bool whole = from == 0 && to == size();
+        for (std::size_t i = 0; i < items.size(); ++i)
+        {
+            Toggle* toggle = items[i];
+            if (toggle == nullptr)
+                throw std::invalid_argument("Toggle cannot be null"); // JavaFX takes it and fails in its listener
+            // JavaFX takes the same toggle twice in one change, and then has it twice in the list.
+            if ((!whole && contains(toggle)) || std::find(items.begin(), items.begin() + static_cast<std::ptrdiff_t>(i), toggle) != items.begin() + static_cast<std::ptrdiff_t>(i))
+                throw std::invalid_argument("Duplicate toggles are not allow in a ToggleGroup.");
+            if (toggle->getToggleGroup().get() != &owner_ && owner_.weak_from_this().expired())
+                throw std::logic_error("ToggleGroup: only a group held by a std::shared_ptr can be given to a toggle");
+        }
+    }
+    void ToggleGroup::ToggleList::onChanged(Change& change)
+    {
+        // The order of the reports is that of JavaFX: one toggle after the other, the removed ones first, and all
+        // before the listeners of the list.
+        while (change.next())
+        {
+            if (change.wasPermutated())
+                continue;
+            for (Toggle* toggle : change.getRemoved())
+            {
+                if (contains(toggle))
+                    continue;
+                if (owner_.getSelectedToggle() == toggle)
+                {
+                    owner_.selectedToggle_.store(nullptr);
+                    if (toggle != owner_.leaving_ && toggle->getToggleGroup().get() == &owner_)
+                    {
+                        const bool changing = std::exchange(owner_.changing_, true);
+                        toggle->setSelected(false);
+                        owner_.changing_ = changing;
+                    }
+                }
+                if (toggle != owner_.leaving_ && toggle->getToggleGroup().get() == &owner_)
+                    toggle->setToggleGroup(nullptr);
+            }
+            for (Toggle* toggle : change.getAddedSubList())
+            {
+                if (toggle->getToggleGroup().get() != &owner_)
+                {
+                    if (const auto other = toggle->getToggleGroup())
+                        other->toggles_.remove(toggle); // as if it was removed there: it leaves its selection behind
+                    toggle->setToggleGroup(owner_.shared_from_this());
+                }
+                if (toggle->isSelected() && contains(toggle))
+                    owner_.selectToggle(toggle);
+            }
+        }
     }
     void ToggleGroup::selectToggle(Toggle* toggle)
     {

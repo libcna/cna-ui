@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: MIT
 #include "UiFixture.hpp"
 
+#include <functional>
+#include <stdexcept>
+#include <string>
+
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
 #include "CNAUI/scene/control/Hyperlink.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/control/RadioButton.hpp"
+#include "CNAUI/scene/control/ToggleGroup.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
@@ -203,4 +208,328 @@ TEST_F(Buttons, DefaultsGiveWayToStyleSheets)
     frame();
     EXPECT_EQ(button->getAlignment(), cnaui::geometry::Pos::CENTER);
     EXPECT_TRUE(button->isFocusTraversable());
+}
+
+// JavaFX 21, tools/javafx-probes/ToggleListLab.java (togglelist-fx.txt): the list of toggles of a group changed itself, and
+// the reports of the list, the selection and the groups of the toggles. Every scenario starts with new groups g, h and new
+// radio buttons a, b, c. Different on purpose: JavaFX takes the same toggle twice in one change and then has it twice in
+// the list, CNAUI refuses it; a toggle that moves by setToggleGroup(h) reports its group once, g -> h, after both groups,
+// where JavaFX reports g -> null while g reports and null -> h before h does.
+TEST(ToggleGroupLikeJavaFX, TheListOfToggles)
+{
+    const std::string javafx = R"fx(adding, selecting, removing
+  g.addAll(a, b, c)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports added a b c
+  g [ a b c ] h [ ] groups ggg selected --- g.selected null h.selected null
+  b.setSelected(true)
+    g.selected null -> b
+    b.selected false -> true
+  g [ a b c ] h [ ] groups ggg selected -b- g.selected b h.selected null
+  g.remove(b)
+    g.selected b -> null
+    b.selected true -> false
+    b.group g -> null (g has it false, h has it false)
+    g reports removed b
+  g [ a c ] h [ ] groups gnullg selected --- g.selected null h.selected null
+  c.setSelected(true)
+    g.selected null -> c
+    c.selected false -> true
+  g [ a c ] h [ ] groups gnullg selected --c g.selected c h.selected null
+  g.clear()
+    a.group g -> null (g has it false, h has it false)
+    g.selected c -> null
+    c.selected true -> false
+    c.group g -> null (g has it false, h has it false)
+    g reports removed a c
+  g [ ] h [ ] groups nullnullnull selected --- g.selected null h.selected null
+moving to another group
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  h.add(a)
+    g.selected a -> null
+    a.selected true -> false
+    a.group g -> null (g has it false, h has it true)
+    g reports removed a
+    a.group null -> h (g has it false, h has it true)
+    h reports added a
+  g [ b ] h [ a ] groups hgnull selected --- g.selected null h.selected null
+  b.setToggleGroup(h)
+    b.group g -> null (g has it false, h has it false)
+    g reports removed b
+    b.group null -> h (g has it false, h has it true)
+    h reports added b
+  g [ ] h [ a b ] groups hhnull selected --- g.selected null h.selected null
+selected toggles that join
+  a.setSelected(true); b.setSelected(true)
+    a.selected false -> true
+    b.selected false -> true
+  g [ ] h [ ] groups nullnullnull selected ab- g.selected null h.selected null
+  g.add(a)
+    a.group null -> g (g has it true, h has it false)
+    g.selected null -> a
+    g reports added a
+  g [ a ] h [ ] groups gnullnull selected ab- g.selected a h.selected null
+  g.add(b)
+    b.group null -> g (g has it true, h has it false)
+    a.selected true -> false
+    g.selected a -> b
+    g reports added b
+  g [ a b ] h [ ] groups ggnull selected -b- g.selected b h.selected null
+duplicates
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.add(a)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.set(0, a)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.set(0, b)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.setAll(b, a)
+    g reports removed a b added b a
+  g [ b a ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.setAll(c)
+    b.group g -> null (g has it false, h has it false)
+    a.group g -> null (g has it false, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports removed b a added c
+  g [ c ] h [ ] groups nullnullg selected --- g.selected null h.selected null
+the same toggle twice in one change
+  g.addAll(a, a)
+    a.group null -> g (g has it true, h has it false)
+    g reports added a a
+  g [ a a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+replacing
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  g.set(0, c)
+    g.selected a -> null
+    a.selected true -> false
+    a.group g -> null (g has it false, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports removed a added c
+  g [ c b ] h [ ] groups nullgg selected --- g.selected null h.selected null
+a selected toggle that leaves by setToggleGroup
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  a.setToggleGroup(h)
+    g.selected a -> null
+    a.group g -> null (g has it false, h has it false)
+    g reports removed a
+    a.group null -> h (g has it false, h has it true)
+    h.selected null -> a
+    h reports added a
+  g [ b ] h [ a ] groups hgnull selected a-- g.selected null h.selected a
+  a.setSelected(true)
+  g [ b ] h [ a ] groups hgnull selected a-- g.selected null h.selected a
+  a.setToggleGroup(null)
+    h.selected a -> null
+    h reports removed a
+    a.group h -> null (g has it false, h has it false)
+  g [ b ] h [ ] groups nullgnull selected a-- g.selected null h.selected null
+the one toggle replaced by itself
+  g.add(a)
+    a.group null -> g (g has it true, h has it false)
+    g reports added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+  g.set(0, a)
+    g reports removed a added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+  g.setAll(a)
+    g reports removed a added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+)fx";
+    std::string expected = javafx;
+    const auto replace = [&expected](const std::string& from, const std::string& to) {
+        const auto at = expected.find(from);
+        ASSERT_NE(at, std::string::npos) << from;
+        expected.replace(at, from.size(), to);
+    };
+    replace("  g.addAll(a, a)\n    a.group null -> g (g has it true, h has it false)\n    g reports added a a\n  g [ a a ] h [ ] groups gnullnull",
+            "  g.addAll(a, a)\n    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.\n  g [ ] h [ ] groups nullnullnull");
+    replace("  a.setToggleGroup(h)\n    g.selected a -> null\n    a.group g -> null (g has it false, h has it false)\n    g reports removed a\n"
+            "    a.group null -> h (g has it false, h has it true)\n    h.selected null -> a\n    h reports added a\n",
+            "  a.setToggleGroup(h)\n    g.selected a -> null\n    g reports removed a\n    h.selected null -> a\n    h reports added a\n"
+            "    a.group g -> h (g has it false, h has it true)\n");
+    replace("  b.setToggleGroup(h)\n    b.group g -> null (g has it false, h has it false)\n    g reports removed b\n    b.group null -> h (g has it false, h has it true)\n"
+            "    h reports added b\n",
+            "  b.setToggleGroup(h)\n    g reports removed b\n    h reports added b\n    b.group g -> h (g has it false, h has it true)\n");
+
+    std::string log;
+    bool quiet = false; // while the objects of the last scenario go away, which JavaFX leaves to its collector
+    std::shared_ptr<ToggleGroup> g, h;
+    std::shared_ptr<RadioButton> a, b, c;
+    const auto name = [&](const void* o) -> std::string {
+        return o == nullptr ? "null" : o == g.get() ? "g" : o == h.get() ? "h" : o == a.get() ? "a" : o == b.get() ? "b" : o == c.get() ? "c" : "?";
+    };
+    const auto toggle = [&](Toggle* t) { return name(dynamic_cast<RadioButton*>(t)); };
+    const auto state = [&] {
+        log += "  g [";
+        for (Toggle* t : g->getToggles())
+            log += " " + toggle(t);
+        log += " ] h [";
+        for (Toggle* t : h->getToggles())
+            log += " " + toggle(t);
+        log += " ] groups " + name(a->getToggleGroup().get()) + name(b->getToggleGroup().get()) + name(c->getToggleGroup().get()) + " selected " +
+               (a->isSelected() ? "a" : "-") + (b->isSelected() ? "b" : "-") + (c->isSelected() ? "c" : "-") + " g.selected " + toggle(g->getSelectedToggle()) +
+               " h.selected " + toggle(h->getSelectedToggle()) + "\n";
+    };
+    const auto fresh = [&](const std::string& scenario) {
+        log += scenario + "\n";
+        quiet = true;
+        a = b = c = nullptr; // the toggles first: they keep the groups
+        g = h = nullptr;
+        quiet = false;
+        g = std::make_shared<ToggleGroup>();
+        h = std::make_shared<ToggleGroup>();
+        a = std::make_shared<RadioButton>("a");
+        b = std::make_shared<RadioButton>("b");
+        c = std::make_shared<RadioButton>("c");
+        for (ToggleGroup* group : {g.get(), h.get()})
+        {
+            group->getToggles().addListener([&, group](cnaui::collections::ObservableList<Toggle*>::Change& ch) {
+                if (quiet)
+                    return;
+                std::string s = "    " + name(group) + " reports";
+                while (ch.next())
+                {
+                    if (ch.wasRemoved())
+                    {
+                        s += " removed";
+                        for (Toggle* t : ch.getRemoved())
+                            s += " " + toggle(t);
+                    }
+                    if (ch.wasAdded())
+                    {
+                        s += " added";
+                        for (Toggle* t : ch.getAddedSubList())
+                            s += " " + toggle(t);
+                    }
+                }
+                log += s + "\n";
+            });
+            group->selectedToggleProperty().addListener([&, group](const auto&, Toggle* was, Toggle* now) {
+                if (!quiet)
+                    log += "    " + name(group) + ".selected " + toggle(was) + " -> " + toggle(now) + "\n";
+            });
+        }
+        for (RadioButton* t : {a.get(), b.get(), c.get()})
+            t->selectedProperty().addListener([&, t](const auto&, bool was, bool now) {
+                if (!quiet)
+                    log += "    " + name(t) + ".selected " + (was ? "true" : "false") + " -> " + (now ? "true" : "false") + "\n";
+            });
+        for (RadioButton* t : {a.get(), b.get(), c.get()})
+            t->toggleGroupProperty().addListener([&, t](const auto&, const std::shared_ptr<ToggleGroup>& was, const std::shared_ptr<ToggleGroup>& now) {
+                if (quiet)
+                    return;
+                log += "    " + name(t) + ".group " + name(was.get()) + " -> " + name(now.get()) + " (g has it " + (g->getToggles().contains(t) ? "true" : "false") +
+                       ", h has it " + (h->getToggles().contains(t) ? "true" : "false") + ")\n";
+            });
+    };
+    const auto attempt = [&](const std::string& what, const std::function<void()>& run) {
+        log += "  " + what + "\n";
+        try
+        {
+            run();
+        }
+        catch (const std::invalid_argument& e)
+        {
+            log += std::string("    IllegalArgumentException: ") + e.what() + "\n";
+        }
+        state();
+    };
+    const auto ga = [&] { return static_cast<Toggle*>(a.get()); };
+    const auto gb = [&] { return static_cast<Toggle*>(b.get()); };
+    const auto gc = [&] { return static_cast<Toggle*>(c.get()); };
+
+    fresh("adding, selecting, removing");
+    attempt("g.addAll(a, b, c)", [&] { g->getToggles().addAll(ga(), gb(), gc()); });
+    attempt("b.setSelected(true)", [&] { b->setSelected(true); });
+    attempt("g.remove(b)", [&] { g->getToggles().remove(gb()); });
+    attempt("c.setSelected(true)", [&] { c->setSelected(true); });
+    attempt("g.clear()", [&] { g->getToggles().clear(); });
+
+    fresh("moving to another group");
+    attempt("g.addAll(a, b)", [&] { g->getToggles().addAll(ga(), gb()); });
+    attempt("a.setSelected(true)", [&] { a->setSelected(true); });
+    attempt("h.add(a)", [&] { h->getToggles().add(ga()); });
+    attempt("b.setToggleGroup(h)", [&] { b->setToggleGroup(h); });
+
+    fresh("selected toggles that join");
+    attempt("a.setSelected(true); b.setSelected(true)", [&] {
+        a->setSelected(true);
+        b->setSelected(true);
+    });
+    attempt("g.add(a)", [&] { g->getToggles().add(ga()); });
+    attempt("g.add(b)", [&] { g->getToggles().add(gb()); });
+
+    fresh("duplicates");
+    attempt("g.addAll(a, b)", [&] { g->getToggles().addAll(ga(), gb()); });
+    attempt("g.add(a)", [&] { g->getToggles().add(ga()); });
+    attempt("g.set(0, a)", [&] { g->getToggles().set(0, ga()); });
+    attempt("g.set(0, b)", [&] { g->getToggles().set(0, gb()); });
+    attempt("g.setAll(b, a)", [&] { g->getToggles().setAll(gb(), ga()); });
+    attempt("g.setAll(c)", [&] { g->getToggles().setAll(gc()); });
+
+    fresh("the same toggle twice in one change");
+    attempt("g.addAll(a, a)", [&] { g->getToggles().addAll(ga(), ga()); });
+
+    fresh("replacing");
+    attempt("g.addAll(a, b)", [&] { g->getToggles().addAll(ga(), gb()); });
+    attempt("a.setSelected(true)", [&] { a->setSelected(true); });
+    attempt("g.set(0, c)", [&] { g->getToggles().set(0, gc()); });
+
+    fresh("a selected toggle that leaves by setToggleGroup");
+    attempt("g.addAll(a, b)", [&] { g->getToggles().addAll(ga(), gb()); });
+    attempt("a.setSelected(true)", [&] { a->setSelected(true); });
+    attempt("a.setToggleGroup(h)", [&] { a->setToggleGroup(h); });
+    attempt("a.setSelected(true)", [&] { a->setSelected(true); });
+    attempt("a.setToggleGroup(null)", [&] { a->setToggleGroup(nullptr); });
+
+    fresh("the one toggle replaced by itself");
+    attempt("g.add(a)", [&] { g->getToggles().add(ga()); });
+    attempt("g.set(0, a)", [&] { g->getToggles().set(0, ga()); });
+    attempt("g.setAll(a)", [&] { g->getToggles().setAll(ga()); });
+
+    EXPECT_EQ(log, expected);
+}
+
+// A group that no std::shared_ptr holds cannot be given to a toggle; nothing changes then.
+TEST(ToggleGroupLikeJavaFX, OnlyASharedGroupTakesToggles)
+{
+    ToggleGroup group;
+    RadioButton radio("r");
+    EXPECT_THROW(group.getToggles().add(&radio), std::logic_error);
+    EXPECT_TRUE(group.getToggles().isEmpty());
+    EXPECT_EQ(radio.getToggleGroup(), nullptr);
+    EXPECT_THROW(group.getToggles().add(nullptr), std::invalid_argument);
 }

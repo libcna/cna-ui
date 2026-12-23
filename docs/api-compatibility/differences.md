@@ -150,6 +150,13 @@ page describes what is different although the name is the same.
   scene may be added to another parent, as in JavaFX; it is then in the scene of that parent, and the scene that names it
   as root no longer takes it out of there when it goes away or gets another root. The children of a parent that goes away
   are left as if they had been removed.
+- **The toggles of a `ToggleGroup`** can be changed in `getToggles()` as in JavaFX 21 (`ToggleGroupLikeJavaFX.TheListOfToggles`):
+  a toggle added there gets the group and leaves its old one, a toggle removed there gets none and, if it was the selected
+  one, is no longer selected; a toggle that is there already is refused with the message of JavaFX, unless the whole list is
+  replaced. For this the group must be held by a `std::shared_ptr`, which the toggles keep (`std::logic_error` otherwise).
+  Different: null and the same toggle twice in one change are refused, where JavaFX takes them into the list and then fails
+  or has the toggle twice; a toggle that moves by `setToggleGroup(h)` reports its group once, old → new, after both groups,
+  where JavaFX reports old → null while the old group reports and null → new before the new one does.
 - **Numbers of floating point** are compared as in JavaFX (`Property.FloatingValuesAreComparedAsInJavaFX`): setting a property
   compares with `!=`, so NaN set again invalidates again and 0.0 does not become -0.0; change listeners and collections compare as
   Java's `equals()`, so they do not report NaN replaced by NaN, `indexOf(NaN)` finds it and 0.0 and -0.0 are different elements. An

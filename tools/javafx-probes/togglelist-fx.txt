@@ -1,0 +1,150 @@
+adding, selecting, removing
+  g.addAll(a, b, c)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports added a b c
+  g [ a b c ] h [ ] groups ggg selected --- g.selected null h.selected null
+  b.setSelected(true)
+    g.selected null -> b
+    b.selected false -> true
+  g [ a b c ] h [ ] groups ggg selected -b- g.selected b h.selected null
+  g.remove(b)
+    g.selected b -> null
+    b.selected true -> false
+    b.group g -> null (g has it false, h has it false)
+    g reports removed b
+  g [ a c ] h [ ] groups gnullg selected --- g.selected null h.selected null
+  c.setSelected(true)
+    g.selected null -> c
+    c.selected false -> true
+  g [ a c ] h [ ] groups gnullg selected --c g.selected c h.selected null
+  g.clear()
+    a.group g -> null (g has it false, h has it false)
+    g.selected c -> null
+    c.selected true -> false
+    c.group g -> null (g has it false, h has it false)
+    g reports removed a c
+  g [ ] h [ ] groups nullnullnull selected --- g.selected null h.selected null
+moving to another group
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  h.add(a)
+    g.selected a -> null
+    a.selected true -> false
+    a.group g -> null (g has it false, h has it true)
+    g reports removed a
+    a.group null -> h (g has it false, h has it true)
+    h reports added a
+  g [ b ] h [ a ] groups hgnull selected --- g.selected null h.selected null
+  b.setToggleGroup(h)
+    b.group g -> null (g has it false, h has it false)
+    g reports removed b
+    b.group null -> h (g has it false, h has it true)
+    h reports added b
+  g [ ] h [ a b ] groups hhnull selected --- g.selected null h.selected null
+selected toggles that join
+  a.setSelected(true); b.setSelected(true)
+    a.selected false -> true
+    b.selected false -> true
+  g [ ] h [ ] groups nullnullnull selected ab- g.selected null h.selected null
+  g.add(a)
+    a.group null -> g (g has it true, h has it false)
+    g.selected null -> a
+    g reports added a
+  g [ a ] h [ ] groups gnullnull selected ab- g.selected a h.selected null
+  g.add(b)
+    b.group null -> g (g has it true, h has it false)
+    a.selected true -> false
+    g.selected a -> b
+    g reports added b
+  g [ a b ] h [ ] groups ggnull selected -b- g.selected b h.selected null
+duplicates
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.add(a)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.set(0, a)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.set(0, b)
+    IllegalArgumentException: Duplicate toggles are not allow in a ToggleGroup.
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.setAll(b, a)
+    g reports removed a b added b a
+  g [ b a ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  g.setAll(c)
+    b.group g -> null (g has it false, h has it false)
+    a.group g -> null (g has it false, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports removed b a added c
+  g [ c ] h [ ] groups nullnullg selected --- g.selected null h.selected null
+the same toggle twice in one change
+  g.addAll(a, a)
+    a.group null -> g (g has it true, h has it false)
+    g reports added a a
+  g [ a a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+replacing
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  g.set(0, c)
+    g.selected a -> null
+    a.selected true -> false
+    a.group g -> null (g has it false, h has it false)
+    c.group null -> g (g has it true, h has it false)
+    g reports removed a added c
+  g [ c b ] h [ ] groups nullgg selected --- g.selected null h.selected null
+a selected toggle that leaves by setToggleGroup
+  g.addAll(a, b)
+    a.group null -> g (g has it true, h has it false)
+    b.group null -> g (g has it true, h has it false)
+    g reports added a b
+  g [ a b ] h [ ] groups ggnull selected --- g.selected null h.selected null
+  a.setSelected(true)
+    g.selected null -> a
+    a.selected false -> true
+  g [ a b ] h [ ] groups ggnull selected a-- g.selected a h.selected null
+  a.setToggleGroup(h)
+    g.selected a -> null
+    a.group g -> null (g has it false, h has it false)
+    g reports removed a
+    a.group null -> h (g has it false, h has it true)
+    h.selected null -> a
+    h reports added a
+  g [ b ] h [ a ] groups hgnull selected a-- g.selected null h.selected a
+  a.setSelected(true)
+  g [ b ] h [ a ] groups hgnull selected a-- g.selected null h.selected a
+  a.setToggleGroup(null)
+    h.selected a -> null
+    h reports removed a
+    a.group h -> null (g has it false, h has it false)
+  g [ b ] h [ ] groups nullgnull selected a-- g.selected null h.selected null
+the one toggle replaced by itself
+  g.add(a)
+    a.group null -> g (g has it true, h has it false)
+    g reports added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+  g.set(0, a)
+    g reports removed a added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
+  g.setAll(a)
+    g reports removed a added a
+  g [ a ] h [ ] groups gnullnull selected --- g.selected null h.selected null
