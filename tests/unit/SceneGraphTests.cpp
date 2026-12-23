@@ -4,8 +4,11 @@
 // after it stands behind "||". The output of JavaFX stands below.
 #include "UiFixture.hpp"
 
+#include <functional>
 #include <map>
+#include <stdexcept>
 
+#include "CNAUI/beans/property/Property.hpp"
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
@@ -322,4 +325,195 @@ TEST_F(SceneGraphLikeJavaFX, PlacesDisablingAndFocus)
     field->requestFocus();
     EXPECT_TRUE(field->isFocusWithin());
     EXPECT_FALSE(one->isFocusWithin());
+}
+
+// JavaFX 21, tools/javafx-probes/SceneRootLab.java (sceneroot-fx.txt): what a scene does with a root that is null, the root
+// of another scene or a child elsewhere, what a parent does with the root of a scene as a new child, and a bound root that
+// becomes such a node. The exceptions and their messages are those of JavaFX (NullPointerException is std::invalid_argument
+// here). Different on purpose: where JavaFX keeps the root that it refused, so that the scene and its old root disagree,
+// the scene keeps its old root.
+TEST_F(SceneGraphLikeJavaFX, RootsOfScenes)
+{
+    const char* const javafx = R"fx(new Scene(null)
+  NullPointerException: Root cannot be null
+new Scene(null, 100, 100)
+  NullPointerException: Root cannot be null
+x.setRoot(null)
+  NullPointerException: Scene's root cannot be null
+  after: x.root null, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+x.setRoot(b), b the root of y
+  IllegalArgumentException: Group@…[styleClass=root]is already set as root of another scene
+  after: x.root b, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+new Scene(b), b the root of y
+  IllegalArgumentException: Group@…[styleClass=root]is already set as root of another scene
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+y.setRoot(c), c a child of a
+  IllegalArgumentException: Group@…is already inside a scene-graph and cannot be set as root
+  after: x.root a, y.root c, a.scene x, a.parent null, b.scene y, b.parent null, c.scene x, c.parent a, root style a true b true
+b.getChildren().add(a), a the root of x
+  no exception
+  after: x.root a, y.root b, a.scene y, a.parent b, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+c.getChildren().add(a), a the root of x, c in no scene
+  no exception
+  after: x.root a, y.root b, a.scene null, a.parent c, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to b, the root of y
+  no exception
+  bound false
+  after: x.root b, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to null
+  no exception
+  bound false
+  after: x.root null, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+then x.getRoot()
+  root null
+  no exception
+)fx";
+    const char* const cnaui = R"fx(new Scene(null)
+  NullPointerException: Root cannot be null
+new Scene(null, 100, 100)
+  NullPointerException: Root cannot be null
+x.setRoot(null)
+  NullPointerException: Scene's root cannot be null
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+x.setRoot(b), b the root of y
+  IllegalArgumentException: Group@…[styleClass=root]is already set as root of another scene
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+new Scene(b), b the root of y
+  IllegalArgumentException: Group@…[styleClass=root]is already set as root of another scene
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+y.setRoot(c), c a child of a
+  IllegalArgumentException: Group@…is already inside a scene-graph and cannot be set as root
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene x, c.parent a, root style a true b true
+b.getChildren().add(a), a the root of x
+  no exception
+  after: x.root a, y.root b, a.scene y, a.parent b, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+c.getChildren().add(a), a the root of x, c in no scene
+  no exception
+  after: x.root a, y.root b, a.scene null, a.parent c, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to b, the root of y
+  no exception
+  bound false
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to null
+  no exception
+  bound false
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+then x.getRoot()
+  root a
+  no exception
+)fx";
+    std::shared_ptr<Group> a, b, c;
+    std::shared_ptr<Scene> x, y;
+    std::string out;
+    const auto name = [&](const void* o) -> std::string {
+        return o == nullptr ? "null" : o == a.get() ? "a" : o == b.get() ? "b" : o == c.get() ? "c" : o == x.get() ? "x" : o == y.get() ? "y" : "?";
+    };
+    const auto state = [&](const char* step) {
+        out += std::string("  ") + step + ": x.root " + name(x->getRoot().get()) + ", y.root " + name(y ? y->getRoot().get() : nullptr) + ", a.scene " + name(a->getScene()) +
+               ", a.parent " + name(a->getParent()) + ", b.scene " + name(b->getScene()) + ", b.parent " + name(b->getParent()) + ", c.scene " + name(c->getScene()) +
+               ", c.parent " + name(c->getParent()) + ", root style a " + (a->getStyleClass().contains("root") ? "true" : "false") + " b " +
+               (b->getStyleClass().contains("root") ? "true" : "false") + "\n";
+    };
+    const auto attempt = [&](const char* what, const std::function<void()>& action) {
+        out += std::string(what) + "\n";
+        try
+        {
+            action();
+            out += "  no exception\n";
+        }
+        catch (const std::invalid_argument& e)
+        {
+            std::string message = e.what();
+            const bool null = message.find("cannot be null") != std::string::npos;
+            const auto at = message.find('@');
+            if (at != std::string::npos)
+                message = message.substr(0, at) + "@…" + message.substr(message.find_first_not_of("0123456789abcdef", at + 1));
+            out += std::string("  ") + (null ? "NullPointerException" : "IllegalArgumentException") + ": " + message + "\n";
+        }
+    };
+    const auto fresh = [&] {
+        a = std::make_shared<Group>();
+        b = std::make_shared<Group>();
+        c = std::make_shared<Group>();
+        x = std::make_shared<Scene>(a);
+        y = std::make_shared<Scene>(b);
+    };
+    a = std::make_shared<Group>();
+    b = std::make_shared<Group>();
+    c = std::make_shared<Group>();
+    attempt("new Scene(null)", [] { Scene s(nullptr); });
+    attempt("new Scene(null, 100, 100)", [] { Scene s(nullptr, 100, 100); });
+    fresh();
+    attempt("x.setRoot(null)", [&] { x->setRoot(nullptr); });
+    state("after");
+    fresh();
+    attempt("x.setRoot(b), b the root of y", [&] { x->setRoot(b); });
+    state("after");
+    fresh();
+    attempt("new Scene(b), b the root of y", [&] { Scene s(b); });
+    state("after");
+    fresh();
+    a->getChildren().add(c);
+    attempt("y.setRoot(c), c a child of a", [&] { y->setRoot(c); });
+    state("after");
+    fresh();
+    attempt("b.getChildren().add(a), a the root of x", [&] { b->getChildren().add(a); });
+    state("after");
+    fresh();
+    attempt("c.getChildren().add(a), a the root of x, c in no scene", [&] { c->getChildren().add(a); });
+    state("after");
+    fresh();
+    cnaui::beans::property::Property<std::shared_ptr<Parent>> source(a);
+    x->rootProperty().bind(source);
+    attempt("bound root, source set to b, the root of y", [&] { source.set(b); });
+    out += std::string("  bound ") + (x->rootProperty().isBound() ? "true" : "false") + "\n";
+    state("after");
+    fresh();
+    cnaui::beans::property::Property<std::shared_ptr<Parent>> nothing(a);
+    x->rootProperty().bind(nothing);
+    attempt("bound root, source set to null", [&] { nothing.set(nullptr); });
+    out += std::string("  bound ") + (x->rootProperty().isBound() ? "true" : "false") + "\n";
+    state("after");
+    attempt("then x.getRoot()", [&] { out += "  root " + name(x->getRoot().get()) + "\n"; });
+    EXPECT_EQ(out, cnaui);
+    EXPECT_NE(std::string(cnaui), std::string(javafx)); // the differences are on purpose, see above
+}
+
+// A scene that goes away leaves alone its former root when that has become the child of another parent since, as it
+// is then in the scene of that parent; a parent that goes away leaves its children as if they had been removed.
+TEST_F(SceneGraphLikeJavaFX, WhatGoesAwayLeavesConsistent)
+{
+    auto a = std::make_shared<Group>(), b = std::make_shared<Group>();
+    Scene y(b);
+    {
+        Scene x(a);
+        b->getChildren().add(a);
+        EXPECT_EQ(a->getScene(), &y);
+    }
+    EXPECT_EQ(a->getParent(), b.get());
+    EXPECT_EQ(a->getScene(), &y);
+    {
+        auto replaced = std::make_shared<Group>(), next = std::make_shared<Group>();
+        Scene x(replaced);
+        b->getChildren().add(replaced); // now in y, while x still names it as root
+        x.setRoot(next);
+        EXPECT_EQ(replaced->getScene(), &y);
+        EXPECT_EQ(replaced->getParent(), b.get());
+    }
+
+    auto child = std::make_shared<Group>();
+    {
+        auto parent = std::make_shared<Group>(child);
+        parent->setDisable(true);
+        parent->setNodeOrientation(cnaui::geometry::NodeOrientation::RIGHT_TO_LEFT);
+        Scene z(parent);
+        EXPECT_TRUE(child->isDisabled());
+        EXPECT_EQ(child->getEffectiveNodeOrientation(), cnaui::geometry::NodeOrientation::RIGHT_TO_LEFT);
+        z.setRoot(std::make_shared<Group>());
+    }
+    EXPECT_EQ(child->getParent(), nullptr);
+    EXPECT_EQ(child->getScene(), nullptr);
+    EXPECT_FALSE(child->isDisable());
+    EXPECT_FALSE(child->isDisabled());
+    EXPECT_EQ(child->getEffectiveNodeOrientation(), cnaui::geometry::NodeOrientation::LEFT_TO_RIGHT);
 }

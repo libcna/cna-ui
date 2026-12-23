@@ -14,10 +14,17 @@ namespace cnaui::scene
         stylesheets_.subscribe([this] { reapplyCss(); });
     }
 
+    // The children of a parent that goes away are left as if they had been removed: without parent and scene, and no
+    // longer disabled or turned by what the parent was.
     Parent::~Parent()
     {
         for (const auto& child : children_)
+        {
             child->parent_.store(nullptr);
+            child->setSceneInternal(nullptr);
+            child->updateDisabled();
+            child->updateOrientation();
+        }
     }
 
     void Parent::ChildList::onProposedChange(const std::vector<NodePtr>& items, int from, int to)

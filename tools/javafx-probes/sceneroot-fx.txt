@@ -1,0 +1,77 @@
+new Scene(null)
+  NullPointerException: Root cannot be null
+new Scene(null, 100, 100)
+  NullPointerException: Root cannot be null
+x.setRoot(null)
+  NullPointerException: Scene's root cannot be null
+  after: x.root null, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+x.setRoot(b), b the root of y
+  IllegalArgumentException: Group@4a95ff41[styleClass=root]is already set as root of another scene
+  after: x.root b, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+new Scene(b), b the root of y
+  IllegalArgumentException: Group@60810204[styleClass=root]is already set as root of another scene
+  after: x.root a, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+y.setRoot(c), c a child of a
+  IllegalArgumentException: Group@3cd452e3is already inside a scene-graph and cannot be set as root
+  after: x.root a, y.root c, a.scene x, a.parent null, b.scene y, b.parent null, c.scene x, c.parent a, root style a true b true
+b.getChildren().add(a), a the root of x
+  no exception
+  after: x.root a, y.root b, a.scene y, a.parent b, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+c.getChildren().add(a), a the root of x, c in no scene
+  no exception
+  after: x.root a, y.root b, a.scene null, a.parent c, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to b, the root of y
+Unbinding illegal root.
+Exception in thread "JavaFX Application Thread" java.lang.IllegalArgumentException: Group@76b26b31[styleClass=root]is already set as root of another scene
+	at javafx.graphics@21.0.5/javafx.scene.Scene$8.invalidated(Scene.java:1234)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.markInvalid(ObjectPropertyBase.java:112)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase$Listener.invalidated(ObjectPropertyBase.java:234)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper$SingleInvalidation.fireValueChangedEvent(ExpressionHelper.java:147)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.fireValueChangedEvent(ObjectPropertyBase.java:106)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.markInvalid(ObjectPropertyBase.java:113)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.set(ObjectPropertyBase.java:147)
+	at SceneRootLab.lambda$start$8(SceneRootLab.java:45)
+	at SceneRootLab.attempt(SceneRootLab.java:21)
+	at SceneRootLab.start(SceneRootLab.java:45)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.LauncherImpl.lambda$launchApplication1$9(LauncherImpl.java:839)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runAndWait$12(PlatformImpl.java:483)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$10(PlatformImpl.java:456)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$11(PlatformImpl.java:455)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication._runLoop(Native Method)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication.lambda$runLoop$10(GtkApplication.java:263)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+  no exception
+  bound false
+  after: x.root b, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+bound root, source set to null
+Unbinding illegal root.
+Exception in thread "JavaFX Application Thread" java.lang.NullPointerException: Scene's root cannot be null
+	at javafx.graphics@21.0.5/javafx.scene.Scene$8.invalidated(Scene.java:1219)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.markInvalid(ObjectPropertyBase.java:112)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase$Listener.invalidated(ObjectPropertyBase.java:234)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper$SingleInvalidation.fireValueChangedEvent(ExpressionHelper.java:147)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.fireValueChangedEvent(ObjectPropertyBase.java:106)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.markInvalid(ObjectPropertyBase.java:113)
+	at javafx.base@21.0.5/javafx.beans.property.ObjectPropertyBase.set(ObjectPropertyBase.java:147)
+	at SceneRootLab.lambda$start$9(SceneRootLab.java:50)
+	at SceneRootLab.attempt(SceneRootLab.java:21)
+	at SceneRootLab.start(SceneRootLab.java:50)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.LauncherImpl.lambda$launchApplication1$9(LauncherImpl.java:839)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runAndWait$12(PlatformImpl.java:483)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$10(PlatformImpl.java:456)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$11(PlatformImpl.java:455)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication._runLoop(Native Method)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication.lambda$runLoop$10(GtkApplication.java:263)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+  no exception
+  bound false
+  after: x.root null, y.root b, a.scene x, a.parent null, b.scene y, b.parent null, c.scene null, c.parent null, root style a true b true
+then x.getRoot()
+  root null
+  no exception

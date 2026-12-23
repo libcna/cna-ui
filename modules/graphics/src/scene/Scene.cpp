@@ -7,6 +7,7 @@
 #include "CNAUI/detail/UiHost.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -36,6 +37,8 @@ namespace cnaui::scene
           height_(this, "height", std::max(0.0, height)), window_(this, "window", nullptr), focusOwner_(this, "focusOwner", nullptr), requestedWidth_(width),
           requestedHeight_(height)
     {
+        if (!getRoot())
+            throw std::invalid_argument("Root cannot be null"); // NullPointerException in JavaFX
         stylesheets_.subscribe([this] { stylesheetsChanged(); });
         rootChanged();
     }
@@ -49,7 +52,8 @@ namespace cnaui::scene
 
     Scene::~Scene()
     {
-        if (attachedRoot_)
+        // A root that has become the child of another parent since belongs to the scene of that parent now.
+        if (attachedRoot_ && attachedRoot_->getParent() == nullptr && attachedRoot_->getScene() == this)
         {
             attachedRoot_->setSceneInternal(nullptr);
             attachedRoot_->updateOrientation();
@@ -74,19 +78,31 @@ namespace cnaui::scene
     void Scene::rootChanged()
     {
         const auto root = getRoot();
-        if (root == attachedRoot_)
+        if (root && root == attachedRoot_)
             return;
+        // The checks and messages of JavaFX 21 (tools/javafx-probes/SceneRootLab.java). Unlike JavaFX, which keeps the root
+        // that it refused, the scene keeps its root, so that it and its root agree. A bound root is unbound, as in JavaFX,
+        // and the refusal is written out rather than thrown at the one who changed what it is bound to.
+        std::string problem;
         if (!root)
+            problem = "Scene's root cannot be null";
+        else if (root->getParent() != nullptr || !root->clipping_.empty())
+            problem = root->toString() + "is already inside a scene-graph and cannot be set as root";
+        else if (root->getScene() != nullptr && root->getScene() != this)
+            problem = root->toString() + "is already set as root of another scene";
+        if (!problem.empty())
         {
-            root_.set(attachedRoot_);
-            throw std::invalid_argument("Scene's root cannot be null");
+            const bool bound = root_.isBound();
+            if (bound)
+                root_.unbind();
+            if (attachedRoot_)
+                root_.set(attachedRoot_);
+            if (!bound)
+                throw std::invalid_argument(problem);
+            std::fprintf(stderr, "Unbinding illegal root.\nCNAUI: %s\n", problem.c_str());
+            return;
         }
-        if (root->getParent() != nullptr || !root->clipping_.empty() || (root->getScene() != nullptr && root->getScene() != this))
-        {
-            root_.set(attachedRoot_);
-            throw std::invalid_argument("The node is already inside a scene-graph and cannot be set as root");
-        }
-        if (attachedRoot_)
+        if (attachedRoot_ && attachedRoot_->getParent() == nullptr && attachedRoot_->getScene() == this)
         {
             attachedRoot_->getStyleClass().remove("root");
             attachedRoot_->setSceneInternal(nullptr);

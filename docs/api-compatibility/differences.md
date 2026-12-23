@@ -143,6 +143,13 @@ page describes what is different although the name is the same.
   of its methods, what a filtered and a sorted view report, the order of invalidation and change listeners, lazy bindings and
   properties that are bound in both directions. Two things differ: a text has no `null` apart from the empty text, and
   `subscribe()` with a function without arguments does not compute a lazy value, as `addListener()` does.
+- **Roots of scenes** are checked as in JavaFX 21, with its messages (`SceneGraphLikeJavaFX.RootsOfScenes`): null, a node inside
+  a scene graph and the root of another scene are refused, also by the constructor. Different: where JavaFX keeps the root
+  that it refused, so that the scene and its old root disagree, a scene keeps its old root. A bound root that becomes such a
+  node is unbound, as in JavaFX, the refusal is written to the standard error and the scene keeps its old root. The root of a
+  scene may be added to another parent, as in JavaFX; it is then in the scene of that parent, and the scene that names it
+  as root no longer takes it out of there when it goes away or gets another root. The children of a parent that goes away
+  are left as if they had been removed.
 - **Numbers of floating point** are compared as in JavaFX (`Property.FloatingValuesAreComparedAsInJavaFX`): setting a property
   compares with `!=`, so NaN set again invalidates again and 0.0 does not become -0.0; change listeners and collections compare as
   Java's `equals()`, so they do not report NaN replaced by NaN, `indexOf(NaN)` finds it and 0.0 and -0.0 are different elements. An
