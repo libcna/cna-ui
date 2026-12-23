@@ -162,6 +162,10 @@ page describes what is different although the name is the same.
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.
+- **Sizes of images** are those of JavaFX 21 (`tests/unit/ImageSizeTests.cpp`): a wanted size counts in whole pixels, less than
+  half a pixel or a negative number is no wish, `getRequestedWidth()` tells what was asked; an image from a URL alone is not
+  smooth; a viewport without a width or a height is none; an `ImageView` of an image that could not be loaded still has the
+  fit size that was set. Different: a plain path is taken as well as a URL, where JavaFX wants a scheme.
 - **Properties of style sheets.** Of the 175 properties that the nodes of JavaFX 21 list (`getCssMetaData()` of every node with
   its skin), these are not read here: those of a `Pagination` (`-fx-arrows-visible`, `-fx-tooltip-visible`,
   `-fx-page-information-visible`, `-fx-page-information-alignment`, `-fx-arrow-button-gap`), `-fx-color-label-visible` and

@@ -26,9 +26,9 @@
 
 namespace cnaui::scene::image
 {
-    Image::Image(const std::string& url, bool backgroundLoading) : url_(url), backgroundLoading_(backgroundLoading) { load(); }
+    Image::Image(const std::string& url, bool backgroundLoading) : url_(url), smooth_(false), backgroundLoading_(backgroundLoading) { load(); } // not smooth, as in JavaFX
     Image::Image(const std::string& url, double requestedWidth, double requestedHeight, bool preserveRatio, bool smooth, bool backgroundLoading)
-        : url_(url), requestedWidth_(std::max(0.0, requestedWidth)), requestedHeight_(std::max(0.0, requestedHeight)), preserveRatio_(preserveRatio), smooth_(smooth), backgroundLoading_(backgroundLoading)
+        : url_(url), requestedWidth_(requestedWidth), requestedHeight_(requestedHeight), preserveRatio_(preserveRatio), smooth_(smooth), backgroundLoading_(backgroundLoading)
     {
         load();
     }
@@ -131,10 +131,12 @@ namespace cnaui::scene::image
             const auto scaled = [&](std::size_t c) { return (rgba[i * 4 + c] * a + 127) / 255; };
             pixels[i] = detail::packPixel(scaled(0), scaled(1), scaled(2), a);
         }
-        double w = requestedWidth_ > 0 ? requestedWidth_ : width, h = requestedHeight_ > 0 ? requestedHeight_ : height;
-        if (preserveRatio_ && (requestedWidth_ > 0 || requestedHeight_ > 0))
+        // As in JavaFX the wanted size counts in whole pixels, and less than half a pixel or a negative number is no wish.
+        const double wantedWidth = std::floor(requestedWidth_ + 0.5), wantedHeight = std::floor(requestedHeight_ + 0.5);
+        double w = wantedWidth > 0 ? wantedWidth : width, h = wantedHeight > 0 ? wantedHeight : height;
+        if (preserveRatio_ && (wantedWidth > 0 || wantedHeight > 0))
         {
-            const double byWidth = requestedWidth_ > 0 ? w / width : h / height, byHeight = requestedHeight_ > 0 ? h / height : byWidth;
+            const double byWidth = wantedWidth > 0 ? w / width : h / height, byHeight = wantedHeight > 0 ? h / height : byWidth;
             const double factor = std::min(byWidth, byHeight);
             w = width * factor;
             h = height * factor;

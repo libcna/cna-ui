@@ -40,6 +40,7 @@ add_executable(cnaui_unit_tests
     unit/DefaultsTests.cpp
     unit/FxmlCoverageTests.cpp
     unit/CssPropertyTests.cpp
+    unit/ImageSizeTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp

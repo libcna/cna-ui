@@ -30,18 +30,20 @@ namespace cnaui::scene::image
         const auto& image = getImage();
         if (!image)
             return {0, 0, 0, 0};
-        return getViewport().isEmpty() ? Bounds(0, 0, image->getWidth(), image->getHeight()) : getViewport();
+        // A viewport without a width or a height is none, as in JavaFX.
+        const auto port = getViewport();
+        return port.getWidth() <= 0 || port.getHeight() <= 0 ? Bounds(0, 0, image->getWidth(), image->getHeight()) : Bounds(port.getMinX(), port.getMinY(), port.getWidth(), port.getHeight());
     }
 
     Node::Bounds ImageView::computeLayoutBounds() const
     {
         const Bounds from = source();
         double w = from.getWidth(), h = from.getHeight();
-        if (w <= 0 || h <= 0)
-            return {getX(), getY(), 0, 0};
         const double fw = getFitWidth(), fh = getFitHeight();
         if (isPreserveRatio() && (fw > 0 || fh > 0))
         {
+            if (w <= 0 || h <= 0)
+                return {getX(), getY(), 0, 0};
             const double scale = fw <= 0 ? fh / h : fh <= 0 ? fw / w : std::min(fw / w, fh / h);
             w *= scale;
             h *= scale;
