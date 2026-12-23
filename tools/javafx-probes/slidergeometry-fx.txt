@@ -1,0 +1,27 @@
+font 9 plain across: size 140.00x11.00 pref 140.00x10.40 min 31.20x10.40 | thumb 52.10,0.00 11.00x11.00 | track 3.00,3.00 133.00x5.00 | axis -
+font 9 plain down: size 11.00x140.00 pref 10.40x140.00 min 10.40x31.20 | thumb 0.00,77.40 11.00x11.00 | track 3.00,3.00 5.00x133.00 | axis -
+font 9 marks across: size 140.00x21.00 pref 140.00x20.40 min 31.20x20.40 | thumb 52.10,0.00 11.00x11.00 | track 3.00,3.00 133.00x5.00 | axis 6.00,10.00 129.00x8.00
+font 9 marks down: size 21.00x140.00 pref 20.40x140.00 min 10.40x31.20 | thumb 0.00,77.40 11.00x11.00 | track 3.00,3.00 5.00x133.00 | axis 10.00,6.00 8.00x129.00
+font 9 labels across: size 140.00x25.00 pref 140.00x24.13 min 31.20x24.13 | thumb 52.10,0.00 11.00x11.00 | track 3.00,3.00 133.00x5.00 | axis 6.00,10.00 129.00x11.73
+font 9 labels down: size 30.00x140.00 pref 29.72x140.00 min 10.40x31.20 | thumb 0.00,77.40 11.00x11.00 | track 2.00,3.00 5.00x133.00 | axis 9.00,6.00 17.32x129.00
+font 9 both across: size 140.00x30.00 pref 140.00x29.13 min 31.20x29.13 | thumb 52.10,0.00 11.00x11.00 | track 3.00,3.00 133.00x5.00 | axis 6.00,10.00 129.00x16.73
+font 9 both down: size 35.00x140.00 pref 34.72x140.00 min 10.40x31.20 | thumb 0.00,77.40 11.00x11.00 | track 2.00,3.00 5.00x133.00 | axis 9.00,6.00 22.32x129.00
+font 13 plain across: size 140.00x16.00 pref 140.00x15.20 min 45.60x15.20 | thumb 49.60,0.00 16.00x16.00 | track 4.00,4.00 130.00x7.00 | axis -
+font 13 plain down: size 16.00x140.00 pref 15.20x140.00 min 15.20x45.60 | thumb 0.00,74.40 16.00x16.00 | track 4.00,4.00 7.00x130.00 | axis -
+font 13 marks across: size 140.00x26.00 pref 140.00x25.20 min 45.60x25.20 | thumb 49.60,0.00 16.00x16.00 | track 4.00,4.00 130.00x7.00 | axis 8.00,13.00 124.00x8.00
+font 13 marks down: size 26.00x140.00 pref 25.20x140.00 min 15.20x45.60 | thumb 0.00,74.40 16.00x16.00 | track 4.00,4.00 7.00x130.00 | axis 13.00,8.00 8.00x124.00
+font 13 labels across: size 140.00x33.00 pref 140.00x32.77 min 45.60x32.77 | thumb 49.60,0.00 16.00x16.00 | track 4.00,4.00 130.00x7.00 | axis 8.00,13.00 124.00x15.57
+font 13 labels down: size 41.00x140.00 pref 40.81x140.00 min 15.20x45.60 | thumb 0.00,74.40 16.00x16.00 | track 4.00,4.00 7.00x130.00 | axis 13.00,8.00 23.61x124.00
+font 13 both across: size 140.00x38.00 pref 140.00x37.77 min 45.60x37.77 | thumb 49.60,0.00 16.00x16.00 | track 4.00,4.00 130.00x7.00 | axis 8.00,13.00 124.00x20.57
+font 13 both down: size 46.00x140.00 pref 45.81x140.00 min 15.20x45.60 | thumb 0.00,74.40 16.00x16.00 | track 4.00,4.00 7.00x130.00 | axis 13.00,8.00 28.61x124.00
+font 20 plain across: size 140.00x24.00 pref 140.00x23.40 min 70.20x23.40 | thumb 46.40,0.00 24.00x24.00 | track 7.00,7.00 126.00x10.00 | axis -
+font 20 plain down: size 24.00x140.00 pref 23.40x140.00 min 23.40x70.20 | thumb 0.00,69.60 24.00x24.00 | track 7.00,7.00 10.00x126.00 | axis -
+font 20 marks across: size 140.00x34.00 pref 140.00x33.40 min 70.20x33.40 | thumb 46.40,0.00 24.00x24.00 | track 7.00,7.00 126.00x10.00 | axis 12.00,19.00 116.00x8.00
+font 20 marks down: size 34.00x140.00 pref 33.40x140.00 min 23.40x70.20 | thumb 0.00,69.60 24.00x24.00 | track 7.00,7.00 10.00x126.00 | axis 19.00,12.00 8.00x116.00
+font 20 labels across: size 140.00x48.00 pref 140.00x47.84 min 70.20x47.84 | thumb 46.40,0.00 24.00x24.00 | track 7.00,6.00 126.00x10.00 | axis 12.00,18.00 116.00x22.44
+font 20 labels down: size 61.00x140.00 pref 60.28x140.00 min 23.40x70.20 | thumb 0.00,69.60 24.00x24.00 | track 7.00,7.00 10.00x126.00 | axis 19.00,12.00 34.88x116.00
+font 20 both across: size 140.00x53.00 pref 140.00x52.84 min 70.20x52.84 | thumb 46.40,0.00 24.00x24.00 | track 7.00,6.00 126.00x10.00 | axis 12.00,18.00 116.00x27.44
+font 20 both down: size 66.00x140.00 pref 65.28x140.00 min 23.40x70.20 | thumb 0.00,69.60 24.00x24.00 | track 7.00,7.00 10.00x126.00 | axis 19.00,12.00 39.88x116.00
+both across 201 wide: size 201.00x38.00 pref 201.00x37.77 min 45.60x37.77 | thumb 74.00,0.00 16.00x16.00 | track 4.00,4.00 191.00x7.00 | axis 8.00,13.00 185.00x20.57
+both across 60 high: size 140.00x60.00 pref 140.00x60.00 min 45.60x37.77 | thumb 49.60,10.00 16.00x16.00 | track 4.00,15.00 130.00x7.00 | axis 8.00,24.00 124.00x20.57
+both -3..7 unit 2 minor 1: size 140.00x38.00 pref 140.00x37.77 min 45.60x37.77 | thumb 68.20,0.00 16.00x16.00 | track 4.00,4.00 130.00x7.00 | axis 8.00,13.00 124.00x20.57
