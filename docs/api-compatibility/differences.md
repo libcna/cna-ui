@@ -25,6 +25,10 @@ page describes what is different although the name is the same.
 ## Behaviour
 
 - **Text positions** (`HitInfo`, selections, `length()`) count bytes of the UTF-8 text, not UTF-16 units.
+- **Editing a text.** The methods of `TextInputControl` do what those of JavaFX 21 do, step by step (`tests/unit/TextEditTests.cpp`).
+  The caret moves by words as in JavaFX on Linux and Windows, on every system: a word is what stands between blanks, and the
+  end of a line is a stop of its own. A range that ends before it starts is a `std::invalid_argument`, one outside of the text a
+  `std::out_of_range`. There is no `null` text: an empty one takes its place.
 - **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
   An `EventDispatcher` returns the event or `nullptr`; `setEventDispatcher()` also takes a function.
 - **Events made by an application.** `ActionEvent(source, target)`, the constructors of `KeyEvent` with 8 and 10 arguments and those of

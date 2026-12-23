@@ -489,7 +489,8 @@ namespace cnaui::scene::control
                     {
                         const int from = c.getCaretPosition();
                         const bool back = code == KeyCode::BACK_SPACE;
-                        const int to = c.isMasked() ? (back ? 0 : c.getLength()) : back ? detail::previousWord(c.getText(), from) : detail::endOfWord(c.getText(), from);
+                        back ? c.previousWord() : c.endOfNextWord(); // the caret tells how far a word reaches
+                        const int to = c.getCaretPosition();
                         c.deleteText(std::min(from, to), std::max(from, to));
                     }
                     else if (editable)

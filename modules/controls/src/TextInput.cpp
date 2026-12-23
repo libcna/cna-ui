@@ -129,7 +129,9 @@ namespace cnaui::scene::control
 
     void TextInputControl::edit(int start, int end, std::string text, bool typed)
     {
-        if (start < 0 || start > end || end > getLength())
+        if (start > end) // the two kinds of errors of JavaFX: IllegalArgumentException and IndexOutOfBoundsException
+            throw std::invalid_argument("TextInputControl: the range ends before it starts");
+        if (start < 0 || end > getLength())
             throw std::out_of_range("TextInputControl: no such range");
         if (text_.isBound())
             return;
@@ -184,7 +186,9 @@ namespace cnaui::scene::control
 
     std::string TextInputControl::getText(int start, int end) const
     {
-        if (start < 0 || start > end || end > getLength())
+        if (start > end)
+            throw std::invalid_argument("TextInputControl: the range ends before it starts");
+        if (start < 0 || end > getLength())
             throw std::out_of_range("TextInputControl: no such range");
         return text_.get().substr(static_cast<std::size_t>(start), static_cast<std::size_t>(end - start));
     }
@@ -234,12 +238,62 @@ namespace cnaui::scene::control
     void TextInputControl::selectForward() { selectPositionCaret(detail::nextGrapheme(getText(), getCaretPosition())); }
     void TextInputControl::selectBackward() { selectPositionCaret(detail::previousGrapheme(getText(), getCaretPosition())); }
 
-    void TextInputControl::nextWord() { positionCaret(isMasked() ? getLength() : detail::nextWord(getText(), getCaretPosition())); }
-    void TextInputControl::endOfNextWord() { positionCaret(isMasked() ? getLength() : detail::endOfWord(getText(), getCaretPosition())); }
-    void TextInputControl::previousWord() { positionCaret(isMasked() ? 0 : detail::previousWord(getText(), getCaretPosition())); }
-    void TextInputControl::selectNextWord() { selectPositionCaret(isMasked() ? getLength() : detail::nextWord(getText(), getCaretPosition())); }
-    void TextInputControl::selectEndOfNextWord() { selectPositionCaret(isMasked() ? getLength() : detail::endOfWord(getText(), getCaretPosition())); }
-    void TextInputControl::selectPreviousWord() { selectPositionCaret(isMasked() ? 0 : detail::previousWord(getText(), getCaretPosition())); }
+    // Where the caret goes by words, as JavaFX moves it on Linux and Windows: a word is what stands between blanks,
+    // so "three.four" is one; the end of a line is a stop of its own. The end of a word is where letters or digits end.
+    namespace
+    {
+        using cnaui::detail::decodeAt;
+        bool blank(std::string_view text, int at)
+        {
+            const char32_t c = decodeAt(text, at).value;
+            return c != '\n' && cnaui::detail::isSpace(c);
+        }
+        bool inWord(std::string_view text, int at)
+        {
+            const char32_t c = decodeAt(text, at).value;
+            return c != '\n' && !cnaui::detail::isSpace(c);
+        }
+        int startOfNextWord(std::string_view text, int at)
+        {
+            const int size = static_cast<int>(text.size());
+            if (at < size && text[static_cast<std::size_t>(at)] == '\n')
+                ++at;
+            else
+                while (at < size && inWord(text, at))
+                    at = cnaui::detail::nextGrapheme(text, at);
+            while (at < size && blank(text, at))
+                at = cnaui::detail::nextGrapheme(text, at);
+            return at;
+        }
+        int startOfPreviousWord(std::string_view text, int at)
+        {
+            const auto before = [&] { return cnaui::detail::previousGrapheme(text, at); };
+            while (at > 0 && blank(text, before()))
+                at = before();
+            if (at > 0 && text[static_cast<std::size_t>(at - 1)] == '\n')
+                return at - 1;
+            while (at > 0 && inWord(text, before()))
+                at = before();
+            return at;
+        }
+        int endOfTheNextWord(std::string_view text, int at)
+        {
+            const int size = static_cast<int>(text.size());
+            const auto letter = [&](int i) { return cnaui::detail::isWordCharacter(decodeAt(text, i).value); };
+            while (at < size && !letter(at))
+                at = cnaui::detail::nextGrapheme(text, at);
+            while (at < size && letter(at))
+                at = cnaui::detail::nextGrapheme(text, at);
+            return at;
+        }
+    }
+
+    void TextInputControl::nextWord() { positionCaret(isMasked() ? getLength() : startOfNextWord(getText(), getCaretPosition())); }
+    void TextInputControl::endOfNextWord() { positionCaret(isMasked() ? getLength() : endOfTheNextWord(getText(), getCaretPosition())); }
+    void TextInputControl::previousWord() { positionCaret(isMasked() ? 0 : startOfPreviousWord(getText(), getCaretPosition())); }
+    void TextInputControl::selectNextWord() { selectPositionCaret(isMasked() ? getLength() : startOfNextWord(getText(), getCaretPosition())); }
+    void TextInputControl::selectEndOfNextWord() { selectPositionCaret(isMasked() ? getLength() : endOfTheNextWord(getText(), getCaretPosition())); }
+    void TextInputControl::selectPreviousWord() { selectPositionCaret(isMasked() ? 0 : startOfPreviousWord(getText(), getCaretPosition())); }
 
     bool TextInputControl::deletePreviousChar()
     {

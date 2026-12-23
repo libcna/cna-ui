@@ -28,6 +28,7 @@ add_executable(cnaui_unit_tests
     unit/CssTests.cpp
     unit/ValueTests.cpp
     unit/SelectionTests.cpp
+    unit/TextEditTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp
