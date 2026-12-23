@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CNAUI/reflect/TypeRegistry.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/TreeTableView.hpp"
 
 namespace cnaui::detail
@@ -29,7 +30,11 @@ namespace cnaui::detail
             throw std::invalid_argument("PropertyValueFactory: the TypeRegistry has no \"" + name + "\" for the class of the rows");
         if (void* property = found.member->propertyOf(found.self, typeid(T)))
             return CellValue<T>(static_cast<const beans::value::ObservableValue<T>&>(*static_cast<beans::property::Property<T>*>(property)));
-        return CellValue<T>(reflect::convert<T>(found.member->get(found.self)));
+        // A column of texts shows another value by its text, as a column of JavaFX does through erasure.
+        if constexpr (std::is_same_v<T, std::string>)
+            return CellValue<T>(found.member->text(found.self));
+        else
+            return CellValue<T>(reflect::convert<T>(found.member->get(found.self)));
     }
 }
 
@@ -37,7 +42,8 @@ namespace cnaui::scene::control::cell
 {
     /// A cell value factory that finds the value by its name in the reflect::TypeRegistry:
     /// `column->setCellValueFactory(PropertyValueFactory<Person, std::string>("name"))`. A cell
-    /// follows the property if that has the type of the column; otherwise it shows a copy.
+    /// follows the property if that has the type of the column; otherwise it shows a copy, in a
+    /// column of texts the text of the value as toString() gives it, as in JavaFX.
     template <typename S, typename T>
     class PropertyValueFactory
     {

@@ -17,6 +17,9 @@
 #include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/cell/PropertyValueFactory.hpp"
+#include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/scene/layout/BorderPane.hpp"
 #include "CNAUI/scene/layout/GridPane.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
@@ -721,4 +724,48 @@ TEST_F(Fxml, AControllerThatOwnsTheRootIsReported)
         (void)loader.load<VBox>(in);
     }
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
+}
+
+// JavaFX 21, tools/javafx-probes/ErasedCellLab.java (erasedcell-fx.txt): a column of texts whose PropertyValueFactory names
+// a property of another type shows its value as toString() does: a number as Java writes it, an object by its
+// toString(), null as no text.
+namespace
+{
+    struct ErasedData
+    {
+        std::string text;
+        [[nodiscard]] std::string toString() const { return "data " + text; }
+    };
+    struct ErasedRow
+    {
+        cnaui::beans::property::IntegerProperty count{this, "count", 3};
+        cnaui::beans::property::DoubleProperty price{this, "price", 2};
+        cnaui::beans::property::ObjectProperty<std::shared_ptr<ErasedData>> data{this, "data", std::make_shared<ErasedData>(ErasedData{"x"})};
+        cnaui::beans::property::ObjectProperty<std::shared_ptr<ErasedData>> none{this, "none", nullptr};
+    };
+}
+
+TEST_F(Fxml, ColumnsOfTextsShowOtherValuesLikeJavaFX)
+{
+    using cnaui::scene::control::cell::PropertyValueFactory;
+    cnaui::reflect::TypeRegistry::add<ErasedRow>("test.ErasedRow")
+        .property("count", [](ErasedRow& r) -> auto& { return r.count; })
+        .property("price", [](ErasedRow& r) -> auto& { return r.price; })
+        .property("data", [](ErasedRow& r) -> auto& { return r.data; })
+        .property("none", [](ErasedRow& r) -> auto& { return r.none; });
+    auto table = std::make_shared<TableView<std::shared_ptr<ErasedRow>>>();
+    table->getItems().add(std::make_shared<ErasedRow>());
+    for (const char* name : {"count", "price", "data", "none"})
+    {
+        auto column = std::make_shared<TableColumn<std::shared_ptr<ErasedRow>, std::string>>(name);
+        column->setCellValueFactory(PropertyValueFactory<std::shared_ptr<ErasedRow>, std::string>(name));
+        table->getColumns().add(column);
+    }
+    show(table);
+    std::string shown;
+    for (const auto& node : table->lookupAll(".table-cell"))
+        if (const auto cell = std::dynamic_pointer_cast<cnaui::scene::control::Labeled>(node); cell && std::dynamic_pointer_cast<CellBase>(node)->getIndex() == 0)
+            shown += "'" + cell->getText() + "' ";
+    // JavaFX: count '3' price '2.0' data 'data x' none 'null', where null is no text
+    EXPECT_EQ(shown, "'3' '2.0' 'data x' '' ");
 }

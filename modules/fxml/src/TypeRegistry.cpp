@@ -68,6 +68,7 @@ namespace cnaui::reflect
     void Member::add(void*, const Value&) const { throw std::invalid_argument("it is not a list"); }
     util::Subscription Member::observe(void*, std::function<void()>) const { return {}; }
     void* Member::propertyOf(void*, const std::type_info&) const { return nullptr; }
+    std::string Member::text(void* self) const { return toText(get(self)); }
 
     std::string Type::defaultProperty() const
     {

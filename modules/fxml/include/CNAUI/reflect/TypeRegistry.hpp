@@ -13,6 +13,7 @@
 
 #include "CNAUI/beans/property/Property.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
+#include "CNAUI/detail/ItemText.hpp"
 #include "CNAUI/reflect/Value.hpp"
 #include "CNAUI/util/Subscription.hpp"
 
@@ -34,6 +35,9 @@ namespace cnaui::reflect
         [[nodiscard]] virtual util::Subscription observe(void* self, std::function<void()> action) const;
         /// The property itself if it is a Property of the given type of value, else null.
         [[nodiscard]] virtual void* propertyOf(void* self, const std::type_info& valueType) const;
+        /// The value as a text, as toString() gives it in Java: what a column of texts shows for a value of another
+        /// type. Throws std::invalid_argument if the value has no text.
+        [[nodiscard]] virtual std::string text(void* self) const;
     };
 
     /// The named arguments of a constructor.
@@ -252,6 +256,19 @@ namespace cnaui::reflect
                 return locate_(self).addListener(beans::value::ChangeListener<T>([action = std::move(action)](const auto&, const T&, const T&) { action(); }));
             }
             [[nodiscard]] void* propertyOf(void* self, const std::type_info& valueType) const override { return valueType == typeid(T) ? &locate_(self) : nullptr; }
+            [[nodiscard]] std::string text(void* self) const override
+            {
+                // As measured in JavaFX 21 (ErasedCellLab): numbers as Java writes them, an object by its toString(), null
+                // as no text.
+                const T& value = locate_(self).getValue();
+                if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, std::string>)
+                    return Member::text(self);
+                else if constexpr (requires { { value.toString() } -> std::convertible_to<std::string>; } || requires { { value->toString() } -> std::convertible_to<std::string>; } ||
+                                   requires(std::ostream& out) { out << value; })
+                    return cnaui::detail::itemText(value);
+                else
+                    return Member::text(self);
+            }
 
         private:
             Locate locate_;
