@@ -188,6 +188,12 @@ namespace cnaui::scene::control
         {
         public:
             explicit Selection(const TreeView& view) : view_(view) {}
+            /// An item of the tree that is under a collapsed one is brought into view first, as in JavaFX.
+            void selectItem(const ItemPtr& item) override
+            {
+                detail::revealTreeItem(item, view_.getRoot());
+                detail::RowSelectionModel<ItemPtr>::selectItem(item);
+            }
 
         protected:
             [[nodiscard]] int getItemCount() const override { return view_.rows_.size(); }
@@ -223,6 +229,8 @@ namespace cnaui::scene::control
         void rootChanged()
         {
             changes_ = {};
+            if (const auto& selection = this->getSelectionModel()) // another tree: nothing of it is selected
+                selection->clearSelection();
             expandHiddenRoot();
             if (const auto& root = getRoot())
                 changes_ = root->addEventHandler(TreeItem<T>::treeNotificationEvent(), [this](typename TreeItem<T>::TreeModificationEvent& event) {

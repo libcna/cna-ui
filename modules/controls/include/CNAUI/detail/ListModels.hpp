@@ -226,8 +226,10 @@ namespace cnaui::detail
                 return selectAgain(this->getSelectedItem());
             if (kept.empty())
             {
-                const int index = std::clamp(shift.place(indices_.getFirst()) - 1, 0, getItemCount() - 1);
-                return clearAndSelect(index);
+                const int place = shift.place(indices_.getFirst());
+                if (place < 0) // nothing takes the selection over
+                    return store({}, -1);
+                return clearAndSelect(std::clamp(place - 1, 0, getItemCount() - 1));
             }
             std::ranges::sort(kept);
             const auto lead = shift(this->getSelectedIndex());

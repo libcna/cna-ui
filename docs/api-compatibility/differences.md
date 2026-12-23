@@ -75,7 +75,11 @@ page describes what is different although the name is the same.
   row and `selectNext()` at the last empty the lists and leave the index; `selectAll()`, a sorted list and a change of the selection
   mode take everything away and put it back; a new list with equal items is selected again. The order of the reports inside one
   step is that of JavaFX for a `ListView` and a `ToggleGroup`; a `ComboBox`, a `ChoiceBox` and a `TabPane` report the same changes in
-  an order of their own.
+  an order of their own. In a tree, `select(item)` expands what is above the item, a new root ends the selection, and so does
+  the removal of the parent of the selected item, all as in JavaFX; the focus goes with its item when rows come or go above it,
+  where JavaFX leaves it at its number, and `getRow()` of an item under a collapsed one is -1, as the documentation of JavaFX says.
+  In a table with cell selection, `selectAll()` ends at the last cell, `isSelected(row, nullptr)` asks for any cell of the row, the
+  focus leaves a removed column for the first one, and the last row stays selected when cell selection is switched off.
 - **Selection after a change of the items.** As observed in JavaFX: a new predicate of a `FilteredList` replaces all items; a
   `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
   with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is

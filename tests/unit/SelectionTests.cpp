@@ -15,6 +15,8 @@
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/RadioButton.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TableView.hpp"
+#include "CNAUI/scene/control/TreeView.hpp"
 #include "CNAUI/scene/control/ToggleButton.hpp"
 #include "CNAUI/scene/control/ToggleGroup.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
@@ -240,12 +242,117 @@ setValue(null): action(value a) index -1->0 item null->a value null->a action(va
 state: index -1 item null value null
 )fx";
 
+    /// A tree and a table (SelectionLab3.java).
+    const char* const JAVAFX3 = R"fx(
+# tree, single
+state: index -1 item null indices [] items [] focus 0 rows [root a b c]
+select(2): focus 0->2 items add[0,1)[b]; indices add[0,1)[2]; item null->b index -1->2
+expand a: rows 4->6 index 2->4 indices add[0,1)[4];rem@0[2];
+state: index 4 item b indices [4] items [b] focus 2 rows [root a a1 a2 b c]
+select(a2): focus 2->3 items add[0,1)[a2]; indices add[0,1)[3]; item b->a2 index 4->3
+collapse a: items rem@0[a2]; indices rem@0[3]; rows 6->4 focus 3->1 items add[0,1)[a]; indices add[0,1)[1]; item a2->a index 3->1
+state: index 1 item a indices [1] items [a] focus 1 rows [root a b c]
+expand a again: nothing
+state: index 1 item a indices [1] items [a] focus 1 rows [root a a1 a2 b c]
+select(c): focus 1->5 items add[0,1)[c]; indices add[0,1)[5]; item a->c index 1->5
+collapse a: rows 6->4 index 5->3 indices add[0,1)[3];rem@0[5];
+expand b: rows 4->5 index 3->4 indices add[0,1)[4];rem@0[3];
+state: index 4 item c indices [4] items [c] focus 5 rows [root a b b1 c]
+add a child to a (collapsed): focus 5->4
+add a child to b (expanded): rows 5->6 index 4->5 indices add[0,1)[5];rem@0[4];
+state: index 5 item c indices [5] items [c] focus 4 rows [root a b b0 b1 c]
+remove b0: rows 6->5 index 5->4 indices add[0,1)[4];rem@0[5];
+remove the selected c: rows 5->4 item c->b1 index 4->3 indices add[0,1)[3];rem@0[4]; focus 4->3
+state: index 3 item b1 indices [3] items [b1] focus 3 rows [root a b b1]
+select(b1) remove b: rows 4->2 item b1->null index 3->2 items rem@0[b1]; indices rem@0[3];
+state: index 2 item null indices [] items [] focus 3 rows [root a]
+add b back at 0: nothing
+state: index 2 item null indices [] items [] focus 3 rows [root b b1 a]
+select(root) collapse root: focus 3->0 items add[0,1)[root]; indices add[0,1)[0]; item null->root index 2->0
+state: index 0 item root indices [0] items [root] focus 0 rows [root]
+expand root: nothing
+select(4) hide the root: rows 1->4 rows 4->3 item root->b focus 0->-1 focus -1->0
+state: index 0 item b indices [0] items [b] focus 0 rows [b b1 a]
+show the root: rows 3->4 index 0->1 indices add[0,1)[1];rem@0[0]; focus 0->-1 focus -1->0
+state: index 1 item b indices [1] items [b] focus 0 rows [root b b1 a]
+select(not in the tree): item b->null index 1->-1 item null->stranger
+select(a3) inside the collapsed a: rows 4->7 focus 0->6 items add[0,1)[a3]; indices add[0,1)[6]; item stranger->a3 index -1->6
+state: index 6 item a3 indices [6] items [a3] focus 6 rows [root b b1 a a1 a2 a3]
+clearSelection: items rem@0[a3]; indices rem@0[6]; item a3->null index 6->-1 focus 6->-1
+getRow: 0 1 2 4 -1 2 0 null null
+# tree, multiple
+expand a, select 2 3 4: items add[0,3)[b1, a, a1]; indices add[0,3)[2, 3, 4]; item null->a1 index -1->4 focus -1->4
+state: index 4 item a1 indices [2, 3, 4] items [b1, a, a1] focus 4 rows [root b b1 a a1 a2 a3]
+collapse a: rows 7->4 items rem@2[a1]; indices rem@2[4]; focus 4->3 item a1->a index 4->3
+state: index 3 item a indices [2, 3] items [b1, a] focus 3 rows [root b b1 a]
+expand a: nothing
+state: index 3 item a indices [2, 3] items [b1, a] focus 3 rows [root b b1 a a1 a2 a3]
+selectAll: items rem@0[b1, a]; indices rem@0[2, 3]; item a->null index 3->-1 focus 3->-1 items add[0,7)[root, b, b1, a, a1, a2, a3]; indices add[0,7)[0, 1, 2, 3, 4, 5, 6]; item null->a index -1->3 focus -1->3
+collapse b: rows 7->6 items rem@2[b1]; indices rem@2[2]; index 3->2 items rem@0[root];add[1,2)[b]; indices add[2,3)[2];rem@0[6];
+state: index 2 item a indices [0, 1, 2, 3, 4, 5] items [root, b, a, a1, a2, a3] focus 3 rows [root b a a1 a2 a3]
+new root: rows 6->3 items rem@0[root, b, a, a1, a2, a3]; indices rem@0[0, 1, 2, 3, 4, 5]; item a->null index 2->-1 focus 3->-1 focus -1->0
+state: index -1 item null indices [] items [] focus 0 rows [other o1 o2]
+select(1) no root: focus 0->1 items add[0,1)[o1]; indices add[0,1)[1]; item null->o1 index -1->1 rows 3->0 items rem@0[o1]; indices rem@0[1]; item o1->null index 1->-1 focus 1->-1
+state: index -1 item null indices [] items [] focus -1 rows []
+# table rows
+state: index -1 item null indices [] items [] cells [] focus 0/- rows [d, b, e, a, c]
+select(1): items add[0,1)[b]; indices add[0,1)[1]; cells add[0,1)[1/-]; item null->b index -1->1 focus 0/-->1/-
+state: index 1 item b indices [1] items [b] cells [1/-] focus 1/- rows [d, b, e, a, c]
+select(e): items add[0,1)[e]; indices add[0,1)[2]; cells add[0,1)[2/-]; item b->e index 1->2 focus 1/-->2/-
+sort by first: index 2->4 focus 2/-->4/- indices repl[0,1)-[2]+[4]; cells repl[0,1)-[2/-]+[4/-];
+state: index 4 item e indices [4] items [e] cells [4/-] focus 4/- rows [a, b, c, d, e]
+descending: index 4->0 focus 4/-->0/- indices repl[0,1)-[4]+[0]; cells repl[0,1)-[4/-]+[0/-];
+state: index 0 item e indices [0] items [e] cells [0/-] focus 0/- rows [e, d, c, b, a]
+no sort: nothing
+state: index 0 item e indices [0] items [e] cells [0/-] focus 0/- rows [e, d, c, b, a]
+add at 0: index 0->1 indices add[0,1)[1];rem@0[0]; focus 0/-->1/-
+remove the selected: item e->x index 1->0 focus 1/-->0/- items repl[0,1)-[e]+[x]; indices repl[0,1)-[1]+[0]; cells repl[0,1)-[1/-]+[0/-];
+state: index 0 item x indices [0] items [x] cells [0/-] focus 0/- rows [x, d, c, b, a]
+clearSelection: item x->null index 0->-1 focus 0/-->-1/- items rem@0[x]; indices rem@0[0]; cells rem@0[0/-];
+selectIndices(0,2): items add[0,2)[x, c]; indices add[0,2)[0, 2]; cells add[0,2)[0/-, 2/-]; item null->c index -1->2 focus -1/-->2/-
+select(4): items add[2,3)[a]; indices add[2,3)[4]; cells add[2,3)[4/-]; item c->a index 2->4 focus 2/-->4/-
+state: index 4 item a indices [0, 2, 4] items [x, c, a] cells [0/-, 2/-, 4/-] focus 4/- rows [x, d, c, b, a]
+sort by first: nothing
+state: index 4 item a indices [0, 2, 4] items [x, c, a] cells [0/-, 2/-, 4/-] focus 4/- rows [x, d, c, b, a]
+clearAndSelect(1): item a->d index 4->1 focus 4/-->1/- items repl[0,1)-[x, c, a]+[d]; indices repl[0,1)-[0, 2, 4]+[1]; cells repl[0,1)-[0/-, 2/-, 4/-]+[1/-];
+selectRange(1,4): items add[1,3)[c, b]; indices add[1,3)[2, 3]; cells add[1,3)[2/-, 3/-]; item d->b index 1->3 focus 1/-->3/-
+selectAll: items repl[0,5)-[d, c, b]+[x, d, c, b, a]; indices repl[0,5)-[1, 2, 3]+[0, 1, 2, 3, 4]; cells repl[0,5)-[1/-, 2/-, 3/-]+[0/-, 1/-, 2/-, 3/-, 4/-];
+clearSelection(2): items rem@2[c]; indices rem@2[2]; cells rem@2[2/-];
+state: index 3 item b indices [0, 1, 3, 4] items [x, d, b, a] cells [0/-, 1/-, 3/-, 4/-] focus 3/- rows [x, d, c, b, a]
+clearSelection: item b->null index 3->-1 focus 3/-->-1/- items rem@0[x, d, b, a]; indices rem@0[0, 1, 3, 4]; cells rem@0[0/-, 1/-, 3/-, 4/-];
+# table cells
+state: index -1 item null indices [] items [] cells [] focus -1/- rows [x, d, c, b, a]
+select(1, second): items add[0,1)[d]; indices add[0,1)[1]; cells add[0,1)[1/second]; item null->d index -1->1 focus -1/-->1/second
+state: index 1 item d indices [1] items [d] cells [1/second] focus 1/second rows [x, d, c, b, a]
+select(1, first): items add[0,1)[d]; indices add[0,1)[1]; cells add[0,1)[1/first]; focus 1/second->1/first
+select(2): items add[1,2)[c]; indices add[1,2)[2]; cells add[2,3)[2/first]; item d->c index 1->2 focus 1/first->2/first items add[1,2)[c]; indices add[1,2)[2]; cells add[3,4)[2/second]; focus 2/first->2/second
+state: index 2 item c indices [1, 2] items [d, c] cells [1/first, 1/second, 2/first, 2/second] focus 2/second rows [x, d, c, b, a]
+isSelected: true true true true true true false
+clearSelection(1, second): cells rem@1[1/second];
+clearAndSelect(3, second): item c->b index 2->3 focus 2/second->3/second items repl[0,1)-[d, c]+[b]; indices repl[0,1)-[1, 2]+[3]; cells repl[0,1)-[1/first, 2/first, 2/second]+[3/second];
+state: index 3 item b indices [3] items [b] cells [3/second] focus 3/second rows [x, d, c, b, a]
+selectRange(0, first, 1, second): item b->d index 3->1 focus 3/second->1/second items add[0,2)[x, d]; indices add[0,2)[0, 1]; cells add[0,4)[0/first, 0/second, 1/first, 1/second];
+state: index 1 item d indices [0, 1, 3] items [x, d, b] cells [0/first, 0/second, 1/first, 1/second, 3/second] focus 1/second rows [x, d, c, b, a]
+selectRightCell: nothing
+selectLeftCell: focus 1/second->1/first
+selectBelowCell: items add[2,3)[c]; indices add[2,3)[2]; cells add[4,5)[2/first]; item d->c index 1->2 focus 1/first->2/first
+selectAboveCell: item c->d index 2->1 focus 2/first->1/first
+state: index 1 item d indices [0, 1, 2, 3] items [x, d, c, b] cells [0/first, 0/second, 1/first, 1/second, 2/first, 3/second] focus 1/first rows [x, d, c, b, a]
+selectAll: items add[0,5)[x, d, c, b, a]; indices add[0,5)[0, 1, 2, 3, 4]; cells repl[0,10)-[0/first, 0/second, 1/first, 1/second, 2/first, 3/second]+[0/first, 0/second, 1/first, 1/second, 2/first, 2/second, 3/first, 3/second, 4/first, 4/second]; item d->a index 1->4 focus 1/first->4/second
+state: index 4 item a indices [0, 1, 2, 3, 4] items [x, d, c, b, a] cells [0/first, 0/second, 1/first, 1/second, 2/first, 2/second, 3/first, 3/second, 4/first, 4/second] focus 4/second rows [x, d, c, b, a]
+remove the second column: focus 4/second->4/first cells rem@1[0/second]; cells rem@2[1/second]; cells rem@3[2/second]; cells rem@4[3/second]; cells rem@5[4/second];
+state: index 4 item a indices [0, 1, 2, 3, 4] items [x, d, c, b, a] cells [0/first, 1/first, 2/first, 3/first, 4/first] focus 4/first rows [x, d, c, b, a]
+cells off: item a->null index 4->-1 focus 4/first->-1/- items rem@0[x, d, c, b, a]; indices rem@0[0, 1, 2, 3, 4]; cells rem@0[0/first, 1/first, 2/first, 3/first, 4/first]; items add[0,1)[a]; indices add[0,1)[4]; cells add[0,1)[4/-]; item null->a index -1->4 focus -1/-->4/-
+state: index 4 item a indices [4] items [a] cells [4/-] focus 4/- rows [x, d, c, b, a]
+focus: focus 4/-->2/first 2/first 2 true focus 2/first->1/- 1/-
+)fx";
+
     /// The lines of JavaFX by section and name; a name that comes twice in a section gets " (2)".
     const std::map<std::string, std::string>& javafx()
     {
         static const auto lines = [] {
             std::map<std::string, std::string> result;
-            const std::string all = std::string(JAVAFX) + "\n" + JAVAFX2;
+            const std::string all = std::string(JAVAFX) + "\n" + JAVAFX2 + "\n" + JAVAFX3;
             std::string part;
             for (std::size_t from = 0; from < all.size();)
             {
@@ -308,10 +415,10 @@ state: index -1 item null value null
     /// What a step reported, without the form of it: the changes of single values in their order; of each list
     /// what left it and what came in the end, however many reports that took; and where the focus went. A line
     /// of states stays as it is.
-    std::string meaning(const std::string& reported, bool inOrder = true)
+    std::string meaning(const std::string& reported, bool inOrder = true, const std::set<std::string>& ignored = {})
     {
-        if ((reported.starts_with("index ") || reported.starts_with("toggle ") || reported.starts_with("value ")) && reported.find("->") == std::string::npos)
-            return reported;
+        if (reported.find("->") == std::string::npos && reported.find(';') == std::string::npos) // a state, or what a step wrote itself
+            return ignored.contains("focus") ? std::regex_replace(reported, std::regex(R"( focus -?\d+)"), "") : reported;
         // What a listener saw of the other value, and what an action found, are not reports.
         const std::string line = std::regex_replace(std::regex_replace(reported, std::regex(R"( \((index|item|value) now [^)]*\))"), ""), std::regex(R"(action\([^)]*\))"), "action");
         std::string focusFrom, focusTo;
@@ -338,7 +445,7 @@ state: index -1 item null value null
         {
             if (word == "nothing")
                 continue;
-            if (word == "items" || word == "indices")
+            if (word == "items" || word == "indices" || word == "cells")
             {
                 std::string changes;
                 in >> std::ws;
@@ -381,6 +488,8 @@ state: index -1 item null value null
             }
             std::string change;
             in >> change;
+            if (ignored.contains(word))
+                continue;
             if (word == "focus")
             {
                 const auto arrow = change.find("->");
@@ -456,16 +565,16 @@ protected:
     Steps steps;
     std::vector<cnaui::util::Subscription> kept;
     /// Every step means the same as in JavaFX, but for those of @p known, which are named with the reason.
-    void compare(const std::map<std::string, std::string>& known = {}, bool inOrder = true)
+    void compare(const std::map<std::string, std::string>& known = {}, bool inOrder = true, const std::set<std::string>& ignored = {})
     {
         for (const auto& key : steps.order)
         {
             const auto found = javafx().find(key);
-            const std::string expected = found != javafx().end() ? meaning(found->second, inOrder) : "(JavaFX has no such line)";
+            const std::string expected = found != javafx().end() ? meaning(found->second, inOrder, ignored) : "(JavaFX has no such line)";
             if (const auto different = known.find(key); different != known.end())
-                EXPECT_EQ(meaning(steps.ours[key], inOrder), different->second) << key << ", where JavaFX has: " << expected;
+                EXPECT_EQ(meaning(steps.ours[key], inOrder, ignored), different->second) << key << ", where JavaFX has: " << expected;
             else
-                EXPECT_EQ(meaning(steps.ours[key], inOrder), expected) << key << "\n  as reported here: " << steps.ours[key] << "\n  and by JavaFX:    " << (found != javafx().end() ? found->second : "");
+                EXPECT_EQ(meaning(steps.ours[key], inOrder, ignored), expected) << key << "\n  as reported here: " << steps.ours[key] << "\n  and by JavaFX:    " << (found != javafx().end() ? found->second : "");
         }
         for (const auto& [key, text] : known)
             EXPECT_TRUE(steps.ours.contains(key)) << "no step " << key;
@@ -863,4 +972,277 @@ TEST_F(SelectionLikeJavaFX, Toggles)
         n->setToggleGroup(nullptr);
     }
     compare();
+}
+
+TEST_F(SelectionLikeJavaFX, ATree)
+{
+    using Item = TreeItem<std::string>;
+    using ItemPtr = std::shared_ptr<Item>;
+    const auto item = [](const std::string& value, std::initializer_list<ItemPtr> children = {}) {
+        auto result = std::make_shared<Item>(value);
+        for (const auto& child : children)
+            result->getChildren().add(child);
+        return result;
+    };
+    const auto a1 = item("a1"), a2 = item("a2"), b1 = item("b1");
+    const auto a = item("a", {a1, a2}), b = item("b", {b1}), c = item("c");
+    const auto root = item("root", {a, b, c});
+    root->setExpanded(true);
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    show(std::make_shared<cnaui::scene::layout::VBox>(tree), 300, 400);
+    auto& m = *tree->getSelectionModel();
+    const auto log = steps.log;
+    const auto name = [](const ItemPtr& i) { return i ? i->getValue() : std::string("null"); };
+    const auto names = [name](const std::vector<ItemPtr>& all) {
+        std::string result = "[";
+        for (const auto& i : all)
+            result += (result.size() > 1 ? ", " : "") + name(i);
+        return result + "]";
+    };
+    const auto changed = [names](ObservableList<ItemPtr>::Change& ch) {
+        std::string s;
+        while (ch.next())
+        {
+            if (ch.wasReplaced())
+                s += std::format("repl[{},{})-", ch.getFrom(), ch.getTo()) + names(ch.getRemoved()) + "+" + names(ch.getAddedSubList());
+            else if (ch.wasRemoved())
+                s += std::format("rem@{}", ch.getFrom()) + names(ch.getRemoved());
+            else if (ch.wasAdded())
+                s += std::format("add[{},{})", ch.getFrom(), ch.getTo()) + names(ch.getAddedSubList());
+            s += ";";
+        }
+        return s;
+    };
+    kept.push_back(m.selectedIndexProperty().subscribe([log](const int& x, const int& y) { *log += std::format("index {}->{} ", x, y); }));
+    kept.push_back(m.selectedItemProperty().subscribe([log, name](const ItemPtr& x, const ItemPtr& y) { *log += "item " + name(x) + "->" + name(y) + " "; }));
+    kept.push_back(m.getSelectedIndices().addListener([log](ObservableList<int>::Change& ch) { *log += "indices " + change<int>(ch) + " "; }));
+    kept.push_back(m.getSelectedItems().addListener([log, changed](ObservableList<ItemPtr>::Change& ch) { *log += "items " + changed(ch) + " "; }));
+    kept.push_back(tree->getFocusModel()->focusedIndexProperty().subscribe([log](const int& x, const int& y) { *log += std::format("focus {}->{} ", x, y); }));
+    kept.push_back(tree->expandedItemCountProperty().subscribe([log](const int& x, const int& y) { *log += std::format("rows {}->{} ", x, y); }));
+    const auto state = [&] {
+        std::string rows;
+        for (int i = 0; i < tree->getExpandedItemCount(); ++i)
+            rows += (i > 0 ? " " : "") + tree->getTreeItem(i)->getValue();
+        steps.state("index " + std::to_string(m.getSelectedIndex()) + " item " + name(m.getSelectedItem()) + " indices " + listed(m.getSelectedIndices()) + " items " +
+                    names(m.getSelectedItems().asVector()) + " rows [" + rows + "]");
+    };
+    steps.section = "tree, single";
+    state();
+    steps.step("select(2)", [&] { m.select(2); });
+    steps.step("expand a", [&] { a->setExpanded(true); });
+    state();
+    steps.step("select(a2)", [&] { m.select(a2); });
+    steps.step("collapse a", [&] { a->setExpanded(false); });
+    state();
+    steps.step("expand a again", [&] { a->setExpanded(true); });
+    state();
+    steps.step("select(c)", [&] { m.select(c); });
+    steps.step("collapse a", [&] { a->setExpanded(false); });
+    steps.step("expand b", [&] { b->setExpanded(true); });
+    state();
+    steps.step("add a child to a (collapsed)", [&] { a->getChildren().add(item("a3")); });
+    steps.step("add a child to b (expanded)", [&] { b->getChildren().add(0, item("b0")); });
+    state();
+    steps.step("remove b0", [&] { b->getChildren().removeAt(0); });
+    steps.step("remove the selected c", [&] { root->getChildren().remove(c); });
+    state();
+    steps.step("select(b1) remove b", [&] {
+        m.select(b1);
+        root->getChildren().remove(b);
+    });
+    state();
+    steps.step("add b back at 0", [&] { root->getChildren().add(0, b); });
+    state();
+    steps.step("select(root) collapse root", [&] {
+        m.select(root);
+        root->setExpanded(false);
+    });
+    state();
+    steps.step("expand root", [&] { root->setExpanded(true); });
+    steps.step("select(4) hide the root", [&] {
+        m.select(4);
+        tree->setShowRoot(false);
+    });
+    state();
+    steps.step("show the root", [&] { tree->setShowRoot(true); });
+    state();
+    steps.step("select(not in the tree)", [&] { m.select(item("stranger")); });
+    steps.step("select(a3) inside the collapsed a", [&] { m.select(a->getChildren().get(2)); });
+    state();
+    steps.step("clearSelection", [&] { m.clearSelection(); });
+    steps.step("getRow", [&] {
+        *log += std::format("{} {} {} {} {} {} {} {} {}", tree->getRow(root), tree->getRow(b), tree->getRow(b1), tree->getRow(a1), tree->getRow(item("x")), TreeView<std::string>::getTreeItemLevel(b1),
+                            TreeView<std::string>::getTreeItemLevel(root), name(tree->getTreeItem(99)), name(tree->getTreeItem(-1)));
+    });
+    steps.section = "tree, multiple";
+    m.setSelectionMode(SelectionMode::MULTIPLE);
+    steps.step("expand a, select 2 3 4", [&] {
+        a->setExpanded(true);
+        m.selectIndices({2, 3, 4});
+    });
+    state();
+    steps.step("collapse a", [&] { a->setExpanded(false); });
+    state();
+    steps.step("expand a", [&] { a->setExpanded(true); });
+    state();
+    steps.step("selectAll", [&] { m.selectAll(); });
+    steps.step("collapse b", [&] { b->setExpanded(false); });
+    state();
+    steps.step("new root", [&] {
+        const auto other = item("other", {item("o1"), item("o2")});
+        other->setExpanded(true);
+        tree->setRoot(other);
+    });
+    state();
+    steps.step("select(1) no root", [&] {
+        m.select(1);
+        tree->setRoot(nullptr);
+    });
+    state();
+    // The focus of a tree is left out: in JavaFX it stays at its number when rows come above it, here it goes with
+    // its item. So is the number of rows, of which JavaFX does not tell every change.
+    compare(
+        {
+            // In a single selection JavaFX tells of the row that comes, not of the one that goes.
+            {"tree, single / select(a2)", "item b->a2, index 4->3, indices -[4] +[3], items -[b] +[a2], "},
+            {"tree, single / select(c)", "item a->c, index 1->5, indices -[1] +[5], items -[a] +[c], "},
+            // JavaFX has the new item in its list without telling of it.
+            {"tree, single / remove the selected c", "item c->b1, index 4->3, indices -[4] +[3], items -[c] +[b1], "},
+            {"tree, single / select(4) hide the root", "item root->b, items -[root] +[b], "},
+            // When the parent of the selected item leaves, JavaFX keeps a number for a row that is not selected.
+            {"tree, single / select(b1) remove b", "item b1->null, index 3->-1, indices -[3] +[], items -[b1] +[], "},
+            {"tree, single / state (8)", "index -1 item null indices [] items [] rows [root a]"},
+            {"tree, single / state (9)", "index -1 item null indices [] items [] rows [root b b1 a]"},
+            {"tree, single / select(root) collapse root", "item null->root, index -1->0, indices -[] +[0], items -[] +[root], "},
+            // An item that the tree has not: JavaFX goes over "no item"; here the row that was selected before comes back for a moment.
+            {"tree, single / select(not in the tree)", "item b->stranger, index 1->-1, "},
+            {"tree, single / select(a3) inside the collapsed a", "item stranger->b, index -1->1, item b->a3, index 1->6, indices -[1] +[6], items -[b] +[a3], "},
+            // JavaFX takes everything away and puts it back, and names items that stay.
+            {"tree, multiple / selectAll", "indices -[] +[0, 1, 4, 5, 6], items -[] +[a1, a2, a3, b, root], "},
+            {"tree, multiple / collapse b", "index 3->2, indices -[6] +[], items -[b1] +[], "},
+        },
+        true, {"rows", "focus"});
+}
+
+TEST_F(SelectionLikeJavaFX, ATable)
+{
+    using Column = TableColumn<std::string, std::string>;
+    using Position = TablePosition<std::string>;
+    auto table = std::make_shared<TableView<std::string>>(FXCollections::observableArrayList<std::string>("d", "b", "e", "a", "c"));
+    const auto first = std::make_shared<Column>("first"), second = std::make_shared<Column>("second");
+    first->setCellValueFactory([](auto& data) { return data.getValue(); });
+    second->setCellValueFactory([](auto& data) {
+        std::string upper = data.getValue();
+        for (char& ch : upper)
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        return upper;
+    });
+    table->getColumns().addAll(first, second);
+    show(std::make_shared<cnaui::scene::layout::VBox>(table), 300, 400);
+    auto& t = *table->getSelectionModel();
+    auto& f = *table->getFocusModel();
+    const auto log = steps.log;
+    const auto name = [](const Position& p) { return std::to_string(p.getRow()) + "/" + (p.getTableColumn() ? p.getTableColumn()->getText() : std::string("-")); };
+    const auto names = [name](const std::vector<Position>& all) {
+        std::string result = "[";
+        for (const auto& p : all)
+            result += (result.size() > 1 ? ", " : "") + name(p);
+        return result + "]";
+    };
+    kept.push_back(t.selectedIndexProperty().subscribe([log](const int& x, const int& y) { *log += std::format("index {}->{} ", x, y); }));
+    kept.push_back(t.selectedItemProperty().subscribe([log](const std::string& x, const std::string& y) { *log += "item " + text(x) + "->" + text(y) + " "; }));
+    kept.push_back(t.getSelectedIndices().addListener([log](ObservableList<int>::Change& ch) { *log += "indices " + change<int>(ch) + " "; }));
+    kept.push_back(t.getSelectedItems().addListener([log](ObservableList<std::string>::Change& ch) { *log += "items " + change<std::string>(ch) + " "; }));
+    kept.push_back(t.getSelectedCells().addListener([log, names](ObservableList<Position>::Change& ch) {
+        std::string s;
+        while (ch.next())
+        {
+            if (ch.wasReplaced())
+                s += std::format("repl[{},{})-", ch.getFrom(), ch.getTo()) + names(ch.getRemoved()) + "+" + names(ch.getAddedSubList());
+            else if (ch.wasRemoved())
+                s += std::format("rem@{}", ch.getFrom()) + names(ch.getRemoved());
+            else if (ch.wasAdded())
+                s += std::format("add[{},{})", ch.getFrom(), ch.getTo()) + names(ch.getAddedSubList());
+            s += ";";
+        }
+        *log += "cells " + s + " ";
+    }));
+    kept.push_back(f.focusedCellProperty().subscribe([log, name](const Position& x, const Position& y) { *log += "focus " + name(x) + "->" + name(y) + " "; }));
+    const auto state = [&] {
+        steps.state("index " + std::to_string(t.getSelectedIndex()) + " item " + text(t.getSelectedItem()) + " indices " + listed(t.getSelectedIndices()) + " items " + listed(t.getSelectedItems()) +
+                    " cells " + names(t.getSelectedCells().asVector()) + " focus " + name(f.getFocusedCell()) + " rows " + listed(table->getItems()));
+    };
+    steps.section = "table rows";
+    state();
+    steps.step("select(1)", [&] { t.select(1); });
+    state();
+    steps.step("select(e)", [&] { t.select(std::string("e")); });
+    steps.step("sort by first", [&] { table->getSortOrder().add(first); });
+    state();
+    steps.step("descending", [&] { first->setSortType(Column::SortType::DESCENDING); });
+    state();
+    steps.step("no sort", [&] { table->getSortOrder().clear(); });
+    state();
+    steps.step("add at 0", [&] { table->getItems().add(0, "x"); });
+    steps.step("remove the selected", [&] { table->getItems().remove(std::string("e")); });
+    state();
+    steps.step("clearSelection", [&] { t.clearSelection(); });
+    t.setSelectionMode(SelectionMode::MULTIPLE);
+    steps.step("selectIndices(0,2)", [&] { t.selectIndices({0, 2}); });
+    steps.step("select(4)", [&] { t.select(4); });
+    state();
+    steps.step("sort by first", [&] { table->getSortOrder().add(first); });
+    state();
+    steps.step("clearAndSelect(1)", [&] { t.clearAndSelect(1); });
+    steps.step("selectRange(1,4)", [&] { t.selectRange(1, 4); });
+    steps.step("selectAll", [&] { t.selectAll(); });
+    steps.step("clearSelection(2)", [&] { t.clearSelection(2); });
+    state();
+    steps.step("clearSelection", [&] { t.clearSelection(); });
+
+    steps.section = "table cells";
+    t.setCellSelectionEnabled(true);
+    state();
+    steps.step("select(1, second)", [&] { t.select(1, second); });
+    state();
+    steps.step("select(1, first)", [&] { t.select(1, first); });
+    steps.step("select(2)", [&] { t.select(2); });
+    state();
+    const auto truth = [](bool value) { return value ? "true" : "false"; };
+    steps.step("isSelected", [&] {
+        *log += std::format("{} {} {} {} {} {} {}", truth(t.isSelected(1, second)), truth(t.isSelected(1, first)), truth(t.isSelected(1)), truth(t.isSelected(2, first)), truth(t.isSelected(2)),
+                            truth(t.isSelected(1, nullptr)), truth(t.isSelected(3, second)));
+    });
+    steps.step("clearSelection(1, second)", [&] { t.clearSelection(1, second); });
+    steps.step("clearAndSelect(3, second)", [&] { t.clearAndSelect(3, second); });
+    state();
+    steps.step("selectRange(0, first, 1, second)", [&] { t.selectRange(0, first, 1, second); });
+    state();
+    steps.step("selectRightCell", [&] { t.selectRightCell(); });
+    steps.step("selectLeftCell", [&] { t.selectLeftCell(); });
+    steps.step("selectBelowCell", [&] { t.selectBelowCell(); });
+    steps.step("selectAboveCell", [&] { t.selectAboveCell(); });
+    state();
+    steps.step("selectAll", [&] { t.selectAll(); });
+    state();
+    steps.step("remove the second column", [&] { table->getColumns().remove(second); });
+    state();
+    steps.step("cells off", [&] { t.setCellSelectionEnabled(false); });
+    state();
+    steps.step("focus", [&] {
+        f.focus(2, first);
+        *log += name(f.getFocusedCell()) + " " + std::to_string(f.getFocusedIndex()) + " " + truth(f.isFocused(2, first)) + " ";
+        f.focus(1);
+        *log += name(f.getFocusedCell());
+    });
+    compare({
+        // In a single selection JavaFX tells of the row that comes, not of the one that goes.
+        {"table rows / select(e)", "item b->e, index 1->2, cells -[1/-] +[2/-], indices -[1] +[2], items -[b] +[e], focus 1/-->2/-"},
+        // JavaFX has the cell at its new row without telling of it.
+        {"table rows / add at 0", "index 0->1, cells -[0/-] +[1/-], indices -[0] +[1], focus 0/-->1/-"},
+        // JavaFX tells of rows that are selected already as of new ones.
+        {"table cells / select(1, first)", "cells -[] +[1/first], focus 1/second->1/first"},
+        {"table cells / select(2)", "item d->c, index 1->2, cells -[] +[2/first, 2/second], indices -[] +[2], items -[] +[c], focus 1/first->2/second"},
+        {"table cells / selectAll", "item d->a, index 1->4, cells -[] +[2/second, 3/first, 4/first, 4/second], indices -[] +[4], items -[] +[a], focus 1/first->4/second"},
+    });
 }

@@ -457,8 +457,11 @@ namespace cnaui::detail
         using Position = typename Types::Position;
         using ColumnPtr = std::shared_ptr<typename Types::Column>;
         explicit TableSelectionCore(View& view) : view_(view), cellSelectionEnabled_(this, "cellSelectionEnabled", false, [this] {
+            const int lead = this->getSelectedIndex();
             clearSelection();
             view_.selectionKindChanged();
+            if (!isCellSelectionEnabled() && lead >= 0 && lead < getItemCount()) // back to rows: the last one stays, as in JavaFX
+                select(lead);
         })
         {
             Base::getSelectedIndices().subscribe([this] {
@@ -477,8 +480,10 @@ namespace cnaui::detail
         using Base::select;
         [[nodiscard]] bool isSelected(int row, const ColumnPtr& column) const
         {
-            if (!isCellSelectionEnabled() || !column)
-                return !isCellSelectionEnabled() && Base::isSelected(row);
+            if (!isCellSelectionEnabled())
+                return Base::isSelected(row);
+            if (!column) // any cell of the row
+                return std::ranges::any_of(cells_, [row](const Cell& cell) { return cell.row == row; });
             return std::ranges::find(cells_, Cell{row, column}) != cells_.end();
         }
         void select(int row, const ColumnPtr& column) { change(row, column, this->getSelectionMode() == Mode::MULTIPLE); }
@@ -530,7 +535,9 @@ namespace cnaui::detail
             for (int row = 0; row < getItemCount(); ++row)
                 for (int column = 0; column < static_cast<int>(view_.leaves().size()); ++column)
                     all.push_back({row, view_.getVisibleLeafColumn(column)});
-            store(std::move(all), std::max(0, getFocusedIndex()));
+            const Cell last = all.back(); // which becomes the selected and the focused one, as in JavaFX
+            store(std::move(all), last.row);
+            focusCell(last.row, last.column);
         }
 
         /// @internal
@@ -554,6 +561,10 @@ namespace cnaui::detail
         }
         void columnsMoved()
         {
+            // The focus leaves a column that is gone for the first one.
+            if (const auto& focus = view_.getFocusModel())
+                if (const auto cell = focus->getFocusedCell(); cell.getTableColumn() && view_.leafIndex(cell.getTableColumn().get()) < 0)
+                    focus->focus(cell.getRow(), view_.leaves().empty() ? nullptr : view_.getVisibleLeafColumn(0));
             if (!isCellSelectionEnabled())
                 return;
             auto kept = cells_;

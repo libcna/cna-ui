@@ -8,6 +8,22 @@
 
 namespace cnaui::detail
 {
+    /// Expands what stands above an item, so that it has a row, if it belongs to the tree of @p root at all.
+    template <typename Ptr>
+    void revealTreeItem(const Ptr& item, const Ptr& root)
+    {
+        if (!item || !root)
+            return;
+        std::vector<Ptr> above;
+        for (auto parent = item->getParent(); parent; parent = parent->getParent())
+            above.push_back(parent);
+        if (item != root && (above.empty() || above.back() != root))
+            return; // a stranger
+        for (auto it = above.rbegin(); it != above.rend(); ++it)
+            if (!(*it)->isExpanded())
+                (*it)->setExpanded(true);
+    }
+
     /// The visible items of a tree as a list of rows.
     template <typename T>
     class TreeRows
@@ -45,12 +61,18 @@ namespace cnaui::detail
                 now.push_back(at);
                 int place = before;
                 if (at < 0)
+                {
+                    // A row under a collapsed item is taken over by that item; a row that was removed by itself, by
+                    // the row before; one that left with its parent, by nobody (-1), as in JavaFX.
+                    if (row.item->getParent())
+                        place = -1;
                     for (auto above = row.item->getParent(); above; above = above->getParent())
                         if (const int found = indexOf(above.get()); found >= 0)
                         {
                             place = found + 1;
                             break;
                         }
+                }
                 places.push_back(at >= 0 ? at : place);
                 if (at >= 0)
                     before = at + 1;
