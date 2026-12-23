@@ -27,7 +27,7 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 550 of 550 tests pass (523 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+- `ctest`: 551 of 551 tests pass (523 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
   programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 523 of
   523. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes

@@ -39,6 +39,10 @@ namespace cnaui::cna
             {
                 graphics_.setPreferredPresentationModeProperty(PresentationMode::NativeBackBuffer);
                 graphics_.setSynchronizeWithVerticalRetraceProperty(true);
+                // HiDef where the adapter has it: Reach, the default, blends alpha only as it blends colour and limits
+                // textures; the renderer copes with Reach, but the alpha of some blend modes then differs.
+                if (Graphics::GraphicsAdapter::getDefaultAdapterProperty().IsProfileSupported(Graphics::GraphicsProfile::HiDef))
+                    graphics_.setGraphicsProfileProperty(Graphics::GraphicsProfile::HiDef);
                 // A game with a fixed time step waits for its next frame partly by spinning, which costs
                 // a tenth of a processor or more in an application that does nothing. An application
                 // needs no fixed steps, so the frames are paced here, by sleeping only.

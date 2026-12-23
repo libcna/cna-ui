@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include <vector>
+
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
@@ -19,11 +21,11 @@ namespace
     class SceneRender : public cnaui::test::RenderTest
     {
     protected:
-        auto show(const std::shared_ptr<Parent>& root, int w, int h)
+        auto show(const std::shared_ptr<Parent>& root, int w, int h, bool reach = false)
         {
             Scene scene(root, w, h);
             scene.pulse();
-            return paint(w, h, [&](cnaui::detail::Painter& painter) { scene.paint(painter); });
+            return paint(w, h, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, reach);
         }
     };
 }
@@ -172,4 +174,37 @@ TEST_F(SceneRender, BlendModesReachTheDevice)
     EXPECT_NEAR(picture.red(30, 20), 72, 2);
     EXPECT_NEAR(picture.green(30, 20), 28, 2);
     EXPECT_NEAR(picture.blue(30, 20), 205, 2);
+}
+
+// A device of the profile Reach, the default of CNA's GraphicsDeviceManager, refuses separate blending of colour and
+// alpha; adding (Canvas Fireworks of Ensemble8) and multiplying were refused there with an exception.
+TEST_F(SceneRender, BlendModesWorkOnBothProfiles)
+{
+    for (const bool reach : {false, true})
+    {
+        auto below = std::make_shared<shape::Rectangle>(0, 0, 60, 40);
+        below->setFill(Color::rgb(200, 100, 50));
+        std::vector<std::shared_ptr<shape::Rectangle>> parts;
+        for (const auto mode : {effect::BlendMode::ADD, effect::BlendMode::MULTIPLY, effect::BlendMode::SCREEN})
+        {
+            auto part = std::make_shared<shape::Rectangle>(20.0 * static_cast<double>(parts.size()), 0, 20, 40);
+            part->setFill(Color::rgb(128, 128, 255));
+            part->setBlendMode(mode);
+            parts.push_back(part);
+        }
+        const auto picture = show(std::make_shared<layout::Pane>(below, parts[0], parts[1], parts[2]), 60, 40, reach);
+        SCOPED_TRACE(reach ? "Reach" : "HiDef");
+        // add: 200 + 128, 100 + 128, 50 + 255
+        EXPECT_NEAR(picture.red(10, 20), 255, 2);
+        EXPECT_NEAR(picture.green(10, 20), 228, 2);
+        EXPECT_NEAR(picture.blue(10, 20), 255, 2);
+        // multiply
+        EXPECT_NEAR(picture.red(30, 20), 100, 2);
+        EXPECT_NEAR(picture.green(30, 20), 50, 2);
+        EXPECT_NEAR(picture.blue(30, 20), 50, 2);
+        // screen: 255 - (255 - a)(255 - b) / 255
+        EXPECT_NEAR(picture.red(50, 20), 228, 2);
+        EXPECT_NEAR(picture.green(50, 20), 178, 2);
+        EXPECT_NEAR(picture.blue(50, 20), 255, 2);
+    }
 }

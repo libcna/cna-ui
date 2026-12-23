@@ -38,42 +38,54 @@ namespace cnaui::test
             file << static_cast<char>(p.getRProperty()) << static_cast<char>(p.getGProperty()) << static_cast<char>(p.getBProperty());
     }
 
-    GraphicsDevice& RenderTest::device()
+    GraphicsDevice& RenderTest::device(bool reach)
     {
-        static const auto instance = [] {
+        const auto make = [](GraphicsProfile profile) {
             PresentationParameters parameters;
             parameters.setBackBufferWidthProperty(320);
             parameters.setBackBufferHeightProperty(240);
-            return std::make_unique<GraphicsDevice>(GraphicsAdapter::getDefaultAdapterProperty(), GraphicsProfile::HiDef, parameters);
-        }();
+            return std::make_unique<GraphicsDevice>(GraphicsAdapter::getDefaultAdapterProperty(), profile, parameters);
+        };
+        if (reach)
+        {
+            static const auto instance = make(GraphicsProfile::Reach);
+            return *instance;
+        }
+        static const auto instance = make(GraphicsProfile::HiDef);
         return *instance;
     }
 
-    cna::CnaRenderer& RenderTest::renderer()
+    cna::CnaRenderer& RenderTest::renderer(bool reach)
     {
-        (void)device(); // must outlive the renderer
+        (void)device(reach); // must outlive the renderer
+        if (reach)
+        {
+            static cna::CnaRenderer instance(device(true));
+            return instance;
+        }
         static cna::CnaRenderer instance(device());
         return instance;
     }
 
-    Picture RenderTest::render(const detail::DrawList& list, int width, int height, const Color& background)
+    Picture RenderTest::render(const detail::DrawList& list, int width, int height, const Color& background, bool reach)
     {
-        RenderTarget2D target(device(), width, height);
-        device().SetRenderTarget(&target);
-        device().Clear(background);
-        renderer().draw(list);
-        device().SetRenderTarget(nullptr);
+        GraphicsDevice& device = RenderTest::device(reach);
+        RenderTarget2D target(device, width, height);
+        device.SetRenderTarget(&target);
+        device.Clear(background);
+        renderer(reach).draw(list);
+        device.SetRenderTarget(nullptr);
         Picture picture{width, height, std::vector<Color>(static_cast<std::size_t>(width * height))};
         target.GetData(picture.pixels.data(), width * height);
         return picture;
     }
 
-    Picture RenderTest::paint(int width, int height, const std::function<void(detail::Painter&)>& paint, double scale)
+    Picture RenderTest::paint(int width, int height, const std::function<void(detail::Painter&)>& paint, double scale, bool reach)
     {
         detail::RenderCache::instance().beginFrame();
         detail::DrawList list;
         detail::Painter painter(list, geometry::Bounds(0, 0, width, height), scale);
         paint(painter);
-        return render(list, width, height);
+        return render(list, width, height, Color::Black, reach);
     }
 }

@@ -37,7 +37,7 @@ namespace cnaui::cna
             return state;
         }
 
-        BlendState blendFor(detail::BlendMode mode)
+        BlendState blendFor(detail::BlendMode mode, GraphicsProfile profile)
         {
             if (mode == detail::BlendMode::SRC_OVER)
                 return BlendState::AlphaBlend;
@@ -47,6 +47,16 @@ namespace cnaui::cna
             state.setColorDestinationBlendProperty(mode == detail::BlendMode::ADD ? Blend::One : mode == detail::BlendMode::SCREEN ? Blend::InverseSourceColor : Blend::InverseSourceAlpha);
             state.setAlphaSourceBlendProperty(Blend::One);
             state.setAlphaDestinationBlendProperty(Blend::InverseSourceAlpha);
+            // Reach blends alpha as it blends colour; the colours come out the same, only the alpha of a layer that
+            // is not opaque differs: added alphas are not reduced by their product, and multiplying keeps the alpha
+            // behind.
+            if (profile == GraphicsProfile::Reach)
+            {
+                if (mode == detail::BlendMode::ADD)
+                    state.setAlphaDestinationBlendProperty(Blend::One);
+                if (mode == detail::BlendMode::MULTIPLY)
+                    state.setAlphaSourceBlendProperty(Blend::DestinationAlpha);
+            }
             return state;
         }
 
@@ -133,7 +143,7 @@ namespace cnaui::cna
         for (const auto& batch : list.batches)
         {
             if (std::exchange(blend, batch.mode.blend) != batch.mode.blend)
-                device_.setBlendStateProperty(blendFor(batch.mode.blend));
+                device_.setBlendStateProperty(blendFor(batch.mode.blend, device_.getGraphicsProfileProperty()));
             Texture2D& texture = textureFor(batch.texture);
             effect_.setTextureProperty(&texture);
             effect_.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
