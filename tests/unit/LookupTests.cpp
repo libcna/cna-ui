@@ -3,6 +3,7 @@
 // below: for every selector the first node, all nodes in the order of the tree, and what the scene finds.
 #include "UiFixture.hpp"
 
+#include <algorithm>
 #include <map>
 
 #include "CNAUI/scene/Group.hpp"
@@ -12,6 +13,7 @@
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/text/Text.hpp"
@@ -204,4 +206,31 @@ TEST_F(LookupLikeJavaFX, Selectors)
     EXPECT_GT(root->lookupAll("*").size(), 15U);
     EXPECT_EQ(root->lookupAll(":disabled").size(), root->lookupAll("*").size());
     EXPECT_EQ(names(root->lookupAll(".holder > *")), "[Rectangle#rect, Text'in group']");
+
+    // What else the nodes tell of themselves, as JavaFX prints it.
+    const auto states = [](const Node& node) {
+        std::vector<std::string> all;
+        for (const auto& state : node.getPseudoClassStates())
+            if (!state.getPseudoClassName().starts_with("focus")) // who has the focus depends on the window
+                all.emplace_back(state.getPseudoClassName());
+        std::ranges::sort(all);
+        std::string result = "[";
+        for (const auto& one : all)
+            result += (result.size() > 1 ? ", " : "") + one;
+        return result + "]";
+    };
+    EXPECT_EQ(states(*check), "[determinate, selected]"); // JavaFX: [selected, determinate]
+    EXPECT_EQ(states(*field), "[disabled]");
+    EXPECT_EQ(states(*ok), "[]");
+    const auto classes = [](const Node& node) {
+        std::string result;
+        for (const auto& one : node.getStyleClass())
+            result += (result.empty() ? "" : " ") + one;
+        return result;
+    };
+    EXPECT_EQ(classes(*ok) + "|" + classes(*root) + "|" + classes(*rect) + "|" + classes(*list) + "|" + classes(text::Text()) + "|" + classes(Group()) + "|" + classes(Pane()) + "|" + classes(Region()),
+              "button primary|root|shape|list-view||||");
+    EXPECT_EQ(std::string(root->getTypeSelector()) + " " + std::string(ok->getTypeSelector()) + " " + std::string(rect->getTypeSelector()) + " " + std::string(group->getTypeSelector()) + " " +
+                  std::string(list->getTypeSelector()) + " " + std::string(text::Text().getTypeSelector()) + " " + std::string(Region().getTypeSelector()) + " " + std::string(Pane().getTypeSelector()),
+              "VBox Button Rectangle Group ListView Text Region Pane");
 }
