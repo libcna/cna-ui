@@ -103,6 +103,9 @@ page describes what is different although the name is the same.
   unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those
   of an arc, a curve or a path are still those of the turned box, which is larger where the shape is round.
+- **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
+  at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
+  the first, where JavaFX leaves it among the children of both.
 - **Trees.** `TreeItem` is used through `std::shared_ptr`. An item knows its parent only as long as the parent exists. The row that has
   the focus is the first one, as in a list. One case of JavaFX is taken over because many applications have it: a root that is not
   shown is expanded by the view, and a view that expanded its root before it was first shown has no focused row then, so the first

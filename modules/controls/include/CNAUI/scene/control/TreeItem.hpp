@@ -26,6 +26,8 @@ namespace cnaui::scene::control
             }
             /// The item that has changed.
             [[nodiscard]] TreeItem* getTreeItem() const { return item_; }
+            /// The item that has changed too, as in JavaFX, also where an item above it is told.
+            [[nodiscard]] TreeItem* getSource() const { return item_; }
             [[nodiscard]] const std::vector<Ptr>& getAddedChildren() const { return added_; }
             [[nodiscard]] const std::vector<Ptr>& getRemovedChildren() const { return removed_; }
             [[nodiscard]] int getAddedSize() const { return static_cast<int>(added_.size()); }
@@ -108,9 +110,9 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::ReadOnlyProperty<TreeItem*>& parentProperty() { return parent_; }
         [[nodiscard]] Ptr previousSibling() { return sibling(-1); }
         [[nodiscard]] Ptr nextSibling() { return sibling(1); }
-        /// The neighbour of one of the children of this item.
-        [[nodiscard]] Ptr previousSibling(const Ptr& child) { return child && child->getParent().get() == this ? child->previousSibling() : nullptr; }
-        [[nodiscard]] Ptr nextSibling(const Ptr& child) { return child && child->getParent().get() == this ? child->nextSibling() : nullptr; }
+        /// The neighbour of another item among the children of the parent of this one, as in JavaFX.
+        [[nodiscard]] Ptr previousSibling(const Ptr& beforeNode) { return neighbour(beforeNode, -1); }
+        [[nodiscard]] Ptr nextSibling(const Ptr& afterNode) { return neighbour(afterNode, 1); }
         void buildEventDispatchChain(event::EventDispatchChain& chain) override
         {
             for (TreeItem* item = this; item != nullptr; item = item->parent_.get())
@@ -124,6 +126,14 @@ namespace cnaui::scene::control
         {
             TreeModificationEvent event(type, *this);
             this->fireEvent(event);
+        }
+        [[nodiscard]] Ptr neighbour(const Ptr& other, int by)
+        {
+            if (parent_.get() == nullptr || !other)
+                return nullptr;
+            const auto& children = parent_.get()->children_;
+            const int at = children.indexOf(other);
+            return at >= 0 && at + by >= 0 && at + by < children.size() ? children.get(at + by) : nullptr;
         }
         [[nodiscard]] Ptr sibling(int by)
         {
