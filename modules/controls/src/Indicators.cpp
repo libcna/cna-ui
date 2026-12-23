@@ -488,7 +488,19 @@ namespace cnaui::scene::control
     }
 
     Slider::Slider(double min, double max, double value)
-        : min_(this, "min", min, [this] { limit(); }), max_(this, "max", max, [this] { limit(); }), value_(this, "value", value, [this] { limit(); }), valueChanging_(this, "valueChanging", false),
+        : min_(this, "min", min,
+               [this] {
+                   if (getMin() > getMax()) // the limits push each other, as in JavaFX
+                       setMax(getMin());
+                   limit();
+               }),
+          max_(this, "max", max,
+               [this] {
+                   if (getMax() < getMin())
+                       setMin(getMax());
+                   limit();
+               }),
+          value_(this, "value", value, [this] { limit(); }), valueChanging_(this, "valueChanging", false),
           orientation_(this, this, "orientation", "-fx-orientation", Orientation::HORIZONTAL, [this] { showOrientation(*this, getOrientation()); }),
           showTickLabels_(this, this, "showTickLabels", "-fx-show-tick-labels", false), showTickMarks_(this, this, "showTickMarks", "-fx-show-tick-marks", false),
           majorTickUnit_(this, this, "majorTickUnit", "-fx-major-tick-unit", 25), minorTickCount_(this, this, "minorTickCount", "-fx-minor-tick-count", 3),

@@ -2,6 +2,7 @@
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/scene/control/Pagination.hpp"
 
+#include <utility>
 #include <algorithm>
 #include <cmath>
 
@@ -134,10 +135,11 @@ namespace cnaui::scene::control
     Pagination::Pagination(int pageCount, int currentPageIndex)
         : pageCount_(this, "pageCount", std::max(1, pageCount),
                      [this] {
+                         // As in JavaFX: a number below one is not taken, and another number of pages starts at the first.
                          if (getPageCount() < 1)
-                             return setPageCount(1);
-                         if (getCurrentPageIndex() >= getPageCount())
-                             setCurrentPageIndex(getPageCount() - 1);
+                             return setPageCount(validPageCount_);
+                         if (std::exchange(validPageCount_, getPageCount()) != getPageCount())
+                             setCurrentPageIndex(0);
                      }),
           currentPageIndex_(this, "currentPageIndex", std::clamp(currentPageIndex, 0, std::max(1, pageCount) - 1),
                             [this] {
@@ -146,11 +148,18 @@ namespace cnaui::scene::control
                             }),
           maxPageIndicatorCount_(this, this, "maxPageIndicatorCount", "-fx-max-page-indicator-count", 10,
                                  [this] {
+                                     // As in JavaFX: a number below one is not taken; any try starts at the first page.
                                      if (getMaxPageIndicatorCount() < 1)
-                                         setMaxPageIndicatorCount(1);
+                                     {
+                                         setMaxPageIndicatorCount(validIndicatorCount_); // first, so that nobody sees the wrong number
+                                         return setCurrentPageIndex(0);
+                                     }
+                                     if (std::exchange(validIndicatorCount_, getMaxPageIndicatorCount()) != getMaxPageIndicatorCount())
+                                         setCurrentPageIndex(0);
                                  }),
           pageFactory_(this, "pageFactory", nullptr)
     {
+        validPageCount_ = getPageCount();
         getStyleClass().setAll("pagination");
         setAccessibleRole(AccessibleRole::PAGINATION);
         css::setInitial(focusTraversableProperty(), true);

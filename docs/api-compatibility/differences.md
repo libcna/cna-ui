@@ -64,6 +64,10 @@ page describes what is different although the name is the same.
   item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
   value too, such as the number 0, ask `getSelectedIndex()` or `isEmpty()`.
 - **`select(int)`** always means an index. In a control with `int` items, `selectItem(value)` selects a value.
+- **Controls with a value** (`Spinner`, `Slider`, `ScrollBar`, `Pagination`, `ProgressBar`) do what those of JavaFX 21 do, step by step
+  (`tests/unit/ValueControlTests.cpp`): limits that pass each other, values outside of them, steps and blocks, another number of
+  pages. Two things are not copied: around the ends an integer spinner goes on in a circle for every range, where JavaFX comes out
+  at other numbers when the range does not start at 0; and a list spinner steps on after a value that it did not take.
 - **Spinner value factories** are classes of their own (`IntegerSpinnerValueFactory`), not members of `SpinnerValueFactory`.
 - **Editors.** In an editable `ComboBox` and in a `Spinner` the text field itself has the focus, so `isFocusWithin()` of the control
   is true and `isFocused()` is not. Text that the converter cannot read is replaced by the last value; `commitValue()` throws.

@@ -37,6 +37,7 @@ namespace cnaui::scene::control
     private:
         css::OwnedProperty<int> pageCount_, currentPageIndex_;
         css::StyleableProperty<int> maxPageIndicatorCount_;
+        int validPageCount_ = 1, validIndicatorCount_ = 10; ///< the last numbers that were taken
         css::OwnedProperty<PageFactory> pageFactory_;
     };
 }

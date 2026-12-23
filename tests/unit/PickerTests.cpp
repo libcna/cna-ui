@@ -181,7 +181,7 @@ TEST_F(Pickers, Pages)
     EXPECT_EQ(page(), "page 0");
     pages->setCurrentPageIndex(5);
     pages->setPageCount(2);
-    EXPECT_EQ(pages->getCurrentPageIndex(), 1);
+    EXPECT_EQ(pages->getCurrentPageIndex(), 0); // another number of pages starts at the first one, as in JavaFX
     // Nobody knows how many pages there are until the factory has none.
     pages->setPageFactory([](int index) -> NodePtr { return index < 3 ? std::make_shared<Label>("p" + std::to_string(index)) : nullptr; });
     pages->setPageCount(Pagination::INDETERMINATE);

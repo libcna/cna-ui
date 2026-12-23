@@ -3,6 +3,8 @@
 
 #include <cmath>
 
+#include "CNAUI/util/Subscription.hpp"
+#include "CNAUI/detail/ListenerList.hpp"
 #include "CNAUI/collections/ObservableList.hpp"
 #include "CNAUI/detail/DefaultConverter.hpp"
 #include "CNAUI/detail/PropertyMacros.hpp"
@@ -50,7 +52,7 @@ namespace cnaui::scene::control
     public:
         IntegerSpinnerValueFactory(int min, int max) : IntegerSpinnerValueFactory(min, max, min) {}
         IntegerSpinnerValueFactory(int min, int max, int initialValue, int amountToStepBy = 1)
-            : min_(this, "min", min, [this] { valueChanged(); }), max_(this, "max", max, [this] { valueChanged(); }), amountToStepBy_(this, "amountToStepBy", amountToStepBy)
+            : min_(this, "min", min, [this] { limitsChanged(true); }), max_(this, "max", max, [this] { limitsChanged(false); }), amountToStepBy_(this, "amountToStepBy", amountToStepBy)
         {
             setValue(initialValue >= min && initialValue <= max ? initialValue : min);
             ready_ = true;
@@ -69,6 +71,13 @@ namespace cnaui::scene::control
         }
 
     private:
+        /// A limit does not pass the other one, as in JavaFX: a minimum above the maximum becomes the maximum.
+        void limitsChanged(bool min)
+        {
+            if (getMin() > getMax())
+                return min ? setMin(getMax()) : setMax(getMin());
+            valueChanged();
+        }
         void step(long long steps)
         {
             long long value = getValue() + steps * getAmountToStepBy();
@@ -100,7 +109,7 @@ namespace cnaui::scene::control
     public:
         DoubleSpinnerValueFactory(double min, double max) : DoubleSpinnerValueFactory(min, max, min) {}
         DoubleSpinnerValueFactory(double min, double max, double initialValue, double amountToStepBy = 1)
-            : min_(this, "min", min, [this] { valueChanged(); }), max_(this, "max", max, [this] { valueChanged(); }), amountToStepBy_(this, "amountToStepBy", amountToStepBy)
+            : min_(this, "min", min, [this] { limitsChanged(true); }), max_(this, "max", max, [this] { limitsChanged(false); }), amountToStepBy_(this, "amountToStepBy", amountToStepBy)
         {
             setConverter(std::make_shared<TwoPlaces>());
             setValue(initialValue >= min && initialValue <= max ? initialValue : min);
@@ -120,6 +129,14 @@ namespace cnaui::scene::control
         }
 
     private:
+        /// A limit does not pass the other one, as in JavaFX.
+        void limitsChanged(bool min)
+        {
+            if (getMin() > getMax())
+                return min ? setMin(getMax()) : setMax(getMin());
+            valueChanged();
+        }
+
         void step(double steps)
         {
             // Rounded, so that 0.1 + 0.1 + 0.1 is 0.3.
@@ -138,16 +155,56 @@ namespace cnaui::scene::control
     {
     public:
         using ItemsPtr = std::shared_ptr<collections::ObservableList<T>>;
-        explicit ListSpinnerValueFactory(ItemsPtr items) : items_(this, "items", std::move(items))
+        explicit ListSpinnerValueFactory(ItemsPtr items) : items_(this, "items", std::move(items), [this] { watchItems(); })
         {
             if (getItems() && !getItems()->isEmpty())
                 this->setValue(getItems()->get(0));
+            watchItems();
         }
         CNAUI_PROPERTY(ItemsPtr, Items, items)
         void increment(int steps) override { step(steps); }
         void decrement(int steps) override { step(-steps); }
 
+    protected:
+        /// The value is one of the items, as in JavaFX: another one is not taken.
+        void valueChanged() override
+        {
+            const int index = getItems() ? getItems()->indexOf(this->getValue()) : -1;
+            if (index >= 0 || !getItems() || getItems()->isEmpty())
+            {
+                index_ = std::max(0, index);
+                last_ = this->getValue();
+            }
+            else if (!detail::valuesEqual(this->getValue(), last_))
+                this->setValue(T(last_));
+        }
+
     private:
+        /// When the items change and the value is not among them any more, the item at its place takes over; without
+        /// items there is no value.
+        void watchItems()
+        {
+            changes_ = {};
+            if (getItems())
+                changes_ = getItems()->subscribe([this] { itemsChanged(); });
+            itemsChanged();
+        }
+        void itemsChanged()
+        {
+            const int count = getItems() ? getItems()->size() : 0;
+            if (count == 0)
+            {
+                last_ = T();
+                return this->setValue(T());
+            }
+            if (getItems()->indexOf(this->getValue()) >= 0)
+                return valueChanged();
+            last_ = getItems()->get(std::min(index_, count - 1));
+            this->setValue(T(last_));
+        }
+        util::ScopedSubscription changes_;
+        int index_ = 0;
+        T last_ = T();
         void step(int steps)
         {
             const int count = getItems() ? getItems()->size() : 0;

@@ -283,17 +283,29 @@ field paste with a line: 'pq' anchor 2 caret 2 selected '' 2-2 length 2 | text '
 class TextLikeJavaFX : public cnaui::test::UiTest
 {
 protected:
-    std::string log, section;
+    /// What the listeners write: shared with them, because the scene still tells them of changes when it ends, after
+    /// the members of this class are gone.
+    std::shared_ptr<std::string> shared = std::make_shared<std::string>();
+    std::string& log = *shared;
+    std::string section;
     std::map<std::string, std::string> ours;
     std::vector<std::string> order;
     std::vector<cnaui::util::Subscription> kept;
+    /// The listeners of a test end with it: the scene still changes things when it goes, after the test's variables.
+    void TearDown() override
+    {
+        for (auto& subscription : kept)
+            subscription.unsubscribe();
+        kept.clear();
+        UiTest::TearDown();
+    }
     TextInputControl* now = nullptr;
     void watch(TextInputControl& c)
     {
-        kept.push_back(c.textProperty().subscribe([this](const std::string& a, const std::string& b) { log += "text '" + plain(a) + "'->'" + plain(b) + "' "; }));
-        kept.push_back(c.caretPositionProperty().subscribe([this](const int& a, const int& b) { log += std::format("caret {}->{} ", a, b); }));
-        kept.push_back(c.anchorProperty().subscribe([this](const int& a, const int& b) { log += std::format("anchor {}->{} ", a, b); }));
-        kept.push_back(c.selectedTextProperty().subscribe([this](const std::string& a, const std::string& b) { log += "selected '" + plain(a) + "'->'" + plain(b) + "' "; }));
+        kept.push_back(c.textProperty().subscribe([out = shared](const std::string& a, const std::string& b) { *out += "text '" + plain(a) + "'->'" + plain(b) + "' "; }));
+        kept.push_back(c.caretPositionProperty().subscribe([out = shared](const int& a, const int& b) { *out += std::format("caret {}->{} ", a, b); }));
+        kept.push_back(c.anchorProperty().subscribe([out = shared](const int& a, const int& b) { *out += std::format("anchor {}->{} ", a, b); }));
+        kept.push_back(c.selectedTextProperty().subscribe([out = shared](const std::string& a, const std::string& b) { *out += "selected '" + plain(a) + "'->'" + plain(b) + "' "; }));
     }
     void step(const std::string& name, const std::function<void()>& action)
     {

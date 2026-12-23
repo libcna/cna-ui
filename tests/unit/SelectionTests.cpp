@@ -564,6 +564,14 @@ class SelectionLikeJavaFX : public cnaui::test::UiTest
 protected:
     Steps steps;
     std::vector<cnaui::util::Subscription> kept;
+    /// The listeners of a test end with it: the scene still changes things when it goes, after the test's variables.
+    void TearDown() override
+    {
+        for (auto& subscription : kept)
+            subscription.unsubscribe();
+        kept.clear();
+        UiTest::TearDown();
+    }
     /// Every step means the same as in JavaFX, but for those of @p known, which are named with the reason.
     void compare(const std::map<std::string, std::string>& known = {}, bool inOrder = true, const std::set<std::string>& ignored = {})
     {

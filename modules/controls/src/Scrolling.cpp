@@ -184,9 +184,10 @@ namespace cnaui::scene::control
     void ScrollBar::move(double by) { setValue(std::clamp(getValue() + by, getMin(), std::max(getMin(), getMax()))); }
     void ScrollBar::adjustValue(double position)
     {
+        // One block towards the place, also beyond it, as measured in JavaFX; only the ends stop the value.
         const double target = getMin() + (getMax() - getMin()) * std::clamp(position, 0.0, 1.0);
-        const double by = target - getValue();
-        move(std::clamp(by, -getBlockIncrement(), getBlockIncrement()));
+        if (target != getValue())
+            move(target > getValue() ? getBlockIncrement() : -getBlockIncrement());
     }
 
     // ---- ScrollPane ---------------------------------------------------------------------------
