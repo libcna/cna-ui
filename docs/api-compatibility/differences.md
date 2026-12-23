@@ -29,6 +29,9 @@ page describes what is different although the name is the same.
   The caret moves by words as in JavaFX on Linux and Windows, on every system: a word is what stands between blanks, and the
   end of a line is a stop of its own. A range that ends before it starts is a `std::invalid_argument`, one outside of the text a
   `std::out_of_range`. There is no `null` text: an empty one takes its place.
+- **Text formatters** do what those of JavaFX 21 do (`tests/unit/FormatterTests.cpp`): the filter sees every change, also one made
+  with `setText()`, and may refuse or alter it; a text that the program sets is the value at once, and one that has no value gives
+  way to the last value. A filter returns the change it was given, or `nullptr` to refuse it.
 - **Events.** One event object travels along the dispatch chain; its source changes on the way. Handlers must not keep it.
   An `EventDispatcher` returns the event or `nullptr`; `setEventDispatcher()` also takes a function.
 - **Events made by an application.** `ActionEvent(source, target)`, the constructors of `KeyEvent` with 8 and 10 arguments and those of

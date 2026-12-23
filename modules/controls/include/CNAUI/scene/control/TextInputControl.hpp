@@ -108,7 +108,9 @@ namespace cnaui::scene::control
         {
         public:
             TextProperty(TextInputControl& owner, const std::string& text);
-            void setValue(std::string value) override { OwnedProperty::setValue(owner_.normalized(value)); }
+            /// What the program sets passes the filter of the formatter, as what is typed does.
+            void setValue(std::string value) override;
+            void put(std::string value) { OwnedProperty::setValue(std::move(value)); }
             void store(std::string value) { storeValue(std::move(value)); }
 
         private:
@@ -116,6 +118,7 @@ namespace cnaui::scene::control
         };
         [[nodiscard]] std::string normalized(const std::string& text) const;
         void edit(int start, int end, std::string text, bool typed);
+        void setTextValue(std::string value);
         void apply(int start, int end, const std::string& text, int anchor, int caret);
         void storeSelection(int anchor, int caret);
         void textChanged();
@@ -123,7 +126,7 @@ namespace cnaui::scene::control
         void updateHistoryFlags();
         void typeText(const std::string& text);
 
-        bool multiline_, editing_ = false;
+        bool multiline_, editing_ = false, committing_ = false; ///< committing_: while a text that was set becomes the value
         TextProperty text_;
         css::OwnedProperty<std::string> promptText_;
         css::StyleableProperty<text::Font> font_;

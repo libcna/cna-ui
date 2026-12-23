@@ -15,10 +15,24 @@ namespace cnaui::scene::control
     void TextFormatterBase::Change::setRange(int start, int end)
     {
         const int length = control_.getLength();
-        if (start < 0 || start > end || end > length)
+        if (start > end) // the two kinds of errors of JavaFX
+            throw std::invalid_argument("TextFormatter: the range ends before it starts");
+        if (start < 0 || end > length)
             throw std::out_of_range("TextFormatter: no such range");
         start_ = start;
         end_ = end;
+    }
+    void TextFormatterBase::Change::setAnchor(int anchor)
+    {
+        if (anchor < 0 || anchor > static_cast<int>(getControlNewText().size()))
+            throw std::out_of_range("TextFormatter: the anchor is outside of the text");
+        anchor_ = anchor;
+    }
+    void TextFormatterBase::Change::setCaretPosition(int caret)
+    {
+        if (caret < 0 || caret > static_cast<int>(getControlNewText().size()))
+            throw std::out_of_range("TextFormatter: the caret is outside of the text");
+        caret_ = caret;
     }
     int TextFormatterBase::Change::getControlCaretPosition() const { return control_.getCaretPosition(); }
     int TextFormatterBase::Change::getControlAnchor() const { return control_.getAnchor(); }
@@ -34,6 +48,34 @@ namespace cnaui::scene::control
     TextInputControl::TextProperty::TextProperty(TextInputControl& owner, const std::string& text)
         : OwnedProperty(&owner, "text", owner.normalized(text), [&owner] { owner.textChanged(); }), owner_(owner)
     {
+    }
+
+    void TextInputControl::TextProperty::setValue(std::string value) { owner_.setTextValue(std::move(value)); }
+
+    void TextInputControl::setTextValue(std::string value)
+    {
+        value = normalized(value);
+        if (text_.isBound())
+            return text_.put(std::move(value));
+        if (const auto formatter = getTextFormatter(); formatter && formatter->getFilter())
+        {
+            // The whole text is replaced, with the caret at its start afterwards.
+            TextFormatterBase::Change change(*this, 0, getLength(), std::move(value), 0, 0);
+            if (formatter->getFilter()(change) == nullptr)
+                return;
+            value = getText();
+            value.replace(static_cast<std::size_t>(change.getRangeStart()), static_cast<std::size_t>(change.getRangeEnd() - change.getRangeStart()), normalized(change.getText()));
+        }
+        text_.put(std::move(value));
+        // A text that the program sets is the value at once, as in JavaFX; one that has no value gives way to the last
+        // value. The caret stands behind it then.
+        if (usedFormatter_ && usedFormatter_->hasValue() && !committing_)
+        {
+            committing_ = true;
+            commitValue();
+            committing_ = false;
+            storeSelection(getLength(), getLength());
+        }
     }
 
     TextInputControl::TextInputControl(const std::string& text, bool multiline)
@@ -207,7 +249,7 @@ namespace cnaui::scene::control
         caretPosition = at(caretPosition);
         if (const auto formatter = getTextFormatter(); formatter && formatter->getFilter())
         {
-            TextFormatterBase::Change change(*this, getCaretPosition(), getCaretPosition(), {}, anchor, caretPosition);
+            TextFormatterBase::Change change(*this, caretPosition, caretPosition, {}, anchor, caretPosition); // nothing changes at the new place
             if (formatter->getFilter()(change) == nullptr)
                 return;
             anchor = at(change.getAnchor());

@@ -37,8 +37,9 @@ namespace cnaui::scene::control
             /// Selection after the change.
             [[nodiscard]] int getAnchor() const { return anchor_; }
             [[nodiscard]] int getCaretPosition() const { return caret_; }
-            void setAnchor(int anchor) { anchor_ = anchor; }
-            void setCaretPosition(int caret) { caret_ = caret; }
+            /// @throws std::out_of_range for a place outside of the text as it will be.
+            void setAnchor(int anchor);
+            void setCaretPosition(int caret);
             void selectRange(int anchor, int caret)
             {
                 anchor_ = anchor;
