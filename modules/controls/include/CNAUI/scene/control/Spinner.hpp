@@ -179,7 +179,7 @@ namespace cnaui::scene::control
                 return left + getSkinnable().getEditor()->prefWidth(-1) + (beside ? 0 : arrowWidth() * columns()) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + getSkinnable().getEditor()->prefHeight(-1) + (place() == Place::SPLIT_VERTICAL ? 2 * arrowHeight() : 0) + bottom; }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrowWidth() * columns() + 20 + right; }
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + getSkinnable().getEditor()->minWidth(-1) + right; } // that of its text field, as in JavaFX: 16
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return this->control().prefWidth(-1); }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }

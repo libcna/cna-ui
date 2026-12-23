@@ -390,7 +390,8 @@ namespace cnaui::scene::control
 .date-cell:disabled { -fx-opacity: 0.3; }
 .date-picker > .date-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-min-width: 7em; }
 
-.color-picker > .color-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-pref-width: 8.5em; -fx-graphic-text-gap: 0.5em; -fx-text-fill: -fx-text-base-color; }
+.color-picker > .arrow-button { -fx-padding: 0.5em 0.666667em 0.5em 0; } /* 17.7 wide, as in JavaFX */
+.color-picker > .color-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-pref-width: 9.77em; -fx-graphic-text-gap: 0.5em; -fx-text-fill: -fx-text-base-color; }
 .picker-color { -fx-background-color: -fx-box-border; -fx-padding: 1; -fx-max-width: 14; -fx-max-height: 14; }
 .color-palette { -fx-padding: 0.833em; -fx-spacing: 0.5em; }
 .color-picker-grid { -fx-hgap: 0; -fx-vgap: 0; }

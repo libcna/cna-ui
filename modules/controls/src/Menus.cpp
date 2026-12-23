@@ -607,6 +607,14 @@ namespace cnaui::scene::control
                     height = std::max(height, title->prefHeight(-1));
                 return top + height + bottom;
             }
+            // As measured in JavaFX: the titles as narrow as they can be, which is with their texts cut to the dots.
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override
+            {
+                double width = 0;
+                for (const auto& title : titles_)
+                    width += title->isVisible() ? std::ceil(title->minWidth(-1)) + (width > 0 ? spacing.get() : 0) : 0;
+                return left + width + right;
+            }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
             void layoutChildren(double x, double y, double w, double h) override

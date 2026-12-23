@@ -121,6 +121,11 @@ namespace cnaui::scene::control::skin
         /// Invisible children, for example for measuring.
         std::vector<NodePtr> helpers_;
 
+        /// The size that the button with the arrow wants.
+        [[nodiscard]] double arrowButtonWidth() const { return std::ceil(arrow_->prefWidth(-1)); }
+        [[nodiscard]] double arrowButtonExactWidth() const { return arrow_->prefWidth(-1); }
+        [[nodiscard]] double arrowButtonHeight() const { return std::ceil(arrow_->prefHeight(-1)); }
+
     private:
         class ContentPopup final : public stage::PopupWindow
         {

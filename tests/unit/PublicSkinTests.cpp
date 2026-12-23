@@ -563,17 +563,12 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
         {"RadioButton", {60.82, 17.6, 36.4, 17.6}},
-        {"TextArea", {546.2, 174.6, 53.42, 32.27}},
-        {"Spinner", {170.25, 24.0, 46.0, 24.0}},
         {"ComboBox items", {85.0, 24.0, 50.0, 24.0}},
         {"ChoiceBox", {73.4, 24.0, 55.4, 24.0}},
         {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
-        {"ColorPicker", {140.0, 24.0, 50.0, 24.0}},
+        {"ColorPicker", {145.0, 24.0, 17.7, 18.0}},
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
-        {"TableView", {247.21, 400.0, 34.0, 34.0}},
-        {"MenuBar", {59.0, 27.0, 27.0, 27.0}},
-        {"Pagination", {166.0, 46.0, 166.0, 46.0}},
-        {"ScrollPane", {51.77, 18.0, 44.0, 44.0}}
+        {"TableView", {247.21, 400.0, 34.0, 34.0}}
     };
     int exact = 0;
     for (const auto& [name, k] : c)
@@ -590,7 +585,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 27);
+    EXPECT_GE(exact, 32);
 }
 
 #include <set>

@@ -109,18 +109,12 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
         // A column is as wide as its heading with the room for the arrow of the sorting; the least size is another one.
         {"TableView of two columns", "TableView of two columns         pref  247.21 x  400.00  min   34.00 x   34.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | "
                                      ".column-header .label 51.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 51.00x24.00"},
-        // The titles are 26 high and the bar has a line of 1 below them; the least width is that of the insets.
-        {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min   27.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
-        // Other least sizes.
-        {"ScrollPane 100x80 of 300x200", "ScrollPane 100x80 of 300x200     pref  100.00 x   80.00  min   44.00 x   44.00  size  100.00 x   80.00 | .viewport 84.00x64.00 | .corner 14.00x14.00"},
-        {"Spinner editable", "Spinner editable                 pref  170.25 x   24.00  min   46.00 x   24.00  size  171.00 x   24.00"},
-        {"Pagination of three with pages", "Pagination of three with pages   pref  118.00 x   62.00  min  118.00 x   62.00  size  118.00 x   62.00"},
+        // The titles are 26 high and the bar has a line of 1 below them.
+        {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
         // The marks and numbers of a slider are 1.7 lower, and the track is as long as the slider.
         {"Slider with ticks", "Slider with ticks                pref  140.00 x   38.20  min   45.60 x   38.20  size  140.00 x   39.00 | .thumb 15.20x15.20 | .track 140.00x5.00"},
         // The line of a separator is 1 thick inside a padding of 1; in JavaFX the line itself is 3 thick.
         {"Separator", "Separator                        pref   10.00 x    3.00  min   10.00 x    3.00  size   10.00 x    3.00 | .line 10.00x1.00"},
-        // A text area is a pixel higher and its least size is another one.
-        {"TextArea 3 rows 10 columns", "TextArea 3 rows 10 columns       pref  160.20 x   68.60  min   53.42 x   32.27  size  161.00 x   69.00"},
     };
     const auto put = [&](const char* name, std::shared_ptr<Control> control, std::vector<std::string> wanted = {}) {
         c.emplace_back(name, std::move(control));

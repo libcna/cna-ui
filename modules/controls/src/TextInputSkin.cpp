@@ -649,16 +649,23 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
-                const auto inner = view_->getInsets();
-                return left + std::ceil(area().getPrefColumnCount() * columnWidth()) + inner.getLeft() + inner.getRight() + barBreadth(true) + right;
+                return left + area().getPrefColumnCount() * columnWidth() + around(true) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {
-                const auto inner = view_->getInsets();
-                return top + std::ceil(area().getPrefRowCount() * lineHeight()) + inner.getTop() + inner.getBottom() + barBreadth(false) + bottom;
+                return top + area().getPrefRowCount() * lineHeight() + around(false) + bottom;
             }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + 4 * columnWidth() + right; }
-            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + 2 * lineHeight() + bottom; }
+            // As measured in JavaFX 21: the columns and rows as they are, not rounded, with the insets of the text in whole
+            // pixels and the breadth of a scroll bar beside them, in both directions; at least one column and one row.
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + columnWidth() + around(true) + right; }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + lineHeight() + around(false) + bottom; }
+            /// What is around the text besides the insets of the area: the insets of the text and a scroll bar.
+            [[nodiscard]] double around(bool across) const
+            {
+                const auto inner = view_->getInsets();
+                const auto& area = control();
+                return (across ? area.snapSpace(inner.getLeft()) + area.snapSpace(inner.getRight()) : area.snapSpace(inner.getTop()) + area.snapSpace(inner.getBottom())) + barBreadth(across);
+            }
             void layoutChildren(double x, double y, double w, double h) override
             {
                 scroll_->resizeRelocate(x, y, w, h);

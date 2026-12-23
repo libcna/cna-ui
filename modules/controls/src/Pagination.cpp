@@ -51,7 +51,12 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + std::max(page_->prefWidth(-1), bar_->prefWidth(-1)) + right; }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + page_->prefHeight(-1) + bar_->prefHeight(-1) + bottom; }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + bar_->minWidth(-1) + right; }
+            // As measured in JavaFX: what the two arrows and one number need, 70 with a font of 13.
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override
+            {
+                const double button = control().snapSize(std::max(left_->minWidth(-1), left_->prefWidth(-1)));
+                return left + 3 * button + 2 * control().snapSpace(box_->getSpacing()) + right;
+            }
             void layoutChildren(double x, double y, double w, double h) override
             {
                 const double bar = std::min(h, std::ceil(bar_->prefHeight(-1)));

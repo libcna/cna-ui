@@ -284,24 +284,28 @@ namespace cnaui::scene::control
         [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
         {
             const auto& p = getSkinnable();
-            const double inner = p.getPrefViewportWidth() > 0 ? p.getPrefViewportWidth() : content_ ? content_->prefWidth(-1) : 0;
+            if (p.getPrefViewportWidth() <= 0 && !content_) // as measured in JavaFX: 100 by 100 with nothing in it
+                return 100;
+            const double inner = p.getPrefViewportWidth() > 0 ? p.getPrefViewportWidth() : content_->prefWidth(-1);
             return left + inner + right + (p.getVbarPolicy() == ScrollPane::ScrollBarPolicy::ALWAYS ? vbar_->prefWidth(-1) : 0);
         }
         [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
         {
             const auto& p = getSkinnable();
-            const double inner = p.getPrefViewportHeight() > 0 ? p.getPrefViewportHeight() : content_ ? content_->prefHeight(-1) : 0;
+            if (p.getPrefViewportHeight() <= 0 && !content_)
+                return 100;
+            const double inner = p.getPrefViewportHeight() > 0 ? p.getPrefViewportHeight() : content_->prefHeight(-1);
             return top + inner + bottom + (p.getHbarPolicy() == ScrollPane::ScrollBarPolicy::ALWAYS ? hbar_->prefHeight(-1) : 0);
         }
         [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override
         {
             const double inner = getSkinnable().getMinViewportWidth();
-            return left + (inner > 0 ? inner : 3 * vbar_->prefWidth(-1)) + right;
+            return inner > 0 ? left + inner + right : 36; // as measured in JavaFX: 36, whatever the font and the bars
         }
         [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override
         {
             const double inner = getSkinnable().getMinViewportHeight();
-            return top + (inner > 0 ? inner : 3 * hbar_->prefHeight(-1)) + bottom;
+            return inner > 0 ? top + inner + bottom : 36;
         }
 
         void layoutChildren(double x, double y, double w, double h) override

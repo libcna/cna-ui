@@ -393,6 +393,9 @@ namespace cnaui::scene::control
                 showValue();
                 updateDisplayArea();
             }
+            // As measured in JavaFX a colour picker can become as small as its button with the arrow.
+            [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return arrowButtonExactWidth(); }
+            [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return arrowButtonHeight(); }
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return palette_; }
             [[nodiscard]] NodePtr getDisplayNode() const override { return label_; }
 
