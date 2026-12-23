@@ -43,7 +43,10 @@ namespace cnaui::animation
 
     FadeTransition::FadeTransition(Duration duration, NodePtr node)
         : node_(this, "node", std::move(node)), duration_(this, "duration", duration, [this] { setCycleDuration(getDuration()); }), fromValue_(this, "fromValue", NONE), toValue_(this, "toValue", NONE),
-          byValue_(this, "byValue", 0)
+          byValue_(this, "byValue", 0, [this] {
+              if (std::isnan(getByValue())) // no number is no step, as in JavaFX
+                  setByValue(0);
+          })
     {
         setCycleDuration(duration);
     }
@@ -63,7 +66,10 @@ namespace cnaui::animation
 
     RotateTransition::RotateTransition(Duration duration, NodePtr node)
         : node_(this, "node", std::move(node)), duration_(this, "duration", duration, [this] { setCycleDuration(getDuration()); }), fromAngle_(this, "fromAngle", NONE), toAngle_(this, "toAngle", NONE),
-          byAngle_(this, "byAngle", 0)
+          byAngle_(this, "byAngle", 0, [this] {
+              if (std::isnan(getByAngle())) // no number is no step, as in JavaFX
+                  setByAngle(0);
+          })
     {
         setCycleDuration(duration);
     }
@@ -84,7 +90,7 @@ namespace cnaui::animation
 #define CNAUI_XY_TRANSITION(Name, X, Y)                                                                                                                                            \
     Name##Transition::Name##Transition(Duration duration, NodePtr node)                                                                                                            \
         : node_(this, "node", std::move(node)), duration_(this, "duration", duration, [this] { setCycleDuration(getDuration()); }), fromX_(this, "fromX", NONE), fromY_(this, "fromY", NONE), \
-          toX_(this, "toX", NONE), toY_(this, "toY", NONE), byX_(this, "byX", 0), byY_(this, "byY", 0)                                                                             \
+          toX_(this, "toX", NONE), toY_(this, "toY", NONE), byX_(this, "byX", 0, [this] { if (std::isnan(getByX())) setByX(0); }), byY_(this, "byY", 0, [this] { if (std::isnan(getByY())) setByY(0); })                                                                             \
     {                                                                                                                                                                              \
         setCycleDuration(duration);                                                                                                                                                \
     }                                                                                                                                                                              \

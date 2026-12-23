@@ -47,6 +47,11 @@ add_executable(cnaui_unit_tests
     unit/GettersGraphicsTests.cpp
     unit/GettersControlsAToMTests.cpp
     unit/GettersControlsNToZTests.cpp
+    unit/SettersKnown.cpp
+    unit/SettersGraphicsTests.cpp
+    unit/SettersShapesTests.cpp
+    unit/SettersControlsAToMTests.cpp
+    unit/SettersControlsNToZTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp

@@ -188,6 +188,13 @@ page describes what is different although the name is the same.
   (`-fx-scale-z`, `-fx-translate-z`). `-fx-cell-size` works as measured in JavaFX (`tests/unit/CssPropertyTests.cpp`): the cell
   of a list is at least that large, the row of a table exactly that high, the cells of trees and tables do not look at it, and
   a fixed cell size wins.
+- **What setters keep.** `tests/data/javafx-setters.txt` holds what the getters of JavaFX 21 tell after their setters were given
+  numbers, also negative ones, large ones and `NaN`; the tests `tests/unit/Setters*Tests.cpp`, which
+  `tools/gen_setters_test.py` writes from that file, do the same here (2100 values). JavaFX limits or refuses very little, and so
+  does CNAUI: the value of a `Slider` stays within its limits, a `majorTickUnit` that is not above 0 and a negative
+  `prefColumnCount` or `prefRowCount` throw `std::invalid_argument`, the page of a `Pagination` is not below 0, the `minWidth`
+  of a table column and the `tickLength` of an axis are not below 0, a step of a transition that is no number is 0. Different
+  on purpose: a `FloatMap` refuses a size that is not from 1 to 4096 (`tests/unit/SettersKnown.cpp`).
 - **What an FXML document may set.** `tests/data/javafx-writable.txt` names the setters, lists and static setters of every class
   of JavaFX 21; `tests/unit/FxmlCoverageTests.cpp` holds each of them against the descriptions for FXML and names those that a
   document cannot set here, with the reason: the third dimension, objects that only a program makes (factories, selection models,

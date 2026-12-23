@@ -503,7 +503,11 @@ namespace cnaui::scene::control
           value_(this, "value", value, [this] { limit(); }), valueChanging_(this, "valueChanging", false),
           orientation_(this, this, "orientation", "-fx-orientation", Orientation::HORIZONTAL, [this] { showOrientation(*this, getOrientation()); }),
           showTickLabels_(this, this, "showTickLabels", "-fx-show-tick-labels", false), showTickMarks_(this, this, "showTickMarks", "-fx-show-tick-marks", false),
-          majorTickUnit_(this, this, "majorTickUnit", "-fx-major-tick-unit", 25), minorTickCount_(this, this, "minorTickCount", "-fx-minor-tick-count", 3),
+          majorTickUnit_(this, this, "majorTickUnit", "-fx-major-tick-unit", 25,
+                         [this] {
+                             if (getMajorTickUnit() <= 0) // as in JavaFX
+                                 throw std::invalid_argument("MajorTickUnit cannot be less than or equal to zero.");
+                         }), minorTickCount_(this, this, "minorTickCount", "-fx-minor-tick-count", 3),
           snapToTicks_(this, this, "snapToTicks", "-fx-snap-to-ticks", false), blockIncrement_(this, this, "blockIncrement", "-fx-block-increment", 10), labelFormatter_(this, "labelFormatter", nullptr)
     {
         getStyleClass().setAll("slider");
@@ -516,6 +520,8 @@ namespace cnaui::scene::control
     SkinPtr Slider::createDefaultSkin() { return std::make_shared<skin::SliderSkin>(*this); }
     void Slider::limit()
     {
+        if (std::isnan(getValue())) // stays what it is, as in JavaFX; limiting it would never end
+            return;
         const double limited = std::clamp(getValue(), getMin(), std::max(getMin(), getMax()));
         if (limited != getValue() && !value_.isBound())
             setValue(limited);

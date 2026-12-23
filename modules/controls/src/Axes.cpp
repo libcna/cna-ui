@@ -34,7 +34,12 @@ namespace cnaui::scene::chart
                                                                                                   }),
           tickMarkVisible_(this, this, "tickMarkVisible", "-fx-tick-mark-visible", true, [this] { requestAxisLayout(); }),
           tickLabelsVisible_(this, this, "tickLabelsVisible", "-fx-tick-labels-visible", true, [this] { requestAxisLayout(); }),
-          tickLength_(this, this, "tickLength", "-fx-tick-length", 8.0, [this] { requestAxisLayout(); }), autoRanging_(this, "autoRanging", true, [this] { requestAxisLayout(); }),
+          tickLength_(this, this, "tickLength", "-fx-tick-length", 8.0,
+                      [this] {
+                          if (getTickLength() < 0) // not below 0, as in JavaFX
+                              return setTickLength(0);
+                          requestAxisLayout();
+                      }), autoRanging_(this, "autoRanging", true, [this] { requestAxisLayout(); }),
           tickLabelFont_(this, this, "tickLabelFont", "-fx-tick-label-font", text::Font(8), css::StyleableProperty<text::Font>::Reader(readTickLabelFont), [this] { requestAxisLayout(); }),
           tickLabelFill_(this, this, "tickLabelFill", "-fx-tick-label-fill", paint::Color::BLACK, [this] { requestAxisLayout(); }),
           tickLabelGap_(this, this, "tickLabelGap", "-fx-tick-label-gap", 3.0, [this] { requestAxisLayout(); }),

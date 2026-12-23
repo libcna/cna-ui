@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: MIT
+// Written by tools/gen_setters_test.py from tests/data/javafx-setters.txt: what a getter tells after its setter was
+// given a number, next to JavaFX 21. Do not edit; the differences that are meant are in SettersKnown.cpp.
+#include "GettersSupport.hpp"
+
+#include <limits>
+
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/ButtonBar.hpp"
+#include "CNAUI/scene/control/ChoiceDialog.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/Dialog.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
+
+TEST_F(SettersLikeJavaFX, ControlsAToM)
+{
+    {
+        using T = cnaui::scene::control::Button;
+        CNAUI_SETTER("Button graphicTextGap -5.0", setGraphicTextGap, getGraphicTextGap, -5.0, "-5.0");
+        CNAUI_SETTER("Button graphicTextGap 0.0", setGraphicTextGap, getGraphicTextGap, 0.0, "0.0");
+        CNAUI_SETTER("Button graphicTextGap 0.5", setGraphicTextGap, getGraphicTextGap, 0.5, "0.5");
+        CNAUI_SETTER("Button graphicTextGap 2.0", setGraphicTextGap, getGraphicTextGap, 2.0, "2.0");
+        CNAUI_SETTER("Button graphicTextGap 150.0", setGraphicTextGap, getGraphicTextGap, 150.0, "150.0");
+        CNAUI_SETTER("Button graphicTextGap NaN", setGraphicTextGap, getGraphicTextGap, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button layoutX -5.0", setLayoutX, getLayoutX, -5.0, "-5.0");
+        CNAUI_SETTER("Button layoutX 0.0", setLayoutX, getLayoutX, 0.0, "0.0");
+        CNAUI_SETTER("Button layoutX 0.5", setLayoutX, getLayoutX, 0.5, "0.5");
+        CNAUI_SETTER("Button layoutX 2.0", setLayoutX, getLayoutX, 2.0, "2.0");
+        CNAUI_SETTER("Button layoutX 150.0", setLayoutX, getLayoutX, 150.0, "150.0");
+        CNAUI_SETTER("Button layoutX NaN", setLayoutX, getLayoutX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button layoutY -5.0", setLayoutY, getLayoutY, -5.0, "-5.0");
+        CNAUI_SETTER("Button layoutY 0.0", setLayoutY, getLayoutY, 0.0, "0.0");
+        CNAUI_SETTER("Button layoutY 0.5", setLayoutY, getLayoutY, 0.5, "0.5");
+        CNAUI_SETTER("Button layoutY 2.0", setLayoutY, getLayoutY, 2.0, "2.0");
+        CNAUI_SETTER("Button layoutY 150.0", setLayoutY, getLayoutY, 150.0, "150.0");
+        CNAUI_SETTER("Button layoutY NaN", setLayoutY, getLayoutY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button lineSpacing -5.0", setLineSpacing, getLineSpacing, -5.0, "-5.0");
+        CNAUI_SETTER("Button lineSpacing 0.0", setLineSpacing, getLineSpacing, 0.0, "0.0");
+        CNAUI_SETTER("Button lineSpacing 0.5", setLineSpacing, getLineSpacing, 0.5, "0.5");
+        CNAUI_SETTER("Button lineSpacing 2.0", setLineSpacing, getLineSpacing, 2.0, "2.0");
+        CNAUI_SETTER("Button lineSpacing 150.0", setLineSpacing, getLineSpacing, 150.0, "150.0");
+        CNAUI_SETTER("Button lineSpacing NaN", setLineSpacing, getLineSpacing, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button maxHeight -5.0", setMaxHeight, getMaxHeight, -5.0, "-5.0");
+        CNAUI_SETTER("Button maxHeight 0.0", setMaxHeight, getMaxHeight, 0.0, "0.0");
+        CNAUI_SETTER("Button maxHeight 0.5", setMaxHeight, getMaxHeight, 0.5, "0.5");
+        CNAUI_SETTER("Button maxHeight 2.0", setMaxHeight, getMaxHeight, 2.0, "2.0");
+        CNAUI_SETTER("Button maxHeight 150.0", setMaxHeight, getMaxHeight, 150.0, "150.0");
+        CNAUI_SETTER("Button maxHeight NaN", setMaxHeight, getMaxHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button maxWidth -5.0", setMaxWidth, getMaxWidth, -5.0, "-5.0");
+        CNAUI_SETTER("Button maxWidth 0.0", setMaxWidth, getMaxWidth, 0.0, "0.0");
+        CNAUI_SETTER("Button maxWidth 0.5", setMaxWidth, getMaxWidth, 0.5, "0.5");
+        CNAUI_SETTER("Button maxWidth 2.0", setMaxWidth, getMaxWidth, 2.0, "2.0");
+        CNAUI_SETTER("Button maxWidth 150.0", setMaxWidth, getMaxWidth, 150.0, "150.0");
+        CNAUI_SETTER("Button maxWidth NaN", setMaxWidth, getMaxWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button minHeight -5.0", setMinHeight, getMinHeight, -5.0, "-5.0");
+        CNAUI_SETTER("Button minHeight 0.0", setMinHeight, getMinHeight, 0.0, "0.0");
+        CNAUI_SETTER("Button minHeight 0.5", setMinHeight, getMinHeight, 0.5, "0.5");
+        CNAUI_SETTER("Button minHeight 2.0", setMinHeight, getMinHeight, 2.0, "2.0");
+        CNAUI_SETTER("Button minHeight 150.0", setMinHeight, getMinHeight, 150.0, "150.0");
+        CNAUI_SETTER("Button minHeight NaN", setMinHeight, getMinHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button minWidth -5.0", setMinWidth, getMinWidth, -5.0, "-5.0");
+        CNAUI_SETTER("Button minWidth 0.0", setMinWidth, getMinWidth, 0.0, "0.0");
+        CNAUI_SETTER("Button minWidth 0.5", setMinWidth, getMinWidth, 0.5, "0.5");
+        CNAUI_SETTER("Button minWidth 2.0", setMinWidth, getMinWidth, 2.0, "2.0");
+        CNAUI_SETTER("Button minWidth 150.0", setMinWidth, getMinWidth, 150.0, "150.0");
+        CNAUI_SETTER("Button minWidth NaN", setMinWidth, getMinWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button opacity -5.0", setOpacity, getOpacity, -5.0, "-5.0");
+        CNAUI_SETTER("Button opacity 0.0", setOpacity, getOpacity, 0.0, "0.0");
+        CNAUI_SETTER("Button opacity 0.5", setOpacity, getOpacity, 0.5, "0.5");
+        CNAUI_SETTER("Button opacity 2.0", setOpacity, getOpacity, 2.0, "2.0");
+        CNAUI_SETTER("Button opacity 150.0", setOpacity, getOpacity, 150.0, "150.0");
+        CNAUI_SETTER("Button opacity NaN", setOpacity, getOpacity, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button prefHeight -5.0", setPrefHeight, getPrefHeight, -5.0, "-5.0");
+        CNAUI_SETTER("Button prefHeight 0.0", setPrefHeight, getPrefHeight, 0.0, "0.0");
+        CNAUI_SETTER("Button prefHeight 0.5", setPrefHeight, getPrefHeight, 0.5, "0.5");
+        CNAUI_SETTER("Button prefHeight 2.0", setPrefHeight, getPrefHeight, 2.0, "2.0");
+        CNAUI_SETTER("Button prefHeight 150.0", setPrefHeight, getPrefHeight, 150.0, "150.0");
+        CNAUI_SETTER("Button prefHeight NaN", setPrefHeight, getPrefHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button prefWidth -5.0", setPrefWidth, getPrefWidth, -5.0, "-5.0");
+        CNAUI_SETTER("Button prefWidth 0.0", setPrefWidth, getPrefWidth, 0.0, "0.0");
+        CNAUI_SETTER("Button prefWidth 0.5", setPrefWidth, getPrefWidth, 0.5, "0.5");
+        CNAUI_SETTER("Button prefWidth 2.0", setPrefWidth, getPrefWidth, 2.0, "2.0");
+        CNAUI_SETTER("Button prefWidth 150.0", setPrefWidth, getPrefWidth, 150.0, "150.0");
+        CNAUI_SETTER("Button prefWidth NaN", setPrefWidth, getPrefWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button rotate -5.0", setRotate, getRotate, -5.0, "-5.0");
+        CNAUI_SETTER("Button rotate 0.0", setRotate, getRotate, 0.0, "0.0");
+        CNAUI_SETTER("Button rotate 0.5", setRotate, getRotate, 0.5, "0.5");
+        CNAUI_SETTER("Button rotate 2.0", setRotate, getRotate, 2.0, "2.0");
+        CNAUI_SETTER("Button rotate 150.0", setRotate, getRotate, 150.0, "150.0");
+        CNAUI_SETTER("Button rotate NaN", setRotate, getRotate, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button scaleX -5.0", setScaleX, getScaleX, -5.0, "-5.0");
+        CNAUI_SETTER("Button scaleX 0.0", setScaleX, getScaleX, 0.0, "0.0");
+        CNAUI_SETTER("Button scaleX 0.5", setScaleX, getScaleX, 0.5, "0.5");
+        CNAUI_SETTER("Button scaleX 2.0", setScaleX, getScaleX, 2.0, "2.0");
+        CNAUI_SETTER("Button scaleX 150.0", setScaleX, getScaleX, 150.0, "150.0");
+        CNAUI_SETTER("Button scaleX NaN", setScaleX, getScaleX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button scaleY -5.0", setScaleY, getScaleY, -5.0, "-5.0");
+        CNAUI_SETTER("Button scaleY 0.0", setScaleY, getScaleY, 0.0, "0.0");
+        CNAUI_SETTER("Button scaleY 0.5", setScaleY, getScaleY, 0.5, "0.5");
+        CNAUI_SETTER("Button scaleY 2.0", setScaleY, getScaleY, 2.0, "2.0");
+        CNAUI_SETTER("Button scaleY 150.0", setScaleY, getScaleY, 150.0, "150.0");
+        CNAUI_SETTER("Button scaleY NaN", setScaleY, getScaleY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button scaleZ -5.0", setScaleZ, getScaleZ, -5.0, "-5.0");
+        CNAUI_SETTER("Button scaleZ 0.0", setScaleZ, getScaleZ, 0.0, "0.0");
+        CNAUI_SETTER("Button scaleZ 0.5", setScaleZ, getScaleZ, 0.5, "0.5");
+        CNAUI_SETTER("Button scaleZ 2.0", setScaleZ, getScaleZ, 2.0, "2.0");
+        CNAUI_SETTER("Button scaleZ 150.0", setScaleZ, getScaleZ, 150.0, "150.0");
+        CNAUI_SETTER("Button scaleZ NaN", setScaleZ, getScaleZ, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button translateX -5.0", setTranslateX, getTranslateX, -5.0, "-5.0");
+        CNAUI_SETTER("Button translateX 0.0", setTranslateX, getTranslateX, 0.0, "0.0");
+        CNAUI_SETTER("Button translateX 0.5", setTranslateX, getTranslateX, 0.5, "0.5");
+        CNAUI_SETTER("Button translateX 2.0", setTranslateX, getTranslateX, 2.0, "2.0");
+        CNAUI_SETTER("Button translateX 150.0", setTranslateX, getTranslateX, 150.0, "150.0");
+        CNAUI_SETTER("Button translateX NaN", setTranslateX, getTranslateX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button translateY -5.0", setTranslateY, getTranslateY, -5.0, "-5.0");
+        CNAUI_SETTER("Button translateY 0.0", setTranslateY, getTranslateY, 0.0, "0.0");
+        CNAUI_SETTER("Button translateY 0.5", setTranslateY, getTranslateY, 0.5, "0.5");
+        CNAUI_SETTER("Button translateY 2.0", setTranslateY, getTranslateY, 2.0, "2.0");
+        CNAUI_SETTER("Button translateY 150.0", setTranslateY, getTranslateY, 150.0, "150.0");
+        CNAUI_SETTER("Button translateY NaN", setTranslateY, getTranslateY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button translateZ -5.0", setTranslateZ, getTranslateZ, -5.0, "-5.0");
+        CNAUI_SETTER("Button translateZ 0.0", setTranslateZ, getTranslateZ, 0.0, "0.0");
+        CNAUI_SETTER("Button translateZ 0.5", setTranslateZ, getTranslateZ, 0.5, "0.5");
+        CNAUI_SETTER("Button translateZ 2.0", setTranslateZ, getTranslateZ, 2.0, "2.0");
+        CNAUI_SETTER("Button translateZ 150.0", setTranslateZ, getTranslateZ, 150.0, "150.0");
+        CNAUI_SETTER("Button translateZ NaN", setTranslateZ, getTranslateZ, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Button viewOrder -5.0", setViewOrder, getViewOrder, -5.0, "-5.0");
+        CNAUI_SETTER("Button viewOrder 0.0", setViewOrder, getViewOrder, 0.0, "0.0");
+        CNAUI_SETTER("Button viewOrder 0.5", setViewOrder, getViewOrder, 0.5, "0.5");
+        CNAUI_SETTER("Button viewOrder 2.0", setViewOrder, getViewOrder, 2.0, "2.0");
+        CNAUI_SETTER("Button viewOrder 150.0", setViewOrder, getViewOrder, 150.0, "150.0");
+        CNAUI_SETTER("Button viewOrder NaN", setViewOrder, getViewOrder, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    {
+        using T = cnaui::scene::control::ButtonBar;
+        CNAUI_SETTER("ButtonBar buttonMinWidth -5.0", setButtonMinWidth, getButtonMinWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ButtonBar buttonMinWidth 0.0", setButtonMinWidth, getButtonMinWidth, 0.0, "0.0");
+        CNAUI_SETTER("ButtonBar buttonMinWidth 0.5", setButtonMinWidth, getButtonMinWidth, 0.5, "0.5");
+        CNAUI_SETTER("ButtonBar buttonMinWidth 2.0", setButtonMinWidth, getButtonMinWidth, 2.0, "2.0");
+        CNAUI_SETTER("ButtonBar buttonMinWidth 150.0", setButtonMinWidth, getButtonMinWidth, 150.0, "150.0");
+        CNAUI_SETTER("ButtonBar buttonMinWidth NaN", setButtonMinWidth, getButtonMinWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    {
+        using T = cnaui::scene::control::ChoiceDialog<std::string>;
+        CNAUI_SETTER("ChoiceDialog height -5.0", setHeight, getHeight, -5.0, "-5.0");
+        CNAUI_SETTER("ChoiceDialog height 0.0", setHeight, getHeight, 0.0, "0.0");
+        CNAUI_SETTER("ChoiceDialog height 0.5", setHeight, getHeight, 0.5, "0.5");
+        CNAUI_SETTER("ChoiceDialog height 2.0", setHeight, getHeight, 2.0, "2.0");
+        CNAUI_SETTER("ChoiceDialog height 150.0", setHeight, getHeight, 150.0, "150.0");
+        CNAUI_SETTER("ChoiceDialog height NaN", setHeight, getHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ChoiceDialog width -5.0", setWidth, getWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ChoiceDialog width 0.0", setWidth, getWidth, 0.0, "0.0");
+        CNAUI_SETTER("ChoiceDialog width 0.5", setWidth, getWidth, 0.5, "0.5");
+        CNAUI_SETTER("ChoiceDialog width 2.0", setWidth, getWidth, 2.0, "2.0");
+        CNAUI_SETTER("ChoiceDialog width 150.0", setWidth, getWidth, 150.0, "150.0");
+        CNAUI_SETTER("ChoiceDialog width NaN", setWidth, getWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    {
+        using T = cnaui::scene::control::ComboBox<std::string>;
+        CNAUI_SETTER("ComboBox visibleRowCount -5", setVisibleRowCount, getVisibleRowCount, -5, "-5");
+        CNAUI_SETTER("ComboBox visibleRowCount 0", setVisibleRowCount, getVisibleRowCount, 0, "0");
+        CNAUI_SETTER("ComboBox visibleRowCount 3", setVisibleRowCount, getVisibleRowCount, 3, "3");
+        CNAUI_SETTER("ComboBox visibleRowCount 150", setVisibleRowCount, getVisibleRowCount, 150, "150");
+    }
+    {
+        using T = cnaui::scene::control::ContextMenu;
+        CNAUI_SETTER("ContextMenu anchorX -5.0", setAnchorX, getAnchorX, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu anchorX 0.0", setAnchorX, getAnchorX, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu anchorX 0.5", setAnchorX, getAnchorX, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu anchorX 2.0", setAnchorX, getAnchorX, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu anchorX 150.0", setAnchorX, getAnchorX, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu anchorX NaN", setAnchorX, getAnchorX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ContextMenu anchorY -5.0", setAnchorY, getAnchorY, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu anchorY 0.0", setAnchorY, getAnchorY, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu anchorY 0.5", setAnchorY, getAnchorY, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu anchorY 2.0", setAnchorY, getAnchorY, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu anchorY 150.0", setAnchorY, getAnchorY, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu anchorY NaN", setAnchorY, getAnchorY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ContextMenu height -5.0", setHeight, getHeight, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu height 0.0", setHeight, getHeight, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu height 0.5", setHeight, getHeight, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu height 2.0", setHeight, getHeight, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu height 150.0", setHeight, getHeight, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu height NaN", setHeight, getHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ContextMenu renderScaleX -5.0", setRenderScaleX, getRenderScaleX, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu renderScaleX 0.0", setRenderScaleX, getRenderScaleX, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu renderScaleX 0.5", setRenderScaleX, getRenderScaleX, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu renderScaleX 2.0", setRenderScaleX, getRenderScaleX, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu renderScaleX 150.0", setRenderScaleX, getRenderScaleX, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu renderScaleX NaN", setRenderScaleX, getRenderScaleX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ContextMenu renderScaleY -5.0", setRenderScaleY, getRenderScaleY, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu renderScaleY 0.0", setRenderScaleY, getRenderScaleY, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu renderScaleY 0.5", setRenderScaleY, getRenderScaleY, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu renderScaleY 2.0", setRenderScaleY, getRenderScaleY, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu renderScaleY 150.0", setRenderScaleY, getRenderScaleY, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu renderScaleY NaN", setRenderScaleY, getRenderScaleY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ContextMenu width -5.0", setWidth, getWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ContextMenu width 0.0", setWidth, getWidth, 0.0, "0.0");
+        CNAUI_SETTER("ContextMenu width 0.5", setWidth, getWidth, 0.5, "0.5");
+        CNAUI_SETTER("ContextMenu width 2.0", setWidth, getWidth, 2.0, "2.0");
+        CNAUI_SETTER("ContextMenu width 150.0", setWidth, getWidth, 150.0, "150.0");
+        CNAUI_SETTER("ContextMenu width NaN", setWidth, getWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    {
+        using T = cnaui::scene::control::Dialog<std::string>;
+        CNAUI_SETTER("Dialog height -5.0", setHeight, getHeight, -5.0, "-5.0");
+        CNAUI_SETTER("Dialog height 0.0", setHeight, getHeight, 0.0, "0.0");
+        CNAUI_SETTER("Dialog height 0.5", setHeight, getHeight, 0.5, "0.5");
+        CNAUI_SETTER("Dialog height 2.0", setHeight, getHeight, 2.0, "2.0");
+        CNAUI_SETTER("Dialog height 150.0", setHeight, getHeight, 150.0, "150.0");
+        CNAUI_SETTER("Dialog height NaN", setHeight, getHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("Dialog width -5.0", setWidth, getWidth, -5.0, "-5.0");
+        CNAUI_SETTER("Dialog width 0.0", setWidth, getWidth, 0.0, "0.0");
+        CNAUI_SETTER("Dialog width 0.5", setWidth, getWidth, 0.5, "0.5");
+        CNAUI_SETTER("Dialog width 2.0", setWidth, getWidth, 2.0, "2.0");
+        CNAUI_SETTER("Dialog width 150.0", setWidth, getWidth, 150.0, "150.0");
+        CNAUI_SETTER("Dialog width NaN", setWidth, getWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    {
+        using T = cnaui::scene::control::ListView<std::string>;
+        CNAUI_SETTER("ListView fixedCellSize -5.0", setFixedCellSize, getFixedCellSize, -5.0, "-5.0");
+        CNAUI_SETTER("ListView fixedCellSize 0.0", setFixedCellSize, getFixedCellSize, 0.0, "0.0");
+        CNAUI_SETTER("ListView fixedCellSize 0.5", setFixedCellSize, getFixedCellSize, 0.5, "0.5");
+        CNAUI_SETTER("ListView fixedCellSize 2.0", setFixedCellSize, getFixedCellSize, 2.0, "2.0");
+        CNAUI_SETTER("ListView fixedCellSize 150.0", setFixedCellSize, getFixedCellSize, 150.0, "150.0");
+        CNAUI_SETTER("ListView fixedCellSize NaN", setFixedCellSize, getFixedCellSize, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView layoutX -5.0", setLayoutX, getLayoutX, -5.0, "-5.0");
+        CNAUI_SETTER("ListView layoutX 0.0", setLayoutX, getLayoutX, 0.0, "0.0");
+        CNAUI_SETTER("ListView layoutX 0.5", setLayoutX, getLayoutX, 0.5, "0.5");
+        CNAUI_SETTER("ListView layoutX 2.0", setLayoutX, getLayoutX, 2.0, "2.0");
+        CNAUI_SETTER("ListView layoutX 150.0", setLayoutX, getLayoutX, 150.0, "150.0");
+        CNAUI_SETTER("ListView layoutX NaN", setLayoutX, getLayoutX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView layoutY -5.0", setLayoutY, getLayoutY, -5.0, "-5.0");
+        CNAUI_SETTER("ListView layoutY 0.0", setLayoutY, getLayoutY, 0.0, "0.0");
+        CNAUI_SETTER("ListView layoutY 0.5", setLayoutY, getLayoutY, 0.5, "0.5");
+        CNAUI_SETTER("ListView layoutY 2.0", setLayoutY, getLayoutY, 2.0, "2.0");
+        CNAUI_SETTER("ListView layoutY 150.0", setLayoutY, getLayoutY, 150.0, "150.0");
+        CNAUI_SETTER("ListView layoutY NaN", setLayoutY, getLayoutY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView maxHeight -5.0", setMaxHeight, getMaxHeight, -5.0, "-5.0");
+        CNAUI_SETTER("ListView maxHeight 0.0", setMaxHeight, getMaxHeight, 0.0, "0.0");
+        CNAUI_SETTER("ListView maxHeight 0.5", setMaxHeight, getMaxHeight, 0.5, "0.5");
+        CNAUI_SETTER("ListView maxHeight 2.0", setMaxHeight, getMaxHeight, 2.0, "2.0");
+        CNAUI_SETTER("ListView maxHeight 150.0", setMaxHeight, getMaxHeight, 150.0, "150.0");
+        CNAUI_SETTER("ListView maxHeight NaN", setMaxHeight, getMaxHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView maxWidth -5.0", setMaxWidth, getMaxWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ListView maxWidth 0.0", setMaxWidth, getMaxWidth, 0.0, "0.0");
+        CNAUI_SETTER("ListView maxWidth 0.5", setMaxWidth, getMaxWidth, 0.5, "0.5");
+        CNAUI_SETTER("ListView maxWidth 2.0", setMaxWidth, getMaxWidth, 2.0, "2.0");
+        CNAUI_SETTER("ListView maxWidth 150.0", setMaxWidth, getMaxWidth, 150.0, "150.0");
+        CNAUI_SETTER("ListView maxWidth NaN", setMaxWidth, getMaxWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView minHeight -5.0", setMinHeight, getMinHeight, -5.0, "-5.0");
+        CNAUI_SETTER("ListView minHeight 0.0", setMinHeight, getMinHeight, 0.0, "0.0");
+        CNAUI_SETTER("ListView minHeight 0.5", setMinHeight, getMinHeight, 0.5, "0.5");
+        CNAUI_SETTER("ListView minHeight 2.0", setMinHeight, getMinHeight, 2.0, "2.0");
+        CNAUI_SETTER("ListView minHeight 150.0", setMinHeight, getMinHeight, 150.0, "150.0");
+        CNAUI_SETTER("ListView minHeight NaN", setMinHeight, getMinHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView minWidth -5.0", setMinWidth, getMinWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ListView minWidth 0.0", setMinWidth, getMinWidth, 0.0, "0.0");
+        CNAUI_SETTER("ListView minWidth 0.5", setMinWidth, getMinWidth, 0.5, "0.5");
+        CNAUI_SETTER("ListView minWidth 2.0", setMinWidth, getMinWidth, 2.0, "2.0");
+        CNAUI_SETTER("ListView minWidth 150.0", setMinWidth, getMinWidth, 150.0, "150.0");
+        CNAUI_SETTER("ListView minWidth NaN", setMinWidth, getMinWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView opacity -5.0", setOpacity, getOpacity, -5.0, "-5.0");
+        CNAUI_SETTER("ListView opacity 0.0", setOpacity, getOpacity, 0.0, "0.0");
+        CNAUI_SETTER("ListView opacity 0.5", setOpacity, getOpacity, 0.5, "0.5");
+        CNAUI_SETTER("ListView opacity 2.0", setOpacity, getOpacity, 2.0, "2.0");
+        CNAUI_SETTER("ListView opacity 150.0", setOpacity, getOpacity, 150.0, "150.0");
+        CNAUI_SETTER("ListView opacity NaN", setOpacity, getOpacity, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView prefHeight -5.0", setPrefHeight, getPrefHeight, -5.0, "-5.0");
+        CNAUI_SETTER("ListView prefHeight 0.0", setPrefHeight, getPrefHeight, 0.0, "0.0");
+        CNAUI_SETTER("ListView prefHeight 0.5", setPrefHeight, getPrefHeight, 0.5, "0.5");
+        CNAUI_SETTER("ListView prefHeight 2.0", setPrefHeight, getPrefHeight, 2.0, "2.0");
+        CNAUI_SETTER("ListView prefHeight 150.0", setPrefHeight, getPrefHeight, 150.0, "150.0");
+        CNAUI_SETTER("ListView prefHeight NaN", setPrefHeight, getPrefHeight, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView prefWidth -5.0", setPrefWidth, getPrefWidth, -5.0, "-5.0");
+        CNAUI_SETTER("ListView prefWidth 0.0", setPrefWidth, getPrefWidth, 0.0, "0.0");
+        CNAUI_SETTER("ListView prefWidth 0.5", setPrefWidth, getPrefWidth, 0.5, "0.5");
+        CNAUI_SETTER("ListView prefWidth 2.0", setPrefWidth, getPrefWidth, 2.0, "2.0");
+        CNAUI_SETTER("ListView prefWidth 150.0", setPrefWidth, getPrefWidth, 150.0, "150.0");
+        CNAUI_SETTER("ListView prefWidth NaN", setPrefWidth, getPrefWidth, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView rotate -5.0", setRotate, getRotate, -5.0, "-5.0");
+        CNAUI_SETTER("ListView rotate 0.0", setRotate, getRotate, 0.0, "0.0");
+        CNAUI_SETTER("ListView rotate 0.5", setRotate, getRotate, 0.5, "0.5");
+        CNAUI_SETTER("ListView rotate 2.0", setRotate, getRotate, 2.0, "2.0");
+        CNAUI_SETTER("ListView rotate 150.0", setRotate, getRotate, 150.0, "150.0");
+        CNAUI_SETTER("ListView rotate NaN", setRotate, getRotate, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView scaleX -5.0", setScaleX, getScaleX, -5.0, "-5.0");
+        CNAUI_SETTER("ListView scaleX 0.0", setScaleX, getScaleX, 0.0, "0.0");
+        CNAUI_SETTER("ListView scaleX 0.5", setScaleX, getScaleX, 0.5, "0.5");
+        CNAUI_SETTER("ListView scaleX 2.0", setScaleX, getScaleX, 2.0, "2.0");
+        CNAUI_SETTER("ListView scaleX 150.0", setScaleX, getScaleX, 150.0, "150.0");
+        CNAUI_SETTER("ListView scaleX NaN", setScaleX, getScaleX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView scaleY -5.0", setScaleY, getScaleY, -5.0, "-5.0");
+        CNAUI_SETTER("ListView scaleY 0.0", setScaleY, getScaleY, 0.0, "0.0");
+        CNAUI_SETTER("ListView scaleY 0.5", setScaleY, getScaleY, 0.5, "0.5");
+        CNAUI_SETTER("ListView scaleY 2.0", setScaleY, getScaleY, 2.0, "2.0");
+        CNAUI_SETTER("ListView scaleY 150.0", setScaleY, getScaleY, 150.0, "150.0");
+        CNAUI_SETTER("ListView scaleY NaN", setScaleY, getScaleY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView scaleZ -5.0", setScaleZ, getScaleZ, -5.0, "-5.0");
+        CNAUI_SETTER("ListView scaleZ 0.0", setScaleZ, getScaleZ, 0.0, "0.0");
+        CNAUI_SETTER("ListView scaleZ 0.5", setScaleZ, getScaleZ, 0.5, "0.5");
+        CNAUI_SETTER("ListView scaleZ 2.0", setScaleZ, getScaleZ, 2.0, "2.0");
+        CNAUI_SETTER("ListView scaleZ 150.0", setScaleZ, getScaleZ, 150.0, "150.0");
+        CNAUI_SETTER("ListView scaleZ NaN", setScaleZ, getScaleZ, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView translateX -5.0", setTranslateX, getTranslateX, -5.0, "-5.0");
+        CNAUI_SETTER("ListView translateX 0.0", setTranslateX, getTranslateX, 0.0, "0.0");
+        CNAUI_SETTER("ListView translateX 0.5", setTranslateX, getTranslateX, 0.5, "0.5");
+        CNAUI_SETTER("ListView translateX 2.0", setTranslateX, getTranslateX, 2.0, "2.0");
+        CNAUI_SETTER("ListView translateX 150.0", setTranslateX, getTranslateX, 150.0, "150.0");
+        CNAUI_SETTER("ListView translateX NaN", setTranslateX, getTranslateX, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView translateY -5.0", setTranslateY, getTranslateY, -5.0, "-5.0");
+        CNAUI_SETTER("ListView translateY 0.0", setTranslateY, getTranslateY, 0.0, "0.0");
+        CNAUI_SETTER("ListView translateY 0.5", setTranslateY, getTranslateY, 0.5, "0.5");
+        CNAUI_SETTER("ListView translateY 2.0", setTranslateY, getTranslateY, 2.0, "2.0");
+        CNAUI_SETTER("ListView translateY 150.0", setTranslateY, getTranslateY, 150.0, "150.0");
+        CNAUI_SETTER("ListView translateY NaN", setTranslateY, getTranslateY, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView translateZ -5.0", setTranslateZ, getTranslateZ, -5.0, "-5.0");
+        CNAUI_SETTER("ListView translateZ 0.0", setTranslateZ, getTranslateZ, 0.0, "0.0");
+        CNAUI_SETTER("ListView translateZ 0.5", setTranslateZ, getTranslateZ, 0.5, "0.5");
+        CNAUI_SETTER("ListView translateZ 2.0", setTranslateZ, getTranslateZ, 2.0, "2.0");
+        CNAUI_SETTER("ListView translateZ 150.0", setTranslateZ, getTranslateZ, 150.0, "150.0");
+        CNAUI_SETTER("ListView translateZ NaN", setTranslateZ, getTranslateZ, std::numeric_limits<double>::quiet_NaN(), "NaN");
+        CNAUI_SETTER("ListView viewOrder -5.0", setViewOrder, getViewOrder, -5.0, "-5.0");
+        CNAUI_SETTER("ListView viewOrder 0.0", setViewOrder, getViewOrder, 0.0, "0.0");
+        CNAUI_SETTER("ListView viewOrder 0.5", setViewOrder, getViewOrder, 0.5, "0.5");
+        CNAUI_SETTER("ListView viewOrder 2.0", setViewOrder, getViewOrder, 2.0, "2.0");
+        CNAUI_SETTER("ListView viewOrder 150.0", setViewOrder, getViewOrder, 150.0, "150.0");
+        CNAUI_SETTER("ListView viewOrder NaN", setViewOrder, getViewOrder, std::numeric_limits<double>::quiet_NaN(), "NaN");
+    }
+    finish();
+}

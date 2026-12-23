@@ -65,9 +65,10 @@ namespace cnaui::test
                 return;
             }
             ++compared_;
-            const auto every = known().find("*" + what.substr(what.find(' '))); // the same for every class
-            if (const auto different = known().find(what); different != known().end() || every != known().end())
-                EXPECT_EQ(*ours, (different != known().end() ? different : every)->second) << what << ", where JavaFX has " << expected;
+            const auto& meant = differences();
+            const auto every = meant.find("*" + what.substr(what.find(' '))); // the same for every class
+            if (const auto different = meant.find(what); different != meant.end() || every != meant.end())
+                EXPECT_EQ(*ours, (different != meant.end() ? different : every)->second) << what << ", where JavaFX has " << expected;
             else if (expected == "-0.0" && *ours == "0.0")
                 return; // the sign of a zero is nothing to compare
             else if (expected == "null" && *ours == "\"\"")
@@ -83,12 +84,24 @@ namespace cnaui::test
         }
         /// What is different on purpose, see docs/api-compatibility/differences.md.
         static const std::map<std::string, std::string>& known();
+        [[nodiscard]] virtual const std::map<std::string, std::string>& differences() const { return known(); }
 
     private:
         int compared_ = 0, skipped_ = 0;
     };
 }
+namespace cnaui::test
+{
+    /// For the tests that tools/gen_setters_test.py writes.
+    class SettersLikeJavaFX : public GettersLikeJavaFX
+    {
+    protected:
+        static const std::map<std::string, std::string>& knownSetters();
+        [[nodiscard]] const std::map<std::string, std::string>& differences() const override { return knownSetters(); }
+    };
+}
 using cnaui::test::GettersLikeJavaFX;
+using cnaui::test::SettersLikeJavaFX;
 
 /// Asks @p o for a value with one of two getters, whichever the class has, and compares.
 #define CNAUI_GETTER(what, get, is, expected)                                                       \
@@ -101,4 +114,30 @@ using cnaui::test::GettersLikeJavaFX;
               else                                                                                  \
                   return std::nullopt;                                                              \
           }(*o),                                                                                    \
+          expected)
+
+/// Gives a new object of the type T a value with its setter and compares what its getter tells then; "!Exception" if
+/// the setter refuses the value.
+#define CNAUI_SETTER(what, set, get, given, expected)                                               \
+    check(what,                                                                                     \
+          []<typename U>(std::type_identity<U>) -> std::optional<std::string> {                     \
+              if constexpr (std::default_initializable<U> && requires(U& object) {                  \
+                                object.set(given);                                                  \
+                                object.get();                                                       \
+                            })                                                                      \
+              {                                                                                     \
+                  const auto object = std::make_shared<U>();                                        \
+                  try                                                                               \
+                  {                                                                                 \
+                      object->set(given);                                                           \
+                      return cnaui::test::tell(object->get());                                      \
+                  }                                                                                 \
+                  catch (const std::exception&)                                                     \
+                  {                                                                                 \
+                      return std::string("!Exception");                                             \
+                  }                                                                                 \
+              }                                                                                     \
+              else                                                                                  \
+                  return std::nullopt;                                                              \
+          }(std::type_identity<T>()),                                                               \
           expected)

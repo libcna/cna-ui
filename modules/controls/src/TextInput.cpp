@@ -421,7 +421,12 @@ namespace cnaui::scene::control
     // ---- The controls -------------------------------------------------------------------------
 
     TextField::TextField(const std::string& text)
-        : TextInputControl(text, false), prefColumnCount_(this, this, "prefColumnCount", "-fx-pref-column-count", DEFAULT_PREF_COLUMN_COUNT, [this] { requestLayout(); }),
+        : TextInputControl(text, false), prefColumnCount_(this, this, "prefColumnCount", "-fx-pref-column-count", DEFAULT_PREF_COLUMN_COUNT,
+                                                         [this] {
+                                                             if (getPrefColumnCount() < 0) // as in JavaFX
+                                                                 throw std::invalid_argument("value cannot be negative.");
+                                                             requestLayout();
+                                                         }),
           alignment_(this, this, "alignment", "-fx-alignment", geometry::Pos::CENTER_LEFT, [this] { requestLayout(); })
     {
         getStyleClass().add("text-field");
@@ -431,8 +436,18 @@ namespace cnaui::scene::control
     PasswordField::PasswordField() { getStyleClass().add("password-field"); setAccessibleRole(AccessibleRole::PASSWORD_FIELD); }
 
     TextArea::TextArea(const std::string& text)
-        : TextInputControl(text, true), prefColumnCount_(this, this, "prefColumnCount", "-fx-pref-column-count", DEFAULT_PREF_COLUMN_COUNT, [this] { requestLayout(); }),
-          prefRowCount_(this, this, "prefRowCount", "-fx-pref-row-count", DEFAULT_PREF_ROW_COUNT, [this] { requestLayout(); }),
+        : TextInputControl(text, true), prefColumnCount_(this, this, "prefColumnCount", "-fx-pref-column-count", DEFAULT_PREF_COLUMN_COUNT,
+                                                         [this] {
+                                                             if (getPrefColumnCount() < 0) // as in JavaFX
+                                                                 throw std::invalid_argument("value cannot be negative.");
+                                                             requestLayout();
+                                                         }),
+          prefRowCount_(this, this, "prefRowCount", "-fx-pref-row-count", DEFAULT_PREF_ROW_COUNT,
+                        [this] {
+                            if (getPrefRowCount() < 0) // as in JavaFX
+                                throw std::invalid_argument("value cannot be negative.");
+                            requestLayout();
+                        }),
           wrapText_(this, this, "wrapText", "-fx-wrap-text", false, [this] { requestLayout(); })
     {
         getStyleClass().add("text-area");
