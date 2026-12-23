@@ -61,7 +61,7 @@ TEST_F(Lists, KeyboardSelection)
     showList(view);
     const Modifiers shift{.shift = true}, control{.control = true};
     EXPECT_EQ(cell(*view, 0)->getText(), "i0");
-    EXPECT_NEAR(cell(*view, 0)->getHeight(), 24, 1);
+    EXPECT_NEAR(cell(*view, 0)->getHeight(), 22, 1); // as in JavaFX with this font
     expect(*view, -1, {}, 0, "initial");
     type(KeyCode::END);
     expect(*view, 49, {49}, 49, "end");

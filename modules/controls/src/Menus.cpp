@@ -814,13 +814,21 @@ namespace cnaui::scene::control
             [[nodiscard]] double computeMinHeight(double w, double t, double r, double b, double l) const override { return computePrefHeight(w, t, r, b, l); } // as high as it wants to be, as in JavaFX
             void layoutChildren(double x, double y, double w, double h) override
             {
-                const double aw = arrowWidth();
+                const double aw = arrowWidth(), only = this->control().snapSize(arrow_->prefWidth(-1));
                 this->layoutLabelInArea(x, y, std::max(0.0, w - aw), h);
-                arrow_->resizeRelocate(x + w - aw, y, aw, h);
+                arrow_->resizeRelocate(x + w - only, y, only, h);
             }
 
         private:
-            [[nodiscard]] double arrowWidth() const { return this->control().snapSize(arrow_->prefWidth(-1)); }
+            /// The arrow with the room before it, which is that between a text and the edge of a button: 8.7 with a font
+            /// of 13, rounded up. In JavaFX it is the padding of the label that such a button holds.
+            [[nodiscard]] double arrowWidth() const
+            {
+                if (!arrow_->isVisible() || !arrow_->isManaged())
+                    return 0;
+                const double room = std::round(0.666667 * this->getSkinnable().getFont().getSize() * 10) / 10;
+                return this->control().snapSize(room) + this->control().snapSize(arrow_->prefWidth(-1));
+            }
             std::shared_ptr<layout::StackPane> arrow_;
         };
     }

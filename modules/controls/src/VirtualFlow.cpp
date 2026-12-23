@@ -235,10 +235,11 @@ namespace cnaui::scene::control::skin
             return getFixedCellSize();
         const bool biased = cell.getContentBias().has_value();
         double size = isVertical() ? cell.prefHeight(biased ? breadth : -1) : cell.prefWidth(biased ? breadth : -1);
-        // As in JavaFX the cell of a list is at least as large as -fx-cell-size says, which is 24 by default; the cells
-        // of trees and tables do not look at it, the rows of tables do so themselves.
-        if (cell.getStyleClass().contains("list-cell"))
-            size = std::max(size, cell.cellSizeOfSkin());
+        // As in JavaFX the cell of a list is at least as large as -fx-cell-size says, unless that is the 24 that stands
+        // for "as large as what it shows"; the cells of trees and tables do not look at it, the rows of tables do so
+        // themselves.
+        if (const double asked = cell.cellSizeOfSkin(); asked != 24.0 && cell.getStyleClass().contains("list-cell"))
+            size = std::max(size, asked);
         return std::max(1.0, snapSize(size));
     }
     double VirtualFlow::sizeOf(int index) { return getFixedCellSize() > 0 ? getFixedCellSize() : sizeOf(*cell(index), measure_); }

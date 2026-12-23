@@ -659,8 +659,9 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + r + (vertical() ? across() : along(all())); }
             [[nodiscard]] double computePrefHeight(double, double t, double, double b, double) const override { return t + b + (vertical() ? along(all()) : across()); }
-            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + (vertical() ? across() : moreSize()); }
-            [[nodiscard]] double computeMinHeight(double, double t, double, double b, double) const override { return t + b + (vertical() ? moreSize() : across()); }
+            // As measured in JavaFX 21 a tool bar can become as small as 10 between its insets, whatever it holds.
+            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + (vertical() ? across() : 10); }
+            [[nodiscard]] double computeMinHeight(double, double t, double, double b, double) const override { return t + b + (vertical() ? 10 : across()); }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return vertical() ? control().prefWidth(-1) : MAX_VALUE; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return vertical() ? MAX_VALUE : control().prefHeight(-1); }
             void layoutChildren(double x, double y, double w, double h) override
@@ -692,8 +693,8 @@ namespace cnaui::scene::control
             [[nodiscard]] double spacing() const
             {
                 if (const auto* row = dynamic_cast<const layout::HBox*>(box_.get()))
-                    return row->getSpacing();
-                return static_cast<const layout::VBox&>(*box_).getSpacing();
+                    return control().snapSpace(row->getSpacing()); // in whole pixels, as the box itself counts it
+                return control().snapSpace(static_cast<const layout::VBox&>(*box_).getSpacing());
             }
             [[nodiscard]] double moreSize() const { return control().snapSize(vertical() ? more_->prefHeight(-1) : more_->prefWidth(-1)); }
             /// Length of the first @p count items.

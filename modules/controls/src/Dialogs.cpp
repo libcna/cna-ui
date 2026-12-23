@@ -53,7 +53,9 @@ namespace cnaui::scene::control
                         width += each.width;
                         ++count;
                     }
-                return left + width + std::max(0, count) * GAP + right; // one gap more for the free width
+                // As measured in JavaFX 21 (BarsLab.java among the probes): 10 between the buttons and 10 before one
+                // button, 20 before several.
+                return left + width + std::max(0, count - 1) * GAP + (count == 0 ? 0 : count == 1 ? GAP : 2 * GAP) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {

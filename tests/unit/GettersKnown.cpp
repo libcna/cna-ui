@@ -8,7 +8,7 @@ const std::map<std::string, std::string>& cnaui::test::GettersLikeJavaFX::known(
         // An animation runs as often as frames come; JavaFX tells of 60 a second.
         {"* targetFramerate", "0.0"},
         // A control has its skin from the start, so it knows its baseline; in JavaFX it is 0 until the skin is there.
-        {"Button baselineOffset", "12.06689453125"},
+        {"Button baselineOffset", "13.0"},
         {"ListView baselineOffset", "-Infinity"},
         // The font of the tests is another one than that of JavaFX.
         {"Text baselineOffset", "12.06689453125"},

@@ -73,17 +73,18 @@ protected:
 
 TEST_F(CssProperties, CellSizeLikeJavaFX)
 {
-    EXPECT_EQ(with(""), "list 24 24 | across 24 24 | tree 24 24 | rows 24 24 | cells 24 24 ");
+    // Without a wish a cell is as large as what it shows: 22 with the font of the tests, as in JavaFX with that font.
+    EXPECT_EQ(with(""), "list 22 22 | across 20 20 | tree 22 22 | rows 24 24 | cells 24 24 ");
     EXPECT_EQ(with(".list-cell { -fx-cell-size: 40px; } .tree-cell { -fx-cell-size: 36px; } .table-row-cell { -fx-cell-size: 50px; }"),
-              "list 40 40 | across 40 40 | tree 24 24 | rows 50 50 | cells 50 50 ");
+              "list 40 40 | across 40 40 | tree 22 22 | rows 50 50 | cells 50 50 ");
     EXPECT_EQ(with(".list-cell { -fx-cell-size: 24px; } .tree-cell { -fx-cell-size: 24px; } .table-row-cell { -fx-cell-size: 24px; }"),
-              "list 24 24 | across 24 24 | tree 24 24 | rows 24 24 | cells 24 24 ");
+              "list 22 22 | across 20 20 | tree 22 22 | rows 24 24 | cells 24 24 ");
     // A list cell is never smaller than its content, which is 22 high with the font of the tests and 24 with that of
     // JavaFX; a row of a table is.
     EXPECT_EQ(with(".list-cell { -fx-cell-size: 10px; } .tree-cell { -fx-cell-size: 10px; } .table-row-cell { -fx-cell-size: 10px; }").substr(0, 13), "list 22 22 | ");
     EXPECT_EQ(sizes(*table, ".table-row-cell"), "10 10 ");
-    EXPECT_EQ(with(".list-cell { -fx-cell-size: 3em; -fx-padding: 10px; } .table-cell { -fx-cell-size: 60px; }"), "list 39 39 | across 39 39 | tree 24 24 | rows 24 24 | cells 24 24 ");
-    EXPECT_EQ(with(".list-view { -fx-fixed-cell-size: 30px; } .list-cell { -fx-cell-size: 40px; }"), "list 30 30 | across 30 30 | tree 24 24 | rows 24 24 | cells 24 24 ");
+    EXPECT_EQ(with(".list-cell { -fx-cell-size: 3em; -fx-padding: 10px; } .table-cell { -fx-cell-size: 60px; }"), "list 39 39 | across 39 39 | tree 22 22 | rows 24 24 | cells 24 24 ");
+    EXPECT_EQ(with(".list-view { -fx-fixed-cell-size: 30px; } .list-cell { -fx-cell-size: 40px; }"), "list 30 30 | across 30 30 | tree 22 22 | rows 24 24 | cells 24 24 ");
     // The skin tells the size, as CellSkinBase of JavaFX does.
     (void)with(".list-cell { -fx-cell-size: 40px; }");
     const auto cell = std::dynamic_pointer_cast<ListCell<std::string>>(list->lookupAll(".list-cell").front());

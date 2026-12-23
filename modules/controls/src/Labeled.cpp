@@ -92,7 +92,7 @@ namespace cnaui::scene::control::skin
         text_->fillProperty().bind(control.textFillProperty());
         text_->underlineProperty().bind(control.underlineProperty());
         text_->textAlignmentProperty().bind(control.textAlignmentProperty());
-        text_->lineSpacingProperty().bind(control.lineSpacingProperty());
+        // The spacing of the lines is set when the label is laid out: with whole pixels a line is a whole number high.
         registerChangeListener(control.graphicProperty(), [this] { updateChildren(); });
         registerChangeListener(control.contentDisplayProperty(), [this] { updateChildren(); });
         underline_->getStyleClass().add("mnemonic-underline");
@@ -138,7 +138,6 @@ namespace cnaui::scene::control::skin
         text_->fillProperty().unbind();
         text_->underlineProperty().unbind();
         text_->textAlignmentProperty().unbind();
-        text_->lineSpacingProperty().unbind();
         SkinBase::dispose();
     }
 
@@ -184,7 +183,11 @@ namespace cnaui::scene::control::skin
     {
         TextLayout::Options options;
         options.wrappingWidth = getSkinnable().isWrapText() && width > 0 ? width : 0;
-        options.lineSpacing = getSkinnable().getLineSpacing();
+        // As measured in JavaFX 21 (LineLab2.java among the probes) the lines of a label are a whole number of pixels
+        // high, 16 with a font of 13: two lines are 32 high, not 30.27.
+        const auto& l = getSkinnable();
+        const double line = TextLayout::lineHeight(l.getFont());
+        options.lineSpacing = l.getLineSpacing() + (l.isSnapToPixel() ? std::ceil(line - 1e-6) - line : 0);
         return options;
     }
 
@@ -193,6 +196,8 @@ namespace cnaui::scene::control::skin
         // As measured in JavaFX 21 the padding of the label counts in whole pixels, rounded up: 5.4 are 6.
         geometry::Insets snappedLabelPadding(const Labeled& l)
         {
+            if (l.getText().empty() && !l.getGraphic()) // nothing to keep a distance from: a check box without a text is its box
+                return {};
             const auto& pad = l.getLabelPadding();
             return {l.snapSize(pad.getTop()), l.snapSize(pad.getRight()), l.snapSize(pad.getBottom()), l.snapSize(pad.getLeft())};
         }
@@ -275,7 +280,10 @@ namespace cnaui::scene::control::skin
     {
         const auto& l = getSkinnable();
         const double text = TextLayout::lineHeight(l.getFont());
+        // The baseline is at a whole pixel as well, 13 with a font of 13, as in JavaFX.
         double offset = TextLayout(std::string("x"), l.getFont()).baseline();
+        if (l.isSnapToPixel())
+            offset = std::ceil(offset - 1e-6);
         if (const auto graphic = shownGraphic())
         {
             const double g = graphic->prefHeight(-1);
@@ -394,8 +402,10 @@ namespace cnaui::scene::control::skin
             gx = cx + (cw - gw) / 2;
             gy = cy + (ch - gh) / 2;
         }
-        // Whole pixels keep glyphs sharp.
-        text_->relocate(std::round(tx), std::round(ty));
+        // Whole pixels keep glyphs sharp; the baseline is at a whole pixel, as in JavaFX.
+        const double ascent = TextLayout(std::string("x"), l.getFont()).baseline();
+        text_->setLineSpacing(options.lineSpacing);
+        text_->relocate(std::round(tx), std::round(ty) + (l.isSnapToPixel() ? std::ceil(ascent - 1e-6) - ascent : 0));
         if (underline_->getParent() != nullptr)
         {
             // Hidden if the character was cut off.

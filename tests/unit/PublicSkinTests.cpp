@@ -258,11 +258,11 @@ TEST_F(PublicSkins, MenuBarsPlaceTheirMenus)
     ASSERT_EQ(before.size(), 2U);
     skin->setSpacing(10);
     frame();
-    EXPECT_NEAR(titles()[1] - before[1], 10, 0.01);
+    EXPECT_NEAR(titles()[1] - before[1], 8, 0.01); // from the 2 of the style sheet, which are those of JavaFX, to 10
     skin->setContainerAlignment(cnaui::geometry::Pos::TOP_RIGHT);
     frame();
     EXPECT_GT(titles()[0], 200);
-    EXPECT_NEAR(titles()[1] - titles()[0], before[1] - before[0] + 10, 0.01);
+    EXPECT_NEAR(titles()[1] - titles()[0], before[1] - before[0] + 8, 0.01);
 }
 
 TEST_F(PublicSkins, TextSkinsTellWhereCharactersAre)
@@ -571,7 +571,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
         {"ColorPicker", {140.0, 24.0, 50.0, 24.0}},
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
         {"TableView", {247.21, 400.0, 34.0, 34.0}},
-        {"ToolBar", {51.0, 34.0, 34.0, 34.0}},
         {"MenuBar", {59.0, 27.0, 27.0, 27.0}},
         {"Pagination", {166.0, 46.0, 166.0, 46.0}},
         {"ScrollPane", {51.77, 18.0, 44.0, 44.0}}
@@ -591,7 +590,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 26);
+    EXPECT_GE(exact, 27);
 }
 
 #include <set>

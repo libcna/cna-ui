@@ -284,7 +284,7 @@ namespace cnaui::scene::control
                     cell->updateIndex(cell->getIndex());
             }
 
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return vertical() ? detail::LIST_WIDTH : left + right + 400; }
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { (void)left; (void)right; return detail::LIST_WIDTH; } // whichever way the list lies, as in JavaFX
             [[nodiscard]] double computePrefHeight(double, double, double, double, double) const override { return 400; }
             // As in JavaFX the least size is what the insets take: 2 by 2.
             [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r; }

@@ -132,7 +132,7 @@ namespace cnaui::scene::control
 .scroll-pane > .corner, .virtual-flow > .corner { -fx-background-color: derive(-fx-background, -5%); }
 
 .separator { -fx-padding: 1 0 1 0; }
-.separator:vertical { -fx-padding: 0 2 0 2; }
+.separator:vertical { -fx-padding: 0 2 0 3; } /* 6 wide, as in JavaFX */
 .separator > .line { -fx-background-color: -fx-box-border; -fx-padding: 1 0 0 0; }
 .separator:vertical > .line { -fx-padding: 0 0 0 1; }
 
@@ -166,9 +166,9 @@ namespace cnaui::scene::control
 .menu-item > .accelerator-text { -fx-opacity: 0.65; }
 .separator-menu-item { -fx-padding: 3 0 3 0; }
 
-.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; }
+.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; -fx-spacing: 2; }
 .menu-bar > .container > .menu-button {
-    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-label-padding: 0; -fx-background: derive(-fx-base, 20%);
+    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%);
     -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0;
 }
 .menu-bar > .container > .menu-button:hover { -fx-background-color: derive(-fx-base, -6%); }
@@ -189,8 +189,8 @@ namespace cnaui::scene::control
     -fx-background-radius: 5, 4, 3;
     -fx-text-fill: -fx-text-base-color;
 }
-.menu-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-label-padding: 0 0.666667em 0 0; }
-.split-menu-button { -fx-padding: 0.333333em 0 0.333333em 0.666667em; -fx-label-padding: 0 0.666667em 0 0; }
+.menu-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; }
+.split-menu-button { -fx-padding: 0.333333em 0 0.333333em 0.666667em; }
 .menu-button:hover, .split-menu-button:hover { -fx-color: -fx-hover-base; }
 .menu-button:armed, .menu-button:showing, .split-menu-button:armed { -fx-color: -fx-pressed-base; }
 .menu-button:focused, .split-menu-button:focused { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
@@ -313,16 +313,16 @@ namespace cnaui::scene::control
 .decrement-arrow-button > .decrement-arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 
 .tree-cell, .tree-table-row-cell { -fx-indent: 1em; }
-.tree-cell { -fx-background-color: -fx-background; -fx-padding: 0.292em 0.583em 0.292em 0.25em; }
+.tree-cell { -fx-background-color: -fx-background; -fx-padding: 0.25em; } /* with it a row is 22 high, as in JavaFX */
 .tree-view:focused > .virtual-flow > .clipped-container > .sheet > .tree-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
-.tree-disclosure-node { -fx-padding: 0 7 0 7; }
-.tree-disclosure-node > .arrow { -fx-background-color: derive(-fx-text-background-color, 30%); -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
+.tree-disclosure-node { -fx-padding: 4 6 4 8; }
+.tree-disclosure-node > .arrow { -fx-background-color: derive(-fx-text-background-color, 30%); -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 0.333333em 0.229167em 0.333333em 0.229167em; }
 
 .column-header-background, .column-header-background > .filler { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 0 0 1 0; }
 .column-header, .show-hide-columns-button, .column-drag-header { -fx-background-color: -fx-box-border, -fx-color; -fx-background-insets: 0, 0 1 1 0; }
 .column-header:hover { -fx-color: -fx-hover-base; }
 .column-header:pressed { -fx-color: -fx-pressed-base; }
-.column-header > .label { -fx-alignment: center; -fx-font-weight: bold; -fx-padding: 0.25em 0.583em 0.333em 0.583em; -fx-text-fill: -fx-text-base-color; }
+.column-header > .label { -fx-alignment: center; -fx-font-weight: bold; -fx-padding: 0.385em 0.583em 0.385em 0.583em; -fx-text-fill: -fx-text-base-color; }
 .column-header > .arrow, .show-hide-column-image { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 2 4 2 4; }
 .column-header > .sort-order { -fx-font-size: 0.8em; -fx-text-fill: -fx-mark-color; }
 .show-hide-columns-button { -fx-padding: 0 0.4em 0 0.4em; }

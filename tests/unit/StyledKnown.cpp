@@ -13,21 +13,16 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         // The cells of trees and tables have the padding that makes their rows as high as those of JavaFX with the font of
         // CNAUI, whose lines are lower.
         {"CheckBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"CheckBoxTreeCell padding", "Insets [top=3.8, right=7.6, bottom=3.8, left=3.3]"},
         {"CheckBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"ChoiceBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ChoiceBoxTreeCell padding", "Insets [top=3.8, right=7.6, bottom=3.8, left=3.3]"},
         {"ChoiceBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"ComboBoxTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"ComboBoxTreeCell padding", "Insets [top=3.8, right=7.6, bottom=3.8, left=3.3]"},
         {"ComboBoxTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"ProgressBarTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"ProgressBarTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"TableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"TextFieldTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TextFieldTreeCell padding", "Insets [top=3.8, right=7.6, bottom=3.8, left=3.3]"},
         {"TextFieldTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
-        {"TreeCell padding", "Insets [top=3.8, right=7.6, bottom=3.8, left=3.3]"},
         {"TreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
         {"ChoiceBox padding", "Insets [top=0.0, right=0.0, bottom=0.0, left=8.7]"},
@@ -44,9 +39,6 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         // The text field inside has the focus, not the control around it.
         {"DatePicker focusTraversable", "false"},
         {"Spinner focusTraversable", "false"},
-        // The text of a menu button is its child, so the room between the text and the arrow is its label padding.
-        {"MenuButton labelPadding", "Insets [top=0.0, right=8.7, bottom=0.0, left=0.0]"},
-        {"SplitMenuButton labelPadding", "Insets [top=0.0, right=8.7, bottom=0.0, left=0.0]"},
         // The whole row of a table takes the mouse.
         {"TableRow pickOnBounds", "true"},
         {"TreeTableRow pickOnBounds", "true"},

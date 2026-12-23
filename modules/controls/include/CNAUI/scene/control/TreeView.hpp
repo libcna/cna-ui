@@ -315,7 +315,7 @@ namespace cnaui::scene::control
             [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computePrefWidth(h, t, r, b, l) + before(); }
             [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override
             {
-                return std::max(LabeledSkin::computePrefHeight(w < 0 ? -1 : std::max(0.0, w - before()), t, r, b, l), t + node()->prefHeight(-1) + b);
+                return LabeledSkin::computePrefHeight(w < 0 ? -1 : std::max(0.0, w - before()), t, r, b, l); // the arrow does not make a row higher, as in JavaFX
             }
             void layoutChildren(double x, double y, double w, double h) override
             {
