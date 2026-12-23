@@ -135,7 +135,8 @@ page describes what is different although the name is the same.
 - **FXML.** C++ has no reflection, so controllers and own classes are described in code:
   `reflect::TypeRegistry::add<Controller>("app.Controller").field("name", &Controller::name).method("save", &Controller::save)`; see
   [decision 11](../decisions/0011-described-types-for-fxml.md) and `examples/fxml`. `getController<T>()` and `load<T>()` return shared
-  pointers. The root node owns the controller; a controller that holds the root uses a `std::weak_ptr`. Tables, lists and other
+  pointers. The root node owns the controller; a controller that holds the root uses a `std::weak_ptr`, or neither is
+  ever freed: the loader writes a warning to the standard error output when a field that owns its object gets the root. Tables, lists and other
   templates get their type from the field with the same `fx:id`, whose class needs `#include <CNAUI/fxml/ControlTypes.hpp>`; a
   `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
   without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that

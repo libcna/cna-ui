@@ -452,7 +452,7 @@ namespace
 {
     struct LabController final : cnaui::fxml::Initializable
     {
-        std::shared_ptr<VBox> root;
+        std::weak_ptr<VBox> root; // not owned: the root owns the controller
         std::shared_ptr<Label> title;
         std::shared_ptr<TextField> field;
         std::shared_ptr<Button> button;
@@ -460,7 +460,7 @@ namespace
         std::string log;
         void initialize(const std::string& location, const std::shared_ptr<ResourceBundle>& resources) override
         {
-            log += std::string("initialize: root ") + (root ? "true" : "false") + " title '" + (title ? title->getText() : std::string("?")) + "' group " + (group ? "true" : "false") + " resources " +
+            log += std::string("initialize: root ") + (!root.expired() ? "true" : "false") + " title '" + (title ? title->getText() : std::string("?")) + "' group " + (group ? "true" : "false") + " resources " +
                    (resources ? "true" : "false") + " location " + (!location.empty() ? "true" : "false") + "; ";
         }
         void onEnter() { log += "enter '" + field->getText() + "'; "; }
@@ -670,4 +670,55 @@ TEST_F(Fxml, ADocumentLikeJavaFX)
     const auto controller = lab.getController<LabController>();
     ASSERT_TRUE(controller);
     EXPECT_EQ(controller->log, "initialize: root true title 'Title from the bundle' group true resources true location true; go from _Go; enter 'changed'; ");
+}
+
+// In JavaFX a controller may hold the root of its document. Here the root owns the controller, so such a field
+// keeps both alive for ever; the loader says so, because a port easily overlooks it.
+namespace
+{
+    struct Holding
+    {
+        std::shared_ptr<VBox> pane;   // the root: a cycle
+        std::shared_ptr<Label> label; // not the root: fine
+        static int alive;
+        Holding() { ++alive; }
+        ~Holding() { --alive; }
+    };
+    int Holding::alive = 0;
+    const bool holdingDescribed = [] {
+        TypeRegistry::add<Holding>("app.Holding").field("pane", &Holding::pane).field("label", &Holding::label);
+        return true;
+    }();
+}
+
+TEST_F(Fxml, AControllerThatOwnsTheRootIsReported)
+{
+    const std::string document = R"(<?import javafx.scene.control.Label?><?import javafx.scene.layout.VBox?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="app.Holding" fx:id="pane"><Label fx:id="label" text="x"/></VBox>)";
+    testing::internal::CaptureStderr();
+    std::shared_ptr<Holding> controller;
+    {
+        FXMLLoader loader;
+        std::istringstream in(document);
+        const auto root = loader.load<VBox>(in);
+        controller = loader.getController<Holding>();
+        ASSERT_TRUE(controller);
+        EXPECT_EQ(controller->pane, root);
+    }
+    const std::string said = testing::internal::GetCapturedStderr();
+    EXPECT_NE(said.find("the field \"pane\" of the controller holds the root"), std::string::npos) << said;
+    EXPECT_EQ(said.find("\"label\""), std::string::npos) << said;
+    // The program can still break the circle itself.
+    controller->pane.reset();
+    controller.reset();
+    EXPECT_EQ(Holding::alive, 0);
+
+    // A field that does not own the root is silent.
+    testing::internal::CaptureStderr();
+    {
+        FXMLLoader loader;
+        std::istringstream in(R"(<?import javafx.scene.layout.VBox?><VBox xmlns:fx="http://javafx.com/fxml" fx:controller="app.Controller" fx:id="box"/>)");
+        (void)loader.load<VBox>(in);
+    }
+    EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 }

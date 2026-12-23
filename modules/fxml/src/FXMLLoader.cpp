@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/fxml/FXMLLoader.hpp"
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -172,8 +173,18 @@ namespace cnaui::fxml
         /// The handlers do not own the controller, or it could never be destroyed. The root does.
         void own()
         {
-            if (const auto node = loader_.root_.as<scene::Node>())
-                node->getProperties()["cnaui.fxml.controller" + std::to_string(reinterpret_cast<std::uintptr_t>(loader_.controller_.get()))] = loader_.controller_.shared();
+            const auto node = loader_.root_.as<scene::Node>();
+            if (!node)
+                return;
+            node->getProperties()["cnaui.fxml.controller" + std::to_string(reinterpret_cast<std::uintptr_t>(loader_.controller_.get()))] = loader_.controller_.shared();
+            // In JavaFX a controller may hold the root; here the two would keep each other alive for ever. That is
+            // easily overlooked in a port, so it is said aloud, as the errors of a style sheet are.
+            for (const auto& [name, held] : owning_)
+                if (held == loader_.root_.get())
+                    std::fprintf(stderr,
+                                 "CNAUI FXML: %s: the field \"%s\" of the controller holds the root of the document, which owns the controller, so neither is "
+                                 "ever freed. Make the field a std::weak_ptr.\n",
+                                 loader_.location_.empty() ? "document" : loader_.location_.c_str(), name.c_str());
         }
         void initialize()
         {
@@ -189,7 +200,12 @@ namespace cnaui::fxml
             if (!controller)
                 return;
             if (const auto field = controller.type().field(name, controller.get()))
+            {
+                const auto before = object.shared().use_count();
                 field.member->set(field.self, object);
+                if (object.shared().use_count() > before) // a field that owns what it gets
+                    owning_.emplace_back(name, object.get());
+            }
         }
         AnyHandler handler(const std::string& name)
         {
@@ -559,6 +575,7 @@ namespace cnaui::fxml
         }
 
         FXMLLoader& loader_;
+        std::vector<std::pair<std::string, const void*>> owning_; ///< fields of the controller that own their object
         XmlDocument document_;
         std::vector<std::string> imports_;
         std::vector<std::pair<const XmlElement*, std::function<void()>>> later_;
