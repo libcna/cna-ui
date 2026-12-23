@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Writes tests/unit/GettersTests*.cpp from tests/data/javafx-defaults.txt.
+"""Writes tests/unit/Getters*Tests.cpp from tests/data/javafx-defaults.txt and tests/unit/Styled*Tests.cpp from
+tests/data/javafx-styled.txt (what nodes tell once they are in a scene and the style sheet has been applied to them;
+~/deps/cnaui-javafx-probes/StyledLab.java).
 
 The data file holds what every class of JavaFX 21 that can be made without arguments tells through its getters
 (~/deps/cnaui-javafx-probes/DefaultsLab.java). The written tests call the same getters of the classes of CNAUI and
@@ -75,8 +77,9 @@ def cpp_type(java_name, path):
     return None
 
 
-def main():
-    lines = [line.rstrip("\n") for line in open(os.path.join(ROOT, "tests", "data", "javafx-defaults.txt"), encoding="utf-8")]
+def generate(data, prefix, fixture, factory, shared_once, note):
+    """Writes the tests of one data file; @p shared_once asks a value that most classes share of a few classes only."""
+    lines = [line.rstrip("\n") for line in open(os.path.join(ROOT, "tests", "data", data), encoding="utf-8")]
     classes = collections.OrderedDict()
     for line in lines:
         name, rest = line.split(" ", 1)
@@ -99,9 +102,8 @@ def main():
         for member, value in members:
             count = sum(values[member].values())
             usual = values[member].most_common(1)[0][0]
-            if count >= SHARED and value == usual and simple not in ASKED:
+            if shared_once and count >= SHARED and value == usual and simple not in ASKED:
                 continue
-            getter = None
             checks.append((member, value))
         package = name.rsplit(".", 1)[0].split(".")[-1]
         group = "Controls" + ("AToM" if simple[0] <= "M" else "NToZ") if package in ("control", "cell") else "Graphics"
@@ -109,14 +111,14 @@ def main():
     total = 0
     for group, entries in groups.items():
         out = ["// SPDX-License-Identifier: MIT",
-               "// Written by tools/gen_defaults_test.py from tests/data/javafx-defaults.txt: what the getters of new objects tell,",
-               "// next to JavaFX 21. Do not edit; the differences that are meant are in GettersSupport.hpp.",
+               "// Written by tools/gen_defaults_test.py from tests/data/%s: %s," % (data, note),
+               "// next to JavaFX 21. Do not edit; the differences that are meant are in %sKnown.cpp." % prefix,
                '#include "GettersSupport.hpp"', ""]
         for relative in sorted({entry[1] for entry in entries}):
             out.append('#include "%s"' % relative)
-        out += ["", "TEST_F(GettersLikeJavaFX, %s)" % group, "{"]
+        out += ["", "TEST_F(%s, %s)" % (fixture, group), "{"]
         for simple, relative, kind, checks in entries:
-            out.append("    if (auto o = make<%s>())" % kind)
+            out.append("    if (auto o = %s<%s>())" % (factory, kind))
             out.append("    {")
             for member, value in checks:
                 capital = member[0].upper() + member[1:]
@@ -125,9 +127,14 @@ def main():
                 total += 1
             out.append("    }")
         out += ["    finish();", "}", ""]
-        with open(os.path.join(ROOT, "tests", "unit", "Getters%sTests.cpp" % group), "w", encoding="utf-8") as file:
+        with open(os.path.join(ROOT, "tests", "unit", "%s%sTests.cpp" % (prefix, group)), "w", encoding="utf-8") as file:
             file.write("\n".join(out))
-    print("checks", total, "in", ", ".join(groups))
+    print(prefix, "checks", total, "in", ", ".join(groups))
+
+
+def main():
+    generate("javafx-defaults.txt", "Getters", "GettersLikeJavaFX", "make", True, "what the getters of new objects tell")
+    generate("javafx-styled.txt", "Styled", "StyledLikeJavaFX", "shown", False, "what nodes tell once they are in a scene and styled")
 
 
 if __name__ == "__main__":

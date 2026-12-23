@@ -191,6 +191,14 @@ page describes what is different although the name is the same.
 - **The selection of a tree table** ends when the tree table gets another root, as in JavaFX and as in a tree. An item inside
   a collapsed item that is selected is told as the selected item without a selected row, in JavaFX and here; a `TreeView`
   shows such an item (`SelectionLikeJavaFX.ATreeTable`).
+- **Lengths of style sheets.** As measured in JavaFX 21, a length in `em` or `ex` is rounded to tenths of a pixel, also the
+  size of a font; the other units are not rounded. So the padding of a button is 4.3 and 8.7 with a font of 13 pixels, as in
+  JavaFX.
+- **What styled nodes tell.** `tests/data/javafx-styled.txt` holds what the nodes of JavaFX 21 tell once they are in a scene and
+  its style sheet has been applied; the tests `tests/unit/Styled*Tests.cpp` compare 1400 of these values. What differs is in
+  `tests/unit/StyledKnown.cpp` with the reason: the colours are those of the own style sheet of CNAUI; the cells of trees and
+  tables have the padding that makes their rows as high as those of JavaFX with a font whose lines are lower; some paddings are
+  at the control where JavaFX has them at a part inside; a tab has no fixed height.
 - **What setters keep.** `tests/data/javafx-setters.txt` holds what the getters of JavaFX 21 tell after their setters were given
   numbers, also negative ones, large ones and `NaN`; the tests `tests/unit/Setters*Tests.cpp`, which
   `tools/gen_setters_test.py` writes from that file, do the same here (2100 values). JavaFX limits or refuses very little, and so

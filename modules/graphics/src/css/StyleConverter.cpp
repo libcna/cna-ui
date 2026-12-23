@@ -28,10 +28,12 @@ namespace cnaui::css
                 *percent = true;
             return value.number / 100;
         }
+        // As measured in JavaFX 21 (EmLab.java among the probes): a length that depends on the font is rounded to tenths
+        // of a pixel, the other units are not.
         if (unit == "em")
-            return value.number * units.fontSize;
+            return std::round(value.number * units.fontSize * 10) / 10;
         if (unit == "ex")
-            return value.number * units.fontSize / 2;
+            return std::round(value.number * units.fontSize / 2 * 10) / 10;
         const std::pair<std::string_view, double> absolute[] = {{"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4}, {"pt", 96.0 / 72}, {"pc", 16},
                                                                 {"rad", 180 / std::numbers::pi}, {"grad", 0.9}, {"turn", 360}};
         for (const auto& [name, factor] : absolute)

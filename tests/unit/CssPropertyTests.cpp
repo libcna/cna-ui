@@ -76,8 +76,9 @@ TEST_F(CssProperties, CellSizeLikeJavaFX)
               "list 40 40 | across 40 40 | tree 24 24 | rows 50 50 | cells 50 50 ");
     EXPECT_EQ(with(".list-cell { -fx-cell-size: 24px; } .tree-cell { -fx-cell-size: 24px; } .table-row-cell { -fx-cell-size: 24px; }"),
               "list 24 24 | across 24 24 | tree 24 24 | rows 24 24 | cells 24 24 ");
-    // A list cell is never smaller than its content; a row of a table is.
-    EXPECT_EQ(with(".list-cell { -fx-cell-size: 10px; } .tree-cell { -fx-cell-size: 10px; } .table-row-cell { -fx-cell-size: 10px; }").substr(0, 13), "list 24 24 | ");
+    // A list cell is never smaller than its content, which is 22 high with the font of the tests and 24 with that of
+    // JavaFX; a row of a table is.
+    EXPECT_EQ(with(".list-cell { -fx-cell-size: 10px; } .tree-cell { -fx-cell-size: 10px; } .table-row-cell { -fx-cell-size: 10px; }").substr(0, 13), "list 22 22 | ");
     EXPECT_EQ(sizes(*table, ".table-row-cell"), "10 10 ");
     EXPECT_EQ(with(".list-cell { -fx-cell-size: 3em; -fx-padding: 10px; } .table-cell { -fx-cell-size: 60px; }"), "list 39 39 | across 39 39 | tree 24 24 | rows 24 24 | cells 24 24 ");
     EXPECT_EQ(with(".list-view { -fx-fixed-cell-size: 30px; } .list-cell { -fx-cell-size: 40px; }"), "list 30 30 | across 30 30 | tree 24 24 | rows 24 24 | cells 24 24 ");

@@ -13,6 +13,7 @@
 
 #include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/reflect/EnumNames.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
 
 namespace cnaui::test
 {
@@ -67,8 +68,10 @@ namespace cnaui::test
             ++compared_;
             const auto& meant = differences();
             const auto every = meant.find("*" + what.substr(what.find(' '))); // the same for every class
-            if (const auto different = meant.find(what); different != meant.end() || every != meant.end())
-                EXPECT_EQ(*ours, (different != meant.end() ? different : every)->second) << what << ", where JavaFX has " << expected;
+            if (const auto different = meant.find(what); different != meant.end())
+                EXPECT_EQ(*ours, different->second) << what << ", where JavaFX has " << expected;
+            else if (every != meant.end() && *ours != expected) // what every class may tell instead of the value of JavaFX
+                EXPECT_EQ(*ours, every->second) << what << ", where JavaFX has " << expected;
             else if (expected == "-0.0" && *ours == "0.0")
                 return; // the sign of a zero is nothing to compare
             else if (expected == "null" && *ours == "\"\"")
@@ -100,8 +103,38 @@ namespace cnaui::test
         [[nodiscard]] const std::map<std::string, std::string>& differences() const override { return knownSetters(); }
     };
 }
+namespace cnaui::test
+{
+    /// For the tests of nodes that are in a scene and styled.
+    class StyledLikeJavaFX : public GettersLikeJavaFX
+    {
+    protected:
+        /// A new node in a scene, with the style sheet applied and laid out; nothing if the class cannot be made
+        /// without arguments.
+        template <typename T>
+        std::shared_ptr<T> shown()
+        {
+            auto node = make<T>();
+            if constexpr (std::derived_from<T, scene::Node>)
+            {
+                if (!node)
+                    return nullptr;
+                auto root = std::make_shared<scene::layout::Pane>();
+                root->getChildren().add(node);
+                show(root, 600, 400);
+                frame();
+                return node;
+            }
+            else
+                return nullptr;
+        }
+        static const std::map<std::string, std::string>& knownStyled();
+        [[nodiscard]] const std::map<std::string, std::string>& differences() const override { return knownStyled(); }
+    };
+}
 using cnaui::test::GettersLikeJavaFX;
 using cnaui::test::SettersLikeJavaFX;
+using cnaui::test::StyledLikeJavaFX;
 
 /// Asks @p o for a value with one of two getters, whichever the class has, and compares.
 #define CNAUI_GETTER(what, get, is, expected)                                                       \

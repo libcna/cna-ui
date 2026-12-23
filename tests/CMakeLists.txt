@@ -47,6 +47,10 @@ add_executable(cnaui_unit_tests
     unit/GettersGraphicsTests.cpp
     unit/GettersControlsAToMTests.cpp
     unit/GettersControlsNToZTests.cpp
+    unit/StyledKnown.cpp
+    unit/StyledGraphicsTests.cpp
+    unit/StyledControlsAToMTests.cpp
+    unit/StyledControlsNToZTests.cpp
     unit/SettersKnown.cpp
     unit/SettersGraphicsTests.cpp
     unit/SettersShapesTests.cpp

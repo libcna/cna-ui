@@ -250,6 +250,7 @@ namespace cnaui::scene::control
 .list-view, .table-view, .tree-view, .tree-table-view { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
 .list-view:focused, .table-view:focused, .tree-view:focused, .tree-table-view:focused { -fx-background-color: -fx-focus-color, -fx-control-inner-background; }
 .list-cell, .tree-cell { -fx-padding: 0.292em 0.583em 0.292em 0.583em; -fx-background: -fx-control-inner-background; -fx-text-fill: -fx-text-background-color; }
+.list-cell { -fx-padding: 0.25em 0.583em 0.25em 0.583em; } /* a cell of a list is 24 high through -fx-cell-size */
 .list-cell:odd { -fx-background: -fx-control-inner-background-alt; }
 .list-cell, .list-cell:odd { -fx-background-color: -fx-background; }
 .list-cell:filled:selected, .tree-cell:filled:selected { -fx-background: -fx-selection-bar-non-focused; -fx-background-color: -fx-background; }

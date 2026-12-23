@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Written by tools/gen_defaults_test.py from tests/data/javafx-defaults.txt: what the getters of new objects tell,
-// next to JavaFX 21. Do not edit; the differences that are meant are in GettersSupport.hpp.
+// next to JavaFX 21. Do not edit; the differences that are meant are in GettersKnown.cpp.
 #include "GettersSupport.hpp"
 
 #include "CNAUI/scene/control/Pagination.hpp"
