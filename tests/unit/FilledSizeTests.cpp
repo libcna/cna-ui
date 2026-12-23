@@ -113,8 +113,6 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
         {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
         // The marks and numbers of a slider are 1.7 lower, and the track is as long as the slider.
         {"Slider with ticks", "Slider with ticks                pref  140.00 x   38.20  min   45.60 x   38.20  size  140.00 x   39.00 | .thumb 15.20x15.20 | .track 140.00x5.00"},
-        // The line of a separator is 1 thick inside a padding of 1; in JavaFX the line itself is 3 thick.
-        {"Separator", "Separator                        pref   10.00 x    3.00  min   10.00 x    3.00  size   10.00 x    3.00 | .line 10.00x1.00"},
     };
     const auto put = [&](const char* name, std::shared_ptr<Control> control, std::vector<std::string> wanted = {}) {
         c.emplace_back(name, std::move(control));

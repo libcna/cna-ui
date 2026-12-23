@@ -6,6 +6,7 @@
 #include "CNAUI/scene/SnapshotParameters.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/SkinBase.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
@@ -14,6 +15,8 @@
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Polygon.hpp"
 #include "CNAUI/scene/shape/SVGPath.hpp"
+
+#include <cstdio>
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
@@ -101,6 +104,77 @@ TEST_F(Skins, RegionWithAShape)
     EXPECT_EQ(color(30, 30), 0xffffffffU);
     path->setContent("M0 0 H20 V20 H0 Z"); // a second change arrives too
     EXPECT_EQ(color(10, 10), 0xffff0000U);
+}
+
+// JavaFX 21, tools/javafx-probes/SeparatorLab.java (separator-fx.txt): a separator has no padding; its line is 3 high or
+// 6 wide with insets of 2 1 1 1 or 3, centred with Math.round, and colours its first row or its second column along
+// its whole length. Colours are CNAUI's own; the row or column that is coloured is compared.
+TEST_F(Skins, SeparatorLikeJavaFX)
+{
+    using cnaui::geometry::HPos, cnaui::geometry::Orientation, cnaui::geometry::VPos;
+    std::vector<std::pair<std::string, std::shared_ptr<Separator>>> all;
+    for (const auto orientation : {Orientation::HORIZONTAL, Orientation::VERTICAL})
+        for (const int across : {-1, 12})
+        {
+            auto s = std::make_shared<Separator>(orientation);
+            const bool horizontal = orientation == Orientation::HORIZONTAL;
+            if (across > 0)
+                horizontal ? s->setPrefHeight(across) : s->setPrefWidth(across);
+            horizontal ? s->setPrefWidth(20) : s->setPrefHeight(20);
+            all.emplace_back(std::string(horizontal ? "HORIZONTAL" : "VERTICAL") + (across > 0 ? " 12 across" : ""), s);
+        }
+    auto top = std::make_shared<Separator>(), bottom = std::make_shared<Separator>(), left = std::make_shared<Separator>(Orientation::VERTICAL);
+    top->setPrefSize(20, 12);
+    top->setValignment(VPos::TOP);
+    bottom->setPrefSize(20, 12);
+    bottom->setValignment(VPos::BOTTOM);
+    left->setPrefSize(12, 20);
+    left->setHalignment(HPos::LEFT);
+    all.emplace_back("HORIZONTAL 12 across, TOP", top);
+    all.emplace_back("HORIZONTAL 12 across, BOTTOM", bottom);
+    all.emplace_back("VERTICAL 12 across, LEFT", left);
+    auto root = std::make_shared<VBox>(10);
+    root->setFillWidth(false);
+    root->setStyle("-fx-background-color: white; -fx-padding: 10;");
+    for (const auto& [name, s] : all)
+        root->getChildren().add(s);
+    show(root, 300, 400);
+    std::string log;
+    for (const auto& [name, s] : all)
+    {
+        const auto line = std::dynamic_pointer_cast<Region>(s->lookup(".line"));
+        ASSERT_NE(line, nullptr);
+        const auto insets = line->getInsets();
+        char text[300];
+        std::snprintf(text, sizeof text, "%s: padding %.1f, size %.2f x %.2f, line at %.2f, %.2f size %.2f x %.2f pref %.2f x %.2f insets %g %g %g %g, coloured",
+                      name.c_str(), s->getPadding().getTop() + s->getPadding().getRight() + s->getPadding().getBottom() + s->getPadding().getLeft(), s->getWidth(),
+                      s->getHeight(), line->getLayoutX(), line->getLayoutY(), line->getWidth(), line->getHeight(), line->prefWidth(-1), line->prefHeight(-1),
+                      insets.getTop(), insets.getRight(), insets.getBottom(), insets.getLeft());
+        log += text;
+        const auto image = s->snapshot();
+        const auto pixels = image->getPixelReader();
+        const bool horizontal = s->getOrientation() == Orientation::HORIZONTAL;
+        const int across = static_cast<int>(horizontal ? image->getHeight() : image->getWidth());
+        const int along = static_cast<int>(horizontal ? image->getWidth() : image->getHeight());
+        const auto at = [&](int a, int b) { return horizontal ? pixels->getArgb(a, b) : pixels->getArgb(b, a); };
+        for (int a = 0; a < across; ++a)
+            if (at(along / 2, a) != 0xffffffffU)
+            {
+                int whole = 0;
+                for (int b = 0; b < along; ++b)
+                    whole += at(b, a) == at(along / 2, a) ? 1 : 0;
+                log += " " + std::to_string(a) + (whole == along ? "" : " (" + std::to_string(whole) + " pixels)");
+            }
+        log += "\n";
+    }
+    EXPECT_EQ(log, R"(HORIZONTAL: padding 0.0, size 20.00 x 3.00, line at 0.00, 0.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets 2 1 1 1, coloured 0
+HORIZONTAL 12 across: padding 0.0, size 20.00 x 12.00, line at 0.00, 5.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets 2 1 1 1, coloured 5
+VERTICAL: padding 0.0, size 6.00 x 20.00, line at 0.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets 3 3 3 3, coloured 1
+VERTICAL 12 across: padding 0.0, size 12.00 x 20.00, line at 3.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets 3 3 3 3, coloured 4
+HORIZONTAL 12 across, TOP: padding 0.0, size 20.00 x 12.00, line at 0.00, 0.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets 2 1 1 1, coloured 0
+HORIZONTAL 12 across, BOTTOM: padding 0.0, size 20.00 x 12.00, line at 0.00, 9.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets 2 1 1 1, coloured 9
+VERTICAL 12 across, LEFT: padding 0.0, size 12.00 x 20.00, line at 0.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets 3 3 3 3, coloured 1
+)");
 }
 
 TEST_F(Skins, ScrollToEvents)

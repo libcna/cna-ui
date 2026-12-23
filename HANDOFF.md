@@ -27,9 +27,9 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 525 of 525 tests pass (498 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 498 of
-  498. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 526 of 526 tests pass (499 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 499 of
+  499. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -207,7 +207,7 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
   55.4 against 48.1; `DatePicker` 198 against 197.25; the turning `ProgressIndicator` 52.73 by 52.5 against 51.96 by
   52.73.
 - `Slider` with ticks: 38.2 high against 39.91, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
-- A cell of a list that lies across is 43 wide against 42.47; the line of a `Separator` is 1 against 3.
+- A cell of a list that lies across is 43 wide against 42.47.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep
   and measure each before changing it.
 

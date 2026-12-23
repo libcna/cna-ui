@@ -1,0 +1,21 @@
+HORIZONTAL: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 20.00 x 3.00, line at 0.00, 0.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets Insets [top=2.0, right=1.0, bottom=1.0, left=1.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: cfcfcf ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+HORIZONTAL 12 across: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 20.00 x 12.00, line at 0.00, 5.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets Insets [top=2.0, right=1.0, bottom=1.0, left=1.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: ffffff ffffff ffffff ffffff ffffff cfcfcf ffffff ffffff ffffff ffffff ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+VERTICAL: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 6.00 x 20.00, line at 0.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets Insets [top=3.0, right=3.0, bottom=3.0, left=3.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: ffffff cfcfcf ffffff ffffff ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+VERTICAL 12 across: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 12.00 x 20.00, line at 3.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets Insets [top=3.0, right=3.0, bottom=3.0, left=3.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: ffffff ffffff ffffff ffffff cfcfcf ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+HORIZONTAL 12 across, TOP: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 20.00 x 12.00, line at 0.00, 0.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets Insets [top=2.0, right=1.0, bottom=1.0, left=1.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: cfcfcf ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+HORIZONTAL 12 across, BOTTOM: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 20.00 x 12.00, line at 0.00, 9.00 size 20.00 x 3.00 pref 2.00 x 3.00 insets Insets [top=2.0, right=1.0, bottom=1.0, left=1.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff cfcfcf ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf
+VERTICAL 12 across, LEFT: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0], size 12.00 x 20.00, line at 0.00, 0.00 size 6.00 x 20.00 pref 6.00 x 6.00 insets Insets [top=3.0, right=3.0, bottom=3.0, left=3.0] padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  across the middle: ffffff cfcfcf ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  along the darkest: cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf cfcfcf

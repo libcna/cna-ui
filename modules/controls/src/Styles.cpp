@@ -131,10 +131,13 @@ namespace cnaui::scene::control
 .scroll-pane:focused { -fx-background-color: -fx-focus-color, -fx-background; }
 .scroll-pane > .corner, .virtual-flow > .corner { -fx-background-color: derive(-fx-background, -5%); }
 
-.separator { -fx-padding: 1 0 1 0; }
-.separator:vertical { -fx-padding: 0 2 0 3; } /* 6 wide, as in JavaFX */
-.separator > .line { -fx-background-color: -fx-box-border; -fx-padding: 1 0 0 0; }
-.separator:vertical > .line { -fx-padding: 0 0 0 1; }
+/* The line has the insets of JavaFX's, 2 1 1 1 or 3 all round, and colours the first of its three rows or the second of
+   its six columns, as JavaFX does (tools/javafx-probes/SeparatorLab.java). */
+.separator > .line {
+    -fx-border-color: transparent; -fx-border-width: 2 1 1 1;
+    -fx-background-color: -fx-box-border; -fx-background-insets: 0 0 2 0;
+}
+.separator:vertical > .line { -fx-border-width: 3; -fx-background-insets: 0 4 0 1; }
 
 .progress-indicator { -fx-progress-color: -fx-accent; }
 .progress-indicator > .percentage { -fx-fill: -fx-text-background-color; -fx-font-size: 0.917em; }
