@@ -357,7 +357,8 @@ namespace cnaui::scene::control::skin
         updateChildren();
     }
     double MarkedButtonSkin::boxWidth() const { return control().snapSize(box_->prefWidth(-1)); }
-    double MarkedButtonSkin::gap() const { return displayedText().empty() && !button().getGraphic() ? 0 : 6; }
+    // The distance between the box and the text is the padding of the label, which the style sheet sets, as in JavaFX.
+    double MarkedButtonSkin::gap() const { return 0; }
     double MarkedButtonSkin::computeMinWidth(double height, double top, double right, double bottom, double left) const
     {
         return ButtonSkin::computeMinWidth(height, top, right, bottom, left) + boxWidth() + gap();

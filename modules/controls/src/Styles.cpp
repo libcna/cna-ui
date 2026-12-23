@@ -59,13 +59,14 @@ namespace cnaui::scene::control
 .button:default { -fx-base: -fx-default-button; }
 .toggle-button:selected { -fx-color: derive(-fx-base, -16%); }
 
-.hyperlink { -fx-text-fill: -fx-accent; -fx-padding: 0.25em; -fx-underline: false; }
+.hyperlink { -fx-text-fill: -fx-accent; -fx-padding: 0.166667em 0.25em 0.166667em 0.25em; -fx-underline: false;
+    -fx-border-color: transparent; -fx-border-width: 1px; } /* with the border it is as large as in JavaFX: 30.99 x 22 for "Link" */
 .hyperlink:hover { -fx-underline: true; }
 .hyperlink:armed { -fx-text-fill: derive(-fx-accent, -30%); }
 .hyperlink:visited { -fx-text-fill: #7a4fa3; }
 .hyperlink:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; }
 
-.check-box, .radio-button { -fx-text-fill: -fx-text-background-color; }
+.check-box, .radio-button { -fx-text-fill: -fx-text-background-color; -fx-label-padding: 0 0 0 0.416667em; }
 .check-box > .box, .radio-button > .radio {
     -fx-background-color: transparent, -fx-outer-border, -fx-control-inner-background;
     -fx-background-insets: 0, 0, 1;

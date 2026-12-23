@@ -8,6 +8,8 @@
 
 #include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/scene/control/DatePicker.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
@@ -108,4 +110,68 @@ TEST_F(CssProperties, MoreThatAStyleSheetSets)
     EXPECT_EQ(spinner->getInitialDelay(), cnaui::util::Duration::millis(500));
     EXPECT_EQ(spinner->getRepeatDelay(), cnaui::util::Duration::millis(100));
     EXPECT_EQ(text->getBoundsType(), text::TextBoundsType::VISUAL);
+}
+
+// How lengths of style sheets become pixels, measured in JavaFX 21 with ~/deps/cnaui-javafx-probes/EmLab.java: lengths
+// that depend on the font are rounded to tenths of a pixel, also the size of a font; the other units are exact.
+TEST_F(CssProperties, LengthsLikeJavaFX)
+{
+    struct Case
+    {
+        const char* length;
+        double at13, at20;
+    };
+    const Case cases[] = {{"0.333333em", 4.3, 6.7}, {"0.333em", 4.3, 6.7}, {"0.666667em", 8.7, 13.3}, {"0.25em", 3.3, 5.0},  {"0.05em", 0.7, 1.0},
+                          {"0.04em", 0.5, 0.8},     {"1.167em", 15.2, 23.3}, {"2em", 26.0, 40.0},      {"1ex", 6.5, 10.0},    {"0.5ex", 3.3, 5.0},
+                          {"3.26px", 3.26, 3.26},   {"3.25px", 3.25, 3.25},  {"3.24", 3.24, 3.24},     {"10pt", 40.0 / 3, 40.0 / 3}, {"0.1in", 9.6, 9.6},
+                          {"1cm", 96 / 2.54, 96 / 2.54}, {"5mm", 5 * 96 / 25.4, 5 * 96 / 25.4}, {"1pc", 16, 16}, {"1.05em", 13.7, 21.0}, {"0.3846em", 5.0, 7.7},
+                          {"0.38em", 4.9, 7.6},     {"-0.25em", -3.3, -5.0}};
+    std::string css;
+    int index = 0;
+    for (const auto& c : cases)
+        css += ".r" + std::to_string(index++) + " { -fx-padding: " + c.length + "; -fx-min-width: " + c.length + "; } ";
+    css += ".big { -fx-font-size: 20px; } .f1 { -fx-font-size: 1.167em; } .f2 { -fx-font-size: 0.917em; } .f3 { -fx-font-size: 10pt; } .f4 { -fx-font-size: 133.3%; } "
+           ".arc { -fx-arc-width: 0.333333em; -fx-stroke-width: 0.333333em; }";
+    auto small = std::make_shared<layout::VBox>(), big = std::make_shared<layout::VBox>();
+    big->getStyleClass().add("big");
+    std::vector<std::shared_ptr<layout::Region>> at13, at20;
+    for (int i = 0; i < index; ++i)
+    {
+        at13.push_back(std::make_shared<layout::Region>());
+        at20.push_back(std::make_shared<layout::Region>());
+        at13.back()->getStyleClass().add("r" + std::to_string(i));
+        at20.back()->getStyleClass().add("r" + std::to_string(i));
+        small->getChildren().add(at13.back());
+        big->getChildren().add(at20.back());
+    }
+    std::vector<std::shared_ptr<Label>> fonts13, fonts20;
+    for (const char* name : {"f1", "f2", "f3", "f4"})
+    {
+        fonts13.push_back(std::make_shared<Label>("x"));
+        fonts20.push_back(std::make_shared<Label>("x"));
+        fonts13.back()->getStyleClass().add(name);
+        fonts20.back()->getStyleClass().add(name);
+        small->getChildren().add(fonts13.back());
+        big->getChildren().add(fonts20.back());
+    }
+    auto arc = std::make_shared<shape::Rectangle>(30, 30);
+    arc->getStyleClass().add("arc");
+    small->getChildren().add(arc);
+    show(std::make_shared<layout::VBox>(small, big), 400, 600);
+    scene->getStylesheets().add("data:text/css," + css);
+    frame();
+    for (int i = 0; i < index; ++i)
+    {
+        EXPECT_NEAR(at13[static_cast<std::size_t>(i)]->getPadding().getTop(), cases[i].at13, 1e-9) << cases[i].length;
+        EXPECT_NEAR(at13[static_cast<std::size_t>(i)]->getMinWidth(), cases[i].at13, 1e-9) << cases[i].length;
+        EXPECT_NEAR(at20[static_cast<std::size_t>(i)]->getPadding().getTop(), cases[i].at20, 1e-9) << cases[i].length << " in 20 pixels";
+    }
+    const double sizes13[] = {15.2, 11.9, 40.0 / 3, 17.329}, sizes20[] = {23.3, 18.3, 40.0 / 3, 26.66};
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        EXPECT_NEAR(fonts13[i]->getFont().getSize(), sizes13[i], 1e-4) << "font " << i;
+        EXPECT_NEAR(fonts20[i]->getFont().getSize(), sizes20[i], 1e-4) << "font " << i << " in 20 pixels";
+    }
+    EXPECT_NEAR(arc->getArcWidth(), 4.3, 1e-9);
+    EXPECT_NEAR(arc->getStrokeWidth(), 4.3, 1e-9);
 }

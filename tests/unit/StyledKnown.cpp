@@ -32,15 +32,11 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
         {"ChoiceBox padding", "Insets [top=0.0, right=0.0, bottom=0.0, left=8.7]"},
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
-        {"Hyperlink padding", "Insets [top=3.3, right=3.3, bottom=3.3, left=3.3]"},
         {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
         {"MenuButton padding", "Insets [top=4.3, right=6.5, bottom=4.3, left=8.7]"},
         {"Separator padding", "Insets [top=1.0, right=0.0, bottom=1.0, left=0.0]"},
         {"SplitMenuButton padding", "Insets [top=4.3, right=0.0, bottom=4.3, left=8.7]"},
         {"TextArea padding", "Insets [top=1.0, right=1.0, bottom=1.0, left=1.0]"},
-        // The box of a check box or of a radio button keeps its distance from the text itself.
-        {"CheckBox labelPadding", "Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]"},
-        {"RadioButton labelPadding", "Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]"},
         // The text of a menu button is its child, not a label inside; a date cell is in the middle as in a date picker.
         {"CheckBoxTableCell alignment", "CENTER_LEFT"},
         {"DateCell alignment", "CENTER"},
