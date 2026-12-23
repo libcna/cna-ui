@@ -361,33 +361,26 @@ namespace cnaui::scene::layout
             const Pos pos = getAlignment(child).value_or(fallback);
             layoutInArea(child, ax, ay, aw, ah, 0, marginOf(child, borderMargin), true, true, pos.getHpos(), pos.getVpos() == VPos::BASELINE ? VPos::TOP : pos.getVpos(), isSnapToPixel());
         };
+        // The middle row gets at least the least size of the center, and what follows it moves out (JavaFX 21,
+        // BorderOverflowLab: a center that does not fit reaches out past the right and the bottom edge).
+        const auto prefHeightOf = [&](const Place& part, double room) { return part.node() ? std::min(room, areaPrefHeight(*part.node(), marginOf(*part.node(), borderMargin), w)) : 0.0; };
+        const double topHeight = prefHeightOf(top_, h), bottomHeight = prefHeightOf(bottom_, h - topHeight);
+        Node* center = center_.node();
+        const double middleHeight = std::max(h - topHeight - bottomHeight, center ? areaMinHeight(*center, marginOf(*center, borderMargin)) : 0.0);
+        const auto prefWidthOf = [&](const Place& part, double room) {
+            return part.node() ? std::min(room, areaPrefWidth(*part.node(), marginOf(*part.node(), borderMargin), middleHeight)) : 0.0;
+        };
+        const double leftWidth = prefWidthOf(left_, w), rightWidth = prefWidthOf(right_, w - leftWidth);
+        const double middleWidth = std::max(w - leftWidth - rightWidth, center ? areaMinWidth(*center, marginOf(*center, borderMargin), middleHeight) : 0.0);
         if (Node* node = top_.node())
-        {
-            const double size = std::min(h, areaPrefHeight(*node, marginOf(*node, borderMargin), w));
-            place(*node, x, y, w, size, Pos::TOP_LEFT);
-            y += size;
-            h -= size;
-        }
+            place(*node, x, y, w, topHeight, Pos::TOP_LEFT);
         if (Node* node = bottom_.node())
-        {
-            const double size = std::min(h, areaPrefHeight(*node, marginOf(*node, borderMargin), w));
-            place(*node, x, y + h - size, w, size, Pos::BOTTOM_LEFT);
-            h -= size;
-        }
+            place(*node, x, y + topHeight + middleHeight, w, bottomHeight, Pos::BOTTOM_LEFT);
         if (Node* node = left_.node())
-        {
-            const double size = std::min(w, areaPrefWidth(*node, marginOf(*node, borderMargin), h));
-            place(*node, x, y, size, h, Pos::TOP_LEFT);
-            x += size;
-            w -= size;
-        }
+            place(*node, x, y + topHeight, leftWidth, middleHeight, Pos::TOP_LEFT);
         if (Node* node = right_.node())
-        {
-            const double size = std::min(w, areaPrefWidth(*node, marginOf(*node, borderMargin), h));
-            place(*node, x + w - size, y, size, h, Pos::TOP_RIGHT);
-            w -= size;
-        }
-        if (Node* node = center_.node())
-            place(*node, x, y, w, h, Pos::CENTER);
+            place(*node, x + leftWidth + middleWidth, y + topHeight, rightWidth, middleHeight, Pos::TOP_RIGHT);
+        if (center)
+            place(*center, x + leftWidth, y + topHeight, middleWidth, middleHeight, Pos::CENTER);
     }
 }

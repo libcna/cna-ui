@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "UiFixture.hpp"
 
+#include <format>
+
 #include "CNAUI/scene/control/Accordion.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/CheckBox.hpp"
@@ -18,6 +20,7 @@
 #include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
 #include "CNAUI/scene/control/TitledPane.hpp"
+#include "CNAUI/scene/layout/BorderPane.hpp"
 #include "CNAUI/scene/layout/GridPane.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
@@ -456,4 +459,65 @@ TEST_F(Panes, TabOrderOfAForm)
         visited += text() + " ";
     }
     EXPECT_EQ(visited, "last free c1 b2 ");
+}
+
+// JavaFX 21, tools/javafx-probes/BorderOverflowLab.java (borderoverflow-fx.txt): a BorderPane gives its center at least
+// its least size and lets it reach out past its right and bottom edge, moving the right and bottom parts out too; a
+// StackPane centres a child larger than itself, which then begins left of it.
+TEST_F(Panes, CentersThatDoNotFitLikeJavaFX)
+{
+    const auto box = [](double min, double pref) {
+        auto r = std::make_shared<Region>();
+        r->setMinWidth(min);
+        r->setPrefWidth(pref);
+        r->setPrefHeight(50);
+        return r;
+    };
+    auto tree = box(200, 236), sample = box(760, 760), side = box(100, 150);
+    auto title = std::make_shared<Label>("Title");
+    auto area = std::make_shared<StackPane>(sample);
+    auto right = std::make_shared<BorderPane>(area, title, side, nullptr, nullptr);
+    auto outer = std::make_shared<BorderPane>(right, nullptr, nullptr, nullptr, tree);
+    auto stackOnly = std::make_shared<StackPane>(box(760, 760));
+    auto root = std::make_shared<VBox>(outer, std::make_shared<Pane>(stackOnly));
+    show(root, 900, 300);
+    stackOnly->resize(500, 60);
+    stackOnly->layout();
+    std::string shown;
+    const std::vector<std::pair<std::string, std::shared_ptr<Region>>> parts = {{"tree", tree}, {"right", right}, {"title", title}, {"area", area}, {"sample", sample}, {"side", side}};
+    for (const auto& [name, part] : parts)
+        shown += name + " at " + std::format("{:.2f}", part->getLayoutX()) + " width " + std::format("{:.2f}", part->getWidth()) + "\n";
+    const auto& inner = static_cast<Region&>(*stackOnly->getChildren().get(0));
+    shown += "stack 500 wide: child at " + std::format("{:.2f}", inner.getLayoutX()) + " width " + std::format("{:.2f}", inner.getWidth()) + "\n";
+
+    // The same BorderPane as the root of a scene narrower than its least width (the browser of the Ensemble8 samples).
+    auto tree2 = box(200, 236), sample2 = box(760, 760), side2 = box(100, 150);
+    auto right2 = std::make_shared<BorderPane>(std::make_shared<StackPane>(sample2), std::make_shared<Label>("Title"), side2, nullptr, nullptr);
+    auto outer2 = std::make_shared<BorderPane>(right2, nullptr, nullptr, nullptr, tree2);
+    show(outer2, 900, 300);
+    shown += "as root 900 wide: outer width " + std::format("{:.2f}", outer2->getWidth()) + ", tree at " + std::format("{:.2f}", tree2->getLayoutX()) + " width " +
+             std::format("{:.2f}", tree2->getWidth()) + ", right at " + std::format("{:.2f}", right2->getLayoutX()) + " width " + std::format("{:.2f}", right2->getWidth()) + "\n";
+
+    // And one too low for its center.
+    auto top3 = box(10, 10), bottom3 = box(10, 10), center3 = box(10, 10), left3 = box(30, 30);
+    top3->setPrefHeight(40);
+    bottom3->setPrefHeight(30);
+    center3->setMinHeight(400);
+    center3->setPrefHeight(400);
+    left3->setPrefHeight(100);
+    auto outer3 = std::make_shared<BorderPane>(center3, top3, nullptr, bottom3, left3);
+    show(outer3, 300, 200);
+    shown += "as root 200 high: center at " + std::format("{:.2f},{:.2f}", center3->getLayoutX(), center3->getLayoutY()) + " size " +
+             std::format("{:.2f}x{:.2f}", center3->getWidth(), center3->getHeight()) + ", left at " + std::format("{:.2f}", left3->getLayoutY()) + " height " +
+             std::format("{:.2f}", left3->getHeight()) + ", bottom at " + std::format("{:.2f}", bottom3->getLayoutY()) + "\n";
+    EXPECT_EQ(shown, R"(tree at 0.00 width 236.00
+right at 236.00 width 910.00
+title at 0.00 width 29.00
+area at 0.00 width 760.00
+sample at 0.00 width 760.00
+side at 760.00 width 150.00
+stack 500 wide: child at -130.00 width 760.00
+as root 900 wide: outer width 900.00, tree at 0.00 width 236.00, right at 236.00 width 910.00
+as root 200 high: center at 30.00,40.00 size 270.00x400.00, left at 40.00 height 400.00, bottom at 440.00
+)");
 }

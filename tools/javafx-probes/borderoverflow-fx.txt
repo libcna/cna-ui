@@ -1,0 +1,9 @@
+tree at 0.00 width 236.00
+right at 236.00 width 910.00
+title at 0.00 width 29.00
+area at 0.00 width 760.00
+sample at 0.00 width 760.00
+side at 760.00 width 150.00
+stack 500 wide: child at -130.00 width 760.00
+as root 900 wide: outer width 900.00, tree at 0.00 width 236.00, right at 236.00 width 910.00
+as root 200 high: center at 30.00,40.00 size 270.00x400.00, left at 40.00 height 400.00, bottom at 440.00
