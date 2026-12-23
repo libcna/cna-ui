@@ -54,6 +54,10 @@ namespace cnaui::scene::control
     {
         installStyles();
         setAnchorLocation(AnchorLocation::CONTENT_TOP_LEFT); // as in JavaFX; the content fills the window here, so the place is the same
+        resizing_ = true; // as in JavaFX a popup control has the size 0 before it shows, where other windows have none
+        width_.store(0);
+        height_.store(0);
+        resizing_ = false;
         styleClassChanges_ = styleClass_.subscribe([this] { copyStyleClass(); });
         setSceneInternal(std::make_shared<Scene>(content, -1, -1, paint::Paint()));
     }

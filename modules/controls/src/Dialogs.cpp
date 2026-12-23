@@ -475,7 +475,7 @@ namespace cnaui::scene::control
     }
     void DialogBase::open()
     {
-        const bool placed = stage_.getX() != 0 || stage_.getY() != 0;
+        const bool placed = !std::isnan(stage_.getX()) || !std::isnan(stage_.getY()); // a dialog that was never shown has no place
         forgetResult();
         fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWING));
         const auto scene = stage_.getScene();

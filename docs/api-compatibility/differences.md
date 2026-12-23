@@ -150,14 +150,15 @@ page describes what is different although the name is the same.
   with `std::make_shared` keeps itself alive from `show()` until it is hidden, as a showing window of JavaFX is not collected.
 - **Close requests.** `stage.fireEvent(WindowEvent(stage, WindowEvent::WINDOW_CLOSE_REQUEST))` closes the window unless a handler consumes
   the event, as in JavaFX. The first argument is not used: the window that the event is fired at is its source.
+- **A window that was never shown** has `NaN` as its place and size, as in JavaFX; a place that the program sets is kept when
+  the window shows, also 0, 0, and a window without one is put in the middle.
 - **Events of windows** come in the order of JavaFX 21 (`tests/unit/StageEventTests.cpp`): a window counts as showing from its
   `WINDOW_SHOWING` on and as hidden from its `WINDOW_HIDING` on, and the listeners of `showingProperty()` are told last. A stage or
   popup that a window owns is hidden with it and stays hidden when the owner shows again. `Popup::show(owner)` with an owner that is
   not showing does nothing.
 - **What new objects tell.** The values that a new object of JavaFX 21 tells through its getters are in
   `tests/data/javafx-defaults.txt` (7000 values of 174 classes); `tests/unit/DefaultsTests.cpp` compares those that the
-  descriptions for FXML can read, about 2300. Different on purpose: a window that was never shown is at 0, 0 and has no size,
-  where JavaFX tells `NaN`; an axis without a chart is at the bottom, where JavaFX tells `null`; `Spinner` and `DatePicker` are
+  descriptions for FXML can read, about 2300. Different on purpose: an axis without a chart is at the bottom, where JavaFX tells `null`; `Spinner` and `DatePicker` are
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.

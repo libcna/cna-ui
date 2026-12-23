@@ -3,6 +3,7 @@
 // (~/deps/cnaui-javafx-probes/StageLab.java). Its output stands below.
 #include "UiFixture.hpp"
 
+#include <cmath>
 #include <map>
 
 #include "CNAUI/scene/control/Button.hpp"
@@ -122,6 +123,38 @@ protected:
             EXPECT_EQ(ours, expected) << name;
     }
 };
+
+TEST_F(StagesLikeJavaFX, AWindowThatWasNeverShownHasNoPlace)
+{
+    show(std::make_shared<layout::StackPane>(), 400, 300);
+    Stage other;
+    EXPECT_TRUE(std::isnan(other.getX()));
+    EXPECT_TRUE(std::isnan(other.getY()));
+    EXPECT_TRUE(std::isnan(other.getWidth()));
+    EXPECT_TRUE(std::isnan(other.getHeight()));
+    other.setScene(std::make_shared<Scene>(std::make_shared<layout::StackPane>(), 120, 60));
+    EXPECT_TRUE(std::isnan(other.getWidth()));
+    other.show();
+    EXPECT_FALSE(std::isnan(other.getX()));
+    EXPECT_FALSE(std::isnan(other.getY()));
+    EXPECT_GE(other.getWidth(), 120);
+    EXPECT_GE(other.getHeight(), 60);
+    const double x = other.getX(), y = other.getY();
+    other.hide();
+    EXPECT_EQ(other.getX(), x); // it keeps where it was
+    EXPECT_EQ(other.getY(), y);
+    // A place that the program gave is kept, also the corner of the screen.
+    Stage corner;
+    corner.setScene(std::make_shared<Scene>(std::make_shared<layout::StackPane>(), 120, 60));
+    corner.setX(0);
+    corner.setY(0);
+    corner.show();
+    EXPECT_EQ(corner.getX(), 0);
+    EXPECT_EQ(corner.getY(), 0);
+    Popup popup;
+    EXPECT_TRUE(std::isnan(popup.getX()));
+    EXPECT_TRUE(std::isnan(popup.getWidth()));
+}
 
 TEST_F(StagesLikeJavaFX, EventsInTheirOrder)
 {

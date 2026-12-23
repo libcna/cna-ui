@@ -110,10 +110,6 @@ TEST_F(DefaultsLikeJavaFX, WhatNewObjectsTell)
         // An axis is at the bottom until its chart places it; JavaFX tells null.
         {"CategoryAxis side", "BOTTOM"},
         {"NumberAxis side", "BOTTOM"},
-        // A window that was never shown is at 0, 0 and has no size; JavaFX tells NaN.
-        {"Stage x", "0.0"}, {"Stage y", "0.0"}, {"Stage width", "0.0"}, {"Stage height", "0.0"},
-        {"Popup x", "0.0"}, {"Popup y", "0.0"}, {"Popup width", "0.0"}, {"Popup height", "0.0"},
-        {"PopupControl x", "0.0"}, {"PopupControl y", "0.0"}, {"ContextMenu x", "0.0"}, {"ContextMenu y", "0.0"}, {"Tooltip x", "0.0"}, {"Tooltip y", "0.0"},
     };
     std::map<std::string, cnaui::reflect::Object> objects;
     std::set<std::string> unknownTypes;

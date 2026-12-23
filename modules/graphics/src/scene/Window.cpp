@@ -18,13 +18,15 @@
 namespace cnaui::stage
 {
     Window::Window()
-        : scene_(this, "scene", nullptr, [this] { setSceneInternal(scene_.get()); }), x_(this, "x", 0.0, [this] { moved(); }), y_(this, "y", 0.0, [this] { moved(); }),
-          width_(this, "width", 0.0,
+        : scene_(this, "scene", nullptr, [this] { setSceneInternal(scene_.get()); }), x_(this, "x", std::numeric_limits<double>::quiet_NaN(), [this] { moved(); }),
+          y_(this, "y", std::numeric_limits<double>::quiet_NaN(), [this] { moved(); }),
+          // As in JavaFX a window that was never shown has no place and no size: all four are NaN until it shows.
+          width_(this, "width", std::numeric_limits<double>::quiet_NaN(),
                  [this] {
                      explicitWidth_ = explicitWidth_ || !resizing_;
                      sizeRequested();
                  }),
-          height_(this, "height", 0.0,
+          height_(this, "height", std::numeric_limits<double>::quiet_NaN(),
                   [this] {
                       explicitHeight_ = explicitHeight_ || !resizing_;
                       sizeRequested();
@@ -175,6 +177,18 @@ namespace cnaui::stage
     {
         if (isShowing())
             return;
+        // A showing window has a place and a size; what nobody has set starts at 0 and is decided by what shows it.
+        // Before the window has its host, so that this moves and sizes nothing.
+        resizing_ = true;
+        if (std::isnan(getWidth()))
+            width_.store(0);
+        if (std::isnan(getHeight()))
+            height_.store(0);
+        resizing_ = false;
+        if (std::isnan(getX()))
+            x_.store(0);
+        if (std::isnan(getY()))
+            y_.store(0);
         host_ = &host;
         showMain_ = main;
         showing_.store(true); // which shows the window, and tells the listeners of the property afterwards
@@ -447,7 +461,7 @@ namespace cnaui::stage
         if (isShowing())
             return;
         shownSelf_ = weak_from_this().lock();
-        const bool placed = getX() != 0 || getY() != 0;
+        const bool placed = !std::isnan(getX()) || !std::isnan(getY()); // also at 0, 0
         const bool decorated = style_ == StageStyle::DECORATED || style_ == StageStyle::UTILITY || style_ == StageStyle::UNIFIED;
         // What a stage with a native window of its own does after it has its size.
         const auto appear = [&](detail::UiHost& own) {
