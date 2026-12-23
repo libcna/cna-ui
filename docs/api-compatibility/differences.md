@@ -127,7 +127,10 @@ page describes what is different although the name is the same.
 - **Animation.** Interpolators are shared pointers: `Interpolator::LINEAR->interpolate(a, b, 0.5)`. A `KeyValue` takes the property
   itself; a property that is destroyed is left out. Animations and timers belong to the UI thread. One that is made with
   `std::make_shared` keeps itself alive while it runs; any other ends with its owner. `FillTransition` has optional colors in
-  place of `null`. There is no `z` and no `RotateTransition.axis`.
+  place of `null`. There is no `z` and no `RotateTransition.axis`. What animations tell of themselves without time passing is what
+  those of JavaFX 21 tell (`tests/unit/AnimationStateTests.cpp`): states, places after `jumpTo()`, durations with cycles and delays,
+  the defaults of the transitions, the curves of the interpolators. A fraction outside of 0 to 1 is taken as the nearer end, where
+  JavaFX computes on; `getTargetFramerate()` is 0 for "as often as frames come", where JavaFX has 60.
 - **Bindings with a converter.** `text.bindBidirectional(number, converter)` takes the converter as a shared pointer. A
   `NumberStringConverter` serves properties of all numeric types. Text that cannot be read sets the default value of the other side, as in
   JavaFX, but without a warning.

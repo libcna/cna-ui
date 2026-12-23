@@ -49,7 +49,7 @@ namespace cnaui::animation
     }
     void FadeTransition::prepare()
     {
-        target_ = getNode() ? getNode() : getParentTargetNode();
+        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;
         if (!target_)
             return;
         start_ = std::clamp(startOf(getFromValue(), target_->getOpacity()), 0.0, 1.0);
@@ -69,7 +69,7 @@ namespace cnaui::animation
     }
     void RotateTransition::prepare()
     {
-        target_ = getNode() ? getNode() : getParentTargetNode();
+        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;
         if (!target_)
             return;
         start_ = startOf(getFromAngle(), target_->getRotate());
@@ -90,7 +90,7 @@ namespace cnaui::animation
     }                                                                                                                                                                              \
     void Name##Transition::prepare()                                                                                                                                               \
     {                                                                                                                                                                              \
-        target_ = getNode() ? getNode() : getParentTargetNode();                                                                                                                   \
+        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;                                                                                                                   \
         if (!target_)                                                                                                                                                              \
             return;                                                                                                                                                                \
         startX_ = startOf(getFromX(), target_->get##X());                                                                                                                          \
@@ -120,7 +120,7 @@ namespace cnaui::animation
     }                                                                                                                                                                      \
     void Name##Transition::prepare()                                                                                                                                       \
     {                                                                                                                                                                      \
-        target_ = getShape() ? getShape() : std::dynamic_pointer_cast<Shape>(getParentTargetNode());                                                                       \
+        target_ = getShape() ? getShape() : std::dynamic_pointer_cast<Shape>(getParentTargetNode()); startable_ = target_ != nullptr;                                                                       \
         start_ = getFromValue();                                                                                                                                           \
         end_ = getToValue();                                                                                                                                               \
         const auto* present = target_ ? target_->get##Name().asColor() : nullptr;                                                                                          \
@@ -146,7 +146,7 @@ namespace cnaui::animation
     }
     void PathTransition::prepare()
     {
-        target_ = getNode() ? getNode() : getParentTargetNode();
+        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;
         segments_.clear();
         if (!getPath())
             return;

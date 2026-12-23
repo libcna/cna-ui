@@ -34,6 +34,7 @@ add_executable(cnaui_unit_tests
     unit/ValueControlTests.cpp
     unit/TreeItemTests.cpp
     unit/FormatterTests.cpp
+    unit/AnimationStateTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp

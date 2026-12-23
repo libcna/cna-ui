@@ -72,6 +72,8 @@ namespace cnaui::animation
         };
         /// Before the animation starts: remember the values that things have now.
         virtual void prepare() {}
+        /// Set by prepare(): an animation that has nothing to act on does not start.
+        bool startable_ = true;
         /// Shows the state at @p time milliseconds of the cycle.
         virtual void showTime(double time) = 0;
         /// Time passes from one moment of the cycle to another, which may be before the first.

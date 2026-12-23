@@ -191,6 +191,8 @@ namespace cnaui::animation
                 toEdge(getRate() < 0);
             finished_ = false;
             prepare();
+            if (!startable_) // a transition without its node stays stopped, as in JavaFX
+                return;
             delayLeft_ = getDelay().toMillis();
             if (delayLeft_ == 0 && edge_ == Edge::None)
                 showTime(timeOf(offset_));
