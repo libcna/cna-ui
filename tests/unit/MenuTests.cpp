@@ -9,6 +9,9 @@
 #include "CNAUI/scene/control/Slider.hpp"
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+
+#include <cstdio>
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
@@ -24,6 +27,197 @@ protected:
         return center(*rows.at(static_cast<std::size_t>(index)));
     }
 };
+
+// JavaFX 21, tools/javafx-probes/MenuWidthLab.java (menu-fx.txt): the size of a context menu, and the place and size of
+// every row and of its parts, with radio, check, plain and custom items, an accelerator, a submenu and a graphic, at 9, 13
+// and 20 pixels. Places are those inside the box of the rows, as JavaFX has them. The empty menu is left out: JavaFX shows
+// a window of 0 by 0, CNAUI none.
+TEST_F(Menus, SizesOfContextMenusLikeJavaFX)
+{
+    const char* const javafx = R"fx(radio One Two Three: 74.00 x 80.00
+  menu-item at 0.00 0.00 72.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.47 x 16.00
+  menu-item at 0.00 24.00 72.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.53 x 16.00
+  menu-item at 0.00 48.00 72.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 44.52 x 16.00
+radio a b: 45.00 x 56.00
+  menu-item at 0.00 0.00 43.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 14.97 x 16.00
+  menu-item at 0.00 24.00 43.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 15.25 x 16.00
+radio long: 155.00 x 56.00
+  menu-item at 0.00 0.00 153.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.47 x 16.00
+  menu-item at 0.00 24.00 153.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 125.71 x 16.00
+plain One Two Three: 57.00 x 80.00
+  menu-item at 0.00 0.00 55.00 x 24.00
+    label at 5.00 4.00 33.47 x 16.00
+  menu-item at 0.00 24.00 55.00 x 24.00
+    label at 5.00 4.00 33.53 x 16.00
+  menu-item at 0.00 48.00 55.00 x 24.00
+    label at 5.00 4.00 44.52 x 16.00
+check Three: 74.00 x 32.00
+  menu-item at 0.00 0.00 72.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 44.52 x 16.00
+radio selected: 63.00 x 56.00
+  menu-item at 0.00 0.00 61.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.47 x 16.00
+  menu-item at 0.00 24.00 61.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.53 x 16.00
+check selected: 63.00 x 56.00
+  menu-item at 0.00 0.00 61.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.47 x 16.00
+  menu-item at 0.00 24.00 61.00 x 24.00
+    left-container at 5.00 6.00 16.30 x 12.00
+    label at 22.00 4.00 33.53 x 16.00
+accelerator: 104.00 x 56.00
+  menu-item at 0.00 0.00 102.00 x 24.00
+    label at 5.00 4.00 38.91 x 16.00
+    accelerator-text at 48.00 4.00 49.28 x 16.00
+  menu-item at 0.00 24.00 102.00 x 24.00
+    label at 5.00 4.00 41.72 x 16.00
+submenu: 66.00 x 56.00
+  menu-item at 0.00 0.00 64.00 x 24.00
+    label at 5.00 4.00 39.51 x 16.00
+    right-container at 48.00 6.00 11.50 x 12.00
+  menu-item at 0.00 24.00 64.00 x 24.00
+    label at 5.00 4.00 41.72 x 16.00
+graphic: 70.00 x 56.00
+  menu-item at 0.00 0.00 68.00 x 24.00
+    graphic-container at 5.00 7.00 14.30 x 10.00
+    label at 20.00 4.00 41.72 x 16.00
+  menu-item at 0.00 24.00 68.00 x 24.00
+    label at 20.00 4.00 42.41 x 16.00
+separator: 55.00 x 59.00
+  menu-item at 0.00 0.00 53.00 x 24.00
+    label at 5.00 4.00 41.72 x 16.00
+  separator at 0.00 24.00 53.00 x 3.00
+  menu-item at 0.00 27.00 53.00 x 24.00
+    label at 5.00 4.00 42.41 x 16.00
+radio One Two Three at 9: 53.00 x 57.00
+  menu-item at 0.00 0.00 51.00 x 17.00
+    left-container at 4.00 4.00 11.20 x 8.20
+    label at 16.00 3.00 23.33 x 11.00
+  menu-item at 0.00 17.00 51.00 x 17.00
+    left-container at 4.00 4.00 11.20 x 8.20
+    label at 16.00 3.00 23.36 x 11.00
+  menu-item at 0.00 34.00 51.00 x 17.00
+    left-container at 4.00 4.00 11.20 x 8.20
+    label at 16.00 3.00 30.98 x 11.00
+plain One Two Three at 9: 41.00 x 57.00
+  menu-item at 0.00 0.00 39.00 x 17.00
+    label at 4.00 3.00 23.33 x 11.00
+  menu-item at 0.00 17.00 39.00 x 17.00
+    label at 4.00 3.00 23.36 x 11.00
+  menu-item at 0.00 34.00 39.00 x 17.00
+    label at 4.00 3.00 30.98 x 11.00
+radio One Two Three at 20: 113.00 x 131.00
+  menu-item at 0.00 0.00 109.00 x 39.00
+    left-container at 8.00 10.00 25.00 x 18.40
+    label at 33.00 7.00 50.72 x 25.00
+  menu-item at 0.00 39.00 109.00 x 39.00
+    left-container at 8.00 10.00 25.00 x 18.40
+    label at 33.00 7.00 50.81 x 25.00
+  menu-item at 0.00 78.00 109.00 x 39.00
+    left-container at 8.00 10.00 25.00 x 18.40
+    label at 33.00 7.00 67.72 x 25.00
+plain One Two Three at 20: 88.00 x 131.00
+  menu-item at 0.00 0.00 84.00 x 39.00
+    label at 8.00 7.00 50.72 x 25.00
+  menu-item at 0.00 39.00 84.00 x 39.00
+    label at 8.00 7.00 50.81 x 25.00
+  menu-item at 0.00 78.00 84.00 x 39.00
+    label at 8.00 7.00 67.72 x 25.00
+)fx";
+    std::vector<std::pair<std::string, std::shared_ptr<ContextMenu>>> menus;
+    const auto add = [&](std::string name, std::vector<MenuItemPtr> items) {
+        auto menu = std::make_shared<ContextMenu>();
+        menu->getItems().setAll(std::move(items));
+        menus.emplace_back(std::move(name), menu);
+        return menu;
+    };
+    const auto radio = [](const char* text, bool on = false) {
+        auto item = std::make_shared<RadioMenuItem>(text);
+        item->setSelected(on);
+        return item;
+    };
+    const auto check = [](const char* text, bool on = false) {
+        auto item = std::make_shared<CheckMenuItem>(text);
+        item->setSelected(on);
+        return item;
+    };
+    const auto plain = [](const char* text) { return std::make_shared<MenuItem>(text); };
+    add("radio One Two Three", {radio("One"), radio("Two"), radio("Three")});
+    add("radio a b", {radio("a"), radio("b")});
+    add("radio long", {radio("One"), radio("A rather long item")});
+    add("plain One Two Three", {plain("One"), plain("Two"), plain("Three")});
+    add("check Three", {check("Three")});
+    add("radio selected", {radio("One"), radio("Two", true)});
+    add("check selected", {check("One"), check("Two", true)});
+    auto saved = plain("Save");
+    saved->setAccelerator(input::KeyCombination::keyCombination("Shortcut+S"));
+    add("accelerator", {saved, plain("Open")});
+    add("submenu", {std::make_shared<Menu>("More", nullptr, plain("x")), plain("Open")});
+    add("graphic", {std::make_shared<MenuItem>("Open", std::make_shared<shape::Rectangle>(10, 10)), plain("Close")});
+    add("separator", {plain("Open"), std::make_shared<SeparatorMenuItem>(), plain("Close")});
+    for (const int size : {9, 20})
+    {
+        const std::string style = "-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;";
+        add("radio One Two Three at " + std::to_string(size), {radio("One"), radio("Two"), radio("Three")})->setStyle(style);
+        add("plain One Two Three at " + std::to_string(size), {plain("One"), plain("Two"), plain("Three")})->setStyle(style);
+    }
+    auto anchor = std::make_shared<Button>("anchor");
+    show(std::make_shared<VBox>(anchor), 300, 200);
+    std::string log;
+    const auto put = [&log](const char* indent, const char* what, const Node& node) {
+        char text[200];
+        const auto bounds = node.getLayoutBounds();
+        std::snprintf(text, sizeof text, "%s%s at %.2f %.2f %.2f x %.2f\n", indent, what, node.getLayoutX(), node.getLayoutY(), bounds.getWidth(), bounds.getHeight());
+        log += text;
+    };
+    for (const auto& [name, menu] : menus)
+    {
+        menu->show(*anchor, cnaui::geometry::Side::BOTTOM, 0, 0);
+        frame();
+        char text[200];
+        std::snprintf(text, sizeof text, "%s: %.2f x %.2f\n", name.c_str(), menu->getWidth(), menu->getHeight());
+        log += text;
+        const auto& box = dynamic_cast<const Region&>(*menu->getScene()->getRoot());
+        for (const auto& row : box.getChildrenUnmodifiable())
+        {
+            // The rows lie in the box of JavaFX, which begins where the padding of the menu ends.
+            const double dx = box.snappedLeftInset(), dy = box.snappedTopInset();
+            char place[200];
+            const auto bounds = row->getLayoutBounds();
+            const bool separator = row->getStyleClass().contains("separator-menu-item");
+            std::snprintf(place, sizeof place, "  %s at %.2f %.2f %.2f x %.2f\n", separator ? "separator" : "menu-item", row->getLayoutX() - dx, row->getLayoutY() - dy,
+                          bounds.getWidth(), bounds.getHeight());
+            log += place;
+            if (separator)
+                continue;
+            for (const auto& part : dynamic_cast<const Parent&>(*row).getChildrenUnmodifiable())
+                for (const char* kind : {"left-container", "graphic-container", "label", "accelerator-text", "right-container"})
+                    if (part->getStyleClass().contains(kind) && (std::string(kind) != "label" || !part->getStyleClass().contains("accelerator-text")))
+                        put("    ", kind, *part);
+        }
+        menu->hide();
+        frame();
+    }
+    EXPECT_EQ(log, javafx);
+}
 
 TEST_F(Menus, ContextMenuByMouseAndKeyboard)
 {

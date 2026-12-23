@@ -141,12 +141,42 @@ namespace cnaui::scene::control
     // ---- ContextMenu --------------------------------------------------------------------------
 
     /// The rows of a menu. It has the keyboard while the menu is open.
+    ///
+    /// As measured in JavaFX 21 (tools/javafx-probes/MenuWidthLab.java): a row holds, from left to right, a container of
+    /// the mark of a check or radio item, a container of the graphic, the text and, at the right edge, the arrow of a
+    /// submenu or the accelerator. Every row has the same columns, each as wide as the widest of its parts rounded up;
+    /// a row is as wide as its padding in whole pixels and the columns.
     class ContextMenu::Box final : public layout::Region
     {
-        /// One item: a mark or graphic, the text and an accelerator or arrow.
+        struct Columns
+        {
+            double left = 0, graphic = 0, label = 0, right = 0;
+            [[nodiscard]] double sum() const { return left + graphic + label + right; }
+            bool operator==(const Columns&) const = default;
+        };
+
+        /// Holds the mark of a check or radio item. Like that of JavaFX, it is as large as its padding: the mark takes
+        /// no room and is drawn around the corner where the padding ends at the top left.
+        struct MarkContainer final : layout::Pane
+        {
+        protected:
+            [[nodiscard]] double computePrefWidth(double) const override { return getInsets().getLeft() + getInsets().getRight(); }
+            [[nodiscard]] double computePrefHeight(double) const override { return getInsets().getTop() + getInsets().getBottom(); }
+            void layoutChildren() override
+            {
+                for (const auto& child : getChildren())
+                    if (auto* mark = dynamic_cast<layout::Region*>(child.get()))
+                    {
+                        const double w = mark->prefWidth(-1), h = mark->prefHeight(-1);
+                        mark->resizeRelocate(std::round(getInsets().getLeft() - w / 2), std::round(getInsets().getTop() - h / 2), w, h);
+                    }
+            }
+        };
+
+        /// One item: a mark, a graphic, the text and an accelerator or arrow, or the content of a custom item.
         struct Row final : layout::Region
         {
-            explicit Row(const MenuItemPtr& forItem) : item(forItem)
+            Row(const MenuItemPtr& forItem, const Columns& shared) : item(forItem), columns(&shared)
             {
                 getStyleClass().setAll(item->getStyleClass().asVector());
                 setStyle(item->getStyle());
@@ -167,19 +197,31 @@ namespace cnaui::scene::control
                     mark->getStyleClass().setAll(check != nullptr ? "check" : "radio");
                     mark->setVisible(on);
                     pseudoClassStateChanged(pseudo("checked"), on);
-                    left = mark;
-                }
-                else
-                    left = item->getGraphic();
-                if (left)
+                    auto box = std::make_shared<MarkContainer>();
+                    box->getStyleClass().setAll("left-container");
+                    box->getChildren().add(mark);
+                    left = box;
                     getChildren().add(left);
+                }
+                if (const auto& shown = item->getGraphic())
+                {
+                    auto box = std::make_shared<layout::StackPane>();
+                    box->getStyleClass().setAll("graphic-container");
+                    box->getChildren().add(shown);
+                    graphic = box;
+                    getChildren().add(graphic);
+                }
                 label = std::make_shared<Label>(item->getText());
                 label->setMnemonicParsing(item->isMnemonicParsing());
                 getChildren().add(label);
                 if (dynamic_cast<const Menu*>(item.get()) != nullptr)
                 {
-                    right = std::make_shared<layout::Region>();
-                    right->getStyleClass().setAll("arrow");
+                    auto box = std::make_shared<layout::StackPane>();
+                    box->getStyleClass().setAll("right-container");
+                    auto arrow = std::make_shared<layout::Region>();
+                    arrow->getStyleClass().setAll("arrow");
+                    box->getChildren().add(arrow);
+                    right = box;
                 }
                 else if (!item->getAccelerator().isNull())
                 {
@@ -192,43 +234,63 @@ namespace cnaui::scene::control
                 for (const auto& child : getChildren())
                     child->setMouseTransparent(true);
             }
-            double leftColumn = 0;
             MenuItemPtr item;
-            NodePtr left, content;
+            const Columns* columns;
+            NodePtr content;
+            std::shared_ptr<layout::Region> left, graphic, right;
             std::shared_ptr<Label> label;
-            std::shared_ptr<layout::Region> right;
 
-        protected:
-            [[nodiscard]] double computePrefWidth(double) const override
+            /// How wide the parts of this row want to be.
+            [[nodiscard]] Columns wanted() const
+            {
+                const auto width = [](const std::shared_ptr<layout::Region>& part) { return part ? part->prefWidth(-1) : 0.0; };
+                return {width(left), width(graphic), width(label), width(right)};
+            }
+            /// The width of this row with the columns of its menu.
+            [[nodiscard]] double widthWith(const Columns& shared) const
             {
                 const double insets = snappedLeftInset() + snappedRightInset();
-                if (content || !label)
-                    return insets + (content ? content->prefWidth(-1) : 0);
-                return insets + leftColumn + std::ceil(label->prefWidth(-1)) + (right ? GAP + std::ceil(right->prefWidth(-1)) : 0);
+                return insets + (content ? content->prefWidth(-1) : label ? shared.sum() : 0);
             }
+
+        protected:
+            [[nodiscard]] double computePrefWidth(double) const override { return widthWith(*columns); }
             [[nodiscard]] double computePrefHeight(double) const override
             {
                 const double insets = snappedTopInset() + snappedBottomInset();
                 if (content || !label)
                     return insets + (content ? content->prefHeight(-1) : 0);
-                return insets + std::ceil(std::max(label->prefHeight(-1), left ? left->prefHeight(-1) : 0));
+                double height = 0;
+                for (const auto& part : {left, graphic, std::static_pointer_cast<layout::Region>(label), right})
+                    if (part)
+                        height = std::max(height, part->prefHeight(-1));
+                return insets + std::ceil(height);
             }
             void layoutChildren() override
             {
                 const double x = snappedLeftInset(), y = snappedTopInset(), w = innerWidth(), h = innerHeight();
                 using geometry::HPos, geometry::VPos;
                 if (content)
-                    layoutInArea(*content, x, y, w, h, 0, {}, true, true, HPos::LEFT, VPos::CENTER);
-                if (left)
-                    layoutInArea(*left, x, y, std::max(0.0, leftColumn - 8), h, 0, {}, false, false, HPos::CENTER, VPos::CENTER);
-                if (label)
-                    layoutInArea(*label, x + leftColumn, y, w - leftColumn, h, 0, {}, true, true, HPos::LEFT, VPos::CENTER);
+                    return layoutInArea(*content, x, y, w, h, 0, {}, true, true, HPos::LEFT, VPos::CENTER);
+                // Each part as wide and high as it wants, in the middle of the height.
+                const auto place = [&](layout::Region& part, double at, double room) {
+                    const double pw = std::min(part.prefWidth(-1), std::max(0.0, room)), ph = part.prefHeight(-1);
+                    part.resizeRelocate(std::round(at), std::round(y + (h - ph) / 2), pw, ph);
+                };
+                const double end = x + w;
+                double rightStart = end;
                 if (right)
-                    layoutInArea(*right, x, y, w, h, 0, {}, false, false, HPos::RIGHT, VPos::CENTER);
+                {
+                    rightStart = end - std::min(right->prefWidth(-1), w);
+                    place(*right, rightStart, end - rightStart);
+                }
+                if (left)
+                    place(*left, x, columns->left);
+                if (graphic)
+                    place(*graphic, x + columns->left, columns->graphic);
+                const double text = x + columns->left + columns->graphic;
+                place(*label, text, rightStart - text);
             }
-
-        private:
-            static constexpr double GAP = 24;
         };
 
     public:
@@ -280,10 +342,11 @@ namespace cnaui::scene::control
     protected:
         [[nodiscard]] double computePrefWidth(double) const override
         {
+            const Columns shared = measureColumns();
             double width = 0;
             for (const auto& row : rows_)
-                width = std::max(width, row->prefWidth(-1));
-            return snappedLeftInset() + width + snappedRightInset();
+                width = std::max(width, row->widthWith(shared));
+            return snappedLeftInset() + std::ceil(width) + snappedRightInset();
         }
         [[nodiscard]] double computePrefHeight(double) const override
         {
@@ -294,6 +357,12 @@ namespace cnaui::scene::control
         }
         void layoutChildren() override
         {
+            if (const Columns shared = measureColumns(); shared != columns_)
+            {
+                columns_ = shared;
+                for (const auto& row : rows_)
+                    row->requestLayout();
+            }
             double y = snappedTopInset();
             for (const auto& row : rows_)
             {
@@ -304,12 +373,23 @@ namespace cnaui::scene::control
         }
 
     private:
+        /// The columns that the rows share, each as wide as its widest part, rounded up.
+        [[nodiscard]] Columns measureColumns() const
+        {
+            Columns widest;
+            for (const auto& row : rows_)
+            {
+                const Columns wanted = row->wanted();
+                widest = {std::max(widest.left, wanted.left), std::max(widest.graphic, wanted.graphic), std::max(widest.label, wanted.label),
+                          std::max(widest.right, wanted.right)};
+            }
+            return {std::ceil(widest.left), std::ceil(widest.graphic), std::ceil(widest.label), std::ceil(widest.right)};
+        }
         void rebuild()
         {
             select(-1);
             itemChanges_.clear();
             rows_.clear();
-            double column = 0;
             const auto watch = [this](auto& property) { itemChanges_.emplace_back(property.subscribe([this, &property] {
                 (void)property.getValue();
                 rebuild(); })); };
@@ -326,9 +406,7 @@ namespace cnaui::scene::control
                     watch(radio->selectedProperty());
                 if (!item->isVisible())
                     continue;
-                auto row = std::make_shared<Row>(item);
-                if (row->left)
-                    column = std::max(column, std::max(16.0, row->left->prefWidth(-1)) + 8);
+                auto row = std::make_shared<Row>(item, columns_);
                 const int index = static_cast<int>(rows_.size());
                 row->addEventHandler(MouseEvent::MOUSE_ENTERED, [this, index](MouseEvent&) {
                     if (!selectable(index))
@@ -346,8 +424,6 @@ namespace cnaui::scene::control
                 });
                 rows_.push_back(row);
             }
-            for (const auto& row : rows_)
-                row->leftColumn = column;
             getChildren().setAll(std::vector<NodePtr>(rows_.begin(), rows_.end()));
         }
         [[nodiscard]] bool selectable(int index) const
@@ -454,6 +530,7 @@ namespace cnaui::scene::control
 
         collections::ObservableList<MenuItemPtr>* items_ = nullptr;
         std::vector<std::shared_ptr<Row>> rows_;
+        Columns columns_;
         int selected_ = -1;
         util::ScopedSubscription listChanges_, hover_;
         std::vector<util::ScopedSubscription> itemChanges_;

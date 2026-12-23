@@ -157,17 +157,25 @@ namespace cnaui::scene::control
     -fx-background-color: -fx-box-border, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 5, 4;
-    -fx-padding: 5 1 5 1;
+    -fx-padding: 0.333333em 0.083333em 0.333333em 0.083333em;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2);
 }
-.menu-item { -fx-padding: 0.333em 0.833em 0.333em 0.833em; -fx-background: -fx-control-inner-background; }
+/* The sizes of the parts of a row are those measured in JavaFX (tools/javafx-probes/MenuWidthLab.java, at 9, 13 and 20). */
+.menu-item { -fx-padding: 0.333333em 0.416667em 0.333333em 0.416667em; -fx-background: -fx-control-inner-background; }
 .menu-item:focused { -fx-background: -fx-accent; -fx-background-color: -fx-accent; }
 .menu-item:disabled { -fx-opacity: 0.45; }
-.menu-item > .arrow { -fx-background-color: -fx-text-background-color; -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 4 2 4 2; }
-.menu-item > .check { -fx-background-color: -fx-text-background-color; -fx-shape: "M0,5 L2,3 L4,5 L9,0 L11,2 L4,9 z"; -fx-padding: 4 5 4 5; }
-.menu-item > .radio { -fx-background-color: -fx-text-background-color; -fx-background-radius: 1em; -fx-padding: 3.5; }
+.menu-item > .left-container { -fx-padding: 0.458333em 0.791667em 0.458333em 0.458333em; }
+.menu-item > .graphic-container { -fx-padding: 0 0.333333em 0 0; }
+.menu-item > .label { -fx-padding: 0 0.5em 0 0; }
+.menu-item > .right-container { -fx-padding: 0 0 0 0.5em; }
+.menu-item > .right-container > .arrow {
+    -fx-background-color: -fx-text-background-color; -fx-shape: "M0,0 L4,4 L0,8 z";
+    -fx-padding: 0.458333em 0.166667em 0.458333em 0.166667em;
+}
+.menu-item > .left-container > .check { -fx-background-color: -fx-text-background-color; -fx-shape: "M0,5 L2,3 L4,5 L9,0 L11,2 L4,9 z"; -fx-padding: 4 5 4 5; }
+.menu-item > .left-container > .radio { -fx-background-color: -fx-text-background-color; -fx-background-radius: 1em; -fx-padding: 3.5; }
 .menu-item > .accelerator-text { -fx-opacity: 0.65; }
-.separator-menu-item { -fx-padding: 3 0 3 0; }
+.separator-menu-item { -fx-padding: 0; }
 
 .menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; -fx-spacing: 2; }
 .menu-bar > .container > .menu-button {

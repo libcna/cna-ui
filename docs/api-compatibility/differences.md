@@ -217,6 +217,12 @@ page describes what is different although the name is the same.
   can become 36 by 36 and wants 100 by 100 with nothing in it; a menu bar can become as narrow as its titles cut to their dots. A combo box is at least 50 wide, the row of tabs wants 15 more than its tabs, a progress indicator
   is as wide as the text "Done" (which it shows at 100 %) or 52.73 by 52.5 when its progress is not known, a scroll bar is 15
   thick and 14 inside a scroll pane or a list.
+- **Context menus** have the sizes of JavaFX 21, and their rows the parts of JavaFX at the same places
+  (`Menus.SizesOfContextMenusLikeJavaFX`, 15 menus at 9, 13 and 20 pixels): a `.left-container` for the mark of a check or
+  radio item, a `.graphic-container`, the `.label` and a `.right-container` with the arrow of a submenu or the
+  `.accelerator-text`. The rows share columns, each as wide as its widest part rounded up; the mark takes no room. An empty
+  menu is not shown at all, where JavaFX shows a window of 0 by 0. A selected item has the pseudo class `:checked`, not the
+  style class `selected` of JavaFX.
 - **What styled nodes tell.** `tests/data/javafx-styled.txt` holds what the nodes of JavaFX 21 tell once they are in a scene and
   its style sheet has been applied; the tests `tests/unit/Styled*Tests.cpp` compare 1400 of these values. What differs is in
   `tests/unit/StyledKnown.cpp` with the reason: the colours are those of the own style sheet of CNAUI; the cells of trees and
