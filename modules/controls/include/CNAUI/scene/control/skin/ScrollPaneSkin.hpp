@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CNAUI/detail/SkinWithParts.hpp"
+#include "CNAUI/scene/control/ScrollBar.hpp"
 #include "CNAUI/scene/control/ScrollPane.hpp"
 
 namespace cnaui::scene::control::skin

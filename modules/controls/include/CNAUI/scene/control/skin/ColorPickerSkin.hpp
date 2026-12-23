@@ -3,6 +3,7 @@
 
 #include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/scene/control/ColorPicker.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
 
 namespace cnaui::scene::control::skin
 {

@@ -9,8 +9,10 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "CNAUI/detail/ListenerList.hpp"
 #include "CNAUI/geometry/Rectangle2D.hpp"
 #include "CNAUI/scene/image/WritablePixelFormat.hpp"
+#include "CNAUI/util/Subscription.hpp"
 
 namespace cnaui::scene::image
 {

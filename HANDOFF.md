@@ -176,6 +176,7 @@ Tools worth knowing:
 | `echo shot \| tools/shot.sh pickers /some/prefix` | a picture of an example in a private X server |
 | `tools/run_in_window.sh` | several windows, a window manager, Wayland (its head comment lists the commands) |
 | `valgrind -q build/tests/cnaui_unit_tests --gtest_filter=...` | when a test aborts or the next one crashes |
+| `tools/check_headers.sh build` | compiles every public header alone (some minutes); after adding or changing headers |
 
 Conventions of the code that are not obvious: properties are declared with `CNAUI_PROPERTY`,
 `CNAUI_BOOL_PROPERTY`, `CNAUI_READ_ONLY_PROPERTY`; styleable ones are `css::StyleableProperty<T>(owner, bean, name,
