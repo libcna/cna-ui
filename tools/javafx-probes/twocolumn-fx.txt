@@ -1,0 +1,36 @@
+measured before showing: pref 247.2136 x 400.0000
+measured before showing: columns 80.0000 80.0000 table 0.0000 x 0.0000
+alone: columns 48.3042 119.8296 table 248.0000 x 900.0000
+in a box: columns 48.3042 119.8296 table 248.0000 x 400.0000
+measured first, then shown: columns 48.3042 119.8296 table 248.0000 x 400.0000
+-fx-font-family: 'DejaVu Sans'; -fx-font-size: 13px;: columns 48.3042 119.8296 table 248.0000 x 287.0000
+  'First' in Font.font("DejaVu Sans") 13.0: 28.3042
+  'First' in Font.font("DejaVu Serif") 13.0: 31.2876
+  'First' in Font.font("System") 13.0: 28.3042
+  'Second column' in Font.font("DejaVu Sans") 13.0: 99.8296
+  'Second column' in Font.font("DejaVu Serif") 13.0: 100.8706
+  'Second column' in Font.font("System") 13.0: 99.8296
+-fx-font-family: 'DejaVu Sans'; -fx-font-size: 20px;: columns 48.3042 119.8296 table 248.0000 x 215.0000
+  'First' in Font.font("DejaVu Sans") 13.0: 28.3042
+  'First' in Font.font("DejaVu Serif") 13.0: 31.2876
+  'First' in Font.font("System") 13.0: 28.3042
+  'Second column' in Font.font("DejaVu Sans") 13.0: 99.8296
+  'Second column' in Font.font("DejaVu Serif") 13.0: 100.8706
+  'Second column' in Font.font("System") 13.0: 99.8296
+-fx-font-family: 'DejaVu Serif';: columns 48.3042 119.8296 table 248.0000 x 172.0000
+  'First' in Font.font("DejaVu Sans") 13.0: 28.3042
+  'First' in Font.font("DejaVu Serif") 13.0: 31.2876
+  'First' in Font.font("System") 13.0: 28.3042
+  'Second column' in Font.font("DejaVu Sans") 13.0: 99.8296
+  'Second column' in Font.font("DejaVu Serif") 13.0: 100.8706
+  'Second column' in Font.font("System") 13.0: 99.8296
+  header .column-header x 0.0000 w 0.0000
+  header .column-header.table-column x 0.0000 w 49.0000
+  header .column-header.table-column x 49.0000 w 120.0000
+  cell of row 0 x 0.0000 w 49.0000
+  cell of row 0 x 49.0000 w 120.0000
+  filler x 169.0000 w 77.2000
+empty when shown: columns 80.0000 80.0000 table 248.0000 x 144.0000
+items added later: columns 80.0000 80.0000 table 248.0000 x 144.0000
+fitted, then a long item: columns 48.3042 119.8296 table 248.0000 x 123.0000
+a column added later: 163.7988

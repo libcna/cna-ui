@@ -3,6 +3,7 @@
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/SkinWithParts.hpp"
 #include "CNAUI/detail/TableControl.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -112,13 +113,14 @@ namespace cnaui::detail
                 sum += column->getWidth();
             return sum;
         }
-        /// Left edges of the columns, and the right edge of the last one, on whole pixels.
+        /// Left edges of the columns, and the right edge of the last one, on whole pixels. As in JavaFX 21 (TwoColumnLab):
+        /// each column takes its width rounded up, and the next one starts there.
         std::vector<double> edges(const TableControl& table)
         {
             std::vector<double> result{0};
             double at = 0;
             for (const auto& column : table.leaves())
-                result.push_back(std::round(at += column->getWidth()));
+                result.push_back(at += std::ceil(column->getWidth() - 1e-6));
             return result;
         }
     }
@@ -360,7 +362,10 @@ namespace cnaui::detail
             const auto insets = getInsets();
             const double x = insets.getLeft(), y = insets.getTop(), w = std::max(0.0, getWidth() - x - insets.getRight()), h = std::max(0.0, getHeight() - y - insets.getBottom());
             const double sort = std::min(w, sortWidth());
-            label_->resizeRelocate(x, y, w - sort, h);
+            // As in JavaFX 21 (TableMinLab, ColumnWidthLab): the label keeps off the sides by the padding of the header,
+            // whole pixels of it, and takes its whole height.
+            const double left = snapSpaceX(insets.getLeft()), right = snapSpaceX(insets.getRight());
+            label_->resizeRelocate(left, 0, std::max(0.0, getWidth() - left - right - sort), getHeight());
             if (sort <= 0)
                 return;
             const double aw = sign_->prefWidth(-1), ah = sign_->prefHeight(-1);
@@ -886,11 +891,21 @@ namespace cnaui::detail
         auto& table = getSkinnable();
         if (table.isEditingCell())
             return;
+        // As measured in JavaFX 21 (ColumnFitLab, TwoColumnLab): a column is fitted once, at the first layout after it came
+        // into the table, and only when the table has items then. It becomes as wide as the larger of its heading, measured
+        // in the default font whatever the font of the header, and 20, and of its first 30 cells, each as wide as its
+        // content (its insets with the border, in whole pixels) and 10. Nothing else is rounded.
+        if (table.rowCount() == 0)
+        {
+            for (const auto& column : columns)
+                column->setFitted();
+            return;
+        }
         std::vector<double> widths;
         for (const auto& column : columns)
         {
-            auto* header = header_->find(column.get());
-            widths.push_back(header != nullptr ? header->prefWidth(-1) : 0);
+            const auto& heading = column->getText();
+            widths.push_back((heading.empty() ? 0.0 : TextLayout(heading, scene::text::Font::getDefault()).width()) + 20);
         }
         // One row for measuring, which shows one item after the other.
         const auto row = table.makeRow();
@@ -905,14 +920,14 @@ namespace cnaui::detail
                 break;
             for (std::size_t c = 0; c < columns.size(); ++c)
                 if (const auto cell = skin->cell(table.leafIndex(columns[c].get())))
-                    widths[c] = std::max(widths[c], cell->prefWidth(-1));
+                    widths[c] = std::max(widths[c], cell->prefWidth(-1) + 10);
         }
         static_cast<StackPane&>(*probe_).getChildren().clear();
         for (std::size_t c = 0; c < columns.size(); ++c)
         {
             columns[c]->setFitted();
             if (columns[c]->isResizable())
-                (void)table.resizeBy(columns[c], std::ceil(widths[c]) + 1 - columns[c]->getWidth());
+                (void)table.resizeBy(columns[c], widths[c] - columns[c]->getWidth());
         }
     }
 

@@ -2,6 +2,8 @@
 // The expected results were observed in JavaFX 21.
 #include "UiFixture.hpp"
 
+#include <format>
+
 #include "CNAUI/collections/transformation/FilteredList.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/cell/MapValueFactory.hpp"
@@ -403,4 +405,72 @@ TEST_F(Tables, EditingWithAComboBoxByTheMouse)
     type(KeyCode::ESCAPE); // gives up
     EXPECT_EQ(table->getEditingCell().getRow(), -1);
     EXPECT_TRUE(table->isFocused());
+}
+
+// JavaFX 21, tools/javafx-probes/ColumnFitLab.java (columnfit-fx.txt) and TwoColumnLab.java (twocolumn-fx.txt): a column
+// is fitted once, at the first layout after it came into a table that has items then. It takes the larger of its heading,
+// measured in the default font whatever the font of the header, and 20, and of its first 30 cells, each as wide as its
+// content (its insets with the border in whole pixels) and 10, without rounding. Headers and cells take the width rounded
+// up, the next column starts there. The cells here get the padding of JavaFX (2.2), whose cells of tables differ from
+// those of CNAUI (StyledKnown.cpp).
+TEST_F(Tables, ColumnsFitTheirContentLikeJavaFX)
+{
+    using Texts = TableView<std::string>;
+    using Column = TableColumn<std::string, std::string>;
+    const auto make = [](std::vector<std::string> items, std::vector<std::string> headings) {
+        auto made = std::make_shared<Texts>(FXCollections::observableArrayList<std::string>(std::move(items)));
+        bool first = true;
+        for (const auto& heading : headings)
+        {
+            auto column = std::make_shared<Column>(heading);
+            if (first)
+                column->setCellValueFactory([](const auto& d) { return std::make_shared<cnaui::beans::property::StringProperty>(d.getValue()); });
+            else
+                column->setCellValueFactory([](const auto& d) { return std::make_shared<cnaui::beans::property::StringProperty>(d.getValue() + d.getValue()); });
+            made->getColumns().add(column);
+            first = false;
+        }
+        made->setPrefSize(400, 80);
+        return made;
+    };
+    const auto width = [](const std::shared_ptr<Texts>& t, int column = 0) { return std::format("{:.4f}", t->getColumns().get(column)->getWidth()); };
+    const auto two = make({"a", "b"}, {"First", "Second column"});
+    const auto heading = make({"x"}, {"A longer heading"});
+    const auto cells = make({"a rather long item text"}, {""});
+    std::vector<std::string> many(45, "s");
+    many[3] = "a rather long item text";
+    many[40] = "a rather long item text and much longer still at the end";
+    const auto rows = make(many, {""});
+    const auto empty = make({}, {"First"});
+    const auto own = make({"a rather long item text"}, {"First"});
+    own->getColumns().get(0)->setPrefWidth(120);
+    const auto font = make({"x"}, {"A longer heading"});
+    font->setStyle("-fx-font-size: 20px;");
+    const auto root = std::make_shared<VBox>(two, heading, cells, rows, empty, own, font);
+    root->getStylesheets().add("data:text/css,.table-cell { -fx-padding: 2.2; }");
+    show(root, 500, 900);
+    frame();
+
+    EXPECT_EQ(width(two) + " " + width(two, 1), "48.3042 119.8296");
+    EXPECT_EQ(width(heading), "131.1157");
+    EXPECT_EQ(width(font), "131.1157");
+    EXPECT_EQ(width(cells), "163.7988");
+    EXPECT_EQ(width(rows), "163.7988");
+    EXPECT_EQ(width(empty), "80.0000");
+    EXPECT_EQ(width(own), "120.0000");
+    std::string placed;
+    for (const auto& node : two->lookupAll(".column-header"))
+        if (const auto header = std::dynamic_pointer_cast<Region>(node); header && header->getWidth() > 0)
+            placed += std::format("header {} {} ", header->getLayoutX(), header->getWidth());
+    EXPECT_EQ(placed, "header 0 49 header 49 120 ");
+
+    // An empty table is not fitted later, when items come; a column that comes later is fitted.
+    empty->getItems().addAll("a", "b");
+    frame();
+    EXPECT_EQ(width(empty), "80.0000");
+    auto third = std::make_shared<Column>("Third, added later");
+    third->setCellValueFactory([](const auto& d) { return std::make_shared<cnaui::beans::property::StringProperty>(d.getValue()); });
+    own->getColumns().add(third);
+    frame();
+    EXPECT_EQ(width(own, 1), "163.7988");
 }

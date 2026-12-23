@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Sizes of controls that hold something, next to JavaFX 21 with the same font
 // (tools/javafx-probes/ProbeSizes2.java): preferred, minimal and laid-out sizes, and the sizes of some parts.
-// The output of JavaFX stands below.
+// The output of JavaFX stands below, measured where the default font of JavaFX is DejaVu Sans as that of CNAUI: the
+// default font decides how wide a fitted column of a table is and the numbers of a slider (sizes2-fx.txt).
 #include "UiFixture.hpp"
 
 #include <format>
@@ -55,7 +56,7 @@ ToggleButton selected            pref   36.47 x   24.00  min   30.40 x   24.00  
 ListView of three                pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .list-cell 246.00x22.00 | .virtual-flow 246.00x398.00
 ListView across                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .list-cell 42.47x398.00
 TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x17.00 | .tree-disclosure-node > .arrow 6.00x9.00
-TableView of two columns         pref  247.21 x  400.00  min   14.00 x   28.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | .column-header 0.00x0.00 | .column-header .label 43.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 47.00x24.00 | .filler 85.20x26.00
+TableView of two columns         pref  247.21 x  400.00  min   14.00 x   28.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | .column-header 0.00x0.00 | .column-header .label 45.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 49.00x24.00 | .filler 77.20x26.00
 TitledPane with a box            pref   66.00 x   77.00  min   66.00 x   77.00  size   66.00 x   77.00 | .title 66.00x24.00 | .content 66.00x53.00
 TitledPane collapsed             pref   66.00 x   24.00  min   66.00 x   24.00  size   66.00 x   24.00
 TabPane of two                   pref  130.00 x   47.00  min    0.00 x    0.00  size  130.00 x   47.00 | .tab-header-area 130.00x31.00 | .tab 43.00x26.00 | .tab-label 29.00x16.00
@@ -64,7 +65,7 @@ MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  
 ButtonBar of two                 pref  200.00 x   24.00  min  200.00 x   24.00  size  200.00 x   24.00 | .button 85.00x24.00
 SplitPane of two labels          pref   61.00 x   18.00  min   34.00 x   18.00  size   61.00 x   18.00 | .split-pane-divider 6.00x16.00
 ScrollPane 100x80 of 300x200     pref  100.00 x   80.00  min   36.00 x   36.00  size  100.00 x   80.00 | .viewport 84.00x64.00 | .scroll-bar:vertical 14.00x66.00 | .scroll-bar:horizontal 14.00x66.00 | .corner 14.00x14.00
-Slider with ticks                pref  140.00 x   39.91  min   45.60 x   39.91  size  140.00 x   40.00 | .thumb 16.00x16.00 | .track 130.00x7.00 | .axis 124.00x22.71
+Slider with ticks                pref  140.00 x   37.77  min   45.60 x   37.77  size  140.00 x   38.00 | .thumb 16.00x16.00 | .track 130.00x7.00 | .axis 124.00x20.57
 Spinner editable                 pref  170.25 x   24.00  min   16.00 x   24.00  size  171.00 x   24.00
 Accordion of two                 pref   64.00 x   48.00  min   64.00 x   48.00  size   64.00 x   48.00
 Separator                        pref   10.00 x    3.00  min   10.00 x    3.00  size   10.00 x    3.00 | .line 10.00x3.00
@@ -106,12 +107,9 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
         // The arrow of a row is as high as the row leaves it, 16; in JavaFX it reaches a pixel over it.
         {"TreeView of two", "TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x16.00 | "
                             ".tree-disclosure-node > .arrow 6.00x9.00"},
-        // A column is as wide as its heading with the room for the arrow of the sorting.
-        {"TableView of two columns", "TableView of two columns         pref  247.21 x  400.00  min   14.00 x   28.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | "
-                                     ".column-header .label 51.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 51.00x24.00"},
         // The titles are 26 high and the bar has a line of 1 below them.
         {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
-        // The marks and numbers of a slider are 1.7 lower, and the track is as long as the slider.
+        // The marks and numbers of a slider take 0.43 more, the thumb is smaller, and the track is as long as the slider.
         {"Slider with ticks", "Slider with ticks                pref  140.00 x   38.20  min   45.60 x   38.20  size  140.00 x   39.00 | .thumb 15.20x15.20 | .track 140.00x5.00"},
     };
     const auto put = [&](const char* name, std::shared_ptr<Control> control, std::vector<std::string> wanted = {}) {

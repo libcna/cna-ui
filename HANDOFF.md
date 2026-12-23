@@ -27,9 +27,9 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 539 of 539 tests pass (512 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 512 of
-  512. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 540 of 540 tests pass (513 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 513 of
+  513. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -92,7 +92,9 @@ What a hosted session was like on 2026-12-23, when this was first done there:
   the logs of the probes stay clean.
 - JavaFX's default font (`System`, 13) is DejaVu Sans there. On the machine of origin it was another font: what
   JavaFX measures with its default font rather than with the font of the scene (the popup of a `ChoiceBox`) came out
-  2 pixels narrower there. Every probe log of this repository was written on the machine of origin.
+  2 pixels narrower there. Every probe log of this repository was written on the machine of origin, except those of
+  the hosted session; `sizes2-fx.txt` was measured again there, as the width of a fitted column of a table and the
+  numbers of a slider follow the default font.
 - A command may run for ten minutes at most: start builds and `ctest` in the background and wait for them.
 - Work is handed back by pushing to a branch of `cna-ui`; the owner names it (this session: `claude/cnaui-2d-parity`).
 - This file and `AGENTS.md` are read from the checkout; nothing else of the earlier sessions is there.
@@ -208,10 +210,13 @@ They are in `docs/api-compatibility/differences.md` and in the tests. The ones t
 Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`different`) and `FilledSizeTests.cpp`
 (`known`); ours first, JavaFX second, font DejaVu Sans 13:
 
-- `TableView`: a column is 51 wide against 47, the label of its heading 51 against 43 (`FilledSizeTests`).
 - The turning `ProgressIndicator` is 52.73 by 52.5; JavaFX 21 itself tells 51.96 by 52.73 or 52.73 by 52.5 for the same
   indicator, depending on what else is in the scene (`SpinnerSizeLab` against `IndicatorLab`); the rule was not found.
-- `Slider` with ticks: 38.2 high against 39.91, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
+- `Slider` with ticks: 38.2 high against 37.77, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
+- The cells of tables and tree tables keep the padding of lists (`StyledKnown.cpp`), chosen when JavaFX's default font
+  had higher lines than DejaVu Sans; with DejaVu Sans JavaFX pads them 0.166667em. A fitted column is therefore 12
+  wider than in JavaFX where its cells, not its heading, decide (`Tables.ColumnsFitTheirContentLikeJavaFX` sets the
+  padding of JavaFX to compare).
 - A cell of a list that lies across is 43 wide against 42.47.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep
   and measure each before changing it.
