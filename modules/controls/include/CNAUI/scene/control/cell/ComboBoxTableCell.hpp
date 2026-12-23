@@ -13,6 +13,8 @@ namespace cnaui::scene::control::cell
         using Core = detail::ComboBoxCell<TableCell<S, T>, T>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "ComboBoxTableCell"; }
         using ConverterPtr = typename Core::ConverterPtr;
         using ItemsPtr = std::shared_ptr<collections::ObservableList<T>>;
         explicit ComboBoxTableCell(std::vector<T> items = {}) : ComboBoxTableCell(detail::defaultConverter<T>(), detail::listOf(std::move(items))) {}

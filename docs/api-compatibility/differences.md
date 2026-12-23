@@ -158,7 +158,11 @@ page describes what is different although the name is the same.
   not showing does nothing.
 - **What new objects tell.** The values that a new object of JavaFX 21 tells through its getters are in
   `tests/data/javafx-defaults.txt` (7000 values of 174 classes); `tests/unit/DefaultsTests.cpp` compares those that the
-  descriptions for FXML can read, about 2300. Different on purpose: an axis without a chart is at the bottom, where JavaFX tells `null`; `Spinner` and `DatePicker` are
+  descriptions for FXML can read, about 2400, and the tests `tests/unit/Getters*Tests.cpp`, which
+  `tools/gen_defaults_test.py` writes from that file, call the getters of 160 classes themselves (1400 values; a value that
+  the classes share is asked of a few of them). What differs on purpose is in `tests/unit/GettersKnown.cpp` with the reason: a
+  control has its skin from the start and so knows its baseline, an axis has the scale 1 before it is laid out, the fill of
+  `SnapshotParameters` is white where JavaFX tells `null`. Different on purpose: an axis without a chart is at the bottom, where JavaFX tells `null`; `Spinner` and `DatePicker` are
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.

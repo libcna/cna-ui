@@ -16,6 +16,8 @@ namespace cnaui::scene::chart
         using Place = typename Core::Place;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "StackedAreaChart"; }
         CNAUI_CHART_CONSTRUCTORS(StackedAreaChart)
 
     protected:

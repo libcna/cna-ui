@@ -11,6 +11,7 @@ namespace cnaui::scene::control::cell
     class ProgressBarTreeTableCell : public TreeTableCell<S, double>
     {
     public:
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "ProgressBarTreeTableCell"; }
         ProgressBarTreeTableCell()
         {
             this->getStyleClass().add("progress-bar-tree-table-cell");

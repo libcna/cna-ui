@@ -15,6 +15,8 @@ namespace cnaui::scene::control::cell
         using Core = detail::CheckBoxCellBase<TableCell<S, T>, T>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "CheckBoxTableCell"; }
         using ConverterPtr = typename Core::ConverterPtr;
         /// Gets the index of a row.
         using SelectedStateCallback = util::Callback<int, detail::CellValue<bool>>;

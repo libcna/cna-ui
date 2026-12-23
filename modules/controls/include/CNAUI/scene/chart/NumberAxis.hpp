@@ -10,6 +10,7 @@ namespace cnaui::scene::chart
     class NumberAxis : public ValueAxis<double>
     {
     public:
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "NumberAxis"; }
         NumberAxis() = default;
         NumberAxis(double lowerBound, double upperBound, double tickUnit) : ValueAxis(lowerBound, upperBound) { setTickUnit(tickUnit); }
         NumberAxis(const std::string& axisLabel, double lowerBound, double upperBound, double tickUnit) : NumberAxis(lowerBound, upperBound, tickUnit) { setLabel(axisLabel); }

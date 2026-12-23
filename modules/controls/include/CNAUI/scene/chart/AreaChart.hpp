@@ -14,6 +14,8 @@ namespace cnaui::scene::chart
         using Core = XYChart<X, Y>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "AreaChart"; }
         CNAUI_CHART_CONSTRUCTORS(AreaChart)
         /// Whether each point has a symbol.
         [[nodiscard]] beans::property::Property<bool>& createSymbolsProperty() { return createSymbols_; }

@@ -12,6 +12,8 @@ namespace cnaui::scene::chart
         using Core = BarChart<X, Y>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "StackedBarChart"; }
         StackedBarChart(std::shared_ptr<Axis<X>> xAxis, std::shared_ptr<Axis<Y>> yAxis, std::shared_ptr<typename XYChart<X, Y>::SeriesList> data = nullptr)
             : Core(std::move(xAxis), std::move(yAxis), std::move(data))
         {

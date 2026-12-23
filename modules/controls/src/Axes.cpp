@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <limits>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -349,7 +350,8 @@ namespace cnaui::scene::chart
         return isVertical() ? getHeight() - from : from;
     }
     double CategoryAxis::getDisplayPosition(const std::string& value) const { return isValueOnAxis(value) ? numericPosition(toNumericValue(value)) : std::numeric_limits<double>::quiet_NaN(); }
-    double CategoryAxis::getZeroPosition() const { return isVertical() ? getHeight() : 0; }
+    // There is no zero among categories, as in JavaFX.
+    double CategoryAxis::getZeroPosition() const { return std::numeric_limits<double>::quiet_NaN(); }
     std::string CategoryAxis::toRealValue(double value) const { return isNumericOnAxis(value) ? categories_.get(static_cast<int>(value)) : std::string(); }
     std::string CategoryAxis::getValueForDisplay(double displayPosition) const
     {

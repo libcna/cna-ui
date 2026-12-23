@@ -175,6 +175,7 @@ namespace cnaui::scene::control
                        }),
           visibleAmount_(this, "visibleAmount", 15), unitIncrement_(this, this, "unitIncrement", "-fx-unit-increment", 1), blockIncrement_(this, this, "blockIncrement", "-fx-block-increment", 10)
     {
+        resize(20, 100); // the size of a new scroll bar in JavaFX, whichever way it lies
         getStyleClass().add("scroll-bar");
         setAccessibleRole(AccessibleRole::SCROLL_BAR);
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("horizontal"), true);

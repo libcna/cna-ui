@@ -237,7 +237,7 @@ namespace cnaui::scene::control::skin
         double size = isVertical() ? cell.prefHeight(biased ? breadth : -1) : cell.prefWidth(biased ? breadth : -1);
         // As in JavaFX the cell of a list is at least as large as -fx-cell-size says, which is 24 by default; the cells
         // of trees and tables do not look at it, the rows of tables do so themselves.
-        if (cell.getTypeSelector() == "ListCell")
+        if (cell.getStyleClass().contains("list-cell"))
             size = std::max(size, cell.cellSizeOfSkin());
         return std::max(1.0, snapSize(size));
     }

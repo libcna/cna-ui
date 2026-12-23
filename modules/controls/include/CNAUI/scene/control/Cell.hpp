@@ -98,6 +98,7 @@ namespace cnaui::scene::control
     class IndexedCell : public Cell<T>
     {
     public:
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "IndexedCell"; }
         IndexedCell() { this->getStyleClass().add("indexed-cell"); }
     };
 }

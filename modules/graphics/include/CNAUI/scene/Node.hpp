@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <limits>
 #include <any>
 #include <concepts>
 #include <functional>
@@ -245,7 +246,7 @@ namespace cnaui::scene
         void resizeRelocate(double x, double y, double width, double height);
         /// Gives a resizable node its preferred size.
         void autosize();
-        static constexpr double BASELINE_OFFSET_SAME_AS_HEIGHT = -1.7976931348623157e308;
+        static constexpr double BASELINE_OFFSET_SAME_AS_HEIGHT = -std::numeric_limits<double>::infinity(); // as in JavaFX
         /// @}
 
         /// @name Interaction

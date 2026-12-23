@@ -13,6 +13,8 @@ namespace cnaui::scene::control::cell
         using Core = detail::CheckBoxCellBase<ListCell<T>, T>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "CheckBoxListCell"; }
         using ConverterPtr = typename Core::ConverterPtr;
         using SelectedStateCallback = util::Callback<const T&, detail::CellValue<bool>>;
         explicit CheckBoxListCell(SelectedStateCallback callback = nullptr, ConverterPtr converter = detail::defaultConverter<T>())

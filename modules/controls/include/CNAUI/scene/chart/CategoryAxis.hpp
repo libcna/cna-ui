@@ -9,6 +9,7 @@ namespace cnaui::scene::chart
     class CategoryAxis : public Axis<std::string>
     {
     public:
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "CategoryAxis"; }
         CategoryAxis();
         explicit CategoryAxis(const std::vector<std::string>& categories) : CategoryAxis() { categories_.setAll(categories); }
         CNAUI_PROPERTY(double, StartMargin, startMargin)

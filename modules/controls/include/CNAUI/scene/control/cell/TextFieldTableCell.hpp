@@ -13,6 +13,8 @@ namespace cnaui::scene::control::cell
         using Core = detail::TextFieldCell<TableCell<S, T>, T>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "TextFieldTableCell"; }
         using ConverterPtr = typename Core::ConverterPtr;
         explicit TextFieldTableCell(ConverterPtr converter = detail::defaultConverter<T>()) : Core(std::move(converter)) { this->getStyleClass().add("text-field-table-cell"); }
         /// A cell factory.

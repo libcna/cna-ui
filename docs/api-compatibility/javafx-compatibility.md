@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 188 |
 | Unsupported | 39 |
 
-Of the members of the classes that exist in CNAUI, 6772 of 7495 (90 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6774 of 7495 (90 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -650,7 +650,7 @@ Of the members of the classes that exist in CNAUI, 6772 of 7495 (90 %) exist by 
 | AccordionSkin | Implemented |  |
 | ButtonBarSkin | Implemented |  |
 | ButtonSkin | Implemented |  |
-| CellSkinBase | Partially implemented | `cellSizeProperty`, `getCellSize`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| CellSkinBase | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | CheckBoxSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ChoiceBoxSkin | Implemented |  |
 | ColorPickerSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |

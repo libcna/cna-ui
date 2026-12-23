@@ -12,6 +12,7 @@ namespace cnaui::scene::chart
     class PieChart : public Chart
     {
     public:
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "PieChart"; }
         class Data
         {
         public:

@@ -12,6 +12,8 @@ namespace cnaui::scene::chart
         using Core = XYChart<X, Y>;
 
     public:
+
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "ScatterChart"; }
         CNAUI_CHART_CONSTRUCTORS(ScatterChart)
 
     protected:
