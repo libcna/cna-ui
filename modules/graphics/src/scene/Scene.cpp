@@ -54,6 +54,8 @@ namespace cnaui::scene
             attachedRoot_->setSceneInternal(nullptr);
             attachedRoot_->updateOrientation();
         }
+        changeFocus(nullptr);
+        leavingOwner_.reset();
     }
 
     void Scene::setInheritedOrientation(geometry::NodeOrientation orientation)
@@ -79,8 +81,11 @@ namespace cnaui::scene
             root_.set(attachedRoot_);
             throw std::invalid_argument("Scene's root cannot be null");
         }
-        if (root->getParent() != nullptr || (root->getScene() != nullptr && root->getScene() != this))
+        if (root->getParent() != nullptr || !root->clipping_.empty() || (root->getScene() != nullptr && root->getScene() != this))
+        {
+            root_.set(attachedRoot_);
             throw std::invalid_argument("The node is already inside a scene-graph and cannot be set as root");
+        }
         if (attachedRoot_)
         {
             attachedRoot_->getStyleClass().remove("root");
@@ -171,23 +176,24 @@ namespace cnaui::scene
         if (focusCheckNeeded_)
         {
             focusCheckNeeded_ = false;
-            if (auto* owner = getFocusOwner(); owner == nullptr || !canFocus(*owner))
+            // The order of JavaFX: a node that may not have the focus any more loses it, then the next one in the
+            // order of Tab gets it; after a node that left the scene it is the first one. A node that left and came
+            // back within the frame keeps the focus.
+            const NodePtr leaving = std::move(leavingOwner_);
+            leavingOwner_.reset();
+            if (auto* owner = getFocusOwner(); owner == nullptr || owner->getScene() != this || !canFocus(*owner))
             {
-                Node* next = nullptr;
-                if (owner != nullptr)
-                {
-                    const auto nodes = traversableNodes();
-                    const bool moved = traverse(Direction::NEXT, owner);
-                    next = moved ? getFocusOwner() : nullptr;
-                    if (next == owner)
-                        next = nullptr;
-                }
-                if (next == nullptr)
+                const bool here = owner != nullptr && owner->getScene() == this;
+                changeFocus(nullptr);
+                const bool moved = here && traverse(Direction::NEXT, owner) && getFocusOwner() != nullptr;
+                if (!moved)
                 {
                     const auto nodes = traversableNodes();
                     changeFocus(nodes.empty() || overlay_ ? nullptr : nodes.front());
                 }
             }
+            else
+                updateFocusWithin(owner);
         }
         // Nodes may have moved below a resting pointer.
         if (frameNeeded_ && !hovered_.empty() && !buttons_.any())
@@ -634,26 +640,60 @@ namespace cnaui::scene
 
     void Scene::changeFocus(Node* node)
     {
-        Node* old = getFocusOwner();
+        Node* old = currentOwner_;
         if (old == node)
             return;
         const auto keepOld = old != nullptr ? old->weak_from_this().lock() : nullptr;
         const auto keepNew = node != nullptr ? node->weak_from_this().lock() : nullptr;
-        focusOwner_.store(node);
-        if (old != nullptr)
+        // As in JavaFX the scene knows its new focus owner before anybody is told, the node that lost the focus is
+        // told first, then the one that got it, and the listeners of focusOwnerProperty() last. A listener that asks
+        // for the focus to go on wins: what was begun here is not finished then.
+        currentOwner_ = node;
+        const int change = ++focusChange_;
+        if (old != nullptr && (old->getScene() == this || old->getScene() == nullptr))
         {
             old->setStateFlag(old->focused_, false, "focused");
             old->setStateFlag(old->focusVisible_, false, "focus-visible");
-            for (Node* at = old; at != nullptr; at = at->getParent())
-                at->setStateFlag(at->focusWithin_, false, "focus-within");
+            for (Node* at = old; at != nullptr && change == focusChange_; at = at->getParent())
+            {
+                bool stays = false; // an ancestor of the new owner as well
+                for (const Node* other = node; other != nullptr && !stays; other = other->getParent())
+                    stays = other == at;
+                if (!stays)
+                    at->setStateFlag(at->focusWithin_, false, "focus-within");
+            }
         }
-        if (node != nullptr && getFocusOwner() == node)
+        if (change != focusChange_)
+            return;
+        updateFocusWithin(node);
+        if (node != nullptr && change == focusChange_)
         {
-            for (Node* at = node; at != nullptr; at = at->getParent())
-                at->setStateFlag(at->focusWithin_, true, "focus-within");
             node->setStateFlag(node->focused_, windowFocused_ || getWindow() == nullptr, "focused");
-            node->setStateFlag(node->focusVisible_, traversing_, "focus-visible");
+            if (change == focusChange_)
+                node->setStateFlag(node->focusVisible_, traversing_, "focus-visible");
         }
+        if (change == focusChange_)
+            focusOwner_.store(currentOwner_);
+    }
+
+    // The nodes from the owner up to the root have the focus within them, and nothing else in the scene has.
+    void Scene::updateFocusWithin(Node* owner)
+    {
+        std::vector<Node*> chain;
+        for (Node* at = owner; at != nullptr; at = at->getParent())
+            chain.push_back(at);
+        const auto clear = [&](const auto& self, Node& node) -> void {
+            if (!node.isFocusWithin())
+                return;
+            for (const auto& child : std::vector<NodePtr>(node.childNodes()))
+                self(self, *child);
+            if (std::ranges::find(chain, &node) == chain.end())
+                node.setStateFlag(node.focusWithin_, false, "focus-within");
+        };
+        if (attachedRoot_)
+            clear(clear, *attachedRoot_);
+        for (Node* at : chain)
+            at->setStateFlag(at->focusWithin_, true, "focus-within");
     }
 
     void Scene::setWindowFocused(bool focused)
@@ -669,7 +709,10 @@ namespace cnaui::scene
     {
         if (getFocusOwner() == &node)
         {
-            changeFocus(nullptr);
+            // Not now: a node that is put elsewhere in the scene within this frame keeps the focus, as in JavaFX.
+            leavingOwner_ = node.weak_from_this().lock();
+            if (!leavingOwner_)
+                changeFocus(nullptr);
             checkFocusOwner();
         }
         if (node.isHover())

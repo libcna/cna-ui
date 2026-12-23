@@ -27,6 +27,8 @@ namespace cnaui::scene
             const auto& item = items[i];
             if (!item)
                 throw std::invalid_argument("Children: child node is null");
+            if (!item->clipping_.empty())
+                throw std::invalid_argument("Children: the node is the clip of another node");
             for (const Node* node = &owner_; node != nullptr; node = node->getParent())
                 if (node == item.get())
                     throw std::invalid_argument("Children: cycle detected");
@@ -52,8 +54,8 @@ namespace cnaui::scene
             for (const auto& child : change.getRemoved())
                 if (!contains(child))
                 {
+                    child->parent_.store(nullptr); // the order of JavaFX: the parent goes before the scene
                     child->setSceneInternal(nullptr);
-                    child->parent_.store(nullptr);
                     child->updateDisabled();
                     child->updateOrientation();
                 }
@@ -87,11 +89,7 @@ namespace cnaui::scene
 
     void Parent::updateDisabled()
     {
-        const bool before = isDisabled();
-        Node::updateDisabled();
-        if (before != isDisabled())
-            for (const auto& child : std::vector<NodePtr>(children_.asVector()))
-                child->updateDisabled();
+        Node::updateDisabled(); // which tells the children, see the property in Node
     }
 
     std::vector<Node*> Parent::getManagedChildren() const

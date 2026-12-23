@@ -154,6 +154,16 @@ page describes what is different although the name is the same.
   `WINDOW_SHOWING` on and as hidden from its `WINDOW_HIDING` on, and the listeners of `showingProperty()` are told last. A stage or
   popup that a window owns is hidden with it and stays hidden when the owner shows again. `Popup::show(owner)` with an owner that is
   not showing does nothing.
+- **The scene graph** follows the rules of JavaFX 21 (`tests/unit/SceneGraphTests.cpp`): a node is at one place only, among the
+  children of one parent, as the root of one scene or as the clip of one node, and anything else throws `std::invalid_argument`;
+  a node that is added to another parent leaves the first one and tells of its parent before its scene; a clip is in the scene of
+  its node; what is inside a node hears that it is disabled before the node itself. The focus goes as in JavaFX too: the scene
+  tells its new focus owner before any listener hears of the change, the node that lost the focus is told first, then the one
+  that got it, then the listeners of `focusOwnerProperty()`; a focus owner that is disabled, hidden or removed keeps the focus
+  until the next frame, which gives it to the next node (after a removal to the first one), so a node that is put elsewhere in
+  the scene within a frame keeps the focus; a scene without a focus owner looks for one when a node is enabled or shown.
+  Different: inside the listener of the node that lost the focus, the node that gets it does not tell `isFocused()` yet;
+  `setRoot(nullptr)` throws and leaves the scene as it was.
 - **`Node::toString()`** writes a node as JavaFX does: `Button[id=ok, styleClass=button primary]'OK'`, and for a node without an
   identifier `Label@1f3a[styleClass=label]'x'`, where the number tells it from other nodes. Shapes and texts are written in the
   same way; JavaFX writes their geometry and paints instead (`Rectangle[id=rect, x=0.0, y=0.0, width=10.0, ...]`).

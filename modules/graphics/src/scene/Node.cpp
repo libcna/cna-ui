@@ -80,7 +80,7 @@ namespace cnaui::scene
                                                                      inlineSheet_ = getStyle().empty() ? nullptr : css::CssParser().parseInlineStyle(getStyle());
                                                                      reapplyCss();
                                                                  }),
-          userData_(this, "userData"), parent_(this, "parent", nullptr), scene_(this, "scene", nullptr),
+          userData_(this, "userData"), parent_(this, "parent", nullptr, [this] { updateDisabled(); }), scene_(this, "scene", nullptr),
           visible_(this, this, "visible", "visibility", true,
                    css::StyleableProperty<bool>::Reader([](const css::StyleLookup& styles, const bool&) -> std::optional<std::pair<bool, css::StyleOrigin>> {
                        static const css::NameId name = css::nameId("visibility");
@@ -91,7 +91,7 @@ namespace cnaui::scene
                        if (auto* parent = getParent())
                            parent->geometryChanged();
                        requestRepaint();
-                       if (!isVisible() && getScene() != nullptr)
+                       if (getScene() != nullptr)
                            getScene()->checkFocusOwner();
                    }),
           managed_(this, this, "managed", "-fx-managed", true,
@@ -112,7 +112,13 @@ namespace cnaui::scene
           scaleX_(this, this, "scaleX", "-fx-scale-x", 1.0, [this] { transformChanged(); }), scaleY_(this, this, "scaleY", "-fx-scale-y", 1.0, [this] { transformChanged(); }),
           rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
           boundsInLocal_(*this, "boundsInLocal", &Node::computeBoundsInLocal), boundsInParent_(*this, "boundsInParent", &Node::computeBoundsInParent),
-          disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false), nodeOrientation_(this, "nodeOrientation", geometry::NodeOrientation::INHERIT, [this] { updateOrientation(); }),
+          disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false,
+                    [this] {
+                        // As in JavaFX what is inside hears of it first, the node itself last.
+                        for (const auto& child : std::vector<NodePtr>(childNodes()))
+                            child->updateDisabled();
+                    }),
+          nodeOrientation_(this, "nodeOrientation", geometry::NodeOrientation::INHERIT, [this] { updateOrientation(); }),
           effectiveNodeOrientation_(this, "effectiveNodeOrientation", geometry::NodeOrientation::LEFT_TO_RIGHT), mouseTransparent_(this, "mouseTransparent", false),
           pickOnBounds_(this, "pickOnBounds", false), hover_(this, "hover", false), pressed_(this, "pressed", false), focused_(this, "focused", false), focusVisible_(this, "focusVisible", false), focusWithin_(this, "focusWithin", false),
           focusTraversable_(this, this, "focusTraversable", "-fx-focus-traversable", false)
@@ -188,16 +194,37 @@ namespace cnaui::scene
     void Node::ClipProperty::release()
     {
         if (current_)
+        {
             std::erase(current_->clipping_, &owner_);
+            current_->setSceneInternal(nullptr);
+        }
         current_ = nullptr;
     }
+    // A node is at one place only: among the children of one parent, the root of one scene or the clip of one node.
     void Node::ClipProperty::invalidated()
     {
         const NodePtr now = getValue();
+        if (now == current_)
+            return;
+        if (now)
+        {
+            bool inside = false; // the node, or something that it is in, would clip itself
+            for (const Node* node = &owner_; node != nullptr && !inside; node = node->getParent() != nullptr ? node->getParent() : node->clipping_.empty() ? nullptr : node->clipping_.front())
+                inside = node == now.get();
+            const bool root = now->getScene() != nullptr && now->getScene()->getRoot() == now;
+            if (inside || root || now->getParent() != nullptr || !now->clipping_.empty())
+            {
+                storeValue(current_); // nobody has heard of the value yet
+                throw std::invalid_argument("Node's clip set to incorrect value (node already connected or cycle detected)");
+            }
+        }
         release();
         current_ = now;
         if (now)
+        {
             now->clipping_.push_back(&owner_);
+            now->setSceneInternal(owner_.getScene());
+        }
         owner_.geometryChanged(false);
     }
 
@@ -593,7 +620,7 @@ namespace cnaui::scene
         if (now == isDisabled())
             return;
         setStateFlag(disabled_, now, "disabled");
-        if (now && getScene() != nullptr)
+        if (getScene() != nullptr) // the focus leaves a disabled node, and a scene without a focus owner looks for one
             getScene()->checkFocusOwner();
     }
 
@@ -635,6 +662,8 @@ namespace cnaui::scene
             old->forget(*this);
         cssDirty_ = cssDeep_ = true;
         scene_.store(scene);
+        if (const NodePtr clip = clip_.getValue()) // a clip is in the scene of its node
+            clip->setSceneInternal(scene);
         if (localToSceneTransform_)
             localToSceneTransform_->notify();
         sceneChanged(old);

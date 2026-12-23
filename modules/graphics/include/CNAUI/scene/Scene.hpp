@@ -53,7 +53,10 @@ namespace cnaui::scene
         CNAUI_READ_ONLY_PROPERTY(double, Width, width)
         CNAUI_READ_ONLY_PROPERTY(double, Height, height)
         CNAUI_READ_ONLY_PROPERTY(stage::Window*, Window, window)
-        CNAUI_READ_ONLY_PROPERTY(Node*, FocusOwner, focusOwner)
+        /// The node that has the focus. Its listeners are told last, when the nodes know of the change already.
+        [[nodiscard]] const beans::property::ReadOnlyProperty<Node*>& focusOwnerProperty() const { return focusOwner_; }
+        [[nodiscard]] beans::property::ReadOnlyProperty<Node*>& focusOwnerProperty() { return focusOwner_; }
+        [[nodiscard]] Node* getFocusOwner() const { return currentOwner_; }
         /// The direction of nodes that inherit it. INHERIT is LEFT_TO_RIGHT, or in a popup the direction of its owner.
         CNAUI_PROPERTY(geometry::NodeOrientation, NodeOrientation, nodeOrientation)
         CNAUI_READ_ONLY_PROPERTY(geometry::NodeOrientation, EffectiveNodeOrientation, effectiveNodeOrientation)
@@ -266,6 +269,10 @@ namespace cnaui::scene
         Internal<double> width_, height_;
         Internal<stage::Window*> window_;
         Internal<Node*> focusOwner_;
+        Node* currentOwner_ = nullptr; ///< what getFocusOwner() tells, set before any listener hears of a change
+        NodePtr leavingOwner_;         ///< the focus owner that left the scene, kept until the next frame decides
+        int focusChange_ = 0;          ///< counts the changes of the focus, so that one that a listener asks for wins
+        void updateFocusWithin(Node* owner);
         collections::ObservableList<std::string> stylesheets_;
         collections::ObservableMap<input::KeyCombination, std::function<void()>> accelerators_;
         std::map<input::KeyCombination, std::vector<MnemonicPtr>> mnemonics_;
