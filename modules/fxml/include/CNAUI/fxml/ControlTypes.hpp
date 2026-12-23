@@ -62,7 +62,8 @@ namespace cnaui::reflect
         static void apply(TypeBuilder<scene::control::ListView<T>>& b)
         {
             b.name("javafx.scene.control.ListView").template base<scene::control::Control>().defaultProperty("items") CNAUI_DESCRIBE_L(items, Items) CNAUI_DESCRIBE_P(orientation)
-                CNAUI_DESCRIBE_P(placeholder) CNAUI_DESCRIBE_P(fixedCellSize) CNAUI_DESCRIBE_P(editable);
+                CNAUI_DESCRIBE_P(placeholder) CNAUI_DESCRIBE_P(fixedCellSize) CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(onEditStart) CNAUI_DESCRIBE_P(onEditCommit)
+                CNAUI_DESCRIBE_P(onEditCancel) CNAUI_DESCRIBE_P(onScrollTo);
         }
     };
     template <typename T>
@@ -70,7 +71,7 @@ namespace cnaui::reflect
     {
         static void apply(TypeBuilder<scene::control::Spinner<T>>& b)
         {
-            b.name("javafx.scene.control.Spinner").template base<scene::control::Control>() CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(initialDelay) CNAUI_DESCRIBE_P(repeatDelay);
+            b.name("javafx.scene.control.Spinner").template base<scene::control::Control>() CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(initialDelay) CNAUI_DESCRIBE_P(repeatDelay) CNAUI_DESCRIBE_P(promptText);
             if constexpr (std::is_same_v<T, int> || std::is_same_v<T, double>)
                 b.constructor({"min", "max", "initialValue", "amountToStepBy"}, [](const Arguments& a) {
                     return a.values.empty() ? std::make_shared<scene::control::Spinner<T>>()
@@ -93,7 +94,7 @@ namespace cnaui::reflect
         static void apply(TypeBuilder<scene::control::TreeView<T>>& b)
         {
             b.name("javafx.scene.control.TreeView").template base<scene::control::Control>().defaultProperty("root") CNAUI_DESCRIBE_P(root) CNAUI_DESCRIBE_P(showRoot) CNAUI_DESCRIBE_P(fixedCellSize)
-                CNAUI_DESCRIBE_P(editable);
+                CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(onEditStart) CNAUI_DESCRIBE_P(onEditCommit) CNAUI_DESCRIBE_P(onEditCancel) CNAUI_DESCRIBE_P(onScrollTo);
             b.template nested<scene::control::TreeItem<T>>("TreeItem");
         }
     };
@@ -105,7 +106,7 @@ namespace cnaui::reflect
         {
             b CNAUI_DESCRIBE_P(text) CNAUI_DESCRIBE_P(graphic) CNAUI_DESCRIBE_P(id) CNAUI_DESCRIBE_P(style) CNAUI_DESCRIBE_P(contextMenu) CNAUI_DESCRIBE_P(visible) CNAUI_DESCRIBE_P(resizable)
                 CNAUI_DESCRIBE_P(reorderable) CNAUI_DESCRIBE_P(sortable) CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(minWidth) CNAUI_DESCRIBE_P(prefWidth) CNAUI_DESCRIBE_P(maxWidth)
-                    CNAUI_DESCRIBE_L(styleClass, StyleClass);
+                    CNAUI_DESCRIBE_P(sortNode) CNAUI_DESCRIBE_P(userData) CNAUI_DESCRIBE_L(styleClass, StyleClass);
         }
     };
     template <typename S>
@@ -127,6 +128,7 @@ namespace cnaui::reflect
             b.name("javafx.scene.control.TableColumn").template base<scene::control::TableColumn<S>>().defaultProperty("columns").template setter<detail::PropertyName>("cellValueFactory", [](Column& c, detail::PropertyName p) {
                 c.setCellValueFactory(scene::control::cell::PropertyValueFactory<S, T>(std::move(p.name)));
             });
+            b CNAUI_DESCRIBE_P(sortType) CNAUI_DESCRIBE_P(onEditStart) CNAUI_DESCRIBE_P(onEditCommit) CNAUI_DESCRIBE_P(onEditCancel);
         }
     };
     template <typename S>
@@ -136,6 +138,14 @@ namespace cnaui::reflect
         {
             b.name("javafx.scene.control.TableView").template base<scene::control::Control>().defaultProperty("items") CNAUI_DESCRIBE_L(items, Items) CNAUI_DESCRIBE_L(columns, Columns)
                 CNAUI_DESCRIBE_P(placeholder) CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(fixedCellSize) CNAUI_DESCRIBE_P(tableMenuButtonVisible);
+            using View = scene::control::TableView<S>;
+            b CNAUI_DESCRIBE_P(columnResizePolicy) CNAUI_DESCRIBE_L(sortOrder, SortOrder) CNAUI_DESCRIBE_P(onSort) CNAUI_DESCRIBE_P(onScrollTo) CNAUI_DESCRIBE_P(onScrollToColumn);
+            b.constant("UNCONSTRAINED_RESIZE_POLICY", View::UNCONSTRAINED_RESIZE_POLICY)
+                .constant("CONSTRAINED_RESIZE_POLICY", View::CONSTRAINED_RESIZE_POLICY)
+                .constant("CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS", View::CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS)
+                .constant("CONSTRAINED_RESIZE_POLICY_LAST_COLUMN", View::CONSTRAINED_RESIZE_POLICY_LAST_COLUMN)
+                .constant("CONSTRAINED_RESIZE_POLICY_NEXT_COLUMN", View::CONSTRAINED_RESIZE_POLICY_NEXT_COLUMN)
+                .constant("CONSTRAINED_RESIZE_POLICY_SUBSEQUENT_COLUMNS", View::CONSTRAINED_RESIZE_POLICY_SUBSEQUENT_COLUMNS);
             b.template nested<scene::control::TableColumn<S, std::string>>("TableColumn");
             if constexpr (detail::IsShared<S>::value)
                 b.template nested<typename S::element_type>(TypeRegistry::get<typename S::element_type>().getSimpleName());
@@ -160,6 +170,7 @@ namespace cnaui::reflect
             b.name("javafx.scene.control.TreeTableColumn").template base<scene::control::TreeTableColumn<S>>().defaultProperty("columns").template setter<detail::PropertyName>("cellValueFactory", [](Column& c, detail::PropertyName p) {
                 c.setCellValueFactory(scene::control::cell::TreeItemPropertyValueFactory<S, T>(std::move(p.name)));
             });
+            b CNAUI_DESCRIBE_P(sortType) CNAUI_DESCRIBE_P(onEditStart) CNAUI_DESCRIBE_P(onEditCommit) CNAUI_DESCRIBE_P(onEditCancel);
         }
     };
     template <typename S>
@@ -168,7 +179,15 @@ namespace cnaui::reflect
         static void apply(TypeBuilder<scene::control::TreeTableView<S>>& b)
         {
             b.name("javafx.scene.control.TreeTableView").template base<scene::control::Control>().defaultProperty("root") CNAUI_DESCRIBE_P(root) CNAUI_DESCRIBE_P(showRoot) CNAUI_DESCRIBE_L(columns, Columns)
-                CNAUI_DESCRIBE_P(placeholder) CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(fixedCellSize);
+                CNAUI_DESCRIBE_P(placeholder) CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(fixedCellSize) CNAUI_DESCRIBE_P(tableMenuButtonVisible) CNAUI_DESCRIBE_P(sortMode) CNAUI_DESCRIBE_P(treeColumn);
+            using View = scene::control::TreeTableView<S>;
+            b CNAUI_DESCRIBE_P(columnResizePolicy) CNAUI_DESCRIBE_L(sortOrder, SortOrder) CNAUI_DESCRIBE_P(onSort) CNAUI_DESCRIBE_P(onScrollTo) CNAUI_DESCRIBE_P(onScrollToColumn);
+            b.constant("UNCONSTRAINED_RESIZE_POLICY", View::UNCONSTRAINED_RESIZE_POLICY)
+                .constant("CONSTRAINED_RESIZE_POLICY", View::CONSTRAINED_RESIZE_POLICY)
+                .constant("CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS", View::CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS)
+                .constant("CONSTRAINED_RESIZE_POLICY_LAST_COLUMN", View::CONSTRAINED_RESIZE_POLICY_LAST_COLUMN)
+                .constant("CONSTRAINED_RESIZE_POLICY_NEXT_COLUMN", View::CONSTRAINED_RESIZE_POLICY_NEXT_COLUMN)
+                .constant("CONSTRAINED_RESIZE_POLICY_SUBSEQUENT_COLUMNS", View::CONSTRAINED_RESIZE_POLICY_SUBSEQUENT_COLUMNS);
             b.template nested<scene::control::TreeTableColumn<S, std::string>>("TreeTableColumn").template nested<scene::control::TreeItem<S>>("TreeItem");
         }
     };

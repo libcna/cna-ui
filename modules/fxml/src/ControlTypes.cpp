@@ -87,7 +87,7 @@ namespace cnaui::fxml
             P(onAction);
         TypeRegistry::add<scene::control::Button>("javafx.scene.control.Button").base<scene::control::ButtonBase>()
             P(defaultButton) P(cancelButton);
-        TypeRegistry::add<scene::control::ToggleGroup>("javafx.scene.control.ToggleGroup");
+        TypeRegistry::add<scene::control::ToggleGroup>("javafx.scene.control.ToggleGroup") P(userData);
         TypeRegistry::add<scene::control::Toggle>("javafx.scene.control.Toggle");
         TypeRegistry::add<scene::control::ToggleButton>("javafx.scene.control.ToggleButton").base<scene::control::ButtonBase>().base<scene::control::Toggle>()
             P(selected) P(toggleGroup);
@@ -96,7 +96,7 @@ namespace cnaui::fxml
             P(selected) P(indeterminate) P(allowIndeterminate);
         TypeRegistry::add<scene::control::Hyperlink>("javafx.scene.control.Hyperlink").base<scene::control::ButtonBase>()
             P(visited);
-        TypeRegistry::add<scene::control::MenuItem>("javafx.scene.control.MenuItem")
+        TypeRegistry::add<scene::control::MenuItem>("javafx.scene.control.MenuItem") P(onMenuValidation)
             P(text) P(graphic) P(id) P(style) P(disable) P(visible) P(mnemonicParsing) P(accelerator) P(userData) P(onAction)
             L(styleClass, StyleClass);
         TypeRegistry::add<scene::control::CheckMenuItem>("javafx.scene.control.CheckMenuItem").base<scene::control::MenuItem>()
@@ -149,7 +149,7 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::control::Tab>("javafx.scene.control.Tab").defaultProperty("content")
             P(text) P(graphic) P(content) P(id) P(style) P(tooltip) P(contextMenu) P(closable) P(disable) P(userData) P(onSelectionChanged)
             P(onCloseRequest) P(onClosed) L(styleClass, StyleClass);
-        TypeRegistry::add<scene::control::TabPane>("javafx.scene.control.TabPane").base<scene::control::Control>().defaultProperty("tabs")
+        TypeRegistry::add<scene::control::TabPane>("javafx.scene.control.TabPane") P(rotateGraphic) P(tabDragPolicy).base<scene::control::Control>().defaultProperty("tabs")
             P(selectionModel) P(side) P(tabClosingPolicy) P(tabMinWidth) P(tabMaxWidth) P(tabMinHeight) P(tabMaxHeight) L(tabs, Tabs);
         TypeRegistry::add<scene::control::TextInputControl>("javafx.scene.control.TextInputControl").base<scene::control::Control>().defaultProperty("text")
             P(text) P(promptText) P(font) P(editable) P(textFormatter);

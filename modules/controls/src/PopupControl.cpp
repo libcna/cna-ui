@@ -53,6 +53,7 @@ namespace cnaui::scene::control
           maxHeight_(this, "maxHeight", USE_COMPUTED_SIZE, [this] { styled_->setMaxHeight(getMaxHeight()); })
     {
         installStyles();
+        setAnchorLocation(AnchorLocation::CONTENT_TOP_LEFT); // as in JavaFX; the content fills the window here, so the place is the same
         styleClassChanges_ = styleClass_.subscribe([this] { copyStyleClass(); });
         setSceneInternal(std::make_shared<Scene>(content, -1, -1, paint::Paint()));
     }

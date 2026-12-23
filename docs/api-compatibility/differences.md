@@ -161,6 +161,12 @@ page describes what is different although the name is the same.
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.
+- **What an FXML document may set.** `tests/data/javafx-writable.txt` names the setters, lists and static setters of every class
+  of JavaFX 21; `tests/unit/FxmlCoverageTests.cpp` holds each of them against the descriptions for FXML and names those that a
+  document cannot set here, with the reason: the third dimension, objects that only a program makes (factories, selection models,
+  converters, skins), lists that are only read, the maps of properties other than that of a node, and `Spinner.valueFactory`, for
+  which a spinner takes `min`, `max`, `initialValue` and `amountToStepBy` as attributes. Dialogs, choosers and cells are made by
+  programs, not by documents.
 - **The scene graph** follows the rules of JavaFX 21 (`tests/unit/SceneGraphTests.cpp`): a node is at one place only, among the
   children of one parent, as the root of one scene or as the clip of one node, and anything else throws `std::invalid_argument`;
   a node that is added to another parent leaves the first one and tells of its parent before its scene; a clip is in the scene of

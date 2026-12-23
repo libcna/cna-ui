@@ -171,7 +171,7 @@ namespace cnaui::fxml
             TypeRegistry::add<scene::input::KeyCombination>("javafx.scene.input.KeyCodeCombination").constructor({"code", "shift", "control", "alt", "meta", "shortcut"}, combination);
 
             using namespace scene::transform;
-            TypeRegistry::add<Transform>("javafx.scene.transform.Transform");
+            TypeRegistry::add<Transform>("javafx.scene.transform.Transform") P(onTransformChanged);
             TypeRegistry::add<Translate>("javafx.scene.transform.Translate").base<Transform>().constructor({"x", "y", "z"}, [](const Arguments& a) { return std::make_shared<Translate>(a.get<double>("x"), a.get<double>("y")); });
             TypeRegistry::add<Rotate>("javafx.scene.transform.Rotate").base<Transform>().constructor({"angle", "pivotX", "pivotY", "pivotZ"}, [](const Arguments& a) {
                 return std::make_shared<Rotate>(a.get<double>("angle"), a.get<double>("pivotX"), a.get<double>("pivotY"));
@@ -196,7 +196,7 @@ namespace cnaui::fxml
 
     void describeSceneTypes()
     {
-        TypeRegistry::add<scene::Node>("javafx.scene.Node")
+        TypeRegistry::add<scene::Node>("javafx.scene.Node") P(accessibleHelp) P(accessibleRole) P(accessibleRoleDescription) P(accessibleText) P(blendMode) P(cache) P(cacheHint)
             P(id) P(style) P(userData) P(visible) P(managed) P(opacity) P(cursor) P(effect) P(clip) P(viewOrder) P(layoutX) P(layoutY) P(translateX)
             P(translateY) P(scaleX) P(scaleY) P(rotate) P(disable) P(mouseTransparent) P(pickOnBounds) P(focusTraversable) P(onMouseClicked)
             P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered) P(onMouseExited) P(onDragDetected)
@@ -211,7 +211,7 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::Group>("javafx.scene.Group").base<scene::Parent>().defaultProperty("children")
             P(autoSizeChildren)
             L(children, Children);
-        TypeRegistry::add<scene::Scene>("javafx.scene.Scene").defaultProperty("root")
+        TypeRegistry::add<scene::Scene>("javafx.scene.Scene") P(userAgentStylesheet) P(userData).defaultProperty("root")
             P(root) P(fill) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered)
             P(onMouseExited) P(onDragDetected) P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered)
             P(onMouseDragExited) P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onScrollStarted) P(onScrollFinished) P(onTouchPressed) P(onTouchMoved) P(onTouchReleased) P(onTouchStationary)
@@ -223,7 +223,7 @@ namespace cnaui::fxml
             P(width) P(height);
         TypeRegistry::add<scene::image::ImageView>("javafx.scene.image.ImageView").base<scene::Node>().defaultProperty("image")
             P(image) P(x) P(y) P(fitWidth) P(fitHeight) P(preserveRatio) P(smooth) P(viewport);
-        TypeRegistry::add<scene::layout::Region>("javafx.scene.layout.Region").base<scene::Parent>()
+        TypeRegistry::add<scene::layout::Region>("javafx.scene.layout.Region") P(cacheShape) P(opaqueInsets).base<scene::Parent>()
             P(padding) P(background) P(border) P(minWidth) P(minHeight) P(prefWidth) P(prefHeight) P(maxWidth) P(maxHeight) P(snapToPixel) P(shape) P(scaleShape) P(centerShape)
             .constant("USE_PREF_SIZE", scene::layout::Region::USE_PREF_SIZE)
             .constant("USE_COMPUTED_SIZE", scene::layout::Region::USE_COMPUTED_SIZE);
@@ -317,15 +317,15 @@ namespace cnaui::fxml
         TypeRegistry::add<scene::shape::ArcTo>("javafx.scene.shape.ArcTo").base<scene::shape::PathElement>()
             P(radiusX) P(radiusY) P(xAxisRotation) P(x) P(y) P(largeArcFlag) P(sweepFlag);
         TypeRegistry::add<scene::shape::ClosePath>("javafx.scene.shape.ClosePath").base<scene::shape::PathElement>();
-        TypeRegistry::add<scene::text::Text>("javafx.scene.text.Text").base<scene::shape::Shape>().defaultProperty("text")
+        TypeRegistry::add<scene::text::Text>("javafx.scene.text.Text") P(boundsType) P(caretBias) P(caretPosition) P(fontSmoothingType) P(selectionEnd) P(selectionFill) P(selectionStart).base<scene::shape::Shape>().defaultProperty("text")
             P(text) P(font) P(x) P(y) P(textOrigin) P(wrappingWidth) P(textAlignment) P(lineSpacing) P(tabSize) P(underline) P(strikethrough);
-        TypeRegistry::add<scene::text::TextFlow>("javafx.scene.text.TextFlow").base<scene::layout::Pane>()
+        TypeRegistry::add<scene::text::TextFlow>("javafx.scene.text.TextFlow") P(tabSize).base<scene::layout::Pane>()
             P(textAlignment) P(lineSpacing);
-        TypeRegistry::add<stage::Window>("javafx.stage.Window")
+        TypeRegistry::add<stage::Window>("javafx.stage.Window") P(userData)
             P(x) P(y) P(width) P(height) P(opacity) P(onShowing) P(onShown) P(onHiding) P(onHidden) P(onCloseRequest);
-        TypeRegistry::add<stage::Stage>("javafx.stage.Stage").base<stage::Window>()
+        TypeRegistry::add<stage::Stage>("javafx.stage.Stage") P(alwaysOnTop) P(fullScreenExitHint) P(maxHeight) P(maxWidth) L(icons, Icons).base<stage::Window>()
             P(scene) P(title) P(resizable) P(fullScreen) P(iconified) P(maximized) P(minWidth) P(minHeight);
-        TypeRegistry::add<stage::PopupWindow>("javafx.stage.PopupWindow").base<stage::Window>()
+        TypeRegistry::add<stage::PopupWindow>("javafx.stage.PopupWindow") P(anchorLocation) P(anchorX) P(anchorY) P(onAutoHide).base<stage::Window>()
             P(autoHide) P(hideOnEscape) P(autoFix) P(consumeAutoHidingEvents);
         TypeRegistry::add<stage::Popup>("javafx.stage.Popup").base<stage::PopupWindow>()
             L(content, Content);

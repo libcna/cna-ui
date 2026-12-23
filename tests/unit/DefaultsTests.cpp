@@ -19,6 +19,8 @@
 #include "CNAUI/scene/layout/Priority.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
+#include "CNAUI/scene/text/Text.hpp"
+#include "CNAUI/stage/PopupWindow.hpp"
 
 using cnaui::reflect::Value;
 
@@ -77,12 +79,17 @@ namespace
             return v->toString();
         if (const auto* v = std::any_cast<std::optional<scene::paint::Color>>(&value))
             return *v ? (*v)->toString() : "null";
+        if (const auto* v = std::any_cast<std::optional<geometry::Insets>>(&value))
+            return *v ? (*v)->toString() : "null";
+        if (const auto* v = std::any_cast<std::optional<std::string>>(&value))
+            return *v ? "\"" + **v + "\"" : "null";
         if (const auto* v = std::any_cast<scene::paint::Paint>(&value))
             return v->toString();
         return enumeratorOfAny<geometry::Pos, geometry::HPos, geometry::VPos, geometry::Orientation, geometry::NodeOrientation, geometry::Side, scene::control::ContentDisplay,
                                scene::control::OverrunStyle, scene::control::ScrollPane::ScrollBarPolicy, scene::control::TabPane::TabClosingPolicy, scene::effect::BlendMode,
                                scene::effect::BlurType, scene::shape::ArcType, scene::shape::FillRule, scene::shape::StrokeLineCap, scene::shape::StrokeLineJoin, scene::shape::StrokeType,
-                               scene::text::TextAlignment, scene::layout::Priority, animation::PathTransition::OrientationType>(value);
+                               scene::text::TextAlignment, scene::layout::Priority, animation::PathTransition::OrientationType, scene::AccessibleRole, scene::CacheHint,
+                               scene::text::FontSmoothingType, scene::text::TextBoundsType, scene::control::TabPane::TabDragPolicy, stage::PopupWindow::AnchorLocation>(value);
     }
 }
 
@@ -142,5 +149,8 @@ TEST_F(DefaultsLikeJavaFX, WhatNewObjectsTell)
             EXPECT_EQ(*ours, expected) << what;
     }
     EXPECT_GT(compared, 2200);
-    EXPECT_TRUE(unknownTypes.empty()) << "a type that this test cannot write: " << *unknownTypes.begin();
+    std::string unknown;
+    for (const auto& one : unknownTypes)
+        unknown += one + " ";
+    EXPECT_TRUE(unknownTypes.empty()) << "types that this test cannot write: " << unknown;
 }
