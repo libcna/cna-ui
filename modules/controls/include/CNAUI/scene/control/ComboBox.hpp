@@ -192,10 +192,13 @@ namespace cnaui::scene::control
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return list_; }
             [[nodiscard]] NodePtr getDisplayNode() const override { return cell_; }
 
+            /// As measured in JavaFX 21 (tools/javafx-probes/ComboWidthLab.java): as wide as its list of items wants to be, which
+            /// is as wide as the value with the button, rounded up, or as the widest item in a cell of a list, rounded up,
+            /// with the insets of the list and 30 more, whichever is wider.
             [[nodiscard]] double computePrefWidth(double height, double top, double right, double bottom, double left) const override
             {
                 const double own = ComboBoxPopupControl<T>::computePrefWidth(height, top, right, bottom, left);
-                return box().isEditable() ? own : own + std::max(0.0, std::ceil(widestItem()) - std::ceil(cell_->prefWidth(-1)));
+                return box().isEditable() ? own : std::max(std::ceil(own), listWidth());
             }
 
         protected:
@@ -261,19 +264,23 @@ namespace cnaui::scene::control
                 widest_ = -1;
                 this->control().requestLayout();
             }
-            /// The box is wide enough for each of the first items, so that it keeps its size.
-            [[nodiscard]] double widestItem() const
+            /// The width that the list of the first items wants, measured with a cell of a list in the font of the box, so
+            /// that the box keeps its size whatever it shows.
+            [[nodiscard]] double listWidth() const
             {
                 if (widest_ >= 0 && styled_)
                     return widest_;
                 styled_ = this->control().getScene() != nullptr;
-                widest_ = 0;
-                probe_->applyCss();
+                probeList_->applyCss();
+                probe_->showValue(T(), true);
+                double widest = probe_->prefWidth(-1);
                 for (int i = 0; i < std::min(100, box().getItems().size()); ++i)
                 {
                     probe_->showValue(box().getItems().get(i), false);
-                    widest_ = std::max(widest_, probe_->prefWidth(-1));
+                    widest = std::max(widest, probe_->prefWidth(-1));
                 }
+                const auto insets = probeList_->getInsets();
+                widest_ = std::ceil(widest) + insets.getLeft() + insets.getRight() + LIST_EXTRA;
                 return widest_;
             }
             void follow()
@@ -315,10 +322,12 @@ namespace cnaui::scene::control
                 cell_ = box().getButtonCell() ? box().getButtonCell() : make(*list_);
                 cell_->setMouseTransparent(true);
                 probe_ = make(*list_);
-                probe_->setManaged(false);
-                probe_->setVisible(false);
+                probeList_ = std::make_shared<layout::StackPane>(probe_);
+                probeList_->getStyleClass().setAll("list-view"); // so that the cell has the style of a cell of a list
+                probeList_->setManaged(false);
+                probeList_->setVisible(false);
                 widest_ = -1;
-                this->helpers_ = {probe_};
+                this->helpers_ = {probeList_};
                 showValue();
                 this->updateDisplayArea();
             }
@@ -333,6 +342,9 @@ namespace cnaui::scene::control
             std::shared_ptr<ListView<T>> list_;
             css::OwnedProperty<bool> hideOnClick_{this, "hideOnClick", true};
             std::shared_ptr<ListCell<T>> cell_, probe_; ///< the shown one, and one for measuring
+            std::shared_ptr<layout::StackPane> probeList_; ///< holds the one for measuring as a list would
+            /// What a list of JavaFX wants more than its widest cell and its insets, as measured at every size of the font.
+            static constexpr double LIST_EXTRA = 30;
             mutable double widest_ = -1;
             mutable bool styled_ = false;
             util::ScopedSubscription items_;

@@ -722,6 +722,93 @@ font 20 CheckBox pref 98.523 x 27.300 | .box pref 27.300 x 27.300 size 28.000 x 
     EXPECT_EQ(log, javafx);
 }
 
+// JavaFX 21, tools/javafx-probes/ComboWidthLab.java (combowidth-fx.txt, the sizes and the parts): a combo box wants the
+// width of its list, which is the value with the button, or the widest item in a cell of a list with the insets of the list
+// and 30 more, whichever is wider, each rounded up; it can become 50 wide.
+TEST_F(PublicSkins, ComboBoxSizesLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 empty min 50.00 x 17.00 pref 50.00 x 17.00 | no value min 50.00 x 17.00 pref 68.00 x 17.00 | One min 50.00 x 17.00 pref 68.00 x 17.00 | Three min 50.00 x 17.00 pref 68.00 x 17.00
+font 9 wide item min 50.00 x 17.00 pref 125.00 x 17.00 | short items min 50.00 x 17.00 pref 50.00 x 17.00 | long value min 50.00 x 17.00 pref 125.00 x 17.00 | value outside min 50.00 x 17.00 pref 86.00 x 17.00
+font 9 parts of null: button cell 'null' min 12.00 x 17.00 pref 12.00 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow-button min 19.50 x 12.00 pref 19.50 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=7.5]
+font 9 parts of One: button cell 'One' min 20.58 x 17.00 pref 30.33 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow-button min 19.50 x 12.00 pref 19.50 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=7.5]
+font 9 parts of Three: button cell 'Three' min 20.58 x 17.00 pref 37.98 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow-button min 19.50 x 12.00 pref 19.50 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=7.5]
+font 9 parts of One: button cell 'One' min 20.58 x 17.00 pref 30.33 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | arrow-button min 19.50 x 12.00 pref 19.50 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=7.5]
+font 13 empty min 50.00 x 24.00 pref 50.00 x 24.00 | no value min 50.00 x 24.00 pref 86.00 x 24.00 | One min 50.00 x 24.00 pref 86.00 x 24.00 | Three min 50.00 x 24.00 pref 86.00 x 24.00
+font 13 wide item min 50.00 x 24.00 pref 167.00 x 24.00 | short items min 50.00 x 24.00 pref 57.00 x 24.00 | long value min 50.00 x 24.00 pref 167.00 x 24.00 | value outside min 50.00 x 24.00 pref 124.00 x 24.00
+font 13 parts of null: button cell 'null' min 18.00 x 24.00 pref 18.00 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow-button min 28.50 x 18.00 pref 28.50 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=10.8]
+font 13 parts of One: button cell 'One' min 30.40 x 24.00 pref 44.47 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow-button min 28.50 x 18.00 pref 28.50 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=10.8]
+font 13 parts of Three: button cell 'Three' min 30.40 x 24.00 pref 55.52 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow-button min 28.50 x 18.00 pref 28.50 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=10.8]
+font 13 parts of One: button cell 'One' min 30.40 x 24.00 pref 44.47 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | arrow-button min 28.50 x 18.00 pref 28.50 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=10.8]
+font 20 empty min 50.00 x 39.00 pref 70.00 x 39.00 | no value min 50.00 x 39.00 pref 114.00 x 39.00 | One min 50.00 x 39.00 pref 114.00 x 39.00 | Three min 50.00 x 39.00 pref 128.00 x 39.00
+font 20 wide item min 50.00 x 39.00 pref 239.00 x 39.00 | short items min 50.00 x 39.00 pref 83.00 x 39.00 | long value min 50.00 x 39.00 pref 253.00 x 39.00 | value outside min 50.00 x 39.00 pref 188.00 x 39.00
+font 20 parts of null: button cell 'null' min 26.00 x 39.00 pref 26.00 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow-button min 44.00 x 27.00 pref 44.00 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=16.7]
+font 20 parts of One: button cell 'One' min 45.07 x 39.00 pref 66.72 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow-button min 44.00 x 27.00 pref 44.00 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=16.7]
+font 20 parts of Three: button cell 'Three' min 45.07 x 39.00 pref 83.72 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow-button min 44.00 x 27.00 pref 44.00 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=16.7]
+font 20 parts of One: button cell 'One' min 45.07 x 39.00 pref 66.72 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | arrow-button min 44.00 x 27.00 pref 44.00 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=16.7]
+font 40 empty min 50.00 x 75.00 pref 141.00 x 75.00 | no value min 50.00 x 75.00 pref 194.00 x 75.00 | One min 50.00 x 75.00 pref 223.00 x 75.00 | Three min 50.00 x 75.00 pref 257.00 x 75.00
+font 40 wide item min 50.00 x 75.00 pref 444.00 x 75.00 | short items min 50.00 x 75.00 pref 166.00 x 75.00 | long value min 50.00 x 75.00 pref 507.00 x 75.00 | value outside min 50.00 x 75.00 pref 377.00 x 75.00
+font 40 parts of null: button cell 'null' min 54.00 x 75.00 pref 54.00 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | arrow-button min 87.00 x 54.00 pref 87.00 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=33.3]
+font 40 parts of One: button cell 'One' min 92.14 x 75.00 pref 135.45 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | arrow-button min 87.00 x 54.00 pref 87.00 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=33.3]
+font 40 parts of Three: button cell 'Three' min 92.14 x 75.00 pref 169.45 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | arrow-button min 87.00 x 54.00 pref 87.00 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=33.3]
+font 40 parts of One: button cell 'One' min 92.14 x 75.00 pref 135.45 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | arrow-button min 87.00 x 54.00 pref 87.00 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=33.3]
+)fx";
+    using cnaui::collections::FXCollections;
+    using Combo = cnaui::scene::control::ComboBox<std::string>;
+    using cnaui::scene::layout::Region;
+    const auto combo = [](const char* value, std::vector<std::string> items) {
+        auto c = std::make_shared<Combo>(FXCollections::observableArrayList<std::string>(std::move(items)));
+        if (value != nullptr)
+            c->setValue(value);
+        return c;
+    };
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v + 1e-9);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::function<std::string()>> later;
+    for (const int size : {9, 13, 20, 40})
+    {
+        auto box = std::make_shared<cnaui::scene::layout::VBox>();
+        box->setFillWidth(false);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        root->getChildren().add(box);
+        const std::vector<std::string> three{"One", "Two", "Three"};
+        auto empty = combo(nullptr, {}), none = combo(nullptr, three), one = combo("One", three), threeValue = combo("Three", three);
+        auto wide = combo("One", {"One", "A rather long item"}), shortItems = combo("a", {"a", "b"}), longValue = combo("A rather long item", {"a", "A rather long item"});
+        auto outside = combo("Not an item", {"a", "b"});
+        for (const auto& c : {empty, none, one, threeValue, wide, shortItems, longValue, outside})
+            box->getChildren().add(c);
+        const std::string font = "font " + std::to_string(size);
+        later.emplace_back([=] {
+            std::string text = font + " empty " + m(*empty) + " | no value " + m(*none) + " | One " + m(*one) + " | Three " + m(*threeValue) + "\n";
+            text += font + " wide item " + m(*wide) + " | short items " + m(*shortItems) + " | long value " + m(*longValue) + " | value outside " + m(*outside) + "\n";
+            for (const auto& c : {empty, one, threeValue, wide})
+            {
+                const Region* cell = nullptr;
+                for (const auto& child : c->getChildrenUnmodifiable())
+                    if (child->getStyleClass().contains("list-cell") && child->isManaged())
+                        cell = dynamic_cast<const Region*>(child.get());
+                const auto& button = dynamic_cast<const Region&>(*c->lookup(".arrow-button"));
+                const auto* labeled = dynamic_cast<const cnaui::scene::control::Labeled*>(cell);
+                const std::string shown = labeled == nullptr || labeled->getText().empty() ? "null" : labeled->getText();
+                text += font + " parts of " + (c->getValue().empty() ? std::string("null") : c->getValue()) + ": button cell '" + shown + "' " + m(*cell) + " padding " +
+                        cell->getPadding().toString() + " | arrow-button " + m(button) + " padding " + button.getPadding().toString() + "\n";
+            }
+            return text;
+        });
+    }
+    show(root, 900, 2000);
+    frame();
+    std::string log;
+    for (const auto& line : later)
+        log += line();
+    EXPECT_EQ(log, javafx);
+}
+
 TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
 {
     const auto c = measuredControls();
@@ -746,7 +833,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     frame();
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
-        {"ComboBox items", {85.0, 24.0, 50.0, 24.0}},
         {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
         {"ColorPicker", {145.0, 24.0, 17.7, 18.0}},
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
@@ -767,7 +853,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 34);
+    EXPECT_GE(exact, 35);
 }
 
 #include <set>
