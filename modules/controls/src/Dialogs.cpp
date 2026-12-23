@@ -481,11 +481,14 @@ namespace cnaui::scene::control
         forgetResult();
         fireEvent(DialogEvent(DialogEvent::DIALOG_SHOWING));
         const auto scene = stage_.getScene();
-        // Like the window it belongs to.
+        // Like the window it belongs to: the style sheets of its scene, those alone (JavaFX 21, PopupSheetsLab); the
+        // dialog's own are those of its pane.
         if (stage_.getOwner() != nullptr && stage_.getOwner()->getScene())
-            for (const auto& sheet : stage_.getOwner()->getScene()->getStylesheets())
-                if (!scene->getStylesheets().contains(sheet))
-                    scene->getStylesheets().add(sheet);
+        {
+            const auto& from = stage_.getOwner()->getScene()->getStylesheets();
+            if (!std::ranges::equal(scene->getStylesheets(), from))
+                scene->getStylesheets().setAll(std::vector<std::string>(from.begin(), from.end()));
+        }
         scene->setOnKeyPressed([this](input::KeyEvent& event) { // no cancel button has used it
             if (event.getCode() != input::KeyCode::ESCAPE)
                 return;

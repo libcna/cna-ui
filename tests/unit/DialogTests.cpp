@@ -5,6 +5,8 @@
 #include "CNAUI/scene/control/Alert.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/ChoiceDialog.hpp"
+#include "CNAUI/scene/control/ContextMenu.hpp"
+#include "CNAUI/scene/control/MenuItem.hpp"
 #include "CNAUI/scene/control/TextInputDialog.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
@@ -332,4 +334,57 @@ TEST_F(DialogsLikeJavaFX, OtherDialogs)
                   },
                   [](Dialog<std::string>& dialog) { return dialog.getResult().value_or("null"); }),
               "[OK*] title '' header '' focus OK: Enter=converted OK(OK_DONE) Escape=converted null Space=converted OK(OK_DONE)");
+}
+
+// JavaFX 21, tools/javafx-probes/PopupSheetsLab.java (popupsheets-fx.txt): a popup and a dialog have the style sheets of
+// their owner's scene as they are when they show, no more: a sheet the owner dropped goes from them too, and so does one
+// put on the popup's scene itself. CNAUI added the owner's sheets and never took any away.
+TEST_F(Dialogs, StyleSheetsOfTheOwnerLikeJavaFX)
+{
+    const std::string dark = "data:text/css,.root { -fx-base: #202020; }", light = "data:text/css,.root { -fx-base: #f0f0f0; }";
+    const auto names = [&](const auto& list) {
+        std::string s = "[";
+        for (const auto& sheet : list)
+            s += std::string(s.size() > 1 ? ", " : "") + (sheet == dark ? "dark.css" : sheet == light ? "light.css" : sheet);
+        return s + "]";
+    };
+    auto button = std::static_pointer_cast<Button>(std::static_pointer_cast<VBox>(scene->getRoot())->getChildren().get(0));
+    ContextMenu menu;
+    menu.getItems().add(std::make_shared<MenuItem>("item"));
+    Dialog<std::string> dialog;
+    dialog.initOwner(&stage);
+    dialog.getDialogPane()->getButtonTypes().add(ButtonType::OK);
+    dialog.getDialogPane()->getStylesheets().add(dark); // a sheet of the dialog's own
+    std::string shown;
+    for (const auto& sheets : {std::vector<std::string>{dark}, std::vector<std::string>{light}, std::vector<std::string>{}})
+    {
+        scene->getStylesheets().setAll(sheets);
+        menu.show(*button, 10, 10);
+        frame();
+        shown += "owner " + names(scene->getStylesheets()) + ": menu scene " + names(menu.getScene()->getStylesheets()) + "\n";
+        menu.hide();
+        dialog.show();
+        frame();
+        shown += "    dialog scene " + names(dialog.getDialogPane()->getScene()->getStylesheets()) + ", dialog pane " + names(dialog.getDialogPane()->getStylesheets()) + "\n";
+        dialog.close();
+        frame();
+    }
+    scene->getStylesheets().setAll(dark);
+    menu.show(*button, 10, 10);
+    menu.hide();
+    menu.getScene()->getStylesheets().add(light);
+    menu.show(*button, 10, 10);
+    frame();
+    shown += "own sheet on the menu scene, owner [dark.css]: menu scene " + names(menu.getScene()->getStylesheets()) + "\n";
+    menu.hide();
+    // popupsheets-fx.txt without the parts that CNAUI has not got (the root and skin node of the menu; the scene of a
+    // hidden dialog, which JavaFX drops)
+    EXPECT_EQ(shown, R"(owner [dark.css]: menu scene [dark.css]
+    dialog scene [dark.css], dialog pane [dark.css]
+owner [light.css]: menu scene [light.css]
+    dialog scene [light.css], dialog pane [dark.css]
+owner []: menu scene []
+    dialog scene [], dialog pane [dark.css]
+own sheet on the menu scene, owner [dark.css]: menu scene [dark.css]
+)");
 }

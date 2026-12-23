@@ -666,10 +666,9 @@ namespace cnaui::stage
                 const auto* node = getOwnerNode();
                 getScene()->setInheritedOrientation(node != nullptr && node->getScene() == owner.getScene().get() ? node->getEffectiveNodeOrientation() : owner.getScene()->getEffectiveNodeOrientation());
             }
-            if (const auto own = getScene(), from = owner.getScene(); own && from)
-                for (int i = 0; i < from->getStylesheets().size(); ++i)
-                    if (const auto& sheet = from->getStylesheets().get(i); !own->getStylesheets().contains(sheet))
-                        own->getStylesheets().add(std::min(i, own->getStylesheets().size()), sheet);
+            // Its scene has the style sheets of the owner's scene, those alone (JavaFX 21, PopupSheetsLab).
+            if (const auto own = getScene(), from = owner.getScene(); own && from && !std::ranges::equal(own->getStylesheets(), from->getStylesheets()))
+                own->getStylesheets().setAll(std::vector<std::string>(from->getStylesheets().begin(), from->getStylesheets().end()));
             if (auto* parent = dynamic_cast<PopupWindow*>(&owner))
                 parent->children_.push_back(this);
             aboutToLayOut();

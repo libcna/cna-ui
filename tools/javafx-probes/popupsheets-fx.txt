@@ -1,0 +1,8 @@
+owner [dark.css]: menu scene [dark.css], menu root [], menu skin node [context-menu]
+    dialog scene [dark.css], dialog pane [dark.css]
+owner [light.css]: menu scene [light.css], menu root [], menu skin node [context-menu]
+    dialog scene [light.css], dialog pane [dark.css]
+owner []: menu scene [], menu root [], menu skin node [context-menu]
+    dialog scene [], dialog pane [dark.css]
+own sheet on the menu scene, owner [dark.css]: menu scene [dark.css]
+hidden dialog has a scene: false
