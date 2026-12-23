@@ -18,6 +18,7 @@ namespace cnaui::detail
         double descent = 0; ///< positive, below the baseline
         double lineGap = 0;
         double xHeight = 0;
+        double capHeight = 0;         ///< the height of capital letters
         double underlinePosition = 0; ///< positive, below the baseline
         double underlineThickness = 0;
         [[nodiscard]] double lineHeight() const { return ascent + descent + lineGap; }

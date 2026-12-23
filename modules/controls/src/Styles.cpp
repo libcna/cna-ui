@@ -400,7 +400,7 @@ namespace cnaui::scene::control
 .pagination > .pagination-control { -fx-alignment: center; -fx-padding: 0; -fx-spacing: 0; -fx-font-size: 0.917em; }
 .pagination-control > .control-box { -fx-alignment: center; -fx-spacing: 2; -fx-padding: 0.416667em 0 0 0; }
 .control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 1.8em; -fx-min-height: 1.8em; }
-.pagination-control > .page-information { -fx-padding: 0.375em 0 0 0; }
+.pagination-control > .page-information { -fx-font-size: 0.9em; -fx-padding: 0.42em 0 0 0; } /* a font of 10.7, as measured in JavaFX */
 .pagination.bullet > .pagination-control > .control-box > .number-button { -fx-min-width: 1em; -fx-min-height: 1em; -fx-max-width: 1em; -fx-max-height: 1em; -fx-background-radius: 1em; -fx-text-fill: transparent; -fx-font-size: 0.6em; }
 .pagination:focused > .pagination-control > .control-box > .number-button:selected { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; -fx-color: -fx-accent; }
 

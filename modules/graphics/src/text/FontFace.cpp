@@ -85,6 +85,8 @@ namespace cnaui::detail
                 widthClass_ = os2->usWidthClass;
             if (os2->version >= 2 && os2->sxHeight > 0)
                 metrics_.xHeight = os2->sxHeight / em;
+            if (os2->version >= 2 && os2->sCapHeight > 0)
+                metrics_.capHeight = os2->sCapHeight / em;
         }
         hb_face_t* hbFace = hb_face_create(handles_->blob, static_cast<unsigned>(face->face_index & 0xFFFF));
         handles_->font = hb_font_create(hbFace);

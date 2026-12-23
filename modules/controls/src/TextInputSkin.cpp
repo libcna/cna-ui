@@ -552,17 +552,21 @@ namespace cnaui::scene::control
             {
                 return left + field().getPrefColumnCount() * columnWidth() + right; // not rounded, as in JavaFX: 170.25 for 12 columns
             }
-            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; } // whole pixels, as in JavaFX
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + TextLayout::controlLine(input().getFont()).height + bottom; } // whole pixels, as in JavaFX
             [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + right; } // as in JavaFX: 16
-            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(lineHeight() - 1e-6) + bottom; }
+            [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + TextLayout::controlLine(input().getFont()).height + bottom; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
-            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + TextLayout("x", input().getFont()).baseline(); }
+            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + TextLayout::controlLine(input().getFont()).baseline; }
             void layoutChildren(double x, double y, double w, double h) override
             {
+                // A line in whole pixels with its baseline at a whole pixel, as the text of a label has it: see
+                // TextLayout::controlLine().
                 const double line = lineHeight();
+                const auto whole = TextLayout::controlLine(input().getFont());
                 const auto pos = field().getAlignment().getVpos();
-                const double free = h - line;
-                frame_->resizeRelocate(x, y + std::round(pos == geometry::VPos::TOP ? 0 : pos == geometry::VPos::BOTTOM ? free : free / 2), w, line);
+                const double free = h - whole.height;
+                const double above = whole.baseline - TextLayout("x", input().getFont()).baseline();
+                frame_->resizeRelocate(x, y + std::round(pos == geometry::VPos::TOP ? 0 : pos == geometry::VPos::BOTTOM ? free : free / 2) + above, w, line);
                 clip_->resize(w, line);
                 view_->resize(std::max(w, view_->prefWidth(-1)), line);
                 showCaret();

@@ -230,3 +230,33 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
             EXPECT_EQ(ours, expected);
     }
 }
+
+// The height of a label of one line and of two lines and its baseline for 25 sizes of DejaVu Sans, as JavaFX 21 tells
+// them (~/deps/cnaui-javafx-probes/LineLab3.java): the text is centred on the height of the capital letters and every
+// part counts in whole pixels, see TextLayout::controlLine().
+TEST_F(FilledSizesLikeJavaFX, TheLinesOfLabels)
+{
+    struct Case
+    {
+        double size;
+        int one, two, baseline;
+    };
+    const Case cases[] = {{6.0, 9, 18, 7}, {7.0, 9, 18, 7}, {8.0, 10, 20, 8}, {8.3, 10, 20, 8}, {9.0, 11, 22, 9}, {10.0, 14, 28, 11}, {11.0, 14, 28, 11}, {11.9, 15, 30, 12}, {12.0, 15, 30, 12}, {13.0, 16, 32, 13}, {13.5, 16, 32, 13}, {14.0, 18, 36, 14}, {15.0, 19, 38, 15}, {15.2, 19, 38, 15}, {16.0, 20, 40, 16}, {17.0, 21, 42, 17}, {18.0, 21, 42, 17}, {18.3, 24, 48, 19}, {20.0, 25, 50, 20}, {22.0, 26, 52, 21}, {24.0, 30, 60, 24}, {28.0, 35, 70, 28}, {32.0, 40, 80, 32}, {40.0, 49, 98, 39}, {48.0, 59, 118, 47}};
+    auto box = std::make_shared<VBox>();
+    std::vector<std::pair<std::shared_ptr<Label>, std::shared_ptr<Label>>> labels;
+    for (const auto& c : cases)
+    {
+        labels.emplace_back(std::make_shared<Label>("Xg"), std::make_shared<Label>("Xg\nXg"));
+        labels.back().first->setFont(cnaui::scene::text::Font::font("DejaVu Sans", c.size));
+        labels.back().second->setFont(cnaui::scene::text::Font::font("DejaVu Sans", c.size));
+        box->getChildren().addAll({labels.back().first, labels.back().second});
+    }
+    show(box, 300, 3000);
+    frame();
+    for (std::size_t i = 0; i < std::size(cases); ++i)
+    {
+        EXPECT_EQ(labels[i].first->prefHeight(-1), cases[i].one) << "size " << cases[i].size;
+        EXPECT_EQ(labels[i].second->prefHeight(-1), cases[i].two) << "two lines, size " << cases[i].size;
+        EXPECT_EQ(labels[i].first->getBaselineOffset(), cases[i].baseline) << "baseline, size " << cases[i].size;
+    }
+}

@@ -532,6 +532,20 @@ namespace cnaui::detail
 
     double TextLayout::lineHeight(const Font& font) { return font.face()->metrics().lineHeight() * font.getSize(); }
 
+    // As measured in JavaFX 21 for many sizes of several fonts (LineLab2.java and LineLab3.java among the probes): the
+    // text of a control is centred on the height of its capital letters, with as much above them as there is below the
+    // baseline, and every part counts in whole pixels, a quarter of a pixel being enough for the next one. So a line is
+    // 16 high with its baseline at 13 in DejaVu Sans of 13 pixels, and 14 with 11 at 10 pixels.
+    TextLayout::ControlLine TextLayout::controlLine(const Font& font)
+    {
+        const auto& metrics = font.face()->metrics();
+        const double size = font.getSize();
+        const auto whole = [](double value) { return std::floor(value + 0.75); };
+        // A font that does not tell the height of its capital letters: DejaVu Sans has 0.729 of the size.
+        const double capitals = whole((metrics.capHeight > 0 ? metrics.capHeight : 0.729) * size), below = whole(metrics.descent * size);
+        return {capitals + 2 * below, capitals + below, whole(metrics.lineGap * size)};
+    }
+
     std::string truncateText(const std::string& text, const Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords)
     {
         if (TextLayout::measure(text, font) <= width + 0.01)

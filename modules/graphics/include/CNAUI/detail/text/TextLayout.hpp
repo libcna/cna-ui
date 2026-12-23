@@ -89,6 +89,13 @@ namespace cnaui::detail
         /// Width of a single line of text.
         [[nodiscard]] static double measure(const std::string& text, const scene::text::Font& font);
         [[nodiscard]] static double lineHeight(const scene::text::Font& font);
+        /// The line of the text of a control, in whole pixels: its height, where its baseline is, and the room between
+        /// two lines.
+        struct ControlLine
+        {
+            double height = 0, baseline = 0, gap = 0;
+        };
+        [[nodiscard]] static ControlLine controlLine(const scene::text::Font& font);
 
     private:
         struct Item;

@@ -196,9 +196,10 @@ page describes what is different although the name is the same.
   JavaFX.
 - **Controls that hold something** have the sizes of JavaFX 21 with the same font (`tests/unit/FilledSizeTests.cpp`, 28
   controls with the sizes of some of their parts): a button with a graphic, a wrapped label, lists, trees and tables with
-  rows, tabs, tool bars, menu bars, button bars and more. The lines of a label are a whole number of pixels high and its
-  baseline is at a whole pixel (16 and 13 with a font of 13; with other sizes of the font JavaFX has other numbers, which
-  follow no simple rule: 14 and 11 at 10, 18 and 14 at 14, 25 and 20 at 20). A row of a list or of a tree is as high as what
+  rows, tabs, tool bars, menu bars, button bars and more. The text of a control is centred on the height of its capital letters, as measured in JavaFX for
+  many sizes of several fonts: a line is as high as the capital letters and twice what is below the baseline, the baseline
+  is below the capital letters and once that, and every part counts in whole pixels, a quarter of a pixel being enough for
+  the next one (16 and 13 with DejaVu Sans of 13 pixels, 14 and 11 at 10, 25 and 20 at 20). A row of a list or of a tree is as high as what
   it shows (22), a row of a table 24, the heading of a table 26. Named in the test as different: the width of a table column,
   the marks of a slider, some least sizes.
 - **Insets that are no whole pixels.** As measured in JavaFX 21 (`tests/unit/LayoutSnapTests.cpp`), a `Region`, a `Pane`, a
