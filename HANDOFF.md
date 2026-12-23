@@ -142,8 +142,10 @@ These were decided by the owner and are not to be asked again.
 - The order of work: 2D parity first, 3D after it (owner, 2026-12-23).
 - Sample applications of others ported to CNAUI are standalone programs in their own repository,
   `libcna/cna-ui-samples` (next to this one, it builds CNAUI from `../cna-ui`), not part of CNAUI (owner, 2026-12-23).
-  Only permissive licenses, the original next to the port, nothing from `openjdk/jfx` (Ensemble8, the Monkey
-  Tester). A gap that a port shows is closed here, measured and tested as any other step.
+  Only permissive licenses, the original next to the port. Ensemble8, whose samples lie in `openjdk/jfx` under the BSD
+  license, is ported there on the owner's decision (2026-12-23), from a checkout of `apps/samples/Ensemble8` alone; for
+  CNAUI itself the rule "no source of OpenJFX" stays. A gap that a port shows is closed here, measured in JavaFX and
+  tested as any other step.
 
 ## 5. How a step is done
 
@@ -227,6 +229,8 @@ Behaviour and structure:
   animations of progress bars and tabs, `-fx-opaque-insets`.
 - `Node::toString()` of shapes and texts lacks the geometry that JavaFX writes.
 - The bounds in the parent of a rotated arc, curve or path are those of the turned box; JavaFX turns the outline.
+- The lines of `GridPane.setGridLinesVisible(true)` lie as in JavaFX but are blue; JavaFX draws them grey (136 on a
+  background of 244), seen in the GridPane sample of Ensemble8.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.
 - An axis without a chart tells side `BOTTOM` where JavaFX tells null.
 - Native Wayland: an undecorated stage cannot be moved by a title bar of the application; leaving full screen puts
