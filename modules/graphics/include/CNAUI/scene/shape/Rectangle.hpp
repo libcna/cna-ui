@@ -40,7 +40,7 @@ namespace cnaui::scene::shape
         css::OwnedProperty<double> y_{this, "y", 0.0, [this] { shapeChanged(); }};
         css::OwnedProperty<double> width_{this, "width", 0.0, [this] { shapeChanged(); }};
         css::OwnedProperty<double> height_{this, "height", 0.0, [this] { shapeChanged(); }};
-        css::OwnedProperty<double> arcWidth_{this, "arcWidth", 0.0, [this] { shapeChanged(); }};
-        css::OwnedProperty<double> arcHeight_{this, "arcHeight", 0.0, [this] { shapeChanged(); }};
+        css::StyleableProperty<double> arcWidth_{this, this, "arcWidth", "-fx-arc-width", 0.0, [this] { shapeChanged(); }};
+        css::StyleableProperty<double> arcHeight_{this, this, "arcHeight", "-fx-arc-height", 0.0, [this] { shapeChanged(); }};
     };
 }

@@ -9,6 +9,11 @@
 #include "CNAUI/scene/shape/Shape.hpp"
 #include "CNAUI/scene/text/Font.hpp"
 
+namespace cnaui::css
+{
+    CNAUI_STYLE_ENUM(scene::text::TextBoundsType, {"logical", E::LOGICAL}, {"visual", E::VISUAL}, {"logical-vertical-center", E::LOGICAL_VERTICAL_CENTER})
+}
+
 namespace cnaui::scene::text
 {
     /// The character at a point; see Text::hitTest(). Indices are byte offsets into the UTF-8 text.
@@ -127,7 +132,7 @@ namespace cnaui::scene::text
         css::StyleableProperty<double> lineSpacing_;
         css::StyleableProperty<int> tabSize_;
         css::StyleableProperty<bool> underline_, strikethrough_;
-        css::OwnedProperty<text::TextBoundsType> boundsType_{this, "boundsType", text::TextBoundsType::LOGICAL, [this] { placeChanged(); }};
+        css::StyleableProperty<text::TextBoundsType> boundsType_{this, this, "boundsType", "-fx-bounds-type", text::TextBoundsType::LOGICAL, [this] { placeChanged(); }};
         css::StyleableProperty<text::FontSmoothingType> fontSmoothingType_{this, this, "fontSmoothingType", "-fx-font-smoothing-type", text::FontSmoothingType::GRAY};
         css::OwnedProperty<int> selectionStart_{this, "selectionStart", -1, [this] { valuesChanged(); requestRepaint(); }}, selectionEnd_{this, "selectionEnd", -1, [this] { valuesChanged(); requestRepaint(); }},
             caretPosition_{this, "caretPosition", -1, [this] { valuesChanged(); }};

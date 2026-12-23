@@ -973,6 +973,9 @@ namespace cnaui::detail
     {
         if (table_ != nullptr && table_->getFixedCellSize() > 0)
             return table_->getFixedCellSize();
+        // As in JavaFX a row is as high as -fx-cell-size says, unless that is the 24 that stands for "as high as its cells".
+        if (const double asked = std::as_const(getSkinnable()).cellSizeOfSkin(); asked != 24.0)
+            return asked;
         double height = 0;
         for (std::size_t i = 0; i < cells_.size() && i < table_->leaves().size(); ++i)
             height = std::max(height, cells_[i]->prefHeight(table_->leaves()[i]->getWidth()));

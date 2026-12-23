@@ -28,7 +28,13 @@ namespace cnaui::scene::control
           index_(this, "index", -1, [this] {
               pseudoClassStateChanged(pseudo("even"), getIndex() >= 0 && getIndex() % 2 == 0);
               pseudoClassStateChanged(pseudo("odd"), getIndex() % 2 == 1);
-          })
+          }),
+          cellSize_(this, this, "cellSize", "-fx-cell-size", 24.0,
+                    [this] {
+                        requestLayout();
+                        if (auto* parent = getParent())
+                            parent->requestLayout();
+                    })
     {
         getStyleClass().setAll("cell");
         pseudoClassStateChanged(pseudo("empty"), true);
@@ -228,7 +234,12 @@ namespace cnaui::scene::control::skin
         if (getFixedCellSize() > 0)
             return getFixedCellSize();
         const bool biased = cell.getContentBias().has_value();
-        return std::max(1.0, snapSize(isVertical() ? cell.prefHeight(biased ? breadth : -1) : cell.prefWidth(biased ? breadth : -1)));
+        double size = isVertical() ? cell.prefHeight(biased ? breadth : -1) : cell.prefWidth(biased ? breadth : -1);
+        // As in JavaFX the cell of a list is at least as large as -fx-cell-size says, which is 24 by default; the cells
+        // of trees and tables do not look at it, the rows of tables do so themselves.
+        if (cell.getTypeSelector() == "ListCell")
+            size = std::max(size, cell.cellSizeOfSkin());
+        return std::max(1.0, snapSize(size));
     }
     double VirtualFlow::sizeOf(int index) { return getFixedCellSize() > 0 ? getFixedCellSize() : sizeOf(*cell(index), measure_); }
     double VirtualFlow::breadthOf(const CellBase& cell) const { return snapSize(isVertical() ? cell.prefWidth(-1) : cell.prefHeight(-1)); }

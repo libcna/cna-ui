@@ -161,6 +161,15 @@ page describes what is different although the name is the same.
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.
+- **Properties of style sheets.** Of the 175 properties that the nodes of JavaFX 21 list (`getCssMetaData()` of every node with
+  its skin), these are not read here: those of a `Pagination` (`-fx-arrows-visible`, `-fx-tooltip-visible`,
+  `-fx-page-information-visible`, `-fx-page-information-alignment`, `-fx-arrow-button-gap`), `-fx-color-label-visible` and
+  `-fx-color-rect-*` of a `ColorPicker`, the animations of a progress bar, of a progress indicator and of tabs
+  (`-fx-indeterminate-bar-*`, `-fx-indeterminate-segment-count`, `-fx-spin-enabled`, `-fx-open-tab-animation`,
+  `-fx-close-tab-animation`), `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension
+  (`-fx-scale-z`, `-fx-translate-z`). `-fx-cell-size` works as measured in JavaFX (`tests/unit/CssPropertyTests.cpp`): the cell
+  of a list is at least that large, the row of a table exactly that high, the cells of trees and tables do not look at it, and
+  a fixed cell size wins.
 - **What an FXML document may set.** `tests/data/javafx-writable.txt` names the setters, lists and static setters of every class
   of JavaFX 21; `tests/unit/FxmlCoverageTests.cpp` holds each of them against the descriptions for FXML and names those that a
   document cannot set here, with the reason: the third dimension, objects that only a program makes (factories, selection models,

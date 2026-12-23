@@ -233,7 +233,7 @@ namespace cnaui::scene::control
     }
 
     DatePicker::DatePicker(LocalDate value)
-        : dayCellFactory_(this, "dayCellFactory", nullptr), showWeekNumbers_(this, "showWeekNumbers", false),
+        : dayCellFactory_(this, "dayCellFactory", nullptr), showWeekNumbers_(this, this, "showWeekNumbers", "-fx-show-week-numbers", false),
           converter_(this, "converter", std::make_shared<util::converter::LocalDateStringConverter>(), [this] { showInEditor(); })
     {
         getStyleClass().add("date-picker");

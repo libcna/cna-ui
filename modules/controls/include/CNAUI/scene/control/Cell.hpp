@@ -25,6 +25,10 @@ namespace cnaui::scene::control
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Cell"; }
         /// @internal Shows that the item has the keyboard.
         void showFocused(bool focused);
+        /// @internal What a style sheet asks for with `-fx-cell-size`, 24 unless it says otherwise. In JavaFX the property
+        /// belongs to the skin: skin::CellSkinBase::cellSizeProperty().
+        [[nodiscard]] beans::property::ReadOnlyProperty<double>& cellSizeOfSkin() { return cellSize_; }
+        [[nodiscard]] double cellSizeOfSkin() const { return cellSize_.get(); }
         /// Adds INDEX (int), unless the cell shows no item, and SELECTED.
         [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
         {
@@ -45,6 +49,7 @@ namespace cnaui::scene::control
         css::StoredProperty<bool> empty_, selected_, editing_;
         css::OwnedProperty<bool> editable_;
         css::StoredProperty<int> index_;
+        css::StyleableProperty<double> cellSize_;
     };
 
     /// Shows one item of a control with many items. A few cells are used again and again for the

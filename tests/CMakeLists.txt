@@ -39,6 +39,7 @@ add_executable(cnaui_unit_tests
     unit/SceneGraphTests.cpp
     unit/DefaultsTests.cpp
     unit/FxmlCoverageTests.cpp
+    unit/CssPropertyTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp

@@ -31,7 +31,8 @@ namespace cnaui::scene::control
         Spinner() : Spinner(FactoryPtr()) {}
         explicit Spinner(FactoryPtr factory)
             : valueFactory_(this, "valueFactory", nullptr, [this] { watchFactory(); }), value_(this, "value", T()), editable_(this, "editable", false),
-              initialDelay_(this, "initialDelay", util::Duration::millis(300)), repeatDelay_(this, "repeatDelay", util::Duration::millis(60))
+              initialDelay_(this, this, "initialDelay", "-fx-initial-delay", util::Duration::millis(300)),
+              repeatDelay_(this, this, "repeatDelay", "-fx-repeat-delay", util::Duration::millis(60))
         {
             this->getStyleClass().setAll("spinner");
             this->setAccessibleRole(AccessibleRole::SPINNER);
@@ -139,7 +140,7 @@ namespace cnaui::scene::control
         css::OwnedProperty<FactoryPtr> valueFactory_;
         css::StoredProperty<T> value_;
         css::OwnedProperty<bool> editable_;
-        css::OwnedProperty<util::Duration> initialDelay_, repeatDelay_;
+        css::StyleableProperty<util::Duration> initialDelay_, repeatDelay_;
         util::ScopedSubscription watch_;
     };
 

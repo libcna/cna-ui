@@ -45,7 +45,7 @@ namespace cnaui::scene::control
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
         css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
         css::OwnedProperty<DayCellFactory> dayCellFactory_;
-        css::OwnedProperty<bool> showWeekNumbers_;
+        css::StyleableProperty<bool> showWeekNumbers_;
         css::OwnedProperty<std::shared_ptr<util::StringConverter<LocalDate>>> converter_;
     };
 }
