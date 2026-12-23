@@ -88,6 +88,9 @@ page describes what is different although the name is the same.
   `ListView` loses its selection when all items are replaced and keeps the selected place when single items are; a `TableView` stays
   with the selected item and loses the selection when that item is gone. When the selected row is removed, the row before it is
   selected. JavaFX subtracts the number of removed rows from the index instead, which is another row when several are removed at once.
+- **`lookup()` and `lookupAll()`** find what they find in JavaFX 21 (`tests/unit/LookupTests.cpp`), in the order of the tree and without
+  regard to pseudo classes, as there. Several selectors with commas between them find the nodes of all of them, where JavaFX finds
+  nothing. The inner parts of controls have the names of the table of each control.
 - **Bounds and coordinates** of nodes with transforms, effects, clips and groups are those of JavaFX 21
   (`tests/unit/CoordinateTests.cpp`): the bounds of a turned group are as small as its children, a circle stays round, and a
   shadow or a blur reaches as far as there. `Region::contains()` asks for the box of the region itself; JavaFX also says yes

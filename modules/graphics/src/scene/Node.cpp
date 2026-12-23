@@ -5,6 +5,8 @@
 #include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
 
+#include <utility>
+#include <cctype>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -248,7 +250,32 @@ namespace cnaui::scene
 
     std::vector<NodePtr> Node::lookupAll(const std::string& selector)
     {
-        const auto sheet = css::CssParser().parse(selector + "{}");
+        // As in JavaFX, a search knows nothing of states: ".check-box:selected" finds every check box, ":hover" every
+        // node. So the pseudo classes are left out, and a part that has nothing else stands for anything.
+        std::string plain;
+        bool only = false; // the part so far is nothing but pseudo classes
+        const auto part = [&] {
+            if (std::exchange(only, false))
+                plain += '*';
+        };
+        for (std::size_t i = 0; i < selector.size(); ++i)
+        {
+            const char c = selector[i];
+            if (c == ':')
+            {
+                only = plain.empty() || plain.back() == ' ' || plain.back() == '>' || plain.back() == ',' || only;
+                while (i + 1 < selector.size() && (std::isalnum(static_cast<unsigned char>(selector[i + 1])) != 0 || selector[i + 1] == '-' || selector[i + 1] == '_'))
+                    ++i;
+                continue;
+            }
+            if (c == ' ' || c == '>' || c == ',')
+                part();
+            else
+                only = false;
+            plain += c;
+        }
+        part();
+        const auto sheet = css::CssParser().parse(plain + "{}");
         std::vector<NodePtr> result;
         if (sheet->getRules().empty())
             return result;
