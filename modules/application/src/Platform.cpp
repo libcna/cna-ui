@@ -77,6 +77,13 @@ namespace cnaui::application
             throw std::invalid_argument("Platform.isKeyLocked: only for CAPS and NUM_LOCK");
         return std::nullopt;
     }
+    bool Platform::isAccessibilityActive() { return accessibilityActiveProperty().get(); }
+    beans::property::ReadOnlyBooleanProperty& Platform::accessibilityActiveProperty()
+    {
+        static beans::property::BooleanProperty active(nullptr, "accessibilityActive", false);
+        return active;
+    }
+
     void Platform::requestNextPulse()
     {
         for (stage::Window* window : stage::Window::getWindows())

@@ -110,6 +110,7 @@ namespace cnaui::scene::control::skin
         };
         std::shared_ptr<Sheet> sheet_, view_;
         std::shared_ptr<ScrollBar> lengthBar_, breadthBar_;
+        NodePtr corner_; ///< fills the place between the two bars
         std::map<int, CellPtr> active_; ///< measured or shown in this layout
         std::vector<CellPtr> spare_, visible_;
         mutable CellPtr probe_;

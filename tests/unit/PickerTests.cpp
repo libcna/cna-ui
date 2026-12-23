@@ -251,6 +251,15 @@ TEST_F(Pickers, CellsWithCheckBoxes)
     EXPECT_TRUE(one->isSelected());
     EXPECT_TRUE(root->isIndeterminate());
     EXPECT_TRUE(boxes(tree)[0]->isIndeterminate());
+    {
+        using State = cnaui::scene::AccessibleAttribute::ToggleState;
+        const auto cells = tree->lookupAll(".check-box-tree-cell");
+        ASSERT_GE(cells.size(), 3U);
+        const auto toggle = [&](std::size_t i) { return std::any_cast<State>(cells[i]->queryAccessibleAttribute(cnaui::scene::AccessibleAttribute::TOGGLE_STATE)); };
+        EXPECT_EQ(toggle(0), State::INDETERMINATE);
+        EXPECT_EQ(toggle(1), State::CHECKED);
+        EXPECT_EQ(toggle(2), State::UNCHECKED);
+    }
     two->setSelected(true);
     EXPECT_TRUE(root->isSelected());
     EXPECT_FALSE(root->isIndeterminate());

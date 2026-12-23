@@ -136,7 +136,13 @@ namespace cnaui::detail
             }
         }
         if (best == nullptr)
+        {
+            // Not a family: the full name of one font, such as "DejaVu Sans Bold", which says its style itself.
+            for (auto& entry : entries_)
+                if (lower(entry.name) == family)
+                    return open(entry);
             return nullptr;
+        }
         const auto face = open(*best);
         const bool bold = weight >= 600 && face->weight() < 600, slant = italic && !face->italic();
         return bold || slant ? face->synthesized(bold, slant) : face;
@@ -224,10 +230,31 @@ namespace cnaui::detail
 
 namespace cnaui::scene::text
 {
+    namespace
+    {
+        bool same(std::string_view a, std::string_view b)
+        {
+            return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+        }
+        /// The families that every system has, whatever font stands behind them.
+        bool logical(std::string_view family)
+        {
+            for (const char* name : {"", "System", "Serif", "SansSerif", "sans-serif", "Monospaced", "monospace", "Dialog"})
+                if (same(family, name))
+                    return true;
+            return false;
+        }
+    }
+
     Font::Font(const std::string& family, FontWeight weight, FontPosture posture, double size)
         : family_(family), weight_(weight), posture_(posture), size_(size < 0 ? DEFAULT_SIZE : size),
           face_(detail::FontDatabase::instance().find(family, weight.getWeight(), posture == FontPosture::ITALIC))
     {
+        // As JavaFX tells it: the family of the face that was found, by its family or by its full name such as
+        // "DejaVu Sans Bold"; a family that is not there is the System family.
+        if (logical(family_))
+            return;
+        family_ = same(face_->family(), family_) || same(detail::fullName(*face_), family_) ? face_->family() : "System";
     }
 
     Font Font::loadFont(const std::string& path, double size)
@@ -250,15 +277,8 @@ namespace cnaui::scene::text
     std::vector<std::string> Font::getFamilies() { return detail::FontDatabase::instance().families(); }
     std::vector<std::string> Font::getFontNames() { return detail::FontDatabase::instance().names({}); }
     std::vector<std::string> Font::getFontNames(const std::string& family) { return detail::FontDatabase::instance().names(family); }
-    std::string Font::getName() const { return detail::fullName(*face_); }
-
-    namespace
-    {
-        bool same(std::string_view a, std::string_view b)
-        {
-            return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
-        }
-    }
+    /// A logical family has the name and the styles of JavaFX: "System Regular", "Serif Bold Italic".
+    std::string Font::getName() const { return logical(family_) ? family_ + " " + getStyle() : detail::fullName(*face_); }
     std::optional<FontWeight> FontWeight::findByName(std::string_view name)
     {
         static constexpr std::pair<std::string_view, Value> names[] = {
@@ -276,5 +296,11 @@ namespace cnaui::scene::text
             return REGULAR;
         return same(name, "Italic") ? std::optional(ITALIC) : std::nullopt;
     }
-    std::string Font::getStyle() const { return face_->styleName(); }
+    std::string Font::getStyle() const
+    {
+        if (!logical(family_))
+            return face_->styleName();
+        const bool bold = face_->weight() >= 600, italic = face_->italic();
+        return bold && italic ? "Bold Italic" : bold ? "Bold" : italic ? "Italic" : "Regular";
+    }
 }

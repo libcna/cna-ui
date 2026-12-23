@@ -130,7 +130,17 @@ namespace cnaui::scene::control
     {
         if (attribute == AccessibleAttribute::HELP)
             return !getAccessibleHelp().empty() ? getAccessibleHelp() : getTooltip() ? getTooltip()->getText() : std::string();
+        if (const auto skin = getSkin())
+            if (auto answer = skin->queryAccessibleAttribute(attribute, parameters); answer.has_value())
+                return answer;
         return Region::queryAccessibleAttribute(attribute, parameters);
+    }
+
+    void Control::executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters)
+    {
+        if (const auto skin = getSkin())
+            skin->executeAccessibleAction(action, parameters);
+        Region::executeAccessibleAction(action, parameters);
     }
 
     void Control::installMenuKeys()
@@ -268,6 +278,9 @@ namespace cnaui::scene::control
                     return child->getLayoutBounds().getMinY() + child->getLayoutY() + offset;
         return Node::BASELINE_OFFSET_SAME_AS_HEIGHT;
     }
+
+    std::any Skin::queryAccessibleAttribute(AccessibleAttribute, const std::vector<std::any>&) { return {}; }
+    void Skin::executeAccessibleAction(AccessibleAction, const std::vector<std::any>&) {}
 
     void Skin::layoutChildren(double x, double y, double w, double h)
     {

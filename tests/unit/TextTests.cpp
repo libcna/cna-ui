@@ -167,7 +167,23 @@ TEST(Font, SynthesizesMissingFaces)
 TEST(Fonts, NamesOfFonts)
 {
     using cnaui::scene::text::Font;
-    EXPECT_EQ(Font().getName(), "DejaVu Sans");
+    // As JavaFX 21 names them (~/deps/cnaui-javafx-probes/FontStyleLab.java): family | name | style.
+    const auto names3 = [](const Font& f) { return f.getFamily() + " | " + f.getName() + " | " + f.getStyle(); };
+    using cnaui::scene::text::FontPosture;
+    using cnaui::scene::text::FontWeight;
+    EXPECT_EQ(names3(Font()), "System | System Regular | Regular");
+    EXPECT_EQ(names3(Font::font("System", FontWeight::BOLD, 13)), "System | System Bold | Bold");
+    EXPECT_EQ(names3(Font::font("System", FontPosture::ITALIC, 13)), "System | System Italic | Italic");
+    EXPECT_EQ(names3(Font::font("System", FontWeight::BOLD, FontPosture::ITALIC, 13)), "System | System Bold Italic | Bold Italic");
+    EXPECT_EQ(names3(Font::font("DejaVu Sans", 13)), "DejaVu Sans | DejaVu Sans | Book");
+    EXPECT_EQ(names3(Font::font("DejaVu Sans", FontWeight::BOLD, 13)), "DejaVu Sans | DejaVu Sans Bold | Bold");
+    EXPECT_EQ(names3(Font::font("dejavu sans", 13)), "DejaVu Sans | DejaVu Sans | Book");
+    EXPECT_EQ(names3(Font::font("Monospaced", 13)), "Monospaced | Monospaced Regular | Regular");
+    EXPECT_EQ(names3(Font::font("Serif", FontWeight::BOLD, 13)), "Serif | Serif Bold | Bold");
+    EXPECT_EQ(names3(Font::font("SansSerif", 13)), "SansSerif | SansSerif Regular | Regular");
+    EXPECT_EQ(names3(Font::font("No Such Family", 13)), "System | System Regular | Regular");
+    EXPECT_EQ(names3(Font("DejaVu Sans Bold", 13)), "DejaVu Sans | DejaVu Sans Bold | Bold");
+    EXPECT_EQ(names3(Font("Nothing", 13)), "System | System Regular | Regular");
     const auto names = Font::getFontNames("DejaVu Sans");
     EXPECT_NE(std::ranges::find(names, "DejaVu Sans Bold"), names.end());
     EXPECT_NE(std::ranges::find(names, "DejaVu Sans"), names.end());

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "CNAUI/css/converter/Converters.hpp"
 #include "CNAUI/scene/Node.hpp"
 #include "CNAUI/event/ActionEvent.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
@@ -24,36 +25,11 @@ namespace cnaui::scene
     {
         using EffectPtr = std::shared_ptr<effect::Effect>;
 
-        /// dropshadow( <blur-type> , <color> , <radius> , <spread> , <offset-x> , <offset-y> ) and the same with innershadow
         std::optional<std::pair<EffectPtr, css::StyleOrigin>> readEffect(const css::StyleLookup& styles, const EffectPtr&)
         {
             static const css::NameId name = css::nameId("-fx-effect");
             const auto found = styles.find(name, false);
-            if (!found)
-                return std::nullopt;
-            const auto& v = found->value;
-            const bool inner = v.text == "innershadow";
-            const auto color = v.kind == css::CssValue::Kind::Function && (inner || v.text == "dropshadow") && v.items.size() == 6 ? css::toColor(v.items[1]) : std::nullopt;
-            if (!color)
-                return std::pair(EffectPtr(), found->origin);
-            const auto size = [&](std::size_t i) { return css::toSize(v.items[i], styles.units()).value_or(0); };
-            const auto type = v.items[0].isIdentifier("gaussian")       ? effect::BlurType::GAUSSIAN
-                              : v.items[0].isIdentifier("one-pass-box") ? effect::BlurType::ONE_PASS_BOX
-                              : v.items[0].isIdentifier("two-pass-box") ? effect::BlurType::TWO_PASS_BOX
-                                                                        : effect::BlurType::THREE_PASS_BOX;
-            // The same declaration gives the same effect, so that applying styles again changes nothing.
-            using Key = std::tuple<bool, effect::BlurType, double, double, double, double, double, double, double, double>;
-            static std::map<Key, std::weak_ptr<effect::Effect>> known;
-            const Key key(inner, type, color->getRed(), color->getGreen(), color->getBlue(), color->getOpacity(), size(2), size(3), size(4), size(5));
-            EffectPtr effect = known[key].lock();
-            if (!effect)
-            {
-                std::erase_if(known, [](const auto& item) { return item.second.expired(); });
-                effect = inner ? EffectPtr(std::make_shared<effect::InnerShadow>(type, *color, size(2), size(3), size(4), size(5)))
-                               : EffectPtr(std::make_shared<effect::DropShadow>(type, *color, size(2), size(3), size(4), size(5)));
-                known[key] = effect;
-            }
-            return std::pair(effect, found->origin);
+            return found ? std::optional(std::pair(css::toEffect(found->value, styles.units()), found->origin)) : std::nullopt;
         }
     }
 
@@ -771,5 +747,37 @@ namespace cnaui::scene
     {
         static const std::vector<NodePtr> none;
         return none;
+    }
+}
+
+namespace cnaui::css
+{
+    /// dropshadow( <blur-type> , <color> , <radius> , <spread> , <offset-x> , <offset-y> ) and the same with innershadow
+    std::shared_ptr<scene::effect::Effect> toEffect(const CssValue& v, const Units& units)
+    {
+        using namespace scene;
+        using EffectPtr = std::shared_ptr<effect::Effect>;
+        const bool inner = v.text == "innershadow";
+        const auto color = v.kind == css::CssValue::Kind::Function && (inner || v.text == "dropshadow") && v.items.size() == 6 ? css::toColor(v.items[1]) : std::nullopt;
+        if (!color)
+            return nullptr;
+        const auto size = [&](std::size_t i) { return css::toSize(v.items[i], units).value_or(0); };
+        const auto type = v.items[0].isIdentifier("gaussian")       ? effect::BlurType::GAUSSIAN
+                          : v.items[0].isIdentifier("one-pass-box") ? effect::BlurType::ONE_PASS_BOX
+                          : v.items[0].isIdentifier("two-pass-box") ? effect::BlurType::TWO_PASS_BOX
+                                                                    : effect::BlurType::THREE_PASS_BOX;
+        // The same declaration gives the same effect, so that applying styles again changes nothing.
+        using Key = std::tuple<bool, effect::BlurType, double, double, double, double, double, double, double, double>;
+        static std::map<Key, std::weak_ptr<effect::Effect>> known;
+        const Key key(inner, type, color->getRed(), color->getGreen(), color->getBlue(), color->getOpacity(), size(2), size(3), size(4), size(5));
+        EffectPtr effect = known[key].lock();
+        if (!effect)
+        {
+            std::erase_if(known, [](const auto& item) { return item.second.expired(); });
+            effect = inner ? EffectPtr(std::make_shared<effect::InnerShadow>(type, *color, size(2), size(3), size(4), size(5)))
+                           : EffectPtr(std::make_shared<effect::DropShadow>(type, *color, size(2), size(3), size(4), size(5)));
+            known[key] = effect;
+        }
+        return effect;
     }
 }

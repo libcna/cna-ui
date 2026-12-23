@@ -68,6 +68,9 @@ TEST(ApplicationTest, EndsWhenTheWindowIsClosed)
     run<App>();
     EXPECT_EQ(journal, "init start later stop");
     EXPECT_FALSE(Platform::isFxApplicationThread());
+    // No screen reader gets anything from CNAUI, and the property says so.
+    EXPECT_FALSE(Platform::isAccessibilityActive());
+    EXPECT_FALSE(Platform::accessibilityActiveProperty().get());
 }
 
 TEST(ApplicationTest, ExitAndErrors)

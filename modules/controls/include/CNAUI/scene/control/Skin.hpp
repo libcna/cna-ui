@@ -39,6 +39,16 @@ namespace cnaui::scene::control
         virtual void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight);
         /// @}
 
+        /// @name Accessibility
+        /// The control asks its skin for what it does not answer itself, and hands it the actions it does not do
+        /// itself. A skin that knows parts the control does not, such as its own scroll bars, overrides these; an
+        /// empty result means that the skin does not know the attribute. The skins of CNAUI need not: its controls
+        /// answer for their parts.
+        /// @{
+        [[nodiscard]] virtual std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {});
+        virtual void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {});
+        /// @}
+
     protected:
         /// Removes the nodes of the skin before.
         explicit Skin(Control& control);

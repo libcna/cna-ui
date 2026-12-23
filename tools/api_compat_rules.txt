@@ -7,8 +7,6 @@ Intentionally omitted | fxml\.(FXML|JavaFXBuilderFactory|LoadListener|FXMLLoader
 Implemented | scene\.control\.(TableColumn|TreeTableColumn)\.SortType | inherited by the column classes
 Intentionally omitted | scene\.control\.skin\.(ComboBoxBaseSkin|MenuButtonSkinBase|TableCellSkinBase|TableRowSkinBase|TableViewSkinBase|VirtualContainerBase|TextInputControlSkin(\..*)?) | the public skins derive from SkinBase directly
 Intentionally omitted | scene\.control\.skin\.(TableColumnHeader|NestedTableColumnHeader|TableHeaderRow) | the headers of a table are internal; style classes such as column-header reach them
-Intentionally omitted | css\.CssMetaData | styleable properties register themselves with their node; see css::StyleableProperty
-Intentionally omitted | css\.(Simple)?Styleable.*Property(Factory)? | one template, css::StyleableProperty, for all types
 Intentionally omitted | util\.converter\.(BigDecimal|BigInteger|Date|DateTime|Time|Format)StringConverter | the C++ library has no such types; use the converters of numbers, LocalDate, LocalTime and LocalDateTime
 Intentionally omitted | util\.(Builder|BuilderFactory|FXPermission) | C++ objects are built directly; FXML uses the type registry
 Intentionally omitted | collections\.(Modifiable)?ObservableListBase|collections\.ObservableArrayBase|beans\.value\.ObservableValueBase | the observable classes are concrete and can be derived from
@@ -28,7 +26,7 @@ Intentionally omitted | scene\.control\.TextInputControl(\.Content|#getContent) 
 Intentionally omitted | scene\.control\.(PopupControl|ContextMenu|Tooltip)(\.CSSBridge|#bridge|#.*(PseudoClassStates|TypeSelector|CssMetaData|StyleableParent).*) | getStyleableNode() is the node that has the style of the popup
 Intentionally omitted | scene\.control\.(Skinnable|Skin#getSkinnable) | controls are the only owners of skins; SkinBase has getSkinnable()
 Intentionally omitted | scene\.control\.(SkinBase#snap(Position|Size|Space)|ScrollPane#setViewportBounds|MenuItem#setParent(Menu|Popup)) | deprecated in JavaFX, or meant for its skins only
-Intentionally omitted | css\.converter\..* | conversions are functions of css::StyleConverter
+Intentionally omitted | css\.converter\.(DeriveColorConverter|DeriveSizeConverter|LadderConverter|ShapeConverter|StopConverter|\w+\.\w+) | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration
 Intentionally omitted | (beans|collections)\..*(Adapter|JavaBean).* | builds on Java reflection
 Intentionally omitted | beans\.property\.adapter\..* | builds on Java reflection
 Intentionally omitted | beans\.Weak.*|beans\.value\.Weak.*|collections\.Weak.*|event\.Weak.* | listeners end with their util::ScopedSubscription; there is no garbage collector
@@ -45,7 +43,9 @@ Unsupported | scene\.media\.Media#(getMetadata|getTracks) | tags and tracks of a
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members
 Intentionally omitted | fxml\.FXMLLoader#([gs]et(Default)?ClassLoader|[gs]etBuilderFactory|[gs]etCharset|[gs]etLoadListener|loadType) | serve Java classes and tools; documents are UTF-8 and the TypeRegistry makes the objects
-Intentionally omitted | css\.StyleConverter#(get.*Converter|cacheValue|clearCache|getCachedValue) | the converter of a type is the specialization css::StyleConverter<T>; values are not cached
+Intentionally omitted | css\.(StyleConverter#(cacheValue|clearCache|getCachedValue)|converter\.EffectConverter#clearCache) | values are not cached
+Intentionally omitted | css\.CssMetaData#getConverter | the converter is given to the constructor, whatever its class; read() uses it
+Intentionally omitted | css\.converter\.FontConverter#convert | a font is made of several declarations, which read() combines
 Intentionally omitted | css\.(Selector|SimpleSelector|Rule|Stylesheet|Declaration)#(applies|createMatch|createSelector|[gs]etOrdinal|getRule|stateMatches|getStyleClassSet|getNodeOrientation|[gs]etOrigin|getStylesheet|getUrl|getFontFaces) | matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong
 Intentionally omitted | css\.CssParser#errorsProperty | every parse returns its own errors
 Intentionally omitted | fxml\.FXMLLoader#[A-Z_]+ | constants of the parser

@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 354 |
-| Intentionally omitted | 217 |
-| Partially implemented | 190 |
+| Implemented | 384 |
+| Intentionally omitted | 189 |
+| Partially implemented | 188 |
 | Unsupported | 39 |
 
-Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6772 of 7495 (90 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -46,7 +46,7 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 | Application.Parameters | Implemented |  |
 | ConditionalFeature | Implemented |  |
 | HostServices | Implemented |  |
-| Platform | Partially implemented | missing: `accessibilityActiveProperty`, `isAccessibilityActive`; `startup`: CNAUI starts with Application::launch() or inside a game |
+| Platform | Partially implemented | `startup`: CNAUI starts with Application::launch() or inside a game |
 | Preloader | Unsupported | an application starts at once |
 | Preloader.ErrorNotification | Unsupported | an application starts at once |
 | Preloader.PreloaderNotification | Unsupported | an application starts at once |
@@ -278,12 +278,12 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 | Worker.State | Implemented |  |
 | WorkerStateEvent | Implemented |  |
 
-## javafx.css → cnaui::css (12 of 42)
+## javafx.css → cnaui::css (28 of 42)
 
 | Class | Status | Details |
 |---|---|---|
 | CompoundSelector | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
-| CssMetaData | Intentionally omitted | styleable properties register themselves with their node; see css::StyleableProperty |
+| CssMetaData | Partially implemented | `getConverter`: the converter is given to the constructor, whatever its class; read() uses it |
 | CssParser | Partially implemented | `errorsProperty`: every parse returns its own errors |
 | CssParser.ParseError | Implemented |  |
 | CssParser.ParseError.InlineStyleParsingError | Intentionally omitted | css::ParseError has the line and the message of every error |
@@ -299,67 +299,67 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 | Rule | Partially implemented | `getOrigin`, `getStylesheet`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong |
 | Selector | Partially implemented | `applies`, `createMatch`, `createSelector`, `getOrdinal`, `getRule`, `setOrdinal`, `stateMatches`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong; `writeBinary`: style sheets are always read as text |
 | SimpleSelector | Partially implemented | `applies`, `createMatch`, `getNodeOrientation`, `getStyleClassSet`, `stateMatches`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong; `writeBinary`: style sheets are always read as text |
-| SimpleStyleableBooleanProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableDoubleProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableFloatProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableIntegerProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableLongProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableObjectProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| SimpleStyleableStringProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
+| SimpleStyleableBooleanProperty | Implemented |  |
+| SimpleStyleableDoubleProperty | Implemented |  |
+| SimpleStyleableFloatProperty | Implemented |  |
+| SimpleStyleableIntegerProperty | Implemented |  |
+| SimpleStyleableLongProperty | Implemented |  |
+| SimpleStyleableObjectProperty | Implemented |  |
+| SimpleStyleableStringProperty | Implemented |  |
 | Size | Intentionally omitted | converters get pixels: css::StyleConverter<double>, css::toSize() |
 | SizeUnits | Intentionally omitted | converters get pixels: css::StyleConverter<double>, css::toSize() |
 | Style | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleClass | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
-| StyleConverter | Partially implemented | `cacheValue`, `clearCache`, `getBooleanConverter`, `getCachedValue`, `getColorConverter`, `getDurationConverter`, `getEffectConverter`, `getEnumConverter`, `getFontConverter`, `getInsetsConverter`, `getPaintConverter`, `getSizeConverter`, `getStringConverter`, `getUrlConverter`: the converter of a type is the specialization css::StyleConverter<T>; values are not cached; `readBinary`, `writeBinary`: style sheets are always read as text |
+| StyleConverter | Partially implemented | `cacheValue`, `clearCache`, `getCachedValue`: values are not cached; `readBinary`, `writeBinary`: style sheets are always read as text |
 | StyleConverter.StringStore | Intentionally omitted | parts of the CSS engine; css::Stylesheet has the rules, selectors and declarations, css::CssValue is a parsed value |
 | StyleOrigin | Implemented |  |
 | Styleable | Partially implemented | `getCssMetaData`, `getId`, `getPseudoClassStates`, `getStyle`, `getStyleClass`, `getStyleableNode`, `getStyleableParent`, `getTypeSelector`: only nodes are styleable, and Node has these members |
-| StyleableBooleanProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableDoubleProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableFloatProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableIntegerProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableLongProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableObjectProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableProperty | Partially implemented | `getCssMetaData`: not needed, properties register themselves; one template, css::StyleableProperty, for all types |
-| StyleablePropertyFactory | Intentionally omitted | one template, css::StyleableProperty, for all types |
-| StyleableStringProperty | Intentionally omitted | one template, css::StyleableProperty, for all types |
+| StyleableBooleanProperty | Implemented |  |
+| StyleableDoubleProperty | Implemented |  |
+| StyleableFloatProperty | Implemented |  |
+| StyleableIntegerProperty | Implemented |  |
+| StyleableLongProperty | Implemented |  |
+| StyleableObjectProperty | Implemented |  |
+| StyleableProperty | Implemented |  |
+| StyleablePropertyFactory | Implemented |  |
+| StyleableStringProperty | Implemented |  |
 | Stylesheet | Partially implemented | `convertToBinary`, `loadBinary`: style sheets are always read as text; `getFontFaces`, `getOrigin`, `getUrl`, `setOrigin`: matching is internal; selectors, rules and stylesheets are plain values that do not know where they belong |
 
-## javafx.css.converter → cnaui::css::converter (0 of 31)
+## javafx.css.converter → cnaui::css::converter (12 of 31)
 
 | Class | Status | Details |
 |---|---|---|
-| BooleanConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| ColorConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| CursorConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| DeriveColorConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| DeriveSizeConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| DurationConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| EffectConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| EffectConverter.DropShadowConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| EffectConverter.InnerShadowConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| EnumConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| FontConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| FontConverter.FontSizeConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| FontConverter.FontStyleConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| FontConverter.FontWeightConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| InsetsConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| InsetsConverter.SequenceConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| LadderConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter.ImagePatternConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter.LinearGradientConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter.RadialGradientConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter.RepeatingImagePatternConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| PaintConverter.SequenceConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| ShapeConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| SizeConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| SizeConverter.SequenceConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| StopConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| StringConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| StringConverter.SequenceConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| URLConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
-| URLConverter.SequenceConverter | Intentionally omitted | conversions are functions of css::StyleConverter |
+| BooleanConverter | Implemented |  |
+| ColorConverter | Implemented |  |
+| CursorConverter | Implemented |  |
+| DeriveColorConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| DeriveSizeConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| DurationConverter | Implemented |  |
+| EffectConverter | Partially implemented | `clearCache`: values are not cached |
+| EffectConverter.DropShadowConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| EffectConverter.InnerShadowConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| EnumConverter | Partially implemented | `readBinary`, `writeBinary`: style sheets are always read as text |
+| FontConverter | Partially implemented | `convert`: a font is made of several declarations, which read() combines |
+| FontConverter.FontSizeConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| FontConverter.FontStyleConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| FontConverter.FontWeightConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| InsetsConverter | Implemented |  |
+| InsetsConverter.SequenceConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| LadderConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| PaintConverter | Implemented |  |
+| PaintConverter.ImagePatternConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| PaintConverter.LinearGradientConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| PaintConverter.RadialGradientConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| PaintConverter.RepeatingImagePatternConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| PaintConverter.SequenceConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| ShapeConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| SizeConverter | Implemented |  |
+| SizeConverter.SequenceConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| StopConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| StringConverter | Implemented |  |
+| StringConverter.SequenceConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
+| URLConverter | Implemented |  |
+| URLConverter.SequenceConverter | Intentionally omitted | parts of the CSS engine; a converter of CNAUI turns the whole value of a declaration |
 
 ## javafx.event → cnaui::event (7 of 8)
 
@@ -554,7 +554,7 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 | SeparatorMenuItem | Implemented |  |
 | SingleSelectionModel | Implemented |  |
 | Skin | Partially implemented | `getSkinnable`: controls are the only owners of skins; SkinBase has getSkinnable() |
-| SkinBase | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `snapPosition`, `snapSize`, `snapSpace`: deprecated in JavaFX, or meant for its skins only |
+| SkinBase | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `snapPosition`, `snapSize`, `snapSpace`: deprecated in JavaFX, or meant for its skins only |
 | Skinnable | Intentionally omitted | controls are the only owners of skins; SkinBase has getSkinnable() |
 | Slider | Partially implemented | `getClassCssMetaData`, `getControlCssMetaData`: not needed, properties register themselves |
 | SortEvent | Implemented |  |
@@ -623,7 +623,7 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 |---|---|---|
 | CheckBoxListCell | Implemented |  |
 | CheckBoxTableCell | Implemented |  |
-| CheckBoxTreeCell | Partially implemented | missing: `queryAccessibleAttribute` |
+| CheckBoxTreeCell | Implemented |  |
 | CheckBoxTreeTableCell | Implemented |  |
 | ChoiceBoxListCell | Implemented |  |
 | ChoiceBoxTableCell | Implemented |  |
@@ -655,54 +655,54 @@ Of the members of the classes that exist in CNAUI, 6632 of 7388 (89 %) exist by 
 | ChoiceBoxSkin | Implemented |  |
 | ColorPickerSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxBaseSkin | Intentionally omitted | the public skins derive from SkinBase directly |
-| ComboBoxListViewSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| ComboBoxListViewSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ComboBoxPopupControl | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ContextMenuSkin | Implemented |  |
 | DateCellSkin | Implemented |  |
 | DatePickerSkin | Partially implemented | `getConverter`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | HyperlinkSkin | Implemented |  |
 | LabelSkin | Implemented |  |
-| LabeledSkinBase | Partially implemented | missing: `queryAccessibleAttribute` |
+| LabeledSkinBase | Implemented |  |
 | ListCellSkin | Implemented |  |
-| ListViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
-| MenuBarSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setDefaultSystemMenuBar`: CNA has no access to a menu bar of the system |
-| MenuButtonSkin | Partially implemented | missing: `queryAccessibleAttribute` |
+| ListViewSkin | Partially implemented | `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| MenuBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setDefaultSystemMenuBar`: CNA has no access to a menu bar of the system |
+| MenuButtonSkin | Implemented |  |
 | MenuButtonSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | NestedTableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| PaginationSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| PaginationSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | ProgressIndicatorSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | RadioButtonSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ScrollBarSkin | Implemented |  |
-| ScrollPaneSkin | Partially implemented | missing: `queryAccessibleAttribute` |
+| ScrollPaneSkin | Implemented |  |
 | SeparatorSkin | Implemented |  |
 | SliderSkin | Implemented |  |
 | SpinnerSkin | Implemented |  |
 | SplitMenuButtonSkin | Implemented |  |
 | SplitPaneSkin | Implemented |  |
-| TabPaneSkin | Partially implemented | missing: `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TabPaneSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TableCellSkin | Implemented |  |
 | TableCellSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | TableColumnHeader | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
 | TableHeaderRow | Intentionally omitted | the headers of a table are internal; style classes such as column-header reach them |
-| TableRowSkin | Partially implemented | missing: `queryAccessibleAttribute`; `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `updateCell`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | TableRowSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TableViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute` |
+| TableViewSkin | Implemented |  |
 | TableViewSkinBase | Intentionally omitted | the public skins derive from SkinBase directly |
-| TextAreaSkin | Partially implemented | missing: `queryAccessibleAttribute`; `addHighlight`, `getInsertionPoint`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`: protected or internal in JavaFX, for its own skins; the control has the converter |
-| TextFieldSkin | Partially implemented | missing: `queryAccessibleAttribute`; `addHighlight`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `removeHighlight`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TextAreaSkin | Partially implemented | `addHighlight`, `getInsertionPoint`, `getRangeShape`, `getUnderlineShape`, `invalidateMetrics`, `moveCaret`, `removeHighlight`, `scrollCharacterToVisible`, `updateHighlightFill`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TextFieldSkin | Partially implemented | `addHighlight`, `getRangeShape`, `getUnderlineShape`, `maskText`, `moveCaret`, `removeHighlight`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | TextInputControlSkin | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.Direction | Intentionally omitted | the public skins derive from SkinBase directly |
 | TextInputControlSkin.TextUnit | Intentionally omitted | the public skins derive from SkinBase directly |
 | TitledPaneSkin | Partially implemented | `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | ToggleButtonSkin | Implemented |  |
-| ToolBarSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ToolBarSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TooltipSkin | Implemented |  |
 | TreeCellSkin | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | TreeTableCellSkin | Implemented |  |
-| TreeTableRowSkin | Partially implemented | missing: `queryAccessibleAttribute`; `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| TreeTableViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
-| TreeViewSkin | Partially implemented | missing: `executeAccessibleAction`, `queryAccessibleAttribute`; `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TreeTableRowSkin | Partially implemented | `createCell`, `getTableColumn`, `getVisibleLeafColumns`, `graphicProperty`, `updateCell`, `updateChildren`: protected or internal in JavaFX, for its own skins; the control has the converter; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| TreeTableViewSkin | Partially implemented | `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
+| TreeViewSkin | Partially implemented | `updateItemCount`: protected or internal in JavaFX, for its own skins; the control has the converter |
 | VirtualContainerBase | Intentionally omitted | the public skins derive from SkinBase directly |
 | VirtualFlow | Partially implemented | `addAllToPile`, `getAvailableCell`, `getCellIndex`, `getCells`, `getPrivateCell`, `rebuildCells`, `requestCellLayout`, `resizeCell`, `setCellIndex`: protected in JavaFX; cells() has the visible cells, recreateCells() makes new ones |
 

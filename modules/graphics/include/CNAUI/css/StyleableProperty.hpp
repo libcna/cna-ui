@@ -12,6 +12,10 @@
 
 namespace cnaui::css
 {
+    class CssMetaDataBase;
+    template <class S, typename T>
+    class CssMetaData;
+
     /// The declarations that apply to one node, as seen by its properties.
     class StyleLookup
     {
@@ -116,12 +120,51 @@ namespace cnaui::css
             reader_ = std::move(reader);
         }
 
+        /// A property that is read as its meta data say, which a program has made for its own class; include
+        /// CNAUI/css/CssMetaData.hpp. These are the constructors of JavaFX's SimpleStyleableXProperty. The bean is
+        /// needed, because the property registers with it.
+        template <class S>
+        StyleableProperty(const CssMetaData<S, T>& cssMetaData, std::type_identity_t<S>* bean, std::string_view name, T initialValue, std::function<void()> onChange = {})
+            : StyleableProperty(bean, bean, name, cssMetaData.getProperty(), std::move(initialValue), std::move(onChange), cssMetaData.isInherits())
+        {
+            meta_ = &cssMetaData;
+            reader_ = [this, &cssMetaData, bean](const StyleLookup& styles, const T&) -> std::optional<std::pair<T, StyleOrigin>> {
+                if (!cssMetaData.isSettable(*bean))
+                    return std::pair(this->getValue(), origin_); // stays as it is
+                return cssMetaData.read(styles);
+            };
+        }
+        template <class S>
+        StyleableProperty(const CssMetaData<S, T>& cssMetaData, std::type_identity_t<S>* bean, std::string_view name)
+            : StyleableProperty(cssMetaData, bean, name, cssMetaData.getInitialValue(bean))
+        {
+        }
+
         void setValue(T value) override
         {
             beans::property::Property<T>::setValue(std::move(value));
             origin_ = StyleOrigin::USER;
             saved_.reset();
         }
+
+        /// Sets the value as a style of this origin does. A value that the program has set returns when the style
+        /// sheets no longer have one.
+        void applyStyle(StyleOrigin origin, T value)
+        {
+            if (origin > StyleOrigin::USER)
+            {
+                if (origin_ == StyleOrigin::USER)
+                    saved_ = this->getValue();
+            }
+            else
+                saved_.reset();
+            this->storeValue(std::move(value));
+            origin_ = origin;
+        }
+
+        /// The meta data that the property was made with; nullptr for the properties of CNAUI's own classes, which
+        /// need none.
+        [[nodiscard]] const CssMetaDataBase* getCssMetaData() const { return meta_; }
 
         /// Changes the initial value, as the constructor of a derived class does. Unlike setValue() this
         /// does not keep style sheets away.
@@ -138,7 +181,12 @@ namespace cnaui::css
         void applyStyle(const StyleLookup& styles) override
         {
             if (this->isBound())
+            {
+                // What the program binds is its value: it stays after unbind(), until a style sheet says otherwise.
+                origin_ = StyleOrigin::USER;
+                saved_.reset();
                 return;
+            }
             if (reader_)
             {
                 if (auto read = reader_(styles, initial_); read && take(std::move(read->first), read->second))
@@ -184,7 +232,28 @@ namespace cnaui::css
         bool inherits_;
         Reader reader_;
         std::optional<T> saved_;
+        const CssMetaDataBase* meta_ = nullptr;
     };
+
+    /// @name The names of JavaFX for styleable properties. One template serves all types.
+    /// @{
+    template <typename T>
+    using StyleableObjectProperty = StyleableProperty<T>;
+    using StyleableBooleanProperty = StyleableProperty<bool>;
+    using StyleableDoubleProperty = StyleableProperty<double>;
+    using StyleableFloatProperty = StyleableProperty<float>;
+    using StyleableIntegerProperty = StyleableProperty<int>;
+    using StyleableLongProperty = StyleableProperty<long long>;
+    using StyleableStringProperty = StyleableProperty<std::string>;
+    template <typename T>
+    using SimpleStyleableObjectProperty = StyleableProperty<T>;
+    using SimpleStyleableBooleanProperty = StyleableProperty<bool>;
+    using SimpleStyleableDoubleProperty = StyleableProperty<double>;
+    using SimpleStyleableFloatProperty = StyleableProperty<float>;
+    using SimpleStyleableIntegerProperty = StyleableProperty<int>;
+    using SimpleStyleableLongProperty = StyleableProperty<long long>;
+    using SimpleStyleableStringProperty = StyleableProperty<std::string>;
+    /// @}
 
     /// setInitial() for a property that is only known as Property.
     template <typename T>

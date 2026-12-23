@@ -27,7 +27,10 @@ namespace cnaui::css
 
     /// Turns values into C++ objects; an empty result means that the value does not fit. For
     /// properties of your own types specialize StyleConverter<T>.
-    template <typename T>
+    ///
+    /// StyleConverter<> has the functions of JavaFX's class, such as getSizeConverter(); include
+    /// CNAUI/css/converter/Converters.hpp for them.
+    template <typename T = void>
     struct StyleConverter;
 
     /// Lengths in pixels: px (or no unit), em, ex, pt, pc, in, cm, mm. A percentage gives its
@@ -48,6 +51,24 @@ namespace cnaui::css
         {
             const auto size = toSize(value, units);
             return size ? std::optional(static_cast<int>(*size)) : std::nullopt;
+        }
+    };
+    template <>
+    struct StyleConverter<float>
+    {
+        static std::optional<float> convert(const CssValue& value, const Units& units)
+        {
+            const auto size = toSize(value, units);
+            return size ? std::optional(static_cast<float>(*size)) : std::nullopt;
+        }
+    };
+    template <>
+    struct StyleConverter<long long>
+    {
+        static std::optional<long long> convert(const CssValue& value, const Units& units)
+        {
+            const auto size = toSize(value, units);
+            return size ? std::optional(static_cast<long long>(*size)) : std::nullopt;
         }
     };
     template <>

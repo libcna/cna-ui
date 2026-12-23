@@ -29,6 +29,15 @@ namespace cnaui::scene::control::cell
         }
         CNAUI_PROPERTY(SelectedStateCallback, SelectedStateCallback, selectedStateCallback)
 
+        /// TOGGLE_STATE tells whether the box of the cell is checked, unchecked or neither.
+        [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            using State = AccessibleAttribute::ToggleState;
+            if (attribute == AccessibleAttribute::TOGGLE_STATE)
+                return this->box().isIndeterminate() ? State::INDETERMINATE : this->box().isSelected() ? State::CHECKED : State::UNCHECKED;
+            return Core::queryAccessibleAttribute(attribute, parameters);
+        }
+
     protected:
         [[nodiscard]] detail::CellValue<bool> state() override
         {

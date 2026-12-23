@@ -346,3 +346,49 @@ TEST_F(Accessibility, Actions)
     spinner.executeAccessibleAction(Action::INCREMENT);
     EXPECT_EQ(spinner.getValue(), 6);
 }
+
+// A control asks its skin before it answers itself, and hands it the actions, as in JavaFX.
+#include "CNAUI/scene/control/skin/ButtonSkin.hpp"
+
+namespace
+{
+    struct TalkingSkin final : skin::ButtonSkin
+    {
+        using ButtonSkin::ButtonSkin;
+        std::any queryAccessibleAttribute(Attribute attribute, const std::vector<std::any>& parameters = {}) override
+        {
+            if (attribute == Attribute::ITEM_COUNT)
+                return 3;
+            if (attribute == Attribute::ITEM_AT_INDEX)
+                return std::any_cast<int>(parameters.at(0)) * 10;
+            return ButtonSkin::queryAccessibleAttribute(attribute, parameters);
+        }
+        void executeAccessibleAction(Action action, const std::vector<std::any>& parameters = {}) override
+        {
+            if (action == Action::SHOW_MENU)
+                ++menus;
+            ButtonSkin::executeAccessibleAction(action, parameters);
+        }
+        int menus = 0;
+    };
+}
+
+TEST_F(Accessibility, TheSkinIsAskedFirst)
+{
+    auto button = std::make_shared<cnaui::scene::control::Button>("Text");
+    button->setTooltip(std::make_shared<Tooltip>("tip"));
+    show(std::make_shared<VBox>(button));
+    EXPECT_FALSE(button->queryAccessibleAttribute(Attribute::ITEM_COUNT).has_value()); // the skin of CNAUI knows nothing more
+    auto talking = std::make_shared<TalkingSkin>(*button);
+    button->setSkin(talking);
+    EXPECT_EQ(std::any_cast<int>(button->queryAccessibleAttribute(Attribute::ITEM_COUNT)), 3);
+    EXPECT_EQ(std::any_cast<int>(button->queryAccessibleAttribute(Attribute::ITEM_AT_INDEX, {4})), 40);
+    EXPECT_EQ(std::any_cast<std::string>(button->queryAccessibleAttribute(Attribute::TEXT)), "Text"); // what the skin leaves, the control answers
+    EXPECT_EQ(std::any_cast<std::string>(button->queryAccessibleAttribute(Attribute::HELP)), "tip");
+    int fired = 0;
+    button->setOnAction([&] { ++fired; });
+    button->executeAccessibleAction(Action::SHOW_MENU);
+    EXPECT_EQ(talking->menus, 1);
+    button->executeAccessibleAction(Action::FIRE); // reaches the skin, and the control still acts
+    EXPECT_EQ(fired, 1);
+}

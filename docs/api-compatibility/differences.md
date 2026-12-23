@@ -48,7 +48,13 @@ page describes what is different although the name is the same.
 - **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread.
 - **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
   the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
-  a control says so. There are no transitions. `Application.STYLESHEET_CASPIAN` and `STYLESHEET_MODENA` both
+  a control says so. A property that the program has bound and unbound again keeps its value until a style sheet has one for it.
+  Styleable properties of a program's own classes have the names of JavaFX (`StyleablePropertyFactory`, `CssMetaData`,
+  `SimpleStyleableXProperty`, `css::converter`), with these differences: a property registers itself with its bean, so the bean is
+  needed and no class lists its meta data (`getCssMetaData()` of a property is `nullptr` for the properties of CNAUI's own classes);
+  the factory returns the property itself, which becomes a member; where JavaFX has `null` for a value or an origin there is the
+  default value of the type and `StyleOrigin::USER_AGENT`; `URLConverter` gives the URL as written, not resolved against the style
+  sheet; an effect is a `dropshadow()` or `innershadow()`. There are no transitions. `Application.STYLESHEET_CASPIAN` and `STYLESHEET_MODENA` both
   mean the look of CNAUI.
 - **No value.** Items of `ListView<T>`, `ComboBox<T>` and others are values, not references. Where JavaFX has `null` (no selected
   item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
@@ -200,8 +206,9 @@ page describes what is different although the name is the same.
 - **Combined shapes.** `Shape.union()` is `Shape::union_()`, because `union` is a C++ keyword. The results of the three operations have
   many short lines where JavaFX keeps the curves.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
-- **Fonts.** The default font is DejaVu Sans at 13 pixels on every system. Of the faces of a family the one of normal
-  width is taken before a condensed or extended one.
+- **Fonts.** The default font is DejaVu Sans at 13 pixels on every system; its family is "System" and its name "System Regular", as
+  in JavaFX. Of the faces of a family the one of normal width is taken before a condensed or extended one. `Font(name, size)`
+  takes the name of a family or the full name of a font.
 - **Scrolling.** A notch of the wheel, an arrow key, Home, End and a click on the track of a scroll bar scroll a `ScrollPane` as far
   as in JavaFX. Page Up, Page Down and the space bar move like a click on the track; in JavaFX they move no further than an arrow
   key.

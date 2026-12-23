@@ -226,3 +226,181 @@ TEST_F(Css, DeriveLikeJavaFX)
             EXPECT_NEAR(c->getBlue(), expected[2], 0.004) << each.color << " " << at;
         }
 }
+
+// --- Styleable properties of a program's own class -------------------------------------------------------------------
+// With the names of JavaFX: a factory, meta data, SimpleStyleableDoubleProperty. The expected values are what
+// JavaFX 21 prints for the same class and the same style sheets (~/deps/cnaui-javafx-probes/CssFactoryLab.java). Where
+// JavaFX has null for a value CNAUI has the default value of the type, and where it has no origin, USER_AGENT.
+
+#include "CNAUI/beans/property/Properties.hpp"
+#include "CNAUI/css/SimpleStyleableDoubleProperty.hpp"
+#include "CNAUI/css/StyleablePropertyFactory.hpp"
+#include "CNAUI/scene/effect/Effects.hpp"
+
+namespace
+{
+    using cnaui::css::StyleOrigin;
+    using cnaui::css::StyleableProperty;
+    using cnaui::util::Duration;
+
+    class Gauge : public Region
+    {
+    public:
+        using Effect = std::shared_ptr<cnaui::scene::effect::Effect>;
+        static inline cnaui::css::StyleablePropertyFactory<Gauge> FACTORY;
+        StyleableProperty<bool> flag = FACTORY.createStyleableBooleanProperty(this, "flag", "-g-flag", [](Gauge& g) { return &g.flag; });
+        StyleableProperty<Color> color = FACTORY.createStyleableColorProperty(this, "color", "-g-color", [](Gauge& g) { return &g.color; });
+        StyleableProperty<Duration> time = FACTORY.createStyleableDurationProperty(this, "time", "-g-time", [](Gauge& g) { return &g.time; });
+        StyleableProperty<Effect> glow = FACTORY.createStyleableEffectProperty(this, "glow", "-g-effect", [](Gauge& g) { return &g.glow; });
+        StyleableProperty<cnaui::geometry::Pos> pos = FACTORY.createStyleableEnumProperty<cnaui::geometry::Pos>(this, "pos", "-g-pos", [](Gauge& g) { return &g.pos; });
+        StyleableProperty<text::Font> font = FACTORY.createStyleableFontProperty(this, "labelFont", "-g-font", [](Gauge& g) { return &g.font; });
+        StyleableProperty<Insets> insets = FACTORY.createStyleableInsetsProperty(this, "insets", "-g-insets", [](Gauge& g) { return &g.insets; });
+        StyleableProperty<paint::Paint> paint = FACTORY.createStyleablePaintProperty(this, "paint", "-g-paint", [](Gauge& g) { return &g.paint; });
+        StyleableProperty<double> size = FACTORY.createStyleableNumberProperty(this, "size", "-g-size", [](Gauge& g) { return &g.size; });
+        StyleableProperty<std::string> text = FACTORY.createStyleableStringProperty(this, "text", "-g-text", [](Gauge& g) { return &g.text; });
+        StyleableProperty<std::string> url = FACTORY.createStyleableUrlProperty(this, "url", "-g-url", [](Gauge& g) { return &g.url; });
+        StyleableProperty<double> width = FACTORY.createStyleableNumberProperty(this, "barWidth", "-g-width", [](Gauge& g) { return &g.width; }, 7.5, true);
+
+        /// Meta data written by hand, as a subclass with the two functions of JavaFX.
+        struct GapMetaData final : cnaui::css::CssMetaData<Gauge, double>
+        {
+            GapMetaData() : CssMetaData("-g-gap", cnaui::css::converter::SizeConverter::getInstance(), 3.0) {}
+            [[nodiscard]] bool isSettable(const Gauge& g) const override { return g.gapSettable; }
+            [[nodiscard]] StyleableProperty<double>* getStyleableProperty(Gauge& g) const override { return &g.gap; }
+        };
+        static inline const GapMetaData GAP;
+        bool gapSettable = true;
+        int invalidations = 0;
+        cnaui::css::SimpleStyleableDoubleProperty gap{GAP, this, "gap", 3.0, [this] { ++invalidations; }};
+        /// Made from the meta data that the factory already has.
+        StyleableProperty<double> second = FACTORY.createStyleableNumberProperty(this, "second", "-g-size");
+    };
+
+    std::string origin(StyleOrigin value)
+    {
+        return value == StyleOrigin::USER_AGENT ? "null" : value == StyleOrigin::USER ? "USER" : value == StyleOrigin::AUTHOR ? "AUTHOR" : "INLINE";
+    }
+}
+
+TEST_F(Css, StyleablePropertiesOfAProgramLikeJavaFX)
+{
+    auto g = std::make_shared<Gauge>();
+    auto child = std::make_shared<Gauge>();
+    auto inner = std::make_shared<StackPane>(child);
+    inner->setId("inner");
+    auto root = std::make_shared<StackPane>(g, inner);
+    show(root, 200, 100);
+    g->getStyleClass().add("gauge");
+    child->getStyleClass().add("gauge");
+
+    // The defaults of the factory.
+    const auto& all = Gauge::FACTORY.getCssMetaData();
+    ASSERT_EQ(all.size(), 12U);
+    std::string names;
+    for (const auto* meta : all)
+        names += meta->getProperty() + (meta->isInherits() ? "(inherits) " : " ");
+    EXPECT_EQ(names, "-g-flag -g-color -g-time -g-effect -g-pos -g-font(inherits) -g-insets -g-paint -g-size -g-text -g-url -g-width(inherits) ");
+    EXPECT_THROW((void)Gauge::FACTORY.createColorCssMetaData("-g-flag", nullptr), std::bad_cast);               // ClassCastException
+    const auto& again = Gauge::FACTORY.createBooleanCssMetaData("-g-flag", [](Gauge& s) { return &s.flag; }, true); // the first one stays
+    EXPECT_EQ(&again, g->flag.getCssMetaData());
+    EXPECT_FALSE(again.getInitialValue());
+    EXPECT_THROW((void)Gauge::FACTORY.createStyleableBooleanProperty(g.get(), "x", "-g-never-made"), std::out_of_range); // NoSuchElementException
+    EXPECT_THROW((void)Gauge::FACTORY.createBooleanCssMetaData("", nullptr), std::invalid_argument);                  // IllegalArgumentException
+    EXPECT_EQ(g->gap.getCssMetaData(), &Gauge::GAP);
+    EXPECT_EQ(g->gap.getBean(), static_cast<const void*>(g.get()));
+    EXPECT_EQ(g->gap.getName(), "gap");
+    EXPECT_TRUE(again.isSettable(*g));
+    EXPECT_EQ(again.getStyleableProperty(*g), &g->flag);
+
+    const auto state = [](const Gauge& gauge) {
+        const auto line = [](const char* name, const std::string& value, StyleOrigin from) { return std::string(name) + " = " + value + " origin " + origin(from) + "\n"; };
+        const auto number = [](double v) { return std::format("{:.1f}", v); };
+        const auto& f = gauge.font.getValue();
+        const auto& i = gauge.insets.getValue();
+        const auto& p = gauge.paint.getValue();
+        return line("flag", gauge.flag.getValue() ? "true" : "false", gauge.flag.getStyleOrigin()) + line("color", color(gauge.color.getValue()), gauge.color.getStyleOrigin()) +
+               line("time", gauge.time.getValue().isUnknown() ? "UNKNOWN" : number(gauge.time.getValue().toMillis()) + " ms", gauge.time.getStyleOrigin()) +
+               line("effect", !gauge.glow.getValue() ? "null" : std::dynamic_pointer_cast<effect::DropShadow>(gauge.glow.getValue()) ? "DropShadow" : "other", gauge.glow.getStyleOrigin()) +
+               line("pos", gauge.pos.getValue() == cnaui::geometry::Pos::BOTTOM_RIGHT ? "BOTTOM_RIGHT" : gauge.pos.getValue() == cnaui::geometry::Pos() ? "null" : "other", gauge.pos.getStyleOrigin()) +
+               line("font", f.getFamily() + " " + f.getStyle() + " " + number(f.getSize()), gauge.font.getStyleOrigin()) +
+               line("insets", number(i.getTop()) + "," + number(i.getRight()) + "," + number(i.getBottom()) + "," + number(i.getLeft()), gauge.insets.getStyleOrigin()) +
+               line("paint", p.asLinearGradient() != nullptr ? "LinearGradient " + std::to_string(p.asLinearGradient()->getStops().size()) + " stops" : color(p), gauge.paint.getStyleOrigin()) +
+               line("size", number(gauge.size.getValue()), gauge.size.getStyleOrigin()) + line("text", gauge.text.getValue().empty() ? "null" : gauge.text.getValue(), gauge.text.getStyleOrigin()) +
+               line("url", gauge.url.getValue().empty() ? "null" : gauge.url.getValue(), gauge.url.getStyleOrigin()) + line("width", number(gauge.width.getValue()), gauge.width.getStyleOrigin()) +
+               line("gap", number(gauge.gap.getValue()), gauge.gap.getStyleOrigin());
+    };
+    const std::string family = text::Font::getDefault().getFamily();
+    const std::string initial = "flag = false origin null\ncolor = #000000 origin null\ntime = UNKNOWN origin null\neffect = null origin null\npos = null origin null\n"
+                                "font = " + family + " Regular 13.0 origin null\ninsets = 0.0,0.0,0.0,0.0 origin null\npaint = #000000 origin null\nsize = 0.0 origin null\n"
+                                "text = null origin null\nurl = null origin null\nwidth = 7.5 origin null\ngap = 3.0 origin null\n";
+    EXPECT_EQ(state(*g), initial);
+
+    root->getStylesheets().add("data:text/css,.gauge { -g-flag: true; -g-color: #336699; -g-time: 250ms; -g-effect: dropshadow(gaussian, red, 4, 0, 1, 1); -g-pos: bottom-right;"
+                               " -g-font: bold 20px 'DejaVu Sans'; -g-insets: 1 2 3 4; -g-paint: linear-gradient(to right, red, blue); -g-size: 2em; -g-text: 'hello';"
+                               " -g-gap: 11; }\n.gauge { -g-url: url('picture.png'); }\n#inner { -g-width: 40; }");
+    root->applyCss();
+    EXPECT_EQ(state(*g), "flag = true origin AUTHOR\ncolor = #336699 origin AUTHOR\ntime = 250.0 ms origin AUTHOR\neffect = DropShadow origin AUTHOR\npos = BOTTOM_RIGHT origin AUTHOR\n"
+                         "font = DejaVu Sans Bold 20.0 origin AUTHOR\ninsets = 1.0,2.0,3.0,4.0 origin AUTHOR\npaint = LinearGradient 2 stops origin AUTHOR\nsize = 26.0 origin AUTHOR\n"
+                         "text = hello origin AUTHOR\nurl = picture.png origin AUTHOR\nwidth = 7.5 origin null\ngap = 11.0 origin AUTHOR\n"); // JavaFX: url = file:/.../picture.png
+    EXPECT_EQ(child->width.getValue(), 40); // inherits from #inner
+    EXPECT_EQ(child->width.getStyleOrigin(), StyleOrigin::AUTHOR);
+    EXPECT_EQ(g->invalidations, 1);
+    EXPECT_EQ(g->second.getValue(), 26); // the same meta data, another property
+
+    // What the program sets gives way to an author's style sheet, and returns when the sheet is gone.
+    g->size.setValue(5);
+    g->gap.setValue(20);
+    EXPECT_EQ(g->gap.getStyleOrigin(), StyleOrigin::USER);
+    g->setStyle("-g-text: 'inline';");
+    root->applyCss();
+    EXPECT_EQ(std::format("size {:.1f} origin {}, gap {:.1f} origin {}, text {} origin {}", g->size.getValue(), origin(g->size.getStyleOrigin()), g->gap.getValue(),
+                          origin(g->gap.getStyleOrigin()), g->text.getValue(), origin(g->text.getStyleOrigin())),
+              "size 26.0 origin AUTHOR, gap 11.0 origin AUTHOR, text inline origin INLINE");
+    g->gap.applyStyle(StyleOrigin::AUTHOR, 30);
+    EXPECT_EQ(g->gap.getValue(), 30);
+    EXPECT_EQ(g->gap.getStyleOrigin(), StyleOrigin::AUTHOR);
+
+    // Meta data that say "not settable" keep the style sheets away.
+    g->gapSettable = false;
+    g->gap.applyStyle(StyleOrigin::USER_AGENT, 3);
+    root->getStylesheets().clear();
+    root->applyCss();
+    EXPECT_EQ(state(*g), "flag = false origin null\ncolor = #000000 origin null\ntime = UNKNOWN origin null\neffect = null origin null\npos = null origin null\n"
+                         "font = " + family + " Regular 13.0 origin null\ninsets = 0.0,0.0,0.0,0.0 origin null\npaint = #000000 origin null\nsize = 5.0 origin USER\n"
+                         "text = inline origin INLINE\nurl = null origin null\nwidth = 7.5 origin null\ngap = 3.0 origin null\n");
+    root->getStylesheets().add("data:text/css,.gauge { -g-gap: 12; -g-size: 9; }");
+    root->applyCss();
+    EXPECT_EQ(g->gap.getValue(), 3); // still not settable
+    g->gapSettable = true;
+    root->getStylesheets().setAll("data:text/css,.gauge { -g-gap: 12; -g-size: 9;  }");
+    root->applyCss();
+    EXPECT_EQ(std::format("gap {:.1f} origin {}, size {:.1f} origin {}", g->gap.getValue(), origin(g->gap.getStyleOrigin()), g->size.getValue(), origin(g->size.getStyleOrigin())),
+              "gap 12.0 origin AUTHOR, size 9.0 origin AUTHOR");
+
+    // A bound property is the program's; unbound, the style sheet has it again, and without one the value stays.
+    cnaui::beans::property::DoubleProperty source(77.0);
+    g->gap.bind(source);
+    root->applyCss();
+    EXPECT_EQ(std::format("gap {:.1f} origin {}", g->gap.getValue(), origin(g->gap.getStyleOrigin())), "gap 77.0 origin USER");
+    g->gap.unbind();
+    root->getStylesheets().setAll("data:text/css,.gauge { -g-gap: 13; }");
+    root->applyCss();
+    EXPECT_EQ(std::format("gap {:.1f} origin {}", g->gap.getValue(), origin(g->gap.getStyleOrigin())), "gap 13.0 origin AUTHOR");
+    g->gap.bind(source);
+    root->applyCss();
+    g->gap.unbind();
+    root->getStylesheets().clear();
+    root->applyCss();
+    EXPECT_EQ(std::format("gap {:.1f} origin {}", g->gap.getValue(), origin(g->gap.getStyleOrigin())), "gap 77.0 origin USER");
+
+    // The converters by the names of JavaFX's StyleConverter.
+    EXPECT_EQ(&cnaui::css::StyleConverter<>::getSizeConverter(), &cnaui::css::converter::SizeConverter::getInstance());
+    EXPECT_EQ(&cnaui::css::StyleConverter<>::getEnumConverter<cnaui::geometry::Pos>(), &cnaui::css::converter::EnumConverter<cnaui::geometry::Pos>::getInstance());
+    const cnaui::css::Units units{10};
+    cnaui::css::CssValue em;
+    em.kind = cnaui::css::CssValue::Kind::Number;
+    em.number = 1.5;
+    em.text = "em";
+    EXPECT_EQ(cnaui::css::StyleConverter<>::getSizeConverter().convert(em, units), 15.0);
+    EXPECT_FALSE(cnaui::css::StyleConverter<>::getBooleanConverter().convert(em, units).has_value());
+}

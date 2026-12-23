@@ -24,8 +24,11 @@ namespace cnaui::scene::control
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Control"; }
         [[nodiscard]] double getBaselineOffset() const override;
 
-        /// HELP is the accessible help, else the text of the tooltip, else an empty text.
+        /// HELP is the accessible help, else the text of the tooltip, else an empty text. Other attributes go to the
+        /// skin first, as in JavaFX.
         [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;
+        /// The skin gets every action that reaches the control.
+        void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override;
 
     protected:
         Control();

@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "CNAUI/application/ConditionalFeature.hpp"
+#include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/scene/input/KeyCode.hpp"
 
 namespace cnaui::application
@@ -35,5 +36,9 @@ namespace cnaui::application
         [[nodiscard]] static std::optional<bool> isKeyLocked(scene::input::KeyCode keyCode);
         /// Has all scenes laid out and painted again even if nothing changed.
         static void requestNextPulse();
+        /// Whether a screen reader or another assistive technology is listening. Always false: accessibility ends
+        /// inside the program, see Node::queryAccessibleAttribute().
+        [[nodiscard]] static bool isAccessibilityActive();
+        [[nodiscard]] static beans::property::ReadOnlyBooleanProperty& accessibilityActiveProperty();
     };
 }

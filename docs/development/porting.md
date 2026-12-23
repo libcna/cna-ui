@@ -81,6 +81,12 @@ The compiler names the right one whenever the wrong one is written.
 - **FXML, style sheets and resource bundles** are taken over as they are. The files of [`examples/fxml`](../../examples/fxml) are
   loaded unchanged by JavaFX, with the classes in `examples/fxml/java`, and by CNAUI. Only the controller is written again, and
   what `@FXML` marks is listed for the `TypeRegistry`.
+- **Styleable properties of your own controls** keep their names: `StyleablePropertyFactory`, `CssMetaData`,
+  `SimpleStyleableDoubleProperty` and the converters of `javafx.css.converter`. The property is a member that is made in place:
+  `css::StyleableProperty<double> gap = FACTORY.createStyleableNumberProperty(this, "gap", "-my-gap", [](Gauge& g) { return &g.gap; }, 3.0);`
+  with `static inline css::StyleablePropertyFactory<Gauge> FACTORY;`. An anonymous subclass of `CssMetaData` becomes a named one, or
+  the function that finds the property goes to the constructor. `getCssMetaData()`, `getControlCssMetaData()` and
+  `getClassCssMetaData()` are left out: a property registers itself with its node, so no class lists its properties.
 - **Extractors** return `std::vector<Observable*>` in place of `Observable[]`.
 - **`Optional`** is `std::optional`: `alert.showAndWait().filter(b -> b == ButtonType.YES).ifPresent(...)` becomes
   `if (alert.showAndWait() == ButtonType::YES) ...`.
