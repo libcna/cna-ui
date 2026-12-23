@@ -1,0 +1,67 @@
+# list in the middle, single
+select(2): focus 0->2 items add[0,1)[c]; indices add[0,1)[2]; (index now -1) item null->c (index now 2) index -1->2 (item now c)
+selectNext: items rem@0[c]; indices rem@0[2]; (index now 2) focus 2->3 items add[0,1)[d]; indices add[0,1)[3]; (index now 2) item c->d (index now 3) index 2->3 (item now d)
+selectPrevious: items rem@0[d]; indices rem@0[3]; (index now 3) focus 3->2 items add[0,1)[c]; indices add[0,1)[2]; (index now 3) item d->c (index now 2) index 3->2 (item now c)
+selectPrevious: items rem@0[c]; indices rem@0[2]; (index now 2) focus 2->1 items add[0,1)[b]; indices add[0,1)[1]; (index now 2) item c->b (index now 1) index 2->1 (item now b)
+clearSelection: items rem@0[b]; indices rem@0[1]; (index now 1) item b->null (index now -1) index 1->-1 (item now null) focus 1->-1
+selectPrevious from nothing: focus -1->4 items add[0,1)[e]; indices add[0,1)[4]; (index now -1) item null->e (index now 4) index -1->4 (item now e)
+state: index 4 item e indices [4] items [e] focus 4
+select(2): focus 4->2 items add[0,1)[c]; indices add[0,1)[2]; (index now 4) item e->c (index now 2) index 4->2 (item now c)
+setItems other content: items rem@0[c]; indices rem@0[2]; (index now 2) item c->null (index now -1) index 2->-1 (item now null) focus 2->-1 focus -1->0
+state: index -1 item null indices [] items [] focus 0
+setItems shorter: focus 0->-1 focus -1->0
+state: index -1 item null indices [] items [] focus 0
+select(1) then setItems(null): focus 0->1 items add[0,1)[q]; indices add[0,1)[1]; (index now -1) item null->q (index now 1) index -1->1 (item now q) items rem@0[q]; indices rem@0[1]; (index now 1) item q->null (index now -1) index 1->-1 (item now null) focus 1->-1
+state: index -1 item null indices [] items [] focus -1
+setItems back: focus -1->0
+state: index -1 item null indices [] items [] focus 0
+# list in the middle, multiple
+selectIndices(1,2,3): items add[0,3)[b, c, d]; indices add[0,3)[1, 2, 3]; (index now -1) item null->d (index now 3) index -1->3 (item now d) focus 0->3
+selectPrevious: focus 3->2 item d->c (index now 2) index 3->2 (item now c)
+selectNext: focus 2->3 item c->d (index now 3) index 2->3 (item now d)
+clearSelection(3): items rem@2[d]; indices rem@2[3]; (index now 3)
+state: index 3 item d indices [1, 2] items [b, c] focus 3
+clearSelection(1): items rem@0[b]; indices rem@0[1]; (index now 3)
+state: index 3 item d indices [2] items [c] focus 3
+select(c): nothing
+select(e): focus 3->4 items add[1,2)[e]; indices add[1,2)[4]; (index now 3) item d->e (index now 4) index 3->4 (item now e)
+state: index 4 item e indices [2, 4] items [c, e] focus 4
+add in the middle: index 4->5 (item now e) items repl[0,1)-[c]+[c]; indices add[1,2)[5];rem@0[4]; (index now 5) focus 4->5
+state: index 5 item e indices [2, 5] items [c, e] focus 5
+remove c: index 5->4 (item now e) items rem@0[e]; indices add[0,1)[4];rem@0[2, 5]; (index now 4) focus 5->4
+state: index 4 item e indices [4] items [e] focus 4
+setItems other content: items rem@0[e]; indices rem@0[4]; (index now 4) item e->null (index now -1) index 4->-1 (item now null) focus 4->-1 focus -1->0
+state: index -1 item null indices [] items [] focus 0
+# combo box in a scene
+select(1): action(value b index 1) value null->b (index now 1) item null->b index -1->1 (value now b)
+setValue(c): item b->c index 1->2 (value now c) action(value c index 2) value b->c (index now 2)
+setValue(c) again: nothing
+setValue(zzz): index 2->-1 (value now zzz) item c->zzz action(value zzz index -1) value c->zzz (index now -1)
+select(b): action(value b index 1) value zzz->b (index now 1) item zzz->b index -1->1 (value now b)
+clearSelection: action(value null index -1) value b->null (index now -1) item b->null index 1->-1 (value now null)
+select(2), items replaced with c in them: action(value c index 2) value null->c (index now 2) item null->c index -1->2 (value now c) index 2->-1 (value now null) item c->null action(value null index -1) value c->null (index now -1) action(value c index 0) value null->c (index now 0) item null->c index -1->0 (value now c)
+state: index 0 item c value c
+items replaced without it: item c->null index 0->-1 (value now c)
+state: index -1 item null value c
+select(0) then setItems: action(value m index 0) value c->m (index now 0) item null->m index -1->0 (value now m) action(value null index -1) value m->null (index now -1) item m->null index 0->-1 (value now null) action(value m index 0) value null->m (index now 0) item null->m index -1->0 (value now m)
+state: index 0 item m value m
+remove the selected: action(value null index -1) value m->null (index now -1) item m->null index 0->-1 (value now null)
+state: index -1 item null value null
+select(0) then clear: action(value k index 0) value null->k (index now 0) item null->k index -1->0 (value now k) action(value null index -1) value k->null (index now -1) item k->null index 0->-1 (value now null)
+state: index -1 item null value null
+# editable combo box
+select(1): text ''->'b' action value null->b index -1->1
+setValue(free): index 1->-1 text 'b'->'free' action value b->free
+editor text: text 'free'->'typed'
+state: value free text typed index -1
+commitValue: action value free->typed
+state: value typed text typed index -1
+cancelEdit after typing: text 'typed'->'again' text 'again'->'typed'
+state: value typed text typed
+# choice box in a scene
+select(1): index -1->1 action(value b) value null->b item null->b
+setValue(c): action(value c) index 1->2 item b->c value b->c
+setValue(c) again: nothing
+clearSelection: index 2->-1 action(value null) value c->null item c->null
+setValue(null): action(value a) index -1->0 item null->a value null->a action(value null) index 0->-1 item a->null value a->null
+state: index -1 item null value null

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Bounds and conversions of coordinates of nodes with transforms, effects, clips and groups, next to JavaFX 21
-// (~/deps/cnaui-javafx-probes/CoordLab.java). Its output stands below; numbers may differ by 0.002.
+// (tools/javafx-probes/CoordLab.java). Its output stands below; numbers may differ by 0.002.
 #include "UiFixture.hpp"
 
 #include <cmath>

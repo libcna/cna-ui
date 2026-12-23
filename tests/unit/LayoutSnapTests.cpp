@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // How panes count paddings and children that are no whole pixels, next to JavaFX 21
-// (~/deps/cnaui-javafx-probes/SnapLab.java): preferred and minimal sizes, and where the children are put. JavaFX counts
+// (tools/javafx-probes/SnapLab.java): preferred and minimal sizes, and where the children are put. JavaFX counts
 // the paddings of some panes as they are and those of others rounded; its output stands below.
 #include "UiFixture.hpp"
 

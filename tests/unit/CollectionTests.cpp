@@ -318,7 +318,7 @@ TEST(ObservableArray, PartsAndValues)
 #include "CNAUI/beans/property/SimpleStringProperty.hpp"
 
 // The changes that lists, their views, bindings and properties report, as JavaFX 21 reports them for the same steps
-// (~/deps/cnaui-javafx-probes/BeansLab.java).
+// (tools/javafx-probes/BeansLab.java).
 namespace
 {
     std::string listed(const std::vector<std::string>& items)

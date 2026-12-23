@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// What a graphics context tells of its state, next to JavaFX 21 (~/deps/cnaui-javafx-probes/CanvasStateLab.java): the
+// What a graphics context tells of its state, next to JavaFX 21 (tools/javafx-probes/CanvasStateLab.java): the
 // defaults, the values that it refuses, and what save() and restore() keep. The output of JavaFX stands below.
 #include "UiFixture.hpp"
 

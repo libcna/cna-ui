@@ -1,0 +1,39 @@
+indicator font 13 value 0.0: pref 31.31 x 41.00 min 0.00 x 0.00 max 31.31 text '0%' 18.88x15.00 at 7.00,24.00 font 11.899999618530273 circle at 16.00,11.00
+indicator font 13 value 0.05: pref 31.31 x 41.00 min 0.00 x 0.00 max 31.31 text '5%' 18.88x15.00 at 7.00,24.00 font 11.899999618530273 circle at 16.00,11.00
+indicator font 13 value 0.5: pref 31.31 x 41.00 min 0.00 x 0.00 max 31.31 text '50%' 26.45x15.00 at 3.00,24.00 font 11.899999618530273 circle at 16.00,11.00
+indicator font 13 value 0.999: pref 31.31 x 41.00 min 0.00 x 0.00 max 31.31 text '100%' 34.02x15.00 at 0.00,0.00 font 11.899999618530273 circle at 16.00,11.00
+indicator font 13 value 1.0: pref 31.31 x 41.00 min 0.00 x 0.00 max 31.31 text 'Done' 31.31x15.00 at 0.00,24.00 font 11.899999618530273 circle at 16.00,11.00
+indicator font 13 value -1.0: pref 52.73 x 52.50 min 0.00 x 0.00 max 52.73
+picker font 13 colour 0xffffffff: pref 144.72 x 24.00 min 17.70 label 'White' pref 72.80
+picker font 13 colour 0xff0000ff: pref 144.72 x 24.00 min 17.70 label 'Red' pref 60.28
+picker font 13 colour 0x336699ff: pref 144.72 x 24.00 min 17.70 label '#336699' pref 95.52
+picker font 13 colour 0xfafad2ff: pref 144.72 x 24.00 min 17.70 label '#fafad2' pref 87.50
+picker font 13 colour null: pref 144.72 x 24.00 min 17.70 label 'White' pref 72.80
+choice font 13: items 72.00 x 24.00 min 48.10 | empty 50.00 min 35.70 | wide 157.00 label 21.61 button 17.70
+scroll bar font 13: 100.00 x 15.00 button 11.00x15.00 arrow 4.40x8.60
+indicator font 20 value 0.0: pref 48.14 x 62.00 min 0.00 x 0.00 max 48.14 text '0%' 29.03x24.00 at 10.00,36.00 font 18.299999237060547 circle at 25.00,17.00
+indicator font 20 value 0.05: pref 48.14 x 62.00 min 0.00 x 0.00 max 48.14 text '5%' 29.03x24.00 at 10.00,36.00 font 18.299999237060547 circle at 25.00,17.00
+indicator font 20 value 0.5: pref 48.14 x 62.00 min 0.00 x 0.00 max 48.14 text '50%' 40.67x24.00 at 5.00,36.00 font 18.299999237060547 circle at 25.00,17.00
+indicator font 20 value 0.999: pref 48.14 x 62.00 min 0.00 x 0.00 max 48.14 text '100%' 52.32x24.00 at 0.00,0.00 font 18.299999237060547 circle at 25.00,17.00
+indicator font 20 value 1.0: pref 48.14 x 62.00 min 0.00 x 0.00 max 48.14 text 'Done' 48.14x24.00 at 1.00,36.00 font 18.299999237060547 circle at 25.00,17.00
+indicator font 20 value -1.0: pref 52.73 x 52.50 min 0.00 x 0.00 max 52.73
+picker font 20 colour 0xffffffff: pref 211.10 x 39.00 min 27.30 label 'White' pref 101.15
+picker font 20 colour 0xff0000ff: pref 211.10 x 39.00 min 27.30 label 'Red' pref 81.90
+picker font 20 colour 0x336699ff: pref 211.10 x 39.00 min 27.30 label '#336699' pref 136.11
+picker font 20 colour 0xfafad2ff: pref 211.10 x 39.00 min 27.30 label '#fafad2' pref 123.77
+picker font 20 colour null: pref 211.10 x 39.00 min 27.30 label 'White' pref 101.15
+choice font 20: items 94.02 x 39.00 min 72.37 | empty 50.00 min 53.30 | wide 157.00 label 31.56 button 27.30
+scroll bar font 20: 100.00 x 24.00 button 17.00x24.00 arrow 6.60x13.40
+indicator font 9 value 0.0: pref 21.84 x 30.00 min 0.00 x 0.00 max 21.84 text '0%' 13.17x10.00 at 4.00,18.00 font 8.300000190734863 circle at 11.00,8.00
+indicator font 9 value 0.05: pref 21.84 x 30.00 min 0.00 x 0.00 max 21.84 text '5%' 13.17x10.00 at 4.00,18.00 font 8.300000190734863 circle at 11.00,8.00
+indicator font 9 value 0.5: pref 21.84 x 30.00 min 0.00 x 0.00 max 21.84 text '50%' 18.45x10.00 at 2.00,18.00 font 8.300000190734863 circle at 11.00,8.00
+indicator font 9 value 0.999: pref 21.84 x 30.00 min 0.00 x 0.00 max 21.84 text '100%' 23.73x10.00 at 0.00,0.00 font 8.300000190734863 circle at 11.00,8.00
+indicator font 9 value 1.0: pref 21.84 x 30.00 min 0.00 x 0.00 max 21.84 text 'Done' 21.84x10.00 at 0.00,18.00 font 8.300000190734863 circle at 11.00,8.00
+indicator font 9 value -1.0: pref 52.73 x 52.50 min 0.00 x 0.00 max 52.73
+picker font 9 colour 0xffffffff: pref 104.50 x 19.00 min 12.00 label 'White' pref 55.17
+picker font 9 colour 0xff0000ff: pref 104.50 x 19.00 min 12.00 label 'Red' pref 46.50
+picker font 9 colour 0x336699ff: pref 104.50 x 19.00 min 12.00 label '#336699' pref 70.90
+picker font 9 colour 0xfafad2ff: pref 104.50 x 19.00 min 12.00 label '#fafad2' pref 65.35
+picker font 9 colour null: pref 104.50 x 19.00 min 12.00 label 'White' pref 55.17
+choice font 9: items 72.00 x 17.00 min 32.58 | empty 50.00 min 24.00 | wide 157.00 label 14.50 button 12.00
+scroll bar font 9: 100.00 x 10.00 button 7.00x10.00 arrow 3.00x6.00

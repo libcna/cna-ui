@@ -1,0 +1,50 @@
+# tree, single
+state: index -1 item null indices [] items [] focus 0 rows [root a b c]
+select(2): items add[0,1)[b]; indices add[0,1)[2]; item null->b index -1->2 focus 0->2
+expand a: rows 4->6 index 2->4 indices add[0,1)[4];rem@0[2];
+state: index 4 item b indices [4] items [b] focus 2 rows [root a a1 a2 b c]
+select(a2): items add[0,1)[a2]; indices add[0,1)[3]; item b->a2 index 4->3 focus 2->3
+collapse a: items rem@0[a2]; indices rem@0[3]; rows 6->4 items add[0,1)[a]; indices add[0,1)[1]; item a2->a index 3->1 focus 3->1
+state: index 1 item a indices [1] items [a] focus 1 rows [root a b c]
+expand a again: nothing
+state: index 1 item a indices [1] items [a] focus 1 rows [root a a1 a2 b c]
+select(c): items add[0,1)[c]; indices add[0,1)[5]; item a->c index 1->5 focus 1->5
+collapse a: rows 6->4 index 5->3 indices add[0,1)[3];rem@0[5];
+expand b: rows 4->5 index 3->4 indices add[0,1)[4];rem@0[3];
+state: index 4 item c indices [4] items [c] focus 5 rows [root a b b1 c]
+add a child to a (collapsed): nothing
+add a child to b (expanded): rows 5->6 index 4->5 indices add[0,1)[5];rem@0[4];
+state: index 5 item c indices [5] items [c] focus 5 rows [root a b b0 b1 c]
+remove b0: rows 6->5 index 5->4 indices add[0,1)[4];rem@0[5];
+remove the selected c: rows 5->4 item c->b1 index 4->3 indices add[0,1)[3];rem@0[4]; focus 5->-1
+state: index 3 item b1 indices [3] items [b1] focus -1 rows [root a b b1]
+select(b1) remove b: rows 4->2 item b1->null index 3->2 items rem@0[b1]; indices rem@0[3];
+state: index 2 item null indices [] items [] focus -1 rows [root a]
+add b back at 0: rows 2->4
+state: index 2 item null indices [] items [] focus -1 rows [root b b1 a]
+select(root) collapse root: items add[0,1)[root]; indices add[0,1)[0]; item null->root index 2->0 focus -1->0
+state: index 0 item root indices [0] items [root] focus 0 rows [root]
+expand root: nothing
+select(4) hide the root: rows 1->4 rows 4->3 items add[0,1)[b]; indices add[0,1)[0]; item root->b focus 0->-1 focus -1->0
+state: index 0 item b indices [0] items [b] focus 0 rows [b b1 a]
+show the root: rows 3->4 index 0->1 indices add[0,1)[1];rem@0[0]; focus 0->-1 focus -1->0
+state: index 1 item b indices [1] items [b] focus 0 rows [root b b1 a]
+select(not in the tree): item b->null index 1->-1 item null->stranger
+select(a3) inside the collapsed a: item stranger->a3
+state: index -1 item a3 indices [1] items [b] focus 0 rows [root b b1 a]
+clearSelection: item a3->null focus 0->-1 items rem@0[b]; indices rem@0[0];
+getRow: 0 1 2 -1 -1 2 0 null null
+# tree, multiple
+expand a, select 2 3 4: rows 4->7 items add[0,3)[b, b1, a]; indices add[0,3)[1, 2, 3]; item null->a1 index -1->4 focus -1->4
+state: index 4 item a1 indices [1, 2, 3, 4] items [b, b1, a, a1] focus 4 rows [root b b1 a a1 a2 a3]
+collapse a: rows 7->4 items rem@3[a1]; indices rem@3[4]; item a1->a index 4->3 focus 4->3
+state: index 3 item a indices [1, 2, 3] items [b, b1, a] focus 3 rows [root b b1 a]
+expand a: nothing
+state: index 3 item a indices [1, 2, 3] items [b, b1, a] focus 3 rows [root b b1 a a1 a2 a3]
+selectAll: items repl[0,7)-[b, b1]+[root, b, b1, a, a1, a2, a3]; indices repl[0,7)-[2, 3]+[0, 1, 2, 3, 4, 5, 6];
+collapse b: rows 7->6 items rem@2[b1]; indices rem@2[2]; index 3->2 items rem@0[root];add[1,2)[b]; indices add[2,3)[2];rem@0[6];
+state: index 2 item a indices [0, 1, 2, 3, 4, 5] items [root, b, a, a1, a2, a3] focus 3 rows [root b a a1 a2 a3]
+new root: rows 6->3 item a->null index 2->-1 focus 3->-1 items rem@0[root, b, a, a1, a2, a3]; indices rem@0[0, 1, 2, 3, 4, 5]; focus -1->0
+state: index -1 item null indices [] items [] focus 0 rows [other o1 o2]
+select(1) no root: items add[0,1)[o1]; indices add[0,1)[1]; item null->o1 index -1->1 focus 0->1 rows 3->0 item o1->null index 1->-1 focus 1->-1 items rem@0[o1]; indices rem@0[1];
+state: index -1 item null indices [] items [] focus -1 rows []

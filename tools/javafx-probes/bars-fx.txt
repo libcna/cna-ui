@@ -1,0 +1,19 @@
+ButtonBar 0: pref 0.00 x 0.00 min 0.00 buttonMinWidth 85.0 .button:
+ButtonBar 1: pref 95.00 x 24.00 min 95.00 buttonMinWidth 85.0 .button: 10.00+85.00x24.00
+ButtonBar 2: pref 200.00 x 24.00 min 200.00 buttonMinWidth 85.0 .button: 20.00+85.00x24.00 115.00+85.00x24.00
+ButtonBar 3: pref 520.00 x 24.00 min 295.00 buttonMinWidth 85.0 .button: 20.00+160.00x24.00 190.00+160.00x24.00 360.00+160.00x24.00
+MenuBar : pref 0.00 x 0.00 min 0.00 x 0.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] .menu-button: .menu-button > .label:
+MenuBar File: pref 59.00 x 27.00 min 49.00 x 27.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] .menu-button: 0.00+41.00x27.00 .menu-button > .label: 9.00+23.00x19.00
+MenuBar File|Edit: pref 105.00 x 27.00 min 82.00 x 27.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] .menu-button: 0.00+41.00x27.00 43.00+44.00x27.00 .menu-button > .label: 9.00+23.00x19.00 9.00+26.00x19.00
+MenuBar File|Edit|Help: pref 155.00 x 27.00 min 115.00 x 27.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] .menu-button: 0.00+41.00x27.00 43.00+44.00x27.00 89.00+48.00x27.00 .menu-button > .label: 9.00+23.00x19.00 9.00+26.00x19.00 9.00+30.00x19.00
+MenuBar i: pref 40.00 x 27.00 min 40.00 x 27.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] .menu-button: 0.00+22.00x27.00 .menu-button > .label: 9.00+4.00x19.00
+ToolBar 0: pref 10.00 x 10.00 min 24.00 x 10.00 padding Insets [top=5.4, right=6.5, bottom=5.4, left=6.5] .button:
+ToolBar 1: pref 50.00 x 34.00 min 24.00 x 34.00 padding Insets [top=5.4, right=6.5, bottom=5.4, left=6.5] .button: 0.00+36.00x24.00
+ToolBar 2: pref 90.00 x 34.00 min 24.00 x 34.00 padding Insets [top=5.4, right=6.5, bottom=5.4, left=6.5] .button: 0.00+36.00x24.00 40.00+36.00x24.00
+ToolBar 3: pref 130.00 x 34.00 min 24.00 x 34.00 padding Insets [top=5.4, right=6.5, bottom=5.4, left=6.5] .button: 0.00+36.00x24.00 40.00+36.00x24.00 80.00+36.00x24.00
+Table : min 16.00 x 43.00 .column-header: 0.00+0.00x0.00 .column-header > .label: .table-row-cell: 0.00+0.00x24.00 .column-header-background: 1.00+398.00x24.00
+Table A: min 14.00 x 28.00 column 263.56 pref 80.00 min 10.00 .column-header: 0.00+0.00x0.00 0.00+264.00x26.00 .column-header > .label: 2.00+260.00x26.00 .table-row-cell: 0.00+398.00x24.00 0.00+398.00x24.00 0.00+398.00x24.00 0.00+398.00x24.00 0.00+264.00x24.00 .column-header-background: 1.00+398.00x26.00 label padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] font DejaVu Sans Bold 13.0
+Table First|Second column: min 14.00 x 28.00 column 263.56 pref 80.00 min 10.00 column 263.56 pref 80.00 min 10.00 .column-header: 0.00+0.00x0.00 0.00+264.00x26.00 264.00+264.00x26.00 .column-header > .label: 2.00+260.00x26.00 2.00+260.00x26.00 .table-row-cell: 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 .column-header-background: 1.00+398.00x26.00 label padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] font DejaVu Sans Bold 13.0
+Table i|A much longer heading than the others: min 14.00 x 28.00 column 263.56 pref 80.00 min 10.00 column 263.56 pref 80.00 min 10.00 .column-header: 0.00+0.00x0.00 0.00+264.00x26.00 264.00+264.00x26.00 .column-header > .label: 2.00+260.00x26.00 2.00+260.00x26.00 .table-row-cell: 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 0.00+528.00x24.00 .column-header-background: 1.00+398.00x26.00 label padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] font DejaVu Sans Bold 13.0
+Slider labels true: pref 140.00 x 39.91 track at 4.00,4.00 130.00x7.00 thumb at 49.60,0.00 axis at 8.00,13.00 124.00x22.71 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+Slider labels false: pref 140.00 x 25.20 track at 4.00,4.00 130.00x7.00 thumb at 49.60,0.00 axis at 8.00,13.00 124.00x8.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]

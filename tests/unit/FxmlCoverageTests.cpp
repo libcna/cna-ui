@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // What an FXML document may set, next to JavaFX 21: tests/data/javafx-writable.txt names for every class of JavaFX the
 // setters that it declares (W), the lists and maps that it can fill (L) and its static setters for children (S)
-// (~/deps/cnaui-javafx-probes/WritableLab.java). Each of them is described for FXML here, or named below with the reason.
+// (tools/javafx-probes/WritableLab.java). Each of them is described for FXML here, or named below with the reason.
 #include "UiFixture.hpp"
 
 #include <fstream>

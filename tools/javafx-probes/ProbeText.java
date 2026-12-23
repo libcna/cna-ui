@@ -1,0 +1,9 @@
+import javafx.application.*; import javafx.stage.*; import javafx.scene.*; import javafx.scene.text.*; import javafx.scene.shape.*; import javafx.scene.layout.*;
+public class ProbeText extends Application { public static void main(String[] a){launch(a);} static void p(String n,Object o){System.out.println(n+": "+o);} 
+ static void path(String n, PathElement[] e){ StringBuilder b=new StringBuilder(); for(PathElement x:e) b.append(x).append(' '); p(n,b);} 
+ public void start(Stage s){ Text t=new Text(10,20,"Hello\nWorld"); t.setFont(Font.font("DejaVu Sans",20)); s.setScene(new Scene(new Group(t),200,100)); s.show();
+ p("defaults", t.getSelectionStart()+" "+t.getSelectionEnd()+" "+t.getCaretPosition()+" "+t.isCaretBias()+" "+t.getBoundsType()+" "+t.getFontSmoothingType()+" "+t.getSelectionFill()+" "+t.getSelectionShape().length+" "+t.getCaretShape().length+" "+t.getBaselineOffset());
+ p("bounds",t.getLayoutBounds()); p("hit",t.hitTest(new javafx.geometry.Point2D(12,15))); p("hit2",t.hitTest(new javafx.geometry.Point2D(500,40))); p("hit3",t.hitTest(new javafx.geometry.Point2D(-50,-50)));
+ path("caret",t.caretShape(2,true)); path("range",t.rangeShape(1,3)); path("range2",t.rangeShape(3,8)); path("under",t.underlineShape(1,3)); t.setSelectionStart(1); t.setSelectionEnd(3); path("sel",t.getSelectionShape()); p("fill",t.getSelectionFill()); t.setCaretPosition(3); path("caret3",t.getCaretShape());
+ TextFlow f=new TextFlow(new Text("Hello "),new Text("World")); f.resize(300,50); f.layout(); p("flow",f.hitTest(new javafx.geometry.Point2D(1000,5))); path("frange",f.rangeShape(4,8)); path("fcaret",f.caretShape(7,true));
+ p("weight",FontWeight.findByName("bold")+" "+FontWeight.findByName("nix")+" "+FontWeight.findByWeight(650)+" "+FontWeight.BOLD.getWeight()+" "+FontPosture.findByName("italic")+" "+FontWeight.findByName("demi bold")+" "+FontWeight.findByWeight(50)+" "+FontPosture.findByName("")); System.exit(0);} }

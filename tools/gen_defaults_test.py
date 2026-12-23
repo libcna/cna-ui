@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: MIT
 """Writes tests/unit/Getters*Tests.cpp from tests/data/javafx-defaults.txt and tests/unit/Styled*Tests.cpp from
 tests/data/javafx-styled.txt (what nodes tell once they are in a scene and the style sheet has been applied to them;
-~/deps/cnaui-javafx-probes/StyledLab.java).
+tools/javafx-probes/StyledLab.java).
 
 The data file holds what every class of JavaFX 21 that can be made without arguments tells through its getters
-(~/deps/cnaui-javafx-probes/DefaultsLab.java). The written tests call the same getters of the classes of CNAUI and
+(tools/javafx-probes/DefaultsLab.java). The written tests call the same getters of the classes of CNAUI and
 compare. A getter that a class does not have, or whose type the test cannot write, is skipped at compile time.
 Values that many classes share (those of Node and Region) are asked of a few classes only, and of every class that
 tells something else than most.

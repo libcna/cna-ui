@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Compiles one probe and runs it with JavaFX in a private X server, with the software pipeline.
+#
+# usage: tools/javafx-probes/run.sh <Class> [arguments]            a probe that is one file here
+#        tools/javafx-probes/run.sh <directory> <main class> [arguments]   a probe with a directory of its own
+#
+# The OpenJFX 21 jars are taken from $CNAUI_OPENJFX, else from ~/deps/openjfx-21.0.5
+# (tools/setup_environment.sh javafx puts them there). Classes go to build/javafx-probes, not into the sources.
+jars=${CNAUI_OPENJFX:-$HOME/deps/openjfx-21.0.5}
+cd "$(dirname "$0")" || exit 1
+[ -n "$1" ] || { sed -n '3,9p' "$0"; exit 2; }
+ls "$jars"/*.jar > /dev/null 2>&1 || { echo "no OpenJFX jars in $jars: run tools/setup_environment.sh javafx" >&2; exit 1; }
+path=$(ls "$jars"/*.jar | tr '\n' ':')
+modules=javafx.controls,javafx.fxml,javafx.media,java.desktop
+if [ -d "$1" ]; then
+    name=$(basename "$1"); main=$2; sources=$(find "$1" -name '*.java'); shift 2
+    out=../../build/javafx-probes/$name; mkdir -p "$out"
+    (cd "$name" && find . -type f ! -name '*.java' | while read -r file; do mkdir -p "../$out/$(dirname "$file")"; cp "$file" "../$out/$file"; done)
+else
+    main=$1; sources=$1.java; shift
+    out=../../build/javafx-probes/classes; mkdir -p "$out"
+fi
+# shellcheck disable=SC2086
+javac --module-path "$path" --add-modules $modules -d "$out" $sources || exit 1
+exec xvfb-run -a java -Dprism.order=sw --module-path "$path" --add-modules $modules -cp "$out" "$main" "$@"

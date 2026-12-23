@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Text formatters, next to JavaFX 21 (~/deps/cnaui-javafx-probes/FormatterLab.java): what a filter sees and what its
+// Text formatters, next to JavaFX 21 (tools/javafx-probes/FormatterLab.java): what a filter sees and what its
 // answers do, and when a value is taken from the text. Its output stands below.
 #include "UiFixture.hpp"
 

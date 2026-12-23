@@ -1,0 +1,149 @@
+# keys
+valueOf Ctrl+Alt+Shift+Meta+X: name 'Shift+Ctrl+Alt+Meta+X' display 'Ctrl+Alt+Shift+Meta+X' KeyCode DDDDU
+valueOf Meta+Shift+Alt+Ctrl+X: name 'Shift+Ctrl+Alt+Meta+X' display 'Ctrl+Alt+Shift+Meta+X' KeyCode DDDDU
+valueOf Shortcut+Alt+Shift+X: name 'Shift+Alt+Shortcut+X' display 'Ctrl+Alt+Shift+X' KeyCode DUDUD
+valueOf Shortcut+Ctrl+X: name 'Ctrl+Shortcut+X' display 'Ctrl+X' KeyCode UDUUD
+valueOf Ctrl+enter: name 'Ctrl+Enter' display 'Ctrl+↵' KeyCode UDUUU
+valueOf Ctrl+ENTER: name 'Ctrl+Enter' display 'Ctrl+↵' KeyCode UDUUU
+valueOf Ctrl+page up: name 'Ctrl+Page Up' display 'Ctrl+Page Up' KeyCode UDUUU
+valueOf Ctrl+Esc: name 'Ctrl+Esc' display 'Ctrl+Escape' KeyCode UDUUU
+valueOf Ctrl+Escape: name 'Ctrl+'Escape'' display 'Ctrl+Escape' KeyCharacter UDUUU
+valueOf ctrl+SHIFT+a: name 'Shift+Ctrl+A' display 'Ctrl+Shift+A' KeyCode DDUUU
+valueOf CTRL+A: name 'Ctrl+A' display 'Ctrl+A' KeyCode UDUUU
+valueOf Control+A: IllegalArgumentException
+valueOf Ignore Ctrl+Ignore Alt+A: name 'Ignore Ctrl+Ignore Alt+A' display 'A' KeyCode UAAUU
+valueOf Ignore Shortcut+A: name 'Ignore Shortcut+A' display 'A' KeyCode UUUUA
+valueOf Shift+'A': name 'Shift+'A'' display 'Shift+A' KeyCharacter DUUUU
+valueOf Ctrl+'a': name 'Ctrl+'a'' display 'Ctrl+a' KeyCharacter UDUUU
+valueOf 'x': name ''x'' display 'x' KeyCharacter UUUUU
+valueOf x: name 'X' display 'X' KeyCode UUUUU
+valueOf X: name 'X' display 'X' KeyCode UUUUU
+valueOf Ctrl + S: name 'Ctrl+S' display 'Ctrl+S' KeyCode UDUUU
+valueOf  Ctrl+S : name 'Ctrl+S' display 'Ctrl+S' KeyCode UDUUU
+valueOf Ctrl+S : name 'Ctrl+S' display 'Ctrl+S' KeyCode UDUUU
+valueOf Ctrl+Shift: IllegalArgumentException
+valueOf Shift: IllegalArgumentException
+valueOf Ctrl+': IllegalArgumentException
+valueOf Ctrl+'': name 'Ctrl+'\'\''' display 'Ctrl+''' KeyCharacter UDUUU
+valueOf Ctrl+'ab': name 'Ctrl+'ab'' display 'Ctrl+ab' KeyCharacter UDUUU
+valueOf Alt+Shortcut+Ignore Shift+F1: name 'Ignore Shift+Alt+Shortcut+F1' display 'Ctrl+Alt+F1' KeyCode AUDUD
+valueOf Ctrl+Undefined: IllegalArgumentException
+valueOf Ctrl+Windows: name 'Ctrl+Windows' display 'Ctrl+Windows' KeyCode UDUUU
+valueOf Ctrl+Backspace: name 'Ctrl+Backspace' display 'Ctrl+Back Space' KeyCode UDUUU
+valueOf Ctrl+Back Space: name 'Ctrl+'Back Space'' display 'Ctrl+Back Space' KeyCharacter UDUUU
+valueOf Ctrl+Caps Lock: name 'Ctrl+Caps Lock' display 'Ctrl+Caps' KeyCode UDUUU
+valueOf Ctrl+Numpad Left: name 'Ctrl+Numpad Left' display 'Ctrl+Kp Left' KeyCode UDUUU
+valueOf Ctrl+Minus: name 'Ctrl+Minus' display 'Ctrl+-' KeyCode UDUUU
+valueOf Ctrl+-: name 'Ctrl+'-'' display 'Ctrl+-' KeyCharacter UDUUU
+valueOf Ctrl+Equals: name 'Ctrl+Equals' display 'Ctrl+=' KeyCode UDUUU
+valueOf Ctrl+=: name 'Ctrl+'='' display 'Ctrl+=' KeyCharacter UDUUU
+valueOf Ctrl+Slash: name 'Ctrl+Slash' display 'Ctrl+/' KeyCode UDUUU
+valueOf Ctrl+/: name 'Ctrl+'/'' display 'Ctrl+/' KeyCharacter UDUUU
+valueOf Ctrl+Period: name 'Ctrl+Period' display 'Ctrl+.' KeyCode UDUUU
+valueOf Ctrl+.: name 'Ctrl+'.'' display 'Ctrl+.' KeyCharacter UDUUU
+valueOf Ctrl+A,B: name 'Ctrl+'A,B'' display 'Ctrl+A,B' KeyCharacter UDUUU
+valueOf Ctrl+Ampersand: name 'Ctrl+Ampersand' display 'Ctrl+&' KeyCode UDUUU
+valueOf Ctrl+0: name 'Ctrl+0' display 'Ctrl+0' KeyCode UDUUU
+valueOf Ctrl+Numpad 0: name 'Ctrl+Numpad 0' display 'Ctrl+Numpad0' KeyCode UDUUU
+shortcut code: name 'Shortcut+S' display 'Ctrl+S' KeyCode UUUUD | name 'Ignore Shortcut+S' display 'S' KeyCode UUUUA | name 'Ctrl+Shortcut+S' display 'Ctrl+S' KeyCode UDUUD | name 'Shift+Ignore Alt+S' display 'Shift+S' KeyCode DUAUU
+shortcut match: true false false true false
+shortcut with ctrl any: name 'Ignore Ctrl+Shortcut+S' display 'Ctrl+S' KeyCode UAUUD
+character errors: Ctrl+'' NullPointerException
+equals: false true false false
+display text unlike the name: ENTER=↵ BACK_SPACE=Back Space SHIFT=IllegalArgumentException CONTROL=IllegalArgumentException ALT=IllegalArgumentException CAPS=Caps ESCAPE=Escape LEFT=← UP=↑ RIGHT=→ DOWN=↓ COMMA=, MINUS=- PERIOD=. SLASH=/ SEMICOLON=; EQUALS== OPEN_BRACKET=[ BACK_SLASH=\ CLOSE_BRACKET=] NUMPAD0=Numpad0 NUMPAD1=Numpad1 NUMPAD2=Numpad2 NUMPAD3=Numpad3 NUMPAD4=Numpad4 NUMPAD5=Numpad5 NUMPAD6=Numpad6 NUMPAD7=Numpad7 NUMPAD8=Numpad8 NUMPAD9=Numpad9 MULTIPLY=* ADD=+ SUBTRACT=- DECIMAL=. DIVIDE=/ PRINTSCREEN=Printscreen META=IllegalArgumentException BACK_QUOTE=` QUOTE=" KP_UP=Kp Up KP_DOWN=Kp Down KP_LEFT=Kp Left KP_RIGHT=Kp Right AMPERSAND=& ASTERISK=* QUOTEDBL=Quotedbl LESS=< GREATER=> BRACELEFT={ BRACERIGHT=} AT=@ COLON=: CIRCUMFLEX=^ DOLLAR=$ EURO_SIGN=€ EXCLAMATION_MARK=! LEFT_PARENTHESIS=( NUMBER_SIGN=# PLUS=+ RIGHT_PARENTHESIS=) UNDERSCORE=_ MODECHANGE=Modechange INPUT_METHOD_ON_OFF=Input Method On Off PROPS=Props UNDEFINED=IllegalArgumentException EJECT_TOGGLE=Eject Toggle FAST_FWD=Fast Fwd TRACK_PREV=Track Prev TRACK_NEXT=Track Next SHORTCUT=IllegalArgumentException 
+names: ENTER=Enter;BACK_SPACE=Backspace;TAB=Tab;CANCEL=Cancel;CLEAR=Clear;SHIFT=Shift;CONTROL=Ctrl;ALT=Alt;PAUSE=Pause;CAPS=Caps Lock;ESCAPE=Esc;SPACE=Space;PAGE_UP=Page Up;PAGE_DOWN=Page Down;END=End;HOME=Home;LEFT=Left;UP=Up;RIGHT=Right;DOWN=Down;COMMA=Comma;MINUS=Minus;PERIOD=Period;SLASH=Slash;DIGIT0=0;DIGIT1=1;DIGIT2=2;DIGIT3=3;DIGIT4=4;DIGIT5=5;DIGIT6=6;DIGIT7=7;DIGIT8=8;DIGIT9=9;SEMICOLON=Semicolon;EQUALS=Equals;A=A;B=B;C=C;D=D;E=E;F=F;G=G;H=H;I=I;J=J;K=K;L=L;M=M;N=N;O=O;P=P;Q=Q;R=R;S=S;T=T;U=U;V=V;W=W;X=X;Y=Y;Z=Z;OPEN_BRACKET=Open Bracket;BACK_SLASH=Back Slash;CLOSE_BRACKET=Close Bracket;NUMPAD0=Numpad 0;NUMPAD1=Numpad 1;NUMPAD2=Numpad 2;NUMPAD3=Numpad 3;NUMPAD4=Numpad 4;NUMPAD5=Numpad 5;NUMPAD6=Numpad 6;NUMPAD7=Numpad 7;NUMPAD8=Numpad 8;NUMPAD9=Numpad 9;MULTIPLY=Multiply;ADD=Add;SEPARATOR=Separator;SUBTRACT=Subtract;DECIMAL=Decimal;DIVIDE=Divide;DELETE=Delete;NUM_LOCK=Num Lock;SCROLL_LOCK=Scroll Lock;F1=F1;F2=F2;F3=F3;F4=F4;F5=F5;F6=F6;F7=F7;F8=F8;F9=F9;F10=F10;F11=F11;F12=F12;F13=F13;F14=F14;F15=F15;F16=F16;F17=F17;F18=F18;F19=F19;F20=F20;F21=F21;F22=F22;F23=F23;F24=F24;PRINTSCREEN=Print Screen;INSERT=Insert;HELP=Help;META=Meta;BACK_QUOTE=Back Quote;QUOTE=Quote;KP_UP=Numpad Up;KP_DOWN=Numpad Down;KP_LEFT=Numpad Left;KP_RIGHT=Numpad Right;DEAD_GRAVE=Dead Grave;DEAD_ACUTE=Dead Acute;DEAD_CIRCUMFLEX=Dead Circumflex;DEAD_TILDE=Dead Tilde;DEAD_MACRON=Dead Macron;DEAD_BREVE=Dead Breve;DEAD_ABOVEDOT=Dead Abovedot;DEAD_DIAERESIS=Dead Diaeresis;DEAD_ABOVERING=Dead Abovering;DEAD_DOUBLEACUTE=Dead Doubleacute;DEAD_CARON=Dead Caron;DEAD_CEDILLA=Dead Cedilla;DEAD_OGONEK=Dead Ogonek;DEAD_IOTA=Dead Iota;DEAD_VOICED_SOUND=Dead Voiced Sound;DEAD_SEMIVOICED_SOUND=Dead Semivoiced Sound;AMPERSAND=Ampersand;ASTERISK=Asterisk;QUOTEDBL=Double Quote;LESS=Less;GREATER=Greater;BRACELEFT=Left Brace;BRACERIGHT=Right Brace;AT=At;COLON=Colon;CIRCUMFLEX=Circumflex;DOLLAR=Dollar;EURO_SIGN=Euro Sign;EXCLAMATION_MARK=Exclamation Mark;INVERTED_EXCLAMATION_MARK=Inverted Exclamation Mark;LEFT_PARENTHESIS=Left Parenthesis;NUMBER_SIGN=Number Sign;PLUS=Plus;RIGHT_PARENTHESIS=Right Parenthesis;UNDERSCORE=Underscore;WINDOWS=Windows;CONTEXT_MENU=Context Menu;FINAL=Final;CONVERT=Convert;NONCONVERT=Nonconvert;ACCEPT=Accept;MODECHANGE=Mode Change;KANA=Kana;KANJI=Kanji;ALPHANUMERIC=Alphanumeric;KATAKANA=Katakana;HIRAGANA=Hiragana;FULL_WIDTH=Full Width;HALF_WIDTH=Half Width;ROMAN_CHARACTERS=Roman Characters;ALL_CANDIDATES=All Candidates;PREVIOUS_CANDIDATE=Previous Candidate;CODE_INPUT=Code Input;JAPANESE_KATAKANA=Japanese Katakana;JAPANESE_HIRAGANA=Japanese Hiragana;JAPANESE_ROMAN=Japanese Roman;KANA_LOCK=Kana Lock;INPUT_METHOD_ON_OFF=Input Method On/Off;CUT=Cut;COPY=Copy;PASTE=Paste;UNDO=Undo;AGAIN=Again;FIND=Find;PROPS=Properties;STOP=Stop;COMPOSE=Compose;ALT_GRAPH=Alt Graph;BEGIN=Begin;UNDEFINED=Undefined;SOFTKEY_0=Softkey 0;SOFTKEY_1=Softkey 1;SOFTKEY_2=Softkey 2;SOFTKEY_3=Softkey 3;SOFTKEY_4=Softkey 4;SOFTKEY_5=Softkey 5;SOFTKEY_6=Softkey 6;SOFTKEY_7=Softkey 7;SOFTKEY_8=Softkey 8;SOFTKEY_9=Softkey 9;GAME_A=Game A;GAME_B=Game B;GAME_C=Game C;GAME_D=Game D;STAR=Star;POUND=Pound;POWER=Power;INFO=Info;COLORED_KEY_0=Colored Key 0;COLORED_KEY_1=Colored Key 1;COLORED_KEY_2=Colored Key 2;COLORED_KEY_3=Colored Key 3;EJECT_TOGGLE=Eject;PLAY=Play;RECORD=Record;FAST_FWD=Fast Forward;REWIND=Rewind;TRACK_PREV=Previous Track;TRACK_NEXT=Next Track;CHANNEL_UP=Channel Up;CHANNEL_DOWN=Channel Down;VOLUME_UP=Volume Up;VOLUME_DOWN=Volume Down;MUTE=Mute;COMMAND=Command;SHORTCUT=Shortcut;
+# transforms
+inverse of Translate [x=3.0, y=4.0, z=0.0]: Translate [x=-3.0, y=-4.0, z=0.0]
+inverse of Scale [x=2.0, y=4.0, z=1.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0]: Scale [x=0.5, y=0.25, z=1.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0]
+inverse of Scale [x=2.0, y=4.0, z=1.0, pivotX=10.0, pivotY=20.0, pivotZ=0.0]: Scale [x=0.5, y=0.25, z=1.0, pivotX=10.0, pivotY=20.0, pivotZ=0.0]
+inverse of Rotate [angle=30.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]: Rotate [angle=-30.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]
+inverse of Rotate [angle=30.0, pivotX=5.0, pivotY=6.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]: Rotate [angle=-30.0, pivotX=5.0, pivotY=6.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]
+inverse of Shear [x=0.5, y=0.25, pivotX=0.0, pivotY=0.0]: Affine [
+	1.1428571428571428, -0.5714285714285714, 0.0, 0.0
+	-0.2857142857142857, 1.1428571428571428, 0.0, 0.0
+	0.0, 0.0, 1.0, 0.0
+]
+inverse of Shear [x=0.5, y=0.25, pivotX=1.0, pivotY=2.0]: Affine [
+	1.1428571428571428, -0.5714285714285714, 0.0, 1.0
+	-0.2857142857142857, 1.1428571428571428, 0.0, 0.0
+	0.0, 0.0, 1.0, 0.0
+]
+inverse of Affine [
+	1.0, 2.0, 0.0, 3.0
+	4.0, 5.0, 0.0, 6.0
+	0.0, 0.0, 1.0, 0.0
+]: Affine [
+	-1.6666666666666667, 0.6666666666666666, 0.0, 1.0
+	1.3333333333333333, -0.3333333333333333, 0.0, -2.0
+	0.0, 0.0, 1.0, 0.0
+]
+inverse of Scale [x=0.0, y=1.0, z=1.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0]: NonInvertibleTransformException
+concat: Translate [x=4.0, y=6.0, z=0.0] | Scale [x=6.0, y=6.0, z=1.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0] | Rotate [angle=30.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]] | Scale [x=2.0, y=2.0, z=1.0, pivotX=-1.0, pivotY=-2.0, pivotZ=0.0] | Rotate [angle=30.0, pivotX=1.0, pivotY=1.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]] | Scale [x=6.0, y=6.0, z=1.0, pivotX=1.0, pivotY=1.0, pivotZ=0.0] | Scale [x=2.0, y=2.0, z=1.0, pivotX=-2.0, pivotY=-2.0, pivotZ=0.0]
+clone: Rotate [angle=30.0, pivotX=5.0, pivotY=6.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]] | Affine [
+	1.0, 2.0, 0.0, 3.0
+	4.0, 5.0, 0.0, 6.0
+	0.0, 0.0, 1.0, 0.0
+]
+rotate 90 matrix: 6.123233995736766E-17 -1.0 -1.0 -1.2246467991473532E-16 -1.0 0.7071067811865476 2.4492935982947064E-16 6.123233995736766E-17
+affine rotation: 0.0 -1.0 1.0 -0.0 | -1.0 0.0 0.0 -1.0 | -0.0 -1.0 | 0.7071067811865476
+Transform factories: Translate [x=1.0, y=2.0, z=0.0] | Rotate [angle=30.0, pivotX=1.0, pivotY=2.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]] | Scale [x=2.0, y=3.0, z=1.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0] | Shear [x=1.0, y=2.0, pivotX=0.0, pivotY=0.0] | Affine [
+	1.0, 3.0, 0.0, 5.0
+	2.0, 4.0, 0.0, 6.0
+	0.0, 0.0, 1.0, 0.0
+]
+# other
+Duration valueOf: NumberFormatException | 500.0 ms | 5000.0 ms | IllegalArgumentException | IllegalArgumentException | NumberFormatException | IllegalArgumentException | NumberFormatException | NumberFormatException | IllegalArgumentException | IllegalArgumentException | IllegalArgumentException
+Duration toString: 0.5 ms | 1.0E10 ms | 0.3333333333333333 ms | 0.0 ms | 12.25 ms
+web hsl(0,100%,50%): 0.5000 0.0000 0.0000 1.0000
+web hsl(240,100%,100%): 0.0000 0.0000 1.0000 1.0000
+web hsl(60,0%,50%): 0.5000 0.5000 0.5000 1.0000
+web hsla(300,50%,50%,1): 0.5000 0.2500 0.5000 1.0000
+web hsb(120,100%,50%): IllegalArgumentException
+web hsba(120,100%,50%,0.5): IllegalArgumentException
+web rgb(10,20,30): 0.0392 0.0784 0.1176 1.0000
+web rgb(10.5,20,30): IllegalArgumentException
+web rgb(10%, 20%, 30%): 0.1000 0.2000 0.3000 1.0000
+web rgba(10,20,30,50%): IllegalArgumentException
+web rgb(-5,0,0): 0.0000 0.0000 0.0000 1.0000
+web rgba(0,0,0,2): 0.0000 0.0000 0.0000 1.0000
+web #FF0000: 1.0000 0.0000 0.0000 1.0000
+web #Ff0: 1.0000 1.0000 0.0000 1.0000
+web 0XFF0000: 1.0000 0.0000 0.0000 1.0000
+web Red: 1.0000 0.0000 0.0000 1.0000
+web rED: 1.0000 0.0000 0.0000 1.0000
+web rgb(1,2): IllegalArgumentException
+web rgb(1,2,3,4): IllegalArgumentException
+web rgba(1,2,3): IllegalArgumentException
+web hsl(120deg,100%,50%): IllegalArgumentException
+web RGB(255,0,0): 1.0000 0.0000 0.0000 1.0000
+web rgb( 255 , 0 , 0 ): 1.0000 0.0000 0.0000 1.0000
+web #ff00: 1.0000 1.0000 0.0000 0.0000
+web #ff000: IllegalArgumentException
+web 0x: IllegalArgumentException
+web #: IllegalArgumentException
+web f00: 1.0000 0.0000 0.0000 1.0000
+web abc: 0.6667 0.7333 0.8000 1.0000
+web 1234: 0.0667 0.1333 0.2000 0.2667
+web transparent : IllegalArgumentException
+web rgb(255,0,0) : 1.0000 0.0000 0.0000 1.0000
+paint radial-gradient(radius 50%, red, blue): radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 0.0% 0.0%, radius 50.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint radial-gradient(center 20% 30%, radius 50%, red, blue): radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 20.0% 30.0%, radius 50.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint radial-gradient(radius 10px, red, blue): radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 0.0px 0.0px, radius 10.0px, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint radial-gradient(center 5px 6px, radius 10px, reflect, red, blue): radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 5.0px 6.0px, radius 10.0px, reflect, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint linear-gradient(to left, red, blue): linear-gradient(from 100.0% 0.0% to 0.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint linear-gradient(to top, red, blue): linear-gradient(from 0.0% 100.0% to 0.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint linear-gradient(to top left, red, blue): linear-gradient(from 100.0% 100.0% to 0.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint linear-gradient(from 10% 20% to 30% 40%, red, blue): linear-gradient(from 10.0% 20.0% to 30.0% 40.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint linear-gradient(to right, repeat, red 10px, blue 20px): IllegalArgumentException
+paint linear-gradient(red 50%, blue 50%): linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 50.0%, 0x0000ffff 50.0%, 0x0000ffff 100.0%)
+paint linear-gradient(to right, red, green, blue, white): linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0x008000ff 33.33333333333333%, 0x0000ffff 66.66666666666666%, 0xffffffff 100.0%)
+paint linear-gradient(to right, red): linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0xff0000ff 100.0%)
+paint linear-gradient(to right): IllegalArgumentException
+paint linear-gradient(45deg, red, blue): IllegalArgumentException
+paint radial-gradient(red, blue): IllegalArgumentException
+paint linear-gradient(to right, rgb(1,2,3), #0f0 30%): linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0x010203ff 0.0%, 0x00ff00ff 30.0%, 0x00ff00ff 100.0%)
+paint  red: IllegalArgumentException
+paint RED: 0xff0000ff
+paint linear-gradient( to right , red , blue ): linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+paint LINEAR-GRADIENT(to right, red, blue): IllegalArgumentException
+Point2D: Point2D [x = 0.6, y = 0.8] | Point2D [x = 0.0, y = 0.0] | Point2D [x = 0.7071067811865475, y = 0.7071067811865475] | NaN | 0.0 | 180.0 | 45.00000000000001 | Point3D [x = 0.0, y = 0.0, z = -2.0] | Point2D [x = 3.0, y = 6.0] | -32499129

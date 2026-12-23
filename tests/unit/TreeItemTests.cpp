@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The events of tree items, next to JavaFX 21 (~/deps/cnaui-javafx-probes/TreeItemLab.java): what is reported where,
+// The events of tree items, next to JavaFX 21 (tools/javafx-probes/TreeItemLab.java): what is reported where,
 // step by step. Its output stands below.
 #include <gtest/gtest.h>
 

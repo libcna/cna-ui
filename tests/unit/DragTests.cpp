@@ -300,7 +300,7 @@ TEST_F(Drag, TextOfInputMethods)
     EXPECT_EQ(pane->textInputArea()->getMinX(), 20);
 }
 
-// Every event of a drag and drop, in the order of JavaFX 21 (~/deps/cnaui-javafx-probes/DragLab.java, driven by xdotool).
+// Every event of a drag and drop, in the order of JavaFX 21 (tools/javafx-probes/DragLab.java, driven by xdotool).
 // Mouse events are written only for the node that they are meant for, drag events for every node that hears them.
 class DragLikeJavaFX : public cnaui::test::UiTest
 {

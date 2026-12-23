@@ -1,0 +1,188 @@
+# text field
+setText: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | text ''->'one two  three.four'
+positionCaret(5): 'one two  three.four' anchor 5 caret 5 selected '' 5-5 length 19 | caret 0->5 anchor 0->5
+selectRange(2, 6): 'one two  three.four' anchor 2 caret 6 selected 'e tw' 2-6 length 19 | caret 5->6 anchor 5->2 selected ''->'e tw'
+selectRange(6, 2): 'one two  three.four' anchor 6 caret 2 selected 'e tw' 2-6 length 19 | caret 6->2 anchor 2->6
+selectRange(-3, 99): 'one two  three.four' anchor 0 caret 19 selected 'one two  three.four' 0-19 length 19 | caret 2->19 anchor 6->0 selected 'e tw'->'one two  three.four'
+deselect: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | anchor 0->19 selected 'one two  three.four'->''
+selectAll: 'one two  three.four' anchor 0 caret 19 selected 'one two  three.four' 0-19 length 19 | anchor 19->0 selected ''->'one two  three.four'
+positionCaret(99): 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | anchor 0->19 selected 'one two  three.four'->''
+positionCaret(-1): 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 19->0 anchor 19->0
+selectPositionCaret(4): 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 0->4 selected ''->'one '
+extendSelection(7): 'one two  three.four' anchor 0 caret 7 selected 'one two' 0-7 length 19 | caret 4->7 selected 'one '->'one two'
+extendSelection(1): 'one two  three.four' anchor 0 caret 1 selected 'o' 0-1 length 19 | caret 7->1 selected 'one two'->'o'
+forward: 'one two  three.four' anchor 1 caret 1 selected '' 1-1 length 19 | anchor 0->1 selected 'o'->''
+backward: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 1->0 anchor 1->0
+home: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+end: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 0->19 anchor 0->19
+selectHome: 'one two  three.four' anchor 19 caret 0 selected 'one two  three.four' 0-19 length 19 | caret 19->0 selected ''->'one two  three.four'
+selectEnd: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 0->19 selected 'one two  three.four'->''
+positionCaret(3) selectForward: 'one two  three.four' anchor 3 caret 4 selected ' ' 3-4 length 19 | caret 19->3 anchor 19->3 caret 3->4 selected ''->' '
+selectForward: 'one two  three.four' anchor 3 caret 5 selected ' t' 3-5 length 19 | caret 4->5 selected ' '->' t'
+selectBackward: 'one two  three.four' anchor 3 caret 4 selected ' ' 3-4 length 19 | caret 5->4 selected ' t'->' '
+selectBackward: 'one two  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 4->3 selected ' '->''
+selectBackward: 'one two  three.four' anchor 3 caret 2 selected 'e' 2-3 length 19 | caret 3->2 selected ''->'e'
+forward after a selection: 'one two  three.four' anchor 6 caret 6 selected '' 6-6 length 19 | caret 2->6 anchor 3->2 selected 'e'->'e tw' anchor 2->6 selected 'e tw'->''
+backward after a selection: 'one two  three.four' anchor 2 caret 2 selected '' 2-2 length 19 | anchor 6->2 selected ''->'e tw' caret 6->2 selected 'e tw'->''
+home nextWord: 'one two  three.four' anchor 4 caret 4 selected '' 4-4 length 19 | caret 2->0 anchor 2->0 caret 0->4 anchor 0->4
+nextWord: 'one two  three.four' anchor 9 caret 9 selected '' 9-9 length 19 | caret 4->9 anchor 4->9
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 9->19 anchor 9->19
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+nextWord at the end: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+previousWord: 'one two  three.four' anchor 9 caret 9 selected '' 9-9 length 19 | caret 19->9 anchor 19->9
+previousWord: 'one two  three.four' anchor 4 caret 4 selected '' 4-4 length 19 | caret 9->4 anchor 9->4
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 4->0 anchor 4->0
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+previousWord at the start: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+endOfNextWord: 'one two  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 0->3 anchor 0->3
+endOfNextWord: 'one two  three.four' anchor 7 caret 7 selected '' 7-7 length 19 | caret 3->7 anchor 3->7
+endOfNextWord: 'one two  three.four' anchor 14 caret 14 selected '' 14-14 length 19 | caret 7->14 anchor 7->14
+endOfNextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 14->19 anchor 14->19
+endOfNextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+home selectNextWord: 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 19->0 anchor 19->0 caret 0->4 selected ''->'one '
+selectNextWord: 'one two  three.four' anchor 0 caret 9 selected 'one two  ' 0-9 length 19 | caret 4->9 selected 'one '->'one two  '
+selectPreviousWord: 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 9->4 selected 'one two  '->'one '
+selectEndOfNextWord: 'one two  three.four' anchor 0 caret 7 selected 'one two' 0-7 length 19 | caret 4->7 selected 'one '->'one two'
+positionCaret(5) insertText: 'one tXwo  three.four' anchor 6 caret 6 selected '' 6-6 length 20 | caret 7->5 anchor 0->5 selected 'one two'->'' text 'one two  three.four'->'one tXwo  three.four' caret 5->6 anchor 5->6
+insertText(0): '<<one tXwo  three.four' anchor 2 caret 2 selected '' 2-2 length 22 | text 'one tXwo  three.four'->'<<one tXwo  three.four' caret 6->2 anchor 6->2
+insertText at the end: '<<one tXwo  three.four>>' anchor 24 caret 24 selected '' 24-24 length 24 | text '<<one tXwo  three.four'->'<<one tXwo  three.four>>' caret 2->24 anchor 2->24
+insertText(99): '<<one tXwo  three.four>>' anchor 24 caret 24 selected '' 24-24 length 24 | !IndexOutOfBoundsException
+appendText: '<<one tXwo  three.four>>+app' anchor 28 caret 28 selected '' 28-28 length 28 | text '<<one tXwo  three.four>>'->'<<one tXwo  three.four>>+app' caret 24->28 anchor 24->28
+deleteText(0, 2): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | text '<<one tXwo  three.four>>+app'->'one tXwo  three.four>>+app' caret 28->0 anchor 28->0
+deleteText(3, 1): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | !IllegalArgumentException
+deleteText(5, 99): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | !IndexOutOfBoundsException
+setText again: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | text 'one tXwo  three.four>>+app'->'one two  three.four'
+replaceText(4, 7, TWO): 'one TWO  three.four' anchor 7 caret 7 selected '' 7-7 length 19 | text 'one two  three.four'->'one TWO  three.four' caret 0->7 anchor 0->7
+replaceText(0, 0, a): 'aone TWO  three.four' anchor 1 caret 1 selected '' 1-1 length 20 | text 'one TWO  three.four'->'aone TWO  three.four' caret 7->1 anchor 7->1
+replaceText(7, 3, x): 'aone TWO  three.four' anchor 1 caret 1 selected '' 1-1 length 20 | !IllegalArgumentException
+selectRange(1, 4) replaceSelection: 'a[] TWO  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 1->4 selected ''->'one' text 'aone TWO  three.four'->'a[] TWO  three.four' caret 4->3 anchor 1->3 selected 'one'->''
+replaceSelection without one: 'a[]** TWO  three.four' anchor 5 caret 5 selected '' 5-5 length 21 | text 'a[] TWO  three.four'->'a[]** TWO  three.four' caret 3->5 anchor 3->5
+selectRange(2, 5) replaceSelection(empty): 'a[ TWO  three.four' anchor 2 caret 2 selected '' 2-2 length 18 | anchor 5->2 selected ''->']**' text 'a[]** TWO  three.four'->'a[ TWO  three.four' caret 5->2 selected ']**'->''
+setText keeps: 'short' anchor 0 caret 0 selected '' 0-0 length 5 | caret 2->5 selected ''->' TW' text 'a[ TWO  three.four'->'short' caret 5->0 anchor 2->0 selected ' TW'->''
+setText(null): 'null' anchor 0 caret 0 selected '' 0-0 length 0 | text 'short'->'null'
+setText(abc def): 'abc def' anchor 0 caret 0 selected '' 0-0 length 7 | text 'null'->'abc def'
+end deletePreviousChar: 'abc de' anchor 6 caret 6 selected '' 6-6 length 6 | caret 0->7 anchor 0->7 text 'abc def'->'abc de' caret 7->6 anchor 7->6 true
+home deletePreviousChar: 'abc de' anchor 0 caret 0 selected '' 0-0 length 6 | caret 6->0 anchor 6->0 false
+deleteNextChar: 'bc de' anchor 0 caret 0 selected '' 0-0 length 5 | text 'abc de'->'bc de' true
+end deleteNextChar: 'bc de' anchor 5 caret 5 selected '' 5-5 length 5 | caret 0->5 anchor 0->5 false
+selection deletePreviousChar: 'bde' anchor 1 caret 1 selected '' 1-1 length 3 | caret 5->3 anchor 5->1 selected ''->'c ' text 'bc de'->'bde' caret 3->1 selected 'c '->'' true
+selection deleteNextChar: 'a def' anchor 1 caret 1 selected '' 1-1 length 5 | text 'bde'->'abc def' caret 1->0 anchor 1->0 caret 0->3 anchor 0->1 selected ''->'bc' text 'abc def'->'a def' caret 3->1 selected 'bc'->'' true
+clear: '' anchor 0 caret 0 selected '' 0-0 length 0 | text 'a def'->'' caret 1->0 anchor 1->0
+on empty: '' anchor 0 caret 0 selected '' 0-0 length 0 | false false
+setText(hello world): 'hello world' anchor 0 caret 0 selected '' 0-0 length 11 | text ''->'hello world'
+selectAll copy clear paste: 'hello world' anchor 11 caret 11 selected '' 11-11 length 11 | caret 0->11 selected ''->'hello world' anchor 0->11 selected 'hello world'->'' text 'hello world'->'' caret 11->0 anchor 11->0 text ''->'hello world' caret 0->11 anchor 0->11
+selectRange(0, 5) cut: ' world' anchor 0 caret 0 selected '' 0-0 length 6 | caret 11->5 anchor 11->0 selected ''->'hello' text 'hello world'->' world' caret 5->0 selected 'hello'->''
+paste at the end: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | caret 0->6 anchor 0->6 text ' world'->' worldhello' caret 6->11 anchor 6->11
+paste over a selection: 'hellohello' anchor 5 caret 5 selected '' 5-5 length 10 | caret 11->6 anchor 11->0 selected ''->' world' text ' worldhello'->'hellohello' caret 6->5 anchor 0->5 selected ' world'->''
+undo: ' worldhello' anchor 0 caret 6 selected ' world' 0-6 length 11 | text 'hellohello'->' worldhello' caret 5->6 anchor 5->0 selected ''->' world'
+undo: ' world' anchor 6 caret 6 selected '' 6-6 length 6 | text ' worldhello'->' world' anchor 0->6 selected ' world'->''
+redo: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | text ' world'->' worldhello' caret 6->11 anchor 6->11
+can: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | true true
+getText(1, 4): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | 'wor'
+getText(4, 1): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | '!IllegalArgumentException
+getText(0, 99): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | '!IndexOutOfBoundsException
+not editable: 'set anyway' anchor 0 caret 0 selected '' 0-0 length 10 | text ' worldhello'->' worldhelloX' caret 11->12 anchor 11->12 text ' worldhelloX'->' worldhelloXY' caret 12->13 anchor 12->13 text ' worldhelloXY'->'set anyway' caret 13->0 anchor 13->0
+# text area
+setText: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | text ''->'one two  three.four'
+positionCaret(5): 'one two  three.four' anchor 5 caret 5 selected '' 5-5 length 19 | caret 0->5 anchor 0->5
+selectRange(2, 6): 'one two  three.four' anchor 2 caret 6 selected 'e tw' 2-6 length 19 | caret 5->6 anchor 5->2 selected ''->'e tw'
+selectRange(6, 2): 'one two  three.four' anchor 6 caret 2 selected 'e tw' 2-6 length 19 | caret 6->2 anchor 2->6
+selectRange(-3, 99): 'one two  three.four' anchor 0 caret 19 selected 'one two  three.four' 0-19 length 19 | caret 2->19 anchor 6->0 selected 'e tw'->'one two  three.four'
+deselect: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | anchor 0->19 selected 'one two  three.four'->''
+selectAll: 'one two  three.four' anchor 0 caret 19 selected 'one two  three.four' 0-19 length 19 | anchor 19->0 selected ''->'one two  three.four'
+positionCaret(99): 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | anchor 0->19 selected 'one two  three.four'->''
+positionCaret(-1): 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 19->0 anchor 19->0
+selectPositionCaret(4): 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 0->4 selected ''->'one '
+extendSelection(7): 'one two  three.four' anchor 0 caret 7 selected 'one two' 0-7 length 19 | caret 4->7 selected 'one '->'one two'
+extendSelection(1): 'one two  three.four' anchor 0 caret 1 selected 'o' 0-1 length 19 | caret 7->1 selected 'one two'->'o'
+forward: 'one two  three.four' anchor 1 caret 1 selected '' 1-1 length 19 | anchor 0->1 selected 'o'->''
+backward: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 1->0 anchor 1->0
+home: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+end: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 0->19 anchor 0->19
+selectHome: 'one two  three.four' anchor 19 caret 0 selected 'one two  three.four' 0-19 length 19 | caret 19->0 selected ''->'one two  three.four'
+selectEnd: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 0->19 selected 'one two  three.four'->''
+positionCaret(3) selectForward: 'one two  three.four' anchor 3 caret 4 selected ' ' 3-4 length 19 | caret 19->3 anchor 19->3 caret 3->4 selected ''->' '
+selectForward: 'one two  three.four' anchor 3 caret 5 selected ' t' 3-5 length 19 | caret 4->5 selected ' '->' t'
+selectBackward: 'one two  three.four' anchor 3 caret 4 selected ' ' 3-4 length 19 | caret 5->4 selected ' t'->' '
+selectBackward: 'one two  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 4->3 selected ' '->''
+selectBackward: 'one two  three.four' anchor 3 caret 2 selected 'e' 2-3 length 19 | caret 3->2 selected ''->'e'
+forward after a selection: 'one two  three.four' anchor 6 caret 6 selected '' 6-6 length 19 | caret 2->6 anchor 3->2 selected 'e'->'e tw' anchor 2->6 selected 'e tw'->''
+backward after a selection: 'one two  three.four' anchor 2 caret 2 selected '' 2-2 length 19 | anchor 6->2 selected ''->'e tw' caret 6->2 selected 'e tw'->''
+home nextWord: 'one two  three.four' anchor 4 caret 4 selected '' 4-4 length 19 | caret 2->0 anchor 2->0 caret 0->4 anchor 0->4
+nextWord: 'one two  three.four' anchor 9 caret 9 selected '' 9-9 length 19 | caret 4->9 anchor 4->9
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 9->19 anchor 9->19
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+nextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+nextWord at the end: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+previousWord: 'one two  three.four' anchor 9 caret 9 selected '' 9-9 length 19 | caret 19->9 anchor 19->9
+previousWord: 'one two  three.four' anchor 4 caret 4 selected '' 4-4 length 19 | caret 9->4 anchor 9->4
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | caret 4->0 anchor 4->0
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+previousWord: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+previousWord at the start: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19
+endOfNextWord: 'one two  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 0->3 anchor 0->3
+endOfNextWord: 'one two  three.four' anchor 7 caret 7 selected '' 7-7 length 19 | caret 3->7 anchor 3->7
+endOfNextWord: 'one two  three.four' anchor 14 caret 14 selected '' 14-14 length 19 | caret 7->14 anchor 7->14
+endOfNextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19 | caret 14->19 anchor 14->19
+endOfNextWord: 'one two  three.four' anchor 19 caret 19 selected '' 19-19 length 19
+home selectNextWord: 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 19->0 anchor 19->0 caret 0->4 selected ''->'one '
+selectNextWord: 'one two  three.four' anchor 0 caret 9 selected 'one two  ' 0-9 length 19 | caret 4->9 selected 'one '->'one two  '
+selectPreviousWord: 'one two  three.four' anchor 0 caret 4 selected 'one ' 0-4 length 19 | caret 9->4 selected 'one two  '->'one '
+selectEndOfNextWord: 'one two  three.four' anchor 0 caret 7 selected 'one two' 0-7 length 19 | caret 4->7 selected 'one '->'one two'
+positionCaret(5) insertText: 'one tXwo  three.four' anchor 6 caret 6 selected '' 6-6 length 20 | caret 7->5 anchor 0->5 selected 'one two'->'' text 'one two  three.four'->'one tXwo  three.four' caret 5->6 anchor 5->6
+insertText(0): '<<one tXwo  three.four' anchor 2 caret 2 selected '' 2-2 length 22 | text 'one tXwo  three.four'->'<<one tXwo  three.four' caret 6->2 anchor 6->2
+insertText at the end: '<<one tXwo  three.four>>' anchor 24 caret 24 selected '' 24-24 length 24 | text '<<one tXwo  three.four'->'<<one tXwo  three.four>>' caret 2->24 anchor 2->24
+insertText(99): '<<one tXwo  three.four>>' anchor 24 caret 24 selected '' 24-24 length 24 | !IndexOutOfBoundsException
+appendText: '<<one tXwo  three.four>>+app' anchor 28 caret 28 selected '' 28-28 length 28 | text '<<one tXwo  three.four>>'->'<<one tXwo  three.four>>+app' caret 24->28 anchor 24->28
+deleteText(0, 2): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | text '<<one tXwo  three.four>>+app'->'one tXwo  three.four>>+app' caret 28->0 anchor 28->0
+deleteText(3, 1): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | !IllegalArgumentException
+deleteText(5, 99): 'one tXwo  three.four>>+app' anchor 0 caret 0 selected '' 0-0 length 26 | !IndexOutOfBoundsException
+setText again: 'one two  three.four' anchor 0 caret 0 selected '' 0-0 length 19 | text 'one tXwo  three.four>>+app'->'one two  three.four'
+replaceText(4, 7, TWO): 'one TWO  three.four' anchor 7 caret 7 selected '' 7-7 length 19 | text 'one two  three.four'->'one TWO  three.four' caret 0->7 anchor 0->7
+replaceText(0, 0, a): 'aone TWO  three.four' anchor 1 caret 1 selected '' 1-1 length 20 | text 'one TWO  three.four'->'aone TWO  three.four' caret 7->1 anchor 7->1
+replaceText(7, 3, x): 'aone TWO  three.four' anchor 1 caret 1 selected '' 1-1 length 20 | !IllegalArgumentException
+selectRange(1, 4) replaceSelection: 'a[] TWO  three.four' anchor 3 caret 3 selected '' 3-3 length 19 | caret 1->4 selected ''->'one' text 'aone TWO  three.four'->'a[] TWO  three.four' caret 4->3 anchor 1->3 selected 'one'->''
+replaceSelection without one: 'a[]** TWO  three.four' anchor 5 caret 5 selected '' 5-5 length 21 | text 'a[] TWO  three.four'->'a[]** TWO  three.four' caret 3->5 anchor 3->5
+selectRange(2, 5) replaceSelection(empty): 'a[ TWO  three.four' anchor 2 caret 2 selected '' 2-2 length 18 | anchor 5->2 selected ''->']**' text 'a[]** TWO  three.four'->'a[ TWO  three.four' caret 5->2 selected ']**'->''
+setText keeps: 'short' anchor 0 caret 0 selected '' 0-0 length 5 | caret 2->5 selected ''->' TW' text 'a[ TWO  three.four'->'short' caret 5->0 anchor 2->0 selected ' TW'->''
+setText(null): 'null' anchor 0 caret 0 selected '' 0-0 length 0 | text 'short'->'null'
+setText(abc def): 'abc def' anchor 0 caret 0 selected '' 0-0 length 7 | text 'null'->'abc def'
+end deletePreviousChar: 'abc de' anchor 6 caret 6 selected '' 6-6 length 6 | caret 0->7 anchor 0->7 text 'abc def'->'abc de' caret 7->6 anchor 7->6 true
+home deletePreviousChar: 'abc de' anchor 0 caret 0 selected '' 0-0 length 6 | caret 6->0 anchor 6->0 false
+deleteNextChar: 'bc de' anchor 0 caret 0 selected '' 0-0 length 5 | text 'abc de'->'bc de' true
+end deleteNextChar: 'bc de' anchor 5 caret 5 selected '' 5-5 length 5 | caret 0->5 anchor 0->5 false
+selection deletePreviousChar: 'bde' anchor 1 caret 1 selected '' 1-1 length 3 | caret 5->3 anchor 5->1 selected ''->'c ' text 'bc de'->'bde' caret 3->1 selected 'c '->'' true
+selection deleteNextChar: 'a def' anchor 1 caret 1 selected '' 1-1 length 5 | text 'bde'->'abc def' caret 1->0 anchor 1->0 caret 0->3 anchor 0->1 selected ''->'bc' text 'abc def'->'a def' caret 3->1 selected 'bc'->'' true
+clear: '' anchor 0 caret 0 selected '' 0-0 length 0 | text 'a def'->'' caret 1->0 anchor 1->0
+on empty: '' anchor 0 caret 0 selected '' 0-0 length 0 | false false
+setText(hello world): 'hello world' anchor 0 caret 0 selected '' 0-0 length 11 | text ''->'hello world'
+selectAll copy clear paste: 'hello world' anchor 11 caret 11 selected '' 11-11 length 11 | caret 0->11 selected ''->'hello world' anchor 0->11 selected 'hello world'->'' text 'hello world'->'' caret 11->0 anchor 11->0 text ''->'hello world' caret 0->11 anchor 0->11
+selectRange(0, 5) cut: ' world' anchor 0 caret 0 selected '' 0-0 length 6 | caret 11->5 anchor 11->0 selected ''->'hello' text 'hello world'->' world' caret 5->0 selected 'hello'->''
+paste at the end: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | caret 0->6 anchor 0->6 text ' world'->' worldhello' caret 6->11 anchor 6->11
+paste over a selection: 'hellohello' anchor 5 caret 5 selected '' 5-5 length 10 | caret 11->6 anchor 11->0 selected ''->' world' text ' worldhello'->'hellohello' caret 6->5 anchor 0->5 selected ' world'->''
+undo: ' worldhello' anchor 0 caret 6 selected ' world' 0-6 length 11 | text 'hellohello'->' worldhello' caret 5->6 anchor 5->0 selected ''->' world'
+undo: ' world' anchor 6 caret 6 selected '' 6-6 length 6 | text ' worldhello'->' world' anchor 0->6 selected ' world'->''
+redo: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | text ' world'->' worldhello' caret 6->11 anchor 6->11
+can: ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | true true
+getText(1, 4): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | 'wor'
+getText(4, 1): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | '!IllegalArgumentException
+getText(0, 99): ' worldhello' anchor 11 caret 11 selected '' 11-11 length 11 | '!IndexOutOfBoundsException
+not editable: 'set anyway' anchor 0 caret 0 selected '' 0-0 length 10 | text ' worldhello'->' worldhelloX' caret 11->12 anchor 11->12 text ' worldhelloX'->' worldhelloXY' caret 12->13 anchor 12->13 text ' worldhelloXY'->'set anyway' caret 13->0 anchor 13->0
+# text area, lines
+setText: 'first line\nsecond\n\nfourth line' anchor 0 caret 0 selected '' 0-0 length 30 | text 'set anyway'->'first line\nsecond\n\nfourth line'
+positionCaret(13): 'first line\nsecond\n\nfourth line' anchor 13 caret 13 selected '' 13-13 length 30 | caret 0->13 anchor 0->13
+home: 'first line\nsecond\n\nfourth line' anchor 0 caret 0 selected '' 0-0 length 30 | caret 13->0 anchor 13->0
+end: 'first line\nsecond\n\nfourth line' anchor 30 caret 30 selected '' 30-30 length 30 | caret 0->30 anchor 0->30
+nextWord over the line end: 'first line\nsecond\n\nfourth line' anchor 10 caret 10 selected '' 10-10 length 30 | caret 30->8 anchor 30->8 caret 8->10 anchor 8->10
+nextWord: 'first line\nsecond\n\nfourth line' anchor 11 caret 11 selected '' 11-11 length 30 | caret 10->11 anchor 10->11
+nextWord: 'first line\nsecond\n\nfourth line' anchor 17 caret 17 selected '' 17-17 length 30 | caret 11->17 anchor 11->17
+previousWord: 'first line\nsecond\n\nfourth line' anchor 11 caret 11 selected '' 11-11 length 30 | caret 17->11 anchor 17->11
+selectAll: 'first line\nsecond\n\nfourth line' anchor 0 caret 30 selected 'first line\nsecond\n\nfourth line' 0-30 length 30 | caret 11->30 anchor 11->0 selected ''->'first line\nsecond\n\nfourth line'
+paragraphs: 'first line\nsecond\n\nfourth line' anchor 0 caret 30 selected 'first line\nsecond\n\nfourth line' 0-30 length 30 | 4 [first line, second, , fourth line]
+appendText with a line: 'first line\nsecond\n\nfourth line\nfifth' anchor 36 caret 36 selected '' 36-36 length 36 | text 'first line\nsecond\n\nfourth line'->'first line\nsecond\n\nfourth line\nfifth' caret 30->36 anchor 0->36 selected 'first line\nsecond\n\nfourth line'->''
+paragraphs: 'first line\nsecond\n\nfourth line\nfifth' anchor 36 caret 36 selected '' 36-36 length 36 | 5
+field takes no line: 'abc' anchor 0 caret 0 selected '' 0-0 length 3 | text 'set anyway'->'abc'
+field insertText with a line: 'axybc' anchor 3 caret 3 selected '' 3-3 length 5 | text 'abc'->'axybc' caret 0->3 anchor 0->3
+field paste with a line: 'pq' anchor 2 caret 2 selected '' 2-2 length 2 | text 'first line\nsecond\n\nfourth line\nfifth'->'p\nq' caret 36->0 anchor 36->0 caret 0->3 selected ''->'p\nq' text 'axybc'->'' caret 3->0 anchor 3->0 text ''->'pq' caret 0->2 anchor 0->2

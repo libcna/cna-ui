@@ -1,0 +1,29 @@
+state: leaf false false true expanded false parent a null siblings b null null a null a2 c a
+expand root: root:expanded(root from root exp)
+expand a: a:expanded(a from a exp) root:expanded(a from a exp) a.expanded true
+expand a again: nothing
+collapse a: a:collapsed(a from a col) root:collapsed(a from a col) a.expanded false
+expand c (a leaf): nothing
+collapse c: nothing
+value of a1: a1:value(A1 from A1 new A1) a:value(A1 from A1 new A1) root:value(A1 from A1 new A1)
+same value: nothing
+value back: a1:value(a1 from a1 new a1) a:value(a1 from a1 new a1) root:value(a1 from a1 new a1)
+add to a: a:children(a from a +[a3]) root:children(a from a +[a3])
+add two to c: c.leaf false root:children(c from c +[c1, c2])
+remove a2: a:children(a from a -[a2]) root:children(a from a -[a2])
+set in a: a1.parent a->null a:children(a from a +[new] -[a1]) root:children(a from a +[new] -[a1])
+put a1 back at 0: a1.parent null->a a:children(a from a +[a1]) root:children(a from a +[a1])
+move a1 to b: a1.parent a->b root:children(b from b +[a1])
+state: a [a1, new, a3] b [b1, a1] parent of a1 b
+add a1 to b twice: root:children(b from b +[a1])
+state: b [b1, a1, a1]
+sort a: a:children(a from a +[z, m, k] -[a1, new, a3]) root:children(a from a +[z, m, k] -[a1, new, a3]) | a:children(a from a perm) root:children(a from a perm)
+clear a: a.leaf true a:children(a from a -[k, m, z]) root:children(a from a -[k, m, z])
+remove a from root: root:children(root from root -[a])
+change the removed a: a.leaf false a:children(a from a +[late]) a:expanded(a from a exp) a.expanded true
+graphic: root:graphic(b from b)
+setAll in root: root:children(root from root +[x, y] -[b, c])
+state: parent of b null parent of c null leaf root false
+clear root: root:children(root from root -[x, y])
+state: leaf root true expanded true
+toString: TreeItem [ value: r ] | TreeItem [ value: null ]

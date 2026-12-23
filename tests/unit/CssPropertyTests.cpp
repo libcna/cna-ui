@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Properties that a style sheet sets, measured in JavaFX 21 with ~/deps/cnaui-javafx-probes/CellSizeLab.java:
+// Properties that a style sheet sets, measured in JavaFX 21 with tools/javafx-probes/CellSizeLab.java:
 // -fx-cell-size makes the cells of a list at least that large and the rows of a table exactly that high, and leaves the
 // cells of trees and tables alone; a fixed cell size wins.
 #include "UiFixture.hpp"
@@ -113,7 +113,7 @@ TEST_F(CssProperties, MoreThatAStyleSheetSets)
     EXPECT_EQ(text->getBoundsType(), text::TextBoundsType::VISUAL);
 }
 
-// How lengths of style sheets become pixels, measured in JavaFX 21 with ~/deps/cnaui-javafx-probes/EmLab.java: lengths
+// How lengths of style sheets become pixels, measured in JavaFX 21 with tools/javafx-probes/EmLab.java: lengths
 // that depend on the font are rounded to tenths of a pixel, also the size of a font; the other units are exact.
 TEST_F(CssProperties, LengthsLikeJavaFX)
 {

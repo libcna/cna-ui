@@ -1,0 +1,53 @@
+focus owner: null || one.focused=true owner null->one
+# places
+add r to a: r.parent null->a r.scene null->set
+add r to a again: !IllegalArgumentException
+children of a: [r]
+add r to b: r.parent a->null r.scene set->null r.parent null->b r.scene null->set | a [] b [r]
+add r to the group: r.parent b->null r.scene set->null r.parent null->g r.scene null->set | b [] g [r]
+add a to itself: !IllegalArgumentException
+add root to a: !IllegalArgumentException
+add b to a, a to b: b.parent root->null b.scene set->null b.parent null->a b.scene null->set | !IllegalArgumentException
+children: root [a g one two three field] a [b] b []
+b back to the root: b.parent a->null b.scene set->null b.parent null->root b.scene null->set
+setAll with a duplicate: !IllegalArgumentException
+children of a after it: []
+add null: !NullPointerException
+clip r with s: !IllegalArgumentException
+clip r with itself: !IllegalArgumentException
+s as clip of two: s.scene null->set | !IllegalArgumentException
+add a clip to a parent: !IllegalArgumentException
+clear clips: s.scene set->null
+root of another scene: other.parent null->a other.scene set->set | root of second otherother.parent a->null other.scene set->null
+a child as the root of a scene: !IllegalArgumentException
+children of the root: [a b g one two three field]
+scene root to null: !NullPointerException
+toFront, toBack: [one a b g two three field] [a b g two three field one] one.parent root->null one.scene set->null one.parent null->root one.scene null->set [a b one g two three field]
+toFront of the last: nothing
+# disabled
+disable the root: a.disabled=true b.disabled=true one.disabled=true r.disabled=true g.disabled=true two.disabled=true three.disabled=true field.disabled=true root.disabled=true || one.focused=false owner one->null
+states: root true/true one false/true owner null
+disable one under a disabled root: nothing
+enable the root: a.disabled=false b.disabled=false r.disabled=false g.disabled=false two.disabled=false three.disabled=false field.disabled=false root.disabled=false || two.focused=true owner null->two
+enable one: one.disabled=false
+add a node to a disabled parent: r.parent g->null r.scene set->null r.disabled=true r.parent null->a r.scene null->set | r truer.disabled=false r.parent a->null r.scene set->null  then falsea.disabled=false
+# focus
+request one: two.focused=false one.focused=true owner two->one
+request one again: nothing
+request two: one.focused=false two.focused=true owner one->two
+disable the focused: two.disabled=true || two.focused=false owner two->null three.focused=true owner null->three
+enable it: two.disabled=false
+request a disabled node: three.disabled=false
+request an invisible node: nothing
+request a node that is not traversable: nothing
+request a shape: three.focused=false r.focused=true owner three->r
+request a pane: r.focused=false a.focused=true owner r->a
+hide the focused: nothing || two.focused=false owner two->null three.focused=true owner null->three
+show it: nothing
+remove the focused: two.parent root->null two.scene set->null || two.focused=false owner two->null one.focused=true owner null->one
+states: two focused false owner one
+add it again: two.parent null->root two.scene null->set
+request before the scene: | lone.parent null->root lone.scene null->set | owner one
+disable the parent of the focused: r.disabled=true a.disabled=true b.disabled=true one.disabled=true g.disabled=true three.disabled=true field.disabled=true two.disabled=true lone.disabled=true root.disabled=true || field.focused=false owner field->null
+enable the parent: r.disabled=false a.disabled=false b.disabled=false one.disabled=false g.disabled=false three.disabled=false field.disabled=false two.disabled=false lone.disabled=false root.disabled=false || one.focused=true owner null->one
+focus within: field true root false one false visible false

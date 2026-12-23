@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.paint.Color?>
+<?import javafx.scene.shape.Rectangle?>
+<?import java.lang.String?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="LabController" fx:id="root" spacing="7" styleClass="first, second" style="-fx-background-color: white;" prefWidth="320">
+    <padding>
+        <Insets top="1" right="2" bottom="3" left="4"/>
+    </padding>
+    <fx:define>
+        <ToggleGroup fx:id="group"/>
+        <String fx:id="greeting" fx:value="hello"/>
+        <Insets fx:id="margin" topRightBottomLeft="5"/>
+    </fx:define>
+    <Label fx:id="title" text="%title" VBox.vgrow="ALWAYS" maxHeight="Infinity" textFill="#336699" wrapText="true"/>
+    <Label fx:id="escaped" text="\%not a key and \$not a variable"/>
+    <Label fx:id="fromDefine" text="$greeting"/>
+    <TextField fx:id="field" text="typed" promptText="prompt" prefColumnCount="7" onAction="#onEnter"/>
+    <Label fx:id="bound" text="${field.text}"/>
+    <CheckBox fx:id="check" text="Check" selected="true" mnemonicParsing="false"/>
+    <Button fx:id="button" text="_Go" onAction="#onGo" disable="${!check.selected}" defaultButton="true" VBox.margin="$margin"/>
+    <HBox spacing="3" alignment="CENTER_RIGHT">
+        <children>
+            <RadioButton fx:id="one" text="One" toggleGroup="$group" selected="true"/>
+            <RadioButton fx:id="two" text="Two" toggleGroup="$group"/>
+        </children>
+    </HBox>
+    <ComboBox fx:id="combo" value="b" visibleRowCount="4">
+        <items>
+            <FXCollections fx:factory="observableArrayList">
+                <String fx:value="a"/>
+                <String fx:value="b"/>
+                <String fx:value="c"/>
+            </FXCollections>
+        </items>
+    </ComboBox>
+    <GridPane fx:id="grid" hgap="4" vgap="5">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="40" halignment="RIGHT"/>
+            <ColumnConstraints hgrow="ALWAYS" minWidth="10"/>
+        </columnConstraints>
+        <Label text="cell" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.columnSpan="2" GridPane.halignment="CENTER"/>
+        <Rectangle fx:id="rect" width="30" height="10" arcWidth="4" GridPane.rowIndex="1">
+            <fill>
+                <Color fx:constant="RED"/>
+            </fill>
+            <stroke>
+                <Color red="0" green="0.5" blue="1" opacity="0.5"/>
+            </stroke>
+        </Rectangle>
+    </GridPane>
+    <Slider fx:id="slider" min="1" max="9" value="4" blockIncrement="2" showTickMarks="true" orientation="HORIZONTAL"/>
+    <ListView fx:id="list" prefHeight="60">
+        <placeholder>
+            <Label text="nothing"/>
+        </placeholder>
+    </ListView>
+    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" side="BOTTOM">
+        <tabs>
+            <Tab text="First" closable="false">
+                <content>
+                    <Label text="in the first"/>
+                </content>
+            </Tab>
+            <Tab text="Second" disable="true"/>
+        </tabs>
+    </TabPane>
+    <stylesheets>
+        <String fx:value="lab.css"/>
+    </stylesheets>
+    <userData>
+        <String fx:value="data of the root"/>
+    </userData>
+    <properties key="value" other="thing"/>
+</VBox>

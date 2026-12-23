@@ -1,0 +1,3 @@
+.gauge { -g-flag: true; -g-color: #336699; -g-time: 250ms; -g-effect: dropshadow(gaussian, red, 4, 0, 1, 1); -g-pos: bottom-right; -g-font: bold 20px 'DejaVu Sans'; -g-insets: 1 2 3 4; -g-paint: linear-gradient(to right, red, blue); -g-size: 2em; -g-text: 'hello'; -g-gap: 11; }
+.gauge { -g-url: url('picture.png'); }
+#inner { -g-width: 40; }

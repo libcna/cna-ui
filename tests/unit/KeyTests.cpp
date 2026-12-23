@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What keys do on the controls. The expected texts are the logs of the same keys in JavaFX 21 on Linux
-// (~/deps/cnaui-javafx-probes/KeyLab.java): "|" stands before each key, and what the key changed follows it.
+// (tools/javafx-probes/KeyLab.java): "|" stands before each key, and what the key changed follows it.
 #include "UiFixture.hpp"
 
 #include <format>
@@ -180,7 +180,7 @@ TEST_F(Keys, ButtonsAndPanes)
 #include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/control/TreeView.hpp"
 
-// The state after each key, from the log of ~/deps/cnaui-javafx-probes/KeyLab2.java in JavaFX 21 on Linux.
+// The state after each key, from the log of tools/javafx-probes/KeyLab2.java in JavaFX 21 on Linux.
 class KeyStates : public cnaui::test::UiTest
 {
 protected:
@@ -330,7 +330,7 @@ TEST_F(KeyStates, MenuButton)
 
 #include "CNAUI/scene/control/TableView.hpp"
 
-// What the mouse does, from the log of ~/deps/cnaui-javafx-probes/MouseLab.java, where a robot clicked in JavaFX 21.
+// What the mouse does, from the log of tools/javafx-probes/MouseLab.java, where a robot clicked in JavaFX 21.
 class MouseStates : public cnaui::test::UiTest
 {
 protected:
@@ -552,7 +552,7 @@ TEST_F(KeyStates, TableCells)
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 
-// How far the wheel, keys and clicks scroll, as measured in JavaFX 21 (~/deps/cnaui-javafx-probes/ScrollLab.java): a pane
+// How far the wheel, keys and clicks scroll, as measured in JavaFX 21 (tools/javafx-probes/ScrollLab.java): a pane
 // of 200 by 100 with a content of 400 by 300, whose viewport is 184 by 84 there.
 TEST_F(KeyStates, ScrollingLikeJavaFX)
 {

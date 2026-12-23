@@ -283,7 +283,7 @@ TEST(Paints, KnowWhetherTheyAreOpaque)
 #include "CNAUI/scene/shape/QuadCurve.hpp"
 #include "CNAUI/scene/transform/Transform.hpp"
 
-// The bounds of shapes with strokes and transforms, as JavaFX 21 gives them (~/deps/cnaui-javafx-probes/ShapeLab.java).
+// The bounds of shapes with strokes and transforms, as JavaFX 21 gives them (tools/javafx-probes/ShapeLab.java).
 namespace
 {
     std::string number2(double value)

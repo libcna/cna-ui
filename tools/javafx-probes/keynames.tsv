@@ -1,0 +1,224 @@
+ENTER	Enter	w
+BACK_SPACE	Backspace	
+TAB	Tab	w
+CANCEL	Cancel	
+CLEAR	Clear	
+SHIFT	Shift	m
+CONTROL	Ctrl	m
+ALT	Alt	m
+PAUSE	Pause	
+CAPS	Caps Lock	
+ESCAPE	Esc	
+SPACE	Space	w
+PAGE_UP	Page Up	n
+PAGE_DOWN	Page Down	n
+END	End	n
+HOME	Home	n
+LEFT	Left	na
+UP	Up	na
+RIGHT	Right	na
+DOWN	Down	na
+COMMA	Comma	
+MINUS	Minus	
+PERIOD	Period	
+SLASH	Slash	
+DIGIT0	0	d
+DIGIT1	1	d
+DIGIT2	2	d
+DIGIT3	3	d
+DIGIT4	4	d
+DIGIT5	5	d
+DIGIT6	6	d
+DIGIT7	7	d
+DIGIT8	8	d
+DIGIT9	9	d
+SEMICOLON	Semicolon	
+EQUALS	Equals	
+A	A	l
+B	B	l
+C	C	l
+D	D	l
+E	E	l
+F	F	l
+G	G	l
+H	H	l
+I	I	l
+J	J	l
+K	K	l
+L	L	l
+M	M	l
+N	N	l
+O	O	l
+P	P	l
+Q	Q	l
+R	R	l
+S	S	l
+T	T	l
+U	U	l
+V	V	l
+W	W	l
+X	X	l
+Y	Y	l
+Z	Z	l
+OPEN_BRACKET	Open Bracket	
+BACK_SLASH	Back Slash	
+CLOSE_BRACKET	Close Bracket	
+NUMPAD0	Numpad 0	dk
+NUMPAD1	Numpad 1	dk
+NUMPAD2	Numpad 2	dk
+NUMPAD3	Numpad 3	dk
+NUMPAD4	Numpad 4	dk
+NUMPAD5	Numpad 5	dk
+NUMPAD6	Numpad 6	dk
+NUMPAD7	Numpad 7	dk
+NUMPAD8	Numpad 8	dk
+NUMPAD9	Numpad 9	dk
+MULTIPLY	Multiply	
+ADD	Add	
+SEPARATOR	Separator	
+SUBTRACT	Subtract	
+DECIMAL	Decimal	
+DIVIDE	Divide	
+DELETE	Delete	
+NUM_LOCK	Num Lock	
+SCROLL_LOCK	Scroll Lock	
+F1	F1	f
+F2	F2	f
+F3	F3	f
+F4	F4	f
+F5	F5	f
+F6	F6	f
+F7	F7	f
+F8	F8	f
+F9	F9	f
+F10	F10	f
+F11	F11	f
+F12	F12	f
+F13	F13	f
+F14	F14	f
+F15	F15	f
+F16	F16	f
+F17	F17	f
+F18	F18	f
+F19	F19	f
+F20	F20	f
+F21	F21	f
+F22	F22	f
+F23	F23	f
+F24	F24	f
+PRINTSCREEN	Print Screen	
+INSERT	Insert	
+HELP	Help	
+META	Meta	m
+BACK_QUOTE	Back Quote	
+QUOTE	Quote	
+KP_UP	Numpad Up	nak
+KP_DOWN	Numpad Down	nak
+KP_LEFT	Numpad Left	nak
+KP_RIGHT	Numpad Right	nak
+DEAD_GRAVE	Dead Grave	
+DEAD_ACUTE	Dead Acute	
+DEAD_CIRCUMFLEX	Dead Circumflex	
+DEAD_TILDE	Dead Tilde	
+DEAD_MACRON	Dead Macron	
+DEAD_BREVE	Dead Breve	
+DEAD_ABOVEDOT	Dead Abovedot	
+DEAD_DIAERESIS	Dead Diaeresis	
+DEAD_ABOVERING	Dead Abovering	
+DEAD_DOUBLEACUTE	Dead Doubleacute	
+DEAD_CARON	Dead Caron	
+DEAD_CEDILLA	Dead Cedilla	
+DEAD_OGONEK	Dead Ogonek	
+DEAD_IOTA	Dead Iota	
+DEAD_VOICED_SOUND	Dead Voiced Sound	
+DEAD_SEMIVOICED_SOUND	Dead Semivoiced Sound	
+AMPERSAND	Ampersand	
+ASTERISK	Asterisk	
+QUOTEDBL	Double Quote	
+LESS	Less	
+GREATER	Greater	
+BRACELEFT	Left Brace	
+BRACERIGHT	Right Brace	
+AT	At	
+COLON	Colon	
+CIRCUMFLEX	Circumflex	
+DOLLAR	Dollar	
+EURO_SIGN	Euro Sign	
+EXCLAMATION_MARK	Exclamation Mark	
+INVERTED_EXCLAMATION_MARK	Inverted Exclamation Mark	
+LEFT_PARENTHESIS	Left Parenthesis	
+NUMBER_SIGN	Number Sign	
+PLUS	Plus	
+RIGHT_PARENTHESIS	Right Parenthesis	
+UNDERSCORE	Underscore	
+WINDOWS	Windows	m
+CONTEXT_MENU	Context Menu	
+FINAL	Final	
+CONVERT	Convert	
+NONCONVERT	Nonconvert	
+ACCEPT	Accept	
+MODECHANGE	Mode Change	
+KANA	Kana	
+KANJI	Kanji	
+ALPHANUMERIC	Alphanumeric	
+KATAKANA	Katakana	
+HIRAGANA	Hiragana	
+FULL_WIDTH	Full Width	
+HALF_WIDTH	Half Width	
+ROMAN_CHARACTERS	Roman Characters	
+ALL_CANDIDATES	All Candidates	
+PREVIOUS_CANDIDATE	Previous Candidate	
+CODE_INPUT	Code Input	
+JAPANESE_KATAKANA	Japanese Katakana	
+JAPANESE_HIRAGANA	Japanese Hiragana	
+JAPANESE_ROMAN	Japanese Roman	
+KANA_LOCK	Kana Lock	
+INPUT_METHOD_ON_OFF	Input Method On/Off	
+CUT	Cut	
+COPY	Copy	
+PASTE	Paste	
+UNDO	Undo	
+AGAIN	Again	
+FIND	Find	
+PROPS	Properties	
+STOP	Stop	
+COMPOSE	Compose	
+ALT_GRAPH	Alt Graph	m
+BEGIN	Begin	
+UNDEFINED	Undefined	
+SOFTKEY_0	Softkey 0	
+SOFTKEY_1	Softkey 1	
+SOFTKEY_2	Softkey 2	
+SOFTKEY_3	Softkey 3	
+SOFTKEY_4	Softkey 4	
+SOFTKEY_5	Softkey 5	
+SOFTKEY_6	Softkey 6	
+SOFTKEY_7	Softkey 7	
+SOFTKEY_8	Softkey 8	
+SOFTKEY_9	Softkey 9	
+GAME_A	Game A	
+GAME_B	Game B	
+GAME_C	Game C	
+GAME_D	Game D	
+STAR	Star	
+POUND	Pound	
+POWER	Power	
+INFO	Info	
+COLORED_KEY_0	Colored Key 0	
+COLORED_KEY_1	Colored Key 1	
+COLORED_KEY_2	Colored Key 2	
+COLORED_KEY_3	Colored Key 3	
+EJECT_TOGGLE	Eject	e
+PLAY	Play	e
+RECORD	Record	e
+FAST_FWD	Fast Forward	e
+REWIND	Rewind	e
+TRACK_PREV	Previous Track	e
+TRACK_NEXT	Next Track	e
+CHANNEL_UP	Channel Up	e
+CHANNEL_DOWN	Channel Down	e
+VOLUME_UP	Volume Up	e
+VOLUME_DOWN	Volume Down	e
+MUTE	Mute	e
+COMMAND	Command	m
+SHORTCUT	Shortcut	

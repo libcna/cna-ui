@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The events of windows in their order, and what the windows tell meanwhile, next to JavaFX 21
-// (~/deps/cnaui-javafx-probes/StageLab.java). Its output stands below.
+// (tools/javafx-probes/StageLab.java). Its output stands below.
 #include "UiFixture.hpp"
 
 #include <cmath>

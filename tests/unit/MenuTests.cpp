@@ -290,7 +290,7 @@ TEST_F(Menus, AcceleratorsOfAContextMenuWorkInTheWholeScene)
 #include "CNAUI/scene/layout/Pane.hpp"
 
 // Where popups appear, relative to the control that they belong to, as measured in JavaFX 21
-// (~/deps/cnaui-javafx-probes/PopupLab.java). Sizes of the popups depend on the font and are not compared.
+// (tools/javafx-probes/PopupLab.java). Sizes of the popups depend on the font and are not compared.
 TEST_F(Menus, PlacesOfPopupsLikeJavaFX)
 {
     using cnaui::collections::FXCollections;

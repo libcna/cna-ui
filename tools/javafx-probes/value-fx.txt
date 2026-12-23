@@ -1,0 +1,164 @@
+# geometry
+Point2D: Point2D [x = 1.0, y = 2.5]
+Point2D ops: 5.0 Point2D [x = 0.6, y = 0.8] 90.0 Point2D [x = 2.0, y = 4.0] 11.0 5.0
+Point2D angle 3: 45.00000000000001
+Point2D interpolate: Point2D [x = 2.5, y = 5.0]
+Insets: Insets [top=1.0, right=2.0, bottom=3.0, left=4.0]
+Insets one: Insets [top=5.0, right=5.0, bottom=5.0, left=5.0]
+Insets EMPTY: Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+BoundingBox: BoundingBox [minX:1.0, minY:2.0, minZ:0.0, width:30.0, height:40.0, depth:0.0, maxX:31.0, maxY:42.0, maxZ:0.0]
+BoundingBox ops: 31.0 22.0 true false true false true false true
+Rectangle2D: Rectangle2D [minX=1.0, minY=2.0, maxX=31.0, maxY=42.0, width=30.0, height=40.0]
+Rectangle2D ops: true false true Rectangle2D [minX=0.0, minY=0.0, maxX=0.0, maxY=0.0, width=0.0, height=0.0]
+Rectangle2D negative: IllegalArgumentException
+Dimension2D: Dimension2D [width = 3.0, height = 4.5]
+Pos: BOTTOM_RIGHT RIGHT BASELINE
+Side: true true
+# Color
+toString: 0xff0000ff 0x33669980 0x00000000 0xaabbccff 0x010203ff
+web red: 1.0000 0.0000 0.0000 1.0000
+web RED: 1.0000 0.0000 0.0000 1.0000
+web #f00: 1.0000 0.0000 0.0000 1.0000
+web #ff0000: 1.0000 0.0000 0.0000 1.0000
+web #ff000080: 1.0000 0.0000 0.0000 0.5020
+web 0xff0000: 1.0000 0.0000 0.0000 1.0000
+web 0xff000080: 1.0000 0.0000 0.0000 0.5020
+web ff0000: 1.0000 0.0000 0.0000 1.0000
+web rgb(255,0,0): 1.0000 0.0000 0.0000 1.0000
+web rgb(100%,0%,0%): 1.0000 0.0000 0.0000 1.0000
+web rgba(255,0,0,0.5): 1.0000 0.0000 0.0000 0.5000
+web hsl(120,100%,50%): 0.0000 0.5000 0.0000 1.0000
+web hsla(120,100%,50%,0.3): 0.0000 0.5000 0.0000 0.3000
+web transparent: 0.0000 0.0000 0.0000 0.0000
+web #12: IllegalArgumentException
+web nothing: IllegalArgumentException
+web : IllegalArgumentException
+web  red : IllegalArgumentException
+web rgb(300,0,0): 1.0000 0.0000 0.0000 1.0000
+web hsl(480, 50%, 25%): 0.1250 0.2500 0.1250 1.0000
+web lightgoldenrodyellow: 0.9804 0.9804 0.8235 1.0000
+web grey: 0.5020 0.5020 0.5020 1.0000
+web #FFF8: 1.0000 1.0000 1.0000 0.5333
+web with opacity: 0.2000 0.4000 0.6000 0.2500 | 1.0000 0.0000 0.0000 0.2500
+valueOf null: NullPointerException
+hsb: 0.4000 0.6000 0.8000 1.0000 | 1.0000 0.0000 0.5000 1.0000 | 0.5000 0.2500 0.0000 0.5000
+components: 210.0000 0.6667 0.6000
+grey components: 0.0000 0.0000 0.5020
+brighter: 0.2857 0.5714 0.8571 1.0000 | 0.0714 0.0714 0.0714 1.0000 | 1.0000 1.0000 1.0000 1.0000
+darker: 0.1400 0.2800 0.4200 1.0000 | 0.7000 0.7000 0.7000 1.0000
+saturate: 0.0286 0.3143 0.6000 1.0000 | 0.5020 0.5020 0.5020 1.0000
+desaturate: 0.3200 0.4600 0.6000 1.0000
+grayscale: 0.3680 0.3680 0.3680 1.0000
+invert: 0.8000 0.6000 0.4000 1.0000
+deriveColor: 0.4800 0.4800 0.7200 0.5000 | 0.1000 0.1000 0.1000 1.0000
+interpolate: 0.7500 0.0000 0.2500 1.0000 | 1.0000 0.0000 0.0000 1.0000 | 0.0000 0.0000 1.0000 1.0000
+gray: 0.3000 0.3000 0.3000 1.0000 | 0.5020 0.5020 0.5020 0.5000
+isOpaque: true false
+out of range: IllegalArgumentException IllegalArgumentException IllegalArgumentException
+equals: true false
+# Paint
+Stop: 0xff0000ff 50.0%
+LinearGradient: linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+LinearGradient reflect: linear-gradient(from 0.0px 0.0px to 10.0px 20.0px, reflect, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 80.0%, 0x0000ffff 100.0%)
+RadialGradient: radial-gradient(focus-angle 45.0deg, focus-distance 30.0% , center 50.0% 50.0%, radius 70.0%, repeat, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+valueOf linear-gradient(to right, red, blue): linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+valueOf linear-gradient(to bottom right, red 20%, blue 80%): linear-gradient(from 0.0% 0.0% to 100.0% 100.0%, 0xff0000ff 0.0%, 0xff0000ff 20.0%, 0x0000ffff 80.0%, 0x0000ffff 100.0%)
+valueOf linear-gradient(from 0px 0px to 10px 20px, reflect, red, green 30%, blue): linear-gradient(from 0.0px 0.0px to 10.0px 20.0px, reflect, 0xff0000ff 0.0%, 0x008000ff 30.0%, 0x0000ffff 100.0%)
+valueOf radial-gradient(radius 50%, red, blue): radial-gradient(focus-angle 0.0deg, focus-distance 0.0% , center 0.0% 0.0%, radius 50.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+valueOf radial-gradient(focus-angle 45deg, focus-distance 30%, center 50% 50%, radius 70%, repeat, red, blue): radial-gradient(focus-angle 45.0deg, focus-distance 30.0% , center 50.0% 50.0%, radius 70.0%, repeat, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+valueOf linear-gradient(red, blue): linear-gradient(from 0.0% 0.0% to 0.0% 100.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)
+valueOf red: 0xff0000ff
+valueOf #00ff0080: 0x00ff0080
+gradient stops normalised: [0xff0000ff 0.0%, 0xff0000ff 30.0%, 0x0000ffff 60.0%, 0x0000ffff 100.0%]
+gradient no stops: [0x00000000 0.0%, 0x00000000 100.0%]
+gradient unordered: [0x0000ffff 0.0%, 0x0000ffff 20.0%, 0x008000ff 20.0%, 0xff0000ff 80.0%, 0xff0000ff 100.0%]
+# Duration
+toString: 1500.0 ms | 2000.0 ms | 0.0 ms | INDEFINITE | UNKNOWN | 90000.0 ms | 3600000.0 ms
+valueOf 1.5s: 1500.0 ms
+valueOf 250ms: 250.0 ms
+valueOf 2m: 120000.0 ms
+valueOf 1h: 3600000.0 ms
+valueOf 10: IllegalArgumentException
+valueOf s: NumberFormatException
+valueOf 1.5 s: IllegalArgumentException
+valueOf -3s: -3000.0 ms
+valueOf 1e3ms: IllegalArgumentException
+valueOf 0.5h: 1800000.0 ms
+valueOf indefinite: NumberFormatException
+valueOf : IllegalArgumentException
+conversions: 90000.0 90.0 1.5 0.025
+arithmetic: 90500.0 ms | -30000.0 ms | 180000.0 ms | 22500.0 ms | -90000.0 ms | 3.0 ms
+compare: true true 1 true true true true false false
+indefinite arithmetic: INDEFINITE | UNKNOWN | UNKNOWN | UNKNOWN | -Infinity ms | UNKNOWN
+# KeyCombination
+valueOf Ctrl+S: KeyCodeCombination name 'Ctrl+S' display 'Ctrl+S' toString 'Ctrl+S'
+valueOf ctrl+s: KeyCodeCombination name 'Ctrl+S' display 'Ctrl+S' toString 'Ctrl+S'
+valueOf Shortcut+Shift+Z: KeyCodeCombination name 'Shift+Shortcut+Z' display 'Ctrl+Shift+Z' toString 'Shift+Shortcut+Z'
+valueOf Alt+F4: KeyCodeCombination name 'Alt+F4' display 'Alt+F4' toString 'Alt+F4'
+valueOf Ctrl+Alt+Delete: KeyCodeCombination name 'Ctrl+Alt+Delete' display 'Ctrl+Alt+Delete' toString 'Ctrl+Alt+Delete'
+valueOf Shift+Ctrl+A: KeyCodeCombination name 'Shift+Ctrl+A' display 'Ctrl+Shift+A' toString 'Shift+Ctrl+A'
+valueOf Meta+Q: KeyCodeCombination name 'Meta+Q' display 'Meta+Q' toString 'Meta+Q'
+valueOf F5: KeyCodeCombination name 'F5' display 'F5' toString 'F5'
+valueOf Ctrl+'+': KeyCharacterCombination name 'Ctrl+'+'' display 'Ctrl++' toString 'Ctrl+'+''
+valueOf Ctrl+Plus: KeyCodeCombination name 'Ctrl+Plus' display 'Ctrl++' toString 'Ctrl+Plus'
+valueOf Ctrl+Add: KeyCodeCombination name 'Ctrl+Add' display 'Ctrl++' toString 'Ctrl+Add'
+valueOf Shift+Tab: KeyCodeCombination name 'Shift+Tab' display 'Shift+Tab' toString 'Shift+Tab'
+valueOf Ctrl+Page Up: KeyCodeCombination name 'Ctrl+Page Up' display 'Ctrl+Page Up' toString 'Ctrl+Page Up'
+valueOf Ctrl+PAGE_UP: KeyCharacterCombination name 'Ctrl+'PAGE_UP'' display 'Ctrl+PAGE_UP' toString 'Ctrl+'PAGE_UP''
+valueOf Ctrl+Digit1: KeyCharacterCombination name 'Ctrl+'Digit1'' display 'Ctrl+Digit1' toString 'Ctrl+'Digit1''
+valueOf Ctrl+1: KeyCodeCombination name 'Ctrl+1' display 'Ctrl+1' toString 'Ctrl+1'
+valueOf Ctrl+Space: KeyCodeCombination name 'Ctrl+Space' display 'Ctrl+Space' toString 'Ctrl+Space'
+valueOf Ignore Shift+Ctrl+A: KeyCodeCombination name 'Ignore Shift+Ctrl+A' display 'Ctrl+A' toString 'Ignore Shift+Ctrl+A'
+valueOf Ctrl+Ctrl+A: IllegalArgumentException
+valueOf Ctrl+: IllegalArgumentException
+valueOf Ctrl+NoSuchKey: KeyCharacterCombination name 'Ctrl+'NoSuchKey'' display 'Ctrl+NoSuchKey' toString 'Ctrl+'NoSuchKey''
+valueOf Ctrl+A+B: IllegalArgumentException
+valueOf : StringIndexOutOfBoundsException
+valueOf Ctrl+Enter: KeyCodeCombination name 'Ctrl+Enter' display 'Ctrl+↵' toString 'Ctrl+Enter'
+valueOf Alt+Left: KeyCodeCombination name 'Alt+Left' display 'Alt+←' toString 'Alt+Left'
+valueOf Ctrl+Comma: KeyCodeCombination name 'Ctrl+Comma' display 'Ctrl+,' toString 'Ctrl+Comma'
+valueOf Ctrl+,: KeyCharacterCombination name 'Ctrl+','' display 'Ctrl+,' toString 'Ctrl+',''
+valueOf Ctrl+Numpad 5: KeyCodeCombination name 'Ctrl+Numpad 5' display 'Ctrl+Numpad5' toString 'Ctrl+Numpad 5'
+valueOf Ctrl+ß: KeyCharacterCombination name 'Ctrl+'ß'' display 'Ctrl+ß' toString 'Ctrl+'ß''
+code combination: Ignore Shift+Ctrl+S | Ctrl+S | ANY DOWN UP UP UP
+match: true true false false
+character combination: Ctrl+'+' | Ctrl++ | +
+equals: true true true
+no key: ||
+modifier: Ctrl | Ignore Shift | Shortcut | CONTROL DOWN
+duplicate modifier: IllegalArgumentException
+modifier key as main: IllegalArgumentException IllegalArgumentException
+KeyCode: A='A'/65L DIGIT1='1'/49D NUMPAD5='Numpad 5'/101DK ENTER='Enter'/10W ESCAPE='Esc'/27 SPACE='Space'/32W PAGE_UP='Page Up'/33N BACK_SPACE='Backspace'/8 DELETE='Delete'/127 F12='F12'/123F LEFT='Left'/37AN KP_LEFT='Numpad Left'/226ANK COMMA='Comma'/44 PLUS='Plus'/521 ADD='Add'/107 SUBTRACT='Subtract'/109 MINUS='Minus'/45 EQUALS='Equals'/61 SLASH='Slash'/47 BACK_SLASH='Back Slash'/92 OPEN_BRACKET='Open Bracket'/91 QUOTE='Quote'/222 BACK_QUOTE='Back Quote'/192 SEMICOLON='Semicolon'/59 PERIOD='Period'/46 CAPS='Caps Lock'/20 SHIFT='Shift'/16M CONTROL='Ctrl'/17M ALT='Alt'/18M META='Meta'/157M WINDOWS='Windows'/524M CONTEXT_MENU='Context Menu'/525 TAB='Tab'/9W HOME='Home'/36N INSERT='Insert'/155 PRINTSCREEN='Print Screen'/154 NUM_LOCK='Num Lock'/144 UNDEFINED='Undefined'/0 MULTIPLY='Multiply'/106 DECIMAL='Decimal'/110 ALT_GRAPH='Alt Graph'/65406M PAUSE='Pause'/19 
+getKeyCode: ENTER PAGE_UP null A null
+# converters
+Integer: 42 | 17 | null | NumberFormatException | NumberFormatException | |
+Double: 1.5 | 100.0 | 1.0E10 | 0.3333333333333333 | 2.5 | 1000.0 | NumberFormatException | 1.0E-5 | NaN | 1234567.125
+Float: 1.5 | 0.1 | 2.25
+Long: 123456789012 | -5
+Short Byte: 7 | 12 | NumberFormatException
+Boolean: true | true | false | true | null | |
+Character: x | a | null|
+Default: a b |  a ||
+Number: 1,234,567.891 | 0.5 | 42 | -1,234.568 | 1234.5 | 12 | null | RuntimeException | 0 | 123,456,789,012,345 | |
+Number pattern: 1,234.50 | 0.13 | -3.00 | 1234.5 | 1.235 | 007 | 2 | 25.6% | 1.23E4
+Number German: 1.234.567,891 | 1234.5
+Percentage: 26% | 100% | 0% | 0.25 | RuntimeException | 1,250%
+Currency: $1,234.50 | -$3.00 | $0.13 | 1234.5 | RuntimeException
+LocalDate: 3/9/2024 | 2024-03-09 | DateTimeParseException | null | Mar 9, 2024 | March 9, 2024 | Saturday, March 9, 2024 | 2099-12-31 | 2005-01-02
+LocalTime: 2:05~PM | DateTimeParseException | DateTimeParseException | 2:05~PM | 12:00~AM | 12:30~AM
+LocalDateTime: 3/9/2024, 2:05~PM | DateTimeParseException | Mar 9, 2024, 2:05~PM
+# transforms
+Translate: Translate [x=1.0, y=2.0, z=0.0]
+Scale: Scale [x=2.0, y=3.0, z=1.0, pivotX=10.0, pivotY=20.0, pivotZ=0.0]
+Rotate: Rotate [angle=30.0, pivotX=5.0, pivotY=6.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]
+Shear: Shear [x=0.5, y=0.25, pivotX=0.0, pivotY=0.0]
+Affine: Affine [
+	0.0, -1.0, 0.0, 10.0
+	1.0, -0.0, 0.0, -5.0
+	0.0, 0.0, 1.0, 0.0
+]
+Affine elements: 0.000 -1.000 10.000 1.000 -0.000 -5.000
+transform point: Point2D [x = 10.0, y = 10.0] | Point2D [x = 12.0, y = 26.0] | Point2D [x = 5.0, y = 5.0] | NonInvertibleTransformException | Point2D [x = 6.123233995736766E-17, y = 1.0] | Point2D [x = 1.0, y = 2.0]
+concatenation: Point2D [x = 12.0, y = 2.0] | Point2D [x = 22.0, y = 2.0] | Rotate [angle=-45.0, pivotX=0.0, pivotY=0.0, pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]] | false true true 1.0 6.0
+bounds: BoundingBox [minX:-20.0, minY:0.0, minZ:0.0, width:20.0, height:10.000000000000002, depth:0.0, maxX:0.0, maxY:10.000000000000002, maxZ:0.0] | BoundingBox [minX:-5.0, minY:-5.0, minZ:0.0, width:20.0, height:40.0, depth:0.0, maxX:15.0, maxY:35.0, maxZ:0.0]
+similarTo: true false

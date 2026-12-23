@@ -1,0 +1,28 @@
+Button with a graphic            pref   69.91 x   24.00  min   50.40 x   24.00  size   70.00 x   24.00
+Button of a graphic              pref   34.00 x   24.00  min   34.00 x   24.00  size   34.00 x   24.00
+Button graphic on top            pref   49.91 x   44.00  min   34.00 x   44.00  size   50.00 x   44.00
+Label wrapped at 100             pref  100.00 x   16.00  min   12.40 x   16.00  size  100.00 x   64.00
+Label of two lines               pref   30.23 x   32.00  min   12.40 x   16.00  size   31.00 x   32.00
+CheckBox without a text          pref   18.00 x   17.50  min   18.00 x   17.50  size   18.00 x   18.00
+ToggleButton selected            pref   36.47 x   24.00  min   30.40 x   24.00  size   37.00 x   24.00
+ListView of three                pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .list-cell 246.00x22.00 | .virtual-flow 246.00x398.00
+ListView across                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .list-cell 42.47x398.00
+TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x17.00 | .tree-disclosure-node > .arrow 6.00x9.00
+TableView of two columns         pref  247.21 x  400.00  min   14.00 x   28.00  size  248.00 x  400.00 | .column-header-background 246.00x26.00 | .column-header 0.00x0.00 | .column-header .label 43.00x26.00 | .table-row-cell 246.00x24.00 | .table-cell 47.00x24.00 | .filler 85.20x26.00
+TitledPane with a box            pref   66.00 x   77.00  min   66.00 x   77.00  size   66.00 x   77.00 | .title 66.00x24.00 | .content 66.00x53.00
+TitledPane collapsed             pref   66.00 x   24.00  min   66.00 x   24.00  size   66.00 x   24.00
+TabPane of two                   pref  130.00 x   47.00  min    0.00 x    0.00  size  130.00 x   47.00 | .tab-header-area 130.00x31.00 | .tab 43.00x26.00 | .tab-label 29.00x16.00
+ToolBar of four                  pref  303.00 x   34.00  min   24.00 x   34.00  size  303.00 x   34.00 | .separator 6.00x24.00 | .button 47.00x24.00
+MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x27.00 | .container 137.00x27.00
+ButtonBar of two                 pref  200.00 x   24.00  min  200.00 x   24.00  size  200.00 x   24.00 | .button 85.00x24.00
+SplitPane of two labels          pref   61.00 x   18.00  min   34.00 x   18.00  size   61.00 x   18.00 | .split-pane-divider 6.00x16.00
+ScrollPane 100x80 of 300x200     pref  100.00 x   80.00  min   36.00 x   36.00  size  100.00 x   80.00 | .viewport 84.00x64.00 | .scroll-bar:vertical 14.00x66.00 | .scroll-bar:horizontal 14.00x66.00 | .corner 14.00x14.00
+Slider with ticks                pref  140.00 x   39.91  min   45.60 x   39.91  size  140.00 x   40.00 | .thumb 16.00x16.00 | .track 130.00x7.00 | .axis 124.00x22.71
+Spinner editable                 pref  170.25 x   24.00  min   16.00 x   24.00  size  171.00 x   24.00
+Accordion of two                 pref   64.00 x   48.00  min   64.00 x   48.00  size   64.00 x   48.00
+Separator                        pref   10.00 x    3.00  min   10.00 x    3.00  size   10.00 x    3.00 | .line 10.00x3.00
+Separator vertical               pref    6.00 x   10.00  min    6.00 x   10.00  size    6.00 x   10.00
+TextArea 3 rows 10 columns       pref  160.54 x   67.40  min   44.85 x   37.13  size  161.00 x   68.00 | .content 159.00x66.00 | .viewport 159.00x66.00
+ProgressBar 30%                  pref  100.00 x   19.60  min    0.00 x    0.00  size  100.00 x   20.00 | .track 100.00x20.00 | .bar 30.00x20.00
+Pagination of three with pages   pref  118.00 x   62.00  min   70.00 x   62.00  size  118.00 x   62.00
+Hyperlink                        pref   44.02 x   22.00  min   20.40 x   22.00  size   45.00 x   22.00

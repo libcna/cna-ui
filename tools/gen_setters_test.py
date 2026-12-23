@@ -3,7 +3,7 @@
 """Writes tests/unit/Setters*Tests.cpp from tests/data/javafx-setters.txt.
 
 The data file holds what the getters of JavaFX 21 tell after their setters were given numbers, also negative ones, large
-ones and NaN (~/deps/cnaui-javafx-probes/SetterLab.java): which values a class keeps, limits or refuses. The written
+ones and NaN (tools/javafx-probes/SetterLab.java): which values a class keeps, limits or refuses. The written
 tests do the same with the classes of CNAUI. A setter that a class does not have is skipped at compile time.
 
 With an argument, the path of the whole output of SetterLab, the data file is written first: of a setter that many

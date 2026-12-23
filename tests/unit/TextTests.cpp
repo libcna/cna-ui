@@ -167,7 +167,7 @@ TEST(Font, SynthesizesMissingFaces)
 TEST(Fonts, NamesOfFonts)
 {
     using cnaui::scene::text::Font;
-    // As JavaFX 21 names them (~/deps/cnaui-javafx-probes/FontStyleLab.java): family | name | style.
+    // As JavaFX 21 names them (tools/javafx-probes/FontStyleLab.java): family | name | style.
     const auto names3 = [](const Font& f) { return f.getFamily() + " | " + f.getName() + " | " + f.getStyle(); };
     using cnaui::scene::text::FontPosture;
     using cnaui::scene::text::FontWeight;

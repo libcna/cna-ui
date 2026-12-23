@@ -1,0 +1,140 @@
+# list, single
+select(1): focus 0->1 items add[0,1)[b]; indices add[0,1)[1]; item null->b index -1->1
+select(1) again: nothing
+select(3): focus 1->3 items add[0,1)[d]; indices add[0,1)[3]; item b->d index 1->3
+select(c): items rem@0[d]; indices rem@0[3]; focus 3->2 items add[0,1)[c]; indices add[0,1)[2]; item d->c index 3->2
+select(nothing): item c->null index 2->-1 item null->zzz
+state: index -1 item zzz indices [2] items [c] focus 2
+select(-1): items rem@0[c]; indices rem@0[2]; focus 2->-1
+select(9): nothing
+selectNext: focus -1->0 items add[0,1)[a]; indices add[0,1)[0]; item zzz->a index -1->0
+selectPrevious: items rem@0[a]; indices rem@0[0];
+selectFirst: items add[0,1)[a]; indices add[0,1)[0];
+selectPrevious at 0: items rem@0[a]; indices rem@0[0];
+selectLast: focus 0->4 items add[0,1)[e]; indices add[0,1)[4]; item a->e index 0->4
+selectNext at end: items rem@0[e]; indices rem@0[4];
+clearAndSelect(2): focus 4->2 item e->c index 4->2 items add[0,1)[c]; indices add[0,1)[2];
+clearSelection(1): nothing
+clearSelection(2): items rem@0[c]; indices rem@0[2]; item c->null index 2->-1 focus 2->-1
+selectIndices(1,3): items add[0,1)[d]; indices add[0,1)[3]; focus -1->3 item null->d index -1->3
+selectAll: nothing
+selectRange(1,3): items rem@0[d]; indices rem@0[3]; items add[0,1)[c]; indices add[0,1)[2]; focus 3->2 item d->c index 3->2
+clearSelection: items rem@0[c]; indices rem@0[2]; item c->null index 2->-1 focus 2->-1
+state: index -1 item null indices [] items [] focus -1
+# list, multiple
+select(1): focus -1->1 items add[0,1)[b]; indices add[0,1)[1]; item null->b index -1->1
+select(3): focus 1->3 items add[1,2)[d]; indices add[1,2)[3]; item b->d index 1->3
+select(1) again: focus 3->1 item d->b index 3->1
+state: index 1 item b indices [1, 3] items [b, d] focus 1
+selectIndices(0,2,4): items add[0,1)[a];add[2,3)[c];add[4,5)[e]; indices add[0,1)[0];add[2,3)[2];add[4,5)[4]; item b->e index 1->4 focus 1->4
+clearSelection(2): items rem@2[c]; indices rem@2[2];
+clearSelection(4): items rem@3[e]; indices rem@3[4];
+state: index 4 item e indices [0, 1, 3] items [a, b, d] focus 4
+clearAndSelect(2): focus 4->2 item e->c index 4->2 items repl[0,1)-[a, b, d]+[c]; indices repl[0,1)-[0, 1, 3]+[2];
+selectRange(0,3): items add[0,2)[a, b]; indices add[0,2)[0, 1];
+selectRange(4,1): items add[3,5)[d, e]; indices add[3,5)[3, 4];
+state: index 2 item c indices [0, 1, 2, 3, 4] items [a, b, c, d, e] focus 2
+selectAll: items rem@0[a, b, c, d, e]; indices rem@0[0, 1, 2, 3, 4]; item c->null index 2->-1 focus 2->-1 items add[0,5)[a, b, c, d, e]; indices add[0,5)[0, 1, 2, 3, 4]; item null->c index -1->2 focus -1->2
+selectAll again: items rem@0[a, b, c, d, e]; indices rem@0[0, 1, 2, 3, 4]; item c->null index 2->-1 focus 2->-1 items add[0,5)[a, b, c, d, e]; indices add[0,5)[0, 1, 2, 3, 4]; item null->c index -1->2 focus -1->2
+clearSelection: items rem@0[a, b, c, d, e]; indices rem@0[0, 1, 2, 3, 4]; item c->null index 2->-1 focus 2->-1
+selectIndices(3,1,1,9,-1): items add[0,2)[b, d]; indices add[0,2)[1, 3]; item null->b index -1->1 focus -1->1
+state: index 1 item b indices [1, 3] items [b, d] focus 1
+selectNext: focus 1->2 items add[1,2)[c]; indices add[1,2)[2]; item b->c index 1->2
+selectPrevious: focus 2->1 item c->b index 2->1
+selectFirst: focus 1->0 items add[0,1)[a]; indices add[0,1)[0]; item b->a index 1->0
+selectLast: focus 0->4 items add[4,5)[e]; indices add[4,5)[4]; item a->e index 0->4
+state: index 4 item e indices [0, 1, 2, 3, 4] items [a, b, c, d, e] focus 4
+mode SINGLE: items rem@0[a, b, c, d, e]; indices rem@0[0, 1, 2, 3, 4]; item e->null index 4->-1 focus 4->-1 focus -1->4 items add[0,1)[e]; indices add[0,1)[4]; item null->e index -1->4
+state: index 4 item e indices [4] items [e] focus 4
+mode MULTIPLE: nothing
+# list, items change (multiple, 1 and 3 selected)
+prepare: items rem@0[e]; indices rem@0[4]; item e->null index 4->-1 focus 4->-1 items add[0,2)[b, d]; indices add[0,2)[1, 3]; item null->d index -1->3 focus -1->3
+add at 0: index 3->4 indices add[0,1)[2];add[1,2)[4];rem@0[1, 3]; focus 3->4
+state: index 4 item d indices [2, 4] items [b, d] focus 4
+add at end: nothing
+remove before: index 4->3 indices add[0,1)[1];add[1,2)[3];rem@0[2, 4]; focus 4->3
+remove selected b: index 3->2 items rem@0[d]; indices add[0,1)[2];rem@0[1, 3]; focus 3->2
+state: index 2 item d indices [2] items [d] focus 2
+remove last selected: focus 2->1 items add[0,1)[c]; indices add[0,1)[1]; item d->c index 2->1
+state: index 1 item c indices [1] items [c] focus 1
+select(1): nothing
+set(1): items add[0,1)[C]; indices add[0,1)[1]; item c->C
+state: index 1 item C indices [1] items [C] focus 1
+sort reversed: items rem@0[C]; indices rem@0[1]; item C->null index 1->-1 focus 1->-1 focus -1->3 items add[0,1)[C]; indices add[0,1)[3]; item null->C index -1->3
+state: index 3 item C indices [3] items [C] focus 3
+setAll: items rem@0[C]; indices rem@0[3]; item C->null index 3->-1 focus 3->-1 focus -1->0
+state: index -1 item null indices [] items [] focus 0
+select(2): focus 0->2 items add[0,1)[r]; indices add[0,1)[2]; item null->r index -1->2
+clear: items rem@0[r]; indices rem@0[2]; item r->null index 2->-1 focus 2->-1
+state: index -1 item null indices [] items [] focus -1
+setItems: focus -1->0
+select(1): focus 0->1 items add[0,1)[l]; indices add[0,1)[1]; item null->l index -1->1
+setItems again: items rem@0[l]; indices rem@0[1]; item l->null index 1->-1 focus 1->-1 focus -1->1 items add[0,1)[l]; indices add[0,1)[1]; item null->l index -1->1
+state: index 1 item l indices [1] items [l] focus 1
+# focus model
+focus(2): focus 1->2
+focus(9): focus 2->-1
+focusNext: focus -1->0
+focus(0) focusPrevious: nothing
+select(1): focus 0->1
+focus(-1): focus 1->-1
+state: index 1 item l indices [1] items [l] focus -1 focused item null isFocused(1) false
+# combo box
+select(1): value null->b item null->b index -1->1
+setValue(c): item b->c index 1->2 value b->c
+setValue(zzz): index 2->-1 item c->zzz value c->zzz
+state: index -1 item zzz value zzz
+select(0): value zzz->a item zzz->a index -1->0
+remove a: value a->null item a->null index 0->-1
+state: index -1 item null value null
+select(1): value null->c item null->c index -1->1
+add at 0: index 1->2
+state: index 2 item c value c
+clearSelection: value c->null item c->null index 2->-1
+setValue(b): item null->b index -1->1 value null->b
+setValue(null): index 1->-1 item b->null value b->null
+selectLast: value null->c item null->c index -1->2
+setAll: nothing
+state: index 2 item c value c
+# choice box
+select(1): index -1->1 action value null->b item null->b
+setValue(c): action index 1->2 item b->c value b->c
+setValue(zzz): action item c->zzz index 2->-1 value c->zzz
+state: index -1 item zzz value zzz
+select(0): index -1->0 action value zzz->a item zzz->a
+remove a: index 0->-1
+state: index -1 item a value a
+select(1) add at 0: index -1->1 action value a->c item a->c index 1->2
+state: index 2 item c value c
+setAll: index 2->-1
+state: index -1 item c value c
+# tab pane
+state: index 0 item one
+select(2): one event one unselected index 0->2 item one->three three event three selected
+select(t1): three event three unselected index 2->0 item three->one one event one selected
+remove selected t1: one event one unselected item one->two two event two selected
+state: index 0 item two
+select(1) remove first: two event two unselected index 0->1 item two->three three event three selected index 1->0
+state: index 0 item three
+add at 0: index 0->1
+state: index 1 item three
+remove last selected: three event three unselected index 1->0 item three->one one event one selected
+state: index 0 item one
+clear: one event one unselected index 0->-1 item one->null
+state: index -1 item null
+add to empty: index -1->0 item null->two two event two selected
+state: index 0 item two
+# toggle group
+r1 selected before the group: r1 on
+join the group: toggle null->r1
+r2.setSelected(true): r1 off toggle r1->r2 r2 on
+selectToggle(b3): r2 off toggle r2->b3 b3 on
+b3.setSelected(false): toggle b3->null b3 off
+r1.fire: toggle null->r1 r1 on r1 action
+r1.fire again: nothing
+b3.fire: r1 off toggle r1->b3 b3 on b3 action
+b3.fire again: toggle b3->null b3 off b3 action
+r2 on, leaves the group: toggle null->r2 r2 on toggle r2->null
+state: toggle null r1 false r2 true b3 false toggles 2
+selectToggle(null): toggle null->r1 r1 on toggle r1->null r1 off
+selected toggle joins: toggle null->r1 r1 on r1 off toggle r1->n now n r1 false

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What selection models report, step by step, next to what JavaFX 21 reports for the same steps
-// (~/deps/cnaui-javafx-probes/SelectionLab.java). Its output stands below.
+// (tools/javafx-probes/SelectionLab.java). Its output stands below.
 #include "UiFixture.hpp"
 
 #include <format>
@@ -1256,7 +1256,7 @@ TEST_F(SelectionLikeJavaFX, ATable)
     });
 }
 
-// A tree table, measured with ~/deps/cnaui-javafx-probes/TreeTableSelLab.java: a new root ends the selection, as in a
+// A tree table, measured with tools/javafx-probes/TreeTableSelLab.java: a new root ends the selection, as in a
 // tree. Unlike a tree, a tree table does not show an item inside a collapsed item that is selected: it tells the item as
 // selected and has no selected row, in JavaFX and here.
 TEST_F(SelectionLikeJavaFX, ATreeTable)

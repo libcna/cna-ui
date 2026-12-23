@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// What the editing methods of text inputs do, next to JavaFX 21 (~/deps/cnaui-javafx-probes/TextLab.java): after every
+// What the editing methods of text inputs do, next to JavaFX 21 (tools/javafx-probes/TextLab.java): after every
 // step the text, anchor, caret and selection, and what was reported on the way. Its output stands below.
 #include "UiFixture.hpp"
 

@@ -276,7 +276,7 @@ TEST(Overloads, AllConstraintsOfAGridAtOnce)
 }
 
 // Fifteen layouts of regions with fixed sizes, with the sizes and places that JavaFX 21 gives them
-// (~/deps/cnaui-javafx-probes/LayoutLab.java). Nothing in them depends on a font.
+// (tools/javafx-probes/LayoutLab.java). Nothing in them depends on a font.
 namespace
 {
     std::shared_ptr<Region> r(double w, double h)

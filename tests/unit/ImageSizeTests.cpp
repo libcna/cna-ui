@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The sizes of images that are loaded with a wanted size, what a failed image tells, and the bounds of image views, next
-// to JavaFX 21 (~/deps/cnaui-javafx-probes/ImageLab.java). Its output stands below; the picture is 40 x 20 pixels.
+// to JavaFX 21 (tools/javafx-probes/ImageLab.java). Its output stands below; the picture is 40 x 20 pixels.
 #include "UiFixture.hpp"
 
 #include <cstdio>

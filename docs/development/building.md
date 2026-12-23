@@ -12,6 +12,24 @@
 
 The first build with the adapter also builds CNA and takes a while.
 
+## A clean machine
+
+`tools/setup_environment.sh` installs the packages (Debian or Ubuntu, as root or with sudo), fetches the HarfBuzz sources
+into `~/deps` and clones the sibling repositories `cna`, `sharp-runtime`, `easy-gl` and `meta-gl` next to this one at the
+commits CNAUI was last built with; `tools/setup_environment.sh javafx` fetches the OpenJFX 21.0.5 jars for
+`tools/javafx-probes` and `tools/api_compat.py`. It leaves alone what is there and names what failed.
+
+```sh
+tools/setup_environment.sh
+cmake --preset default
+tools/build_target.sh build all        # CNAUI_JOBS jobs, 3 unless set; errors only, the whole output in build/b.log
+ctest --test-dir build -j3 --timeout 120
+```
+
+Without CNA the modules below the adapter and the unit tests build with
+`-DCNAUI_BUILD_CNA=OFF -DCNAUI_BUILD_EXAMPLES=OFF`; googletest is then taken from `-DCNAUI_GOOGLETEST_ROOT=<checkout>` or
+from an installed package.
+
 ## Tests
 
 - `cnaui_unit_tests` needs neither CNA nor a display. The `asan` preset runs it with sanitizers.

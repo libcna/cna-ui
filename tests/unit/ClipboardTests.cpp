@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The formats of data, what a content tells and what the clipboard gives back, as measured in JavaFX 21 with
-// ~/deps/cnaui-javafx-probes/ClipboardLab.java. The values of JavaFX stand in the comments and the expectations.
+// tools/javafx-probes/ClipboardLab.java. The values of JavaFX stand in the comments and the expectations.
 #include "UiFixture.hpp"
 
 #include "CNAUI/scene/image/WritableImage.hpp"

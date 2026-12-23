@@ -235,7 +235,7 @@ TEST_F(Dialogs, AppearInTheMiddleOfTheirOwner) // JavaFX 21: an alert of 360 x 1
 
 #include <format>
 
-// Buttons, titles and results of dialogs as in JavaFX 21 on Linux (~/deps/cnaui-javafx-probes/DialogLab.java): the order
+// Buttons, titles and results of dialogs as in JavaFX 21 on Linux (tools/javafx-probes/DialogLab.java): the order
 // of the buttons from left to right, `*` for the default button and `^` for one that cancels, the node with the focus,
 // and what Enter, Escape and the space bar give.
 namespace

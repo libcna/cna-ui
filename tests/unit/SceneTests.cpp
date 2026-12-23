@@ -470,7 +470,7 @@ TEST_F(Robots, MouseKeysAndPixels)
     EXPECT_EQ(robot.getScreenCapture(picture, cnaui::geometry::Rectangle2D(origin.getX(), origin.getY(), 20, 20)), picture); // the same image again
 }
 
-// The order in which nested nodes hear of the mouse, from the log of ~/deps/cnaui-javafx-probes/EventLab.java, where a
+// The order in which nested nodes hear of the mouse, from the log of tools/javafx-probes/EventLab.java, where a
 // robot moved and clicked in JavaFX 21.
 class MouseEventsLikeJavaFX : public cnaui::test::UiTest
 {

@@ -340,7 +340,7 @@ TEST_F(Animations, Timer)
     EXPECT_EQ(timer.use_count(), 1);
 }
 
-// The order of what animations report, from the log of ~/deps/cnaui-javafx-probes/AnimLab.java in JavaFX 21.
+// The order of what animations report, from the log of tools/javafx-probes/AnimLab.java in JavaFX 21.
 namespace
 {
     std::string shown(double value)

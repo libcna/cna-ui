@@ -1,0 +1,35 @@
+setScene: scene.window null->set primary.scene null->set
+show: primary:filter-SHOWING primary.onShowing primary:SHOWING(showing true) primary:filter-SHOWN primary.onShown primary:SHOWN(showing true) primary.showing=true
+show again: nothing
+windows: 1 showing true owner null modality NONE style DECORATED title null resizable true iconified false maximized false fullscreen false top false opacity 1.0
+close request, not consumed: primary:filter-CLOSE_REQUEST primary:CLOSE_REQUEST(showing true) primary:filter-HIDING primary.onHiding primary:HIDING(showing false) primary:filter-HIDDEN primary.onHidden primary:HIDDEN(showing false) primary.showing=false
+still showing: false
+close request, consumed: primary:filter-CLOSE_REQUEST primary.onCloseRequest primary:CLOSE_REQUEST(showing false)
+hide: nothing
+hide again: nothing
+windows: 0
+show after hide: primary:filter-SHOWING primary.onShowing primary:SHOWING(showing true) primary:filter-SHOWN primary.onShown primary:SHOWN(showing true) primary.showing=true
+close: primary:filter-HIDING primary.onHiding primary:HIDING(showing false) primary:filter-HIDDEN primary.onHidden primary:HIDDEN(showing false) primary.showing=false
+scene to null while hidden: scene.window set->null primary.scene set->null
+show without a scene: primary:filter-SHOWING primary.onShowing primary:SHOWING(showing true) primary:filter-SHOWN primary.onShown primary:SHOWN(showing true) primary.showing=true
+scene while showing: scene.window null->set primary.scene null->set
+another scene: scene.window set->null primary.scene set->set
+the first scene to another stage: scene.window null->set other.scene null->set | other:filter-SHOWING other.onShowing other:SHOWING(showing true) other:filter-SHOWN other.onShown other:SHOWN(showing true) other.showing=true | scene.window set->null other.scene set->null scene.window null->set primary.scene set->set | other has null other:filter-HIDING other.onHiding other:HIDING(showing false) other:filter-HIDDEN other.onHidden other:HIDDEN(showing false) other.showing=false
+child with an owner: child.scene null->set child:filter-SHOWING child.onShowing child:SHOWING(showing true) child:filter-SHOWN child.onShown child:SHOWN(showing true) child.showing=true | windows 2 owner true
+hide the owner: primary:filter-HIDING primary.onHiding primary:HIDING(showing false) primary:filter-HIDDEN primary.onHidden primary:HIDDEN(showing false) child:filter-HIDING child.onHiding child:HIDING(showing false) child:filter-HIDDEN child.onHidden child:HIDDEN(showing false) child.showing=false primary.showing=false
+child showing: false windows 0
+show the owner again: primary:filter-SHOWING primary.onShowing primary:SHOWING(showing true) primary:filter-SHOWN primary.onShown primary:SHOWN(showing true) primary.showing=true
+child showing: false
+initOwner after show: child:filter-SHOWING child.onShowing child:SHOWING(showing true) child:filter-SHOWN child.onShown child:SHOWN(showing true) child.showing=true !IllegalStateException
+initModality after show: !IllegalStateException
+initStyle after show: !IllegalStateException
+hide child, init: child:filter-HIDING child.onHiding child:HIDING(showing false) child:filter-HIDDEN child.onHidden child:HIDDEN(showing false) child.showing=false !IllegalStateException
+showAndWait from start(): returned showing false
+showAndWait of a showing stage: !IllegalStateException
+showAndWait of the primary: !IllegalStateException
+popup: popup:filter-SHOWING popup.onShowing popup:SHOWING(showing true) popup:filter-SHOWN popup.onShown popup:SHOWN(showing true) popup.showing=true | windows 2 owner true autoHide false hideOnEscape true autoFix true consume true
+popup show again: nothing
+hide the owner of a popup: primary:filter-HIDING primary.onHiding primary:HIDING(showing false) primary:filter-HIDDEN primary.onHidden primary:HIDDEN(showing false) popup:filter-HIDING popup.onHiding popup:HIDING(showing false) popup:filter-HIDDEN popup.onHidden popup:HIDDEN(showing false) popup.showing=false primary.showing=false
+popup showing: false
+popup without a showing owner: nothing
+implicit exit: false

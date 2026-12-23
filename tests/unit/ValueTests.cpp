@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Texts and results of the value classes (points, colors, gradients, durations, key combinations, converters and
-// transforms), compared with what JavaFX 21 prints for the same expressions: ~/deps/cnaui-javafx-probes/ValueLab.java.
+// transforms), compared with what JavaFX 21 prints for the same expressions: tools/javafx-probes/ValueLab.java.
 // The lines of its output stand below; a test computes the same line and looks it up by its name.
 #include <gtest/gtest.h>
 
@@ -205,7 +205,7 @@ bounds: BoundingBox [minX:-20.0, minY:0.0, minZ:0.0, width:20.0, height:10.00000
 similarTo: true false
 )fx";
 
-    /// The output of ~/deps/cnaui-javafx-probes/ValueLab2.java, which asks for more of the same.
+    /// The output of tools/javafx-probes/ValueLab2.java, which asks for more of the same.
     const char* const JAVAFX2 = R"fx(
 # keys
 valueOf Ctrl+Alt+Shift+Meta+X: name 'Shift+Ctrl+Alt+Meta+X' display 'Ctrl+Alt+Shift+Meta+X' KeyCode DDDDU

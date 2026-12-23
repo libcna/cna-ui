@@ -1,0 +1,39 @@
+Button OK                          pref   36.76 x   24.00  min   30.40 x   24.00
+Button Cancel                      pref   62.04 x   24.00  min   30.40 x   24.00
+ToggleButton                       pref   62.01 x   24.00  min   30.40 x   24.00
+CheckBox                           pref   63.99 x   17.50  min   36.40 x   17.50
+RadioButton                        pref   60.82 x   17.20  min   36.40 x   17.20
+Label                              pref   35.07 x   16.00  min   12.40 x   16.00
+Hyperlink                          pref   30.99 x   22.00  min   20.40 x   22.00
+TextField                          pref  170.25 x   24.00  min   16.00 x   24.00
+PasswordField                      pref  170.25 x   24.00  min   16.00 x   24.00
+TextArea                           pref  546.16 x  173.33  min   44.85 x   37.13
+Spinner                            pref  170.25 x   24.00  min   16.00 x   24.00
+ComboBox empty                     pref   50.00 x   24.00  min   50.00 x   24.00
+ComboBox items                     pref   86.00 x   24.00  min   50.00 x   24.00
+ComboBox editable                  pref  198.00 x   24.00  min   50.00 x   24.00
+ChoiceBox                          pref   72.00 x   24.00  min   48.10 x   24.00
+DatePicker                         pref  197.25 x   24.00  min   50.00 x   24.00
+ColorPicker                        pref  144.72 x   24.00  min   17.70 x   18.00
+Slider                             pref  140.00 x   15.20  min   45.60 x   15.20
+Slider vertical                    pref   15.20 x  140.00  min   15.20 x   45.60
+ProgressBar                        pref  100.00 x   19.60  min    0.00 x    0.00
+ProgressIndicator                  pref   31.31 x   41.00  min    0.00 x    0.00
+ProgressIndicator indeterminate    pref   51.96 x   52.73  min    0.00 x    0.00
+ScrollBar                          pref  100.00 x   15.00  min   52.00 x   15.00
+Separator                          pref   10.00 x    3.00  min   10.00 x    3.00
+MenuButton                         pref   71.69 x   24.00  min   48.40 x   24.00
+SplitMenuButton                    pref   45.00 x   24.00  min   45.00 x   24.00
+ListView                           pref  247.21 x  400.00  min    2.00 x    2.00
+TableView                          pref  247.21 x  400.00  min   16.00 x   43.00
+TreeView                           pref  247.21 x  400.00  min    2.00 x    2.00
+TabPane                            pref   80.00 x   47.00  min    0.00 x    0.00
+TitledPane                         pref   66.00 x   41.00  min   66.00 x   41.00
+Accordion                          pref   66.00 x   24.00  min   66.00 x   24.00
+ToolBar                            pref   51.00 x   34.00  min   24.00 x   34.00
+MenuBar                            pref   59.00 x   27.00  min   49.00 x   27.00
+Pagination                         pref  166.00 x   46.00  min   70.00 x   46.00
+ButtonBar                          pref    0.00 x    0.00  min    0.00 x    0.00
+ScrollPane                         pref   51.77 x   18.00  min   36.00 x   36.00
+SplitPane                          pref   25.00 x   18.00  min   25.00 x   18.00
+Tooltip-less TextField 20          pref  273.08 x   24.00  min   16.00 x   24.00

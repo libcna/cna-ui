@@ -1,0 +1,75 @@
+# root.lookup / lookupAll / scene.lookup
+'#ok': Button#ok | 11 [Button#ok] | Button#ok
+'#nothing': null | 2 [] | null
+'.button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'.primary': Button#ok | 11 [Button#ok] | Button#ok
+'.secondary.wide': Button'Cancel' | 16 [Button'Cancel'] | Button'Cancel'
+'.wide.secondary': Button'Cancel' | 16 [Button'Cancel'] | Button'Cancel'
+'.bar': HBox#buttons | 29 [HBox#buttons, VBoxbar inner] | HBox#buttons
+'.bar .button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'.bar > .button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'#root > .button': null | 2 [] | null
+'#root .button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'VBox': VBox#root | 26 [VBox#root, VBoxbar inner] | VBox#root
+'HBox': HBox#buttons | 14 [HBox#buttons] | HBox#buttons
+'Button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'Button.primary': Button#ok | 11 [Button#ok] | Button#ok
+'Label': Label#title | 26 [Label#title, Label'Deep'] | Label#title
+'Text': Text'text' | 28 [Text'text', Text'in group'] | Text'text'
+'.label': Label#title | 26 [Label#title, Label'Deep'] | Label#title
+'.text': LabeledText'Title' | 186 [LabeledText'Title', LabeledText'OK', LabeledText'Cancel', Text'text', LabeledText'Deep', LabeledText'Check', LabeledText'a', LabeledText'b', LabeledText'', LabeledText'', LabeledText''] | LabeledText'Title'
+'#buttons Button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'#buttons > #ok': Button#ok | 11 [Button#ok] | Button#ok
+'.bar .label': Label'Deep' | 13 [Label'Deep'] | Label'Deep'
+'.inner > .label': Label'Deep' | 13 [Label'Deep'] | Label'Deep'
+'.check-box': CheckBox'Check' | 17 [CheckBox'Check'] | CheckBox'Check'
+'.check-box:selected': CheckBox'Check' | 17 [CheckBox'Check'] | CheckBox'Check'
+'.check-box:hover': CheckBox'Check' | 17 [CheckBox'Check'] | CheckBox'Check'
+':selected': VBox#root | 941 [VBox#root, Label#title, LabeledText'Title', HBox#buttons, Button#ok, LabeledText'OK', Button'Cancel', LabeledText'Cancel', TextField#field, Pane, Path, Text'text', Group, Path, Groupholder, Rectangle#rect, Text'in group', VBoxbar inner, Label'Deep', LabeledTe... | VBox#root
+':disabled': VBox#root | 941 [VBox#root, Label#title, LabeledText'Title', HBox#buttons, Button#ok, LabeledText'OK', Button'Cancel', LabeledText'Cancel', TextField#field, Pane, Path, Text'text', Group, Path, Groupholder, Rectangle#rect, Text'in group', VBoxbar inner, Label'Deep', LabeledTe... | VBox#root
+'.text-field:disabled': TextField#field | 17 [TextField#field] | TextField#field
+'#field': TextField#field | 17 [TextField#field] | TextField#field
+'*': VBox#root | 941 [VBox#root, Label#title, LabeledText'Title', HBox#buttons, Button#ok, LabeledText'OK', Button'Cancel', LabeledText'Cancel', TextField#field, Pane, Path, Text'text', Group, Path, Groupholder, Rectangle#rect, Text'in group', VBoxbar inner, Label'Deep', LabeledTe... | VBox#root
+'.holder > *': Rectangle#rect | 32 [Rectangle#rect, Text'in group'] | Rectangle#rect
+'Group': Group | 39 [Group, Groupholder, Groupsheet, Group] | Group
+'Rectangle': Rectangle#rect | 16 [Rectangle#rect] | Rectangle#rect
+'.shape': Rectangle#rect | 16 [Rectangle#rect] | Rectangle#rect
+'#rect': Rectangle#rect | 16 [Rectangle#rect] | Rectangle#rect
+'.list-view': ListView#list | 15 [ListView#list] | ListView#list
+'.list-cell': 'a' | 97 ['a', 'b', cell indexed-cell list-cell, cell indexed-cell list-cell, cell indexed-cell list-cell] | 'a'
+'.list-view .list-cell': 'a' | 97 ['a', 'b', cell indexed-cell list-cell, cell indexed-cell list-cell, cell indexed-cell list-cell] | 'a'
+'#list .text': LabeledText'a' | 77 [LabeledText'a', LabeledText'b', LabeledText'', LabeledText'', LabeledText''] | LabeledText'a'
+'.root': VBox#root | 11 [VBox#root] | VBox#root
+'#root': VBox#root | 11 [VBox#root] | VBox#root
+'.button, .label': null | 2 [] | null
+' .button ': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'.BUTTON': null | 2 [] | null
+'button': null | 2 [] | null
+'#OK': null | 2 [] | null
+'.bar  >  .button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'.bar>.button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'#buttons.bar': HBox#buttons | 14 [HBox#buttons] | HBox#buttons
+'HBox#buttons': null | 2 [] | null
+'HBox.bar#buttons': null | 2 [] | null
+'.bar .button .text': LabeledText'OK' | 38 [LabeledText'OK', LabeledText'Cancel'] | LabeledText'OK'
+'VBox > HBox > Button': Button#ok | 27 [Button#ok, Button'Cancel'] | Button#ok
+'#title .text': LabeledText'Title' | 20 [LabeledText'Title'] | LabeledText'Title'
+'.box': StackPanebox | 14 [StackPanebox] | StackPanebox
+'': null | 2 [] | null
+'.': ArrayIndexOutOfBoundsException | 30 ArrayIndexOutOfBoundsException | ArrayIndexOutOfBoundsException
+'#': VBox#root | 941 [VBox#root, Label#title, LabeledText'Title', HBox#buttons, Button#ok, LabeledText'OK', Button'Cancel', LabeledText'Cancel', TextField#field, Pane, Path, Text'text', Group, Path, Groupholder, Rectangle#rect, Text'in group', VBoxbar inner, Label'Deep', LabeledTe... | VBox#root
+'>': null | 2 [] | null
+'.a..b': null | 2 [] | null
+'#ok#ok': null | 2 [] | null
+# elsewhere
+buttons.lookup(.button): Button#ok all [Button#ok, Button'Cancel']
+buttons.lookup(.bar): HBox#buttons all [HBox#buttons]
+buttons.lookup(#root): null buttons.lookup(#title): null
+ok.lookup(#ok): Button#ok ok.lookup(.button): Button#ok ok.lookup(.text): LabeledText'OK' ok.lookupAll(*): [Button#ok, LabeledText'OK']
+rect.lookup(#rect): Rectangle#rect rect.lookup(.shape): Rectangle#rect rect.lookup(Rectangle): Rectangle#rect rect.lookupAll(.x): []
+detached.lookup(#detached): Label#detached detached.lookup(.label): Label#detached detached.lookup(.text): null
+lookup(null): null lookupAll(null): []
+type selectors: VBox Button Rectangle Group ListView Text Region Pane LookupLab$1
+pseudo classes: check [selected, determinate] field [disabled] ok [] root [focus-within]
+style classes: button primary root shape list-view     image-view
+toString: Button[id=ok, styleClass=button primary]'OK' | VBox[id=root, styleClass=root] | Rectangle[id=rect, x=0.0, y=0.0, width=10.0, height=10.0, fill=0x000000ff] | Label@X[styleClass=label]'x' | Pane@X | Text[text="t", x=0.0, y=0.0, alignment=LEFT, origin=BASELINE, boundsType=LOGICAL, font=Font[name=System Regular, family=System, style=Regular, size=13.0], fontSmoothingType=GRAY, fill=0x000000ff] | Group@X[styleClass=holder]

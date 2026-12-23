@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Sizes of controls that hold something, next to JavaFX 21 with the same font
-// (~/deps/cnaui-javafx-probes/ProbeSizes2.java): preferred, minimal and laid-out sizes, and the sizes of some parts.
+// (tools/javafx-probes/ProbeSizes2.java): preferred, minimal and laid-out sizes, and the sizes of some parts.
 // The output of JavaFX stands below.
 #include "UiFixture.hpp"
 
@@ -226,7 +226,7 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
 }
 
 // The height of a label of one line and of two lines and its baseline for 25 sizes of DejaVu Sans, as JavaFX 21 tells
-// them (~/deps/cnaui-javafx-probes/LineLab3.java): the text is centred on the height of the capital letters and every
+// them (tools/javafx-probes/LineLab3.java): the text is centred on the height of the capital letters and every
 // part counts in whole pixels, see TextLayout::controlLine().
 TEST_F(FilledSizesLikeJavaFX, TheLinesOfLabels)
 {

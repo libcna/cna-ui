@@ -1,0 +1,13 @@
+import javafx.util.converter.*; import java.util.*; import java.time.*; import javafx.geometry.*; import java.time.format.*;
+public class ProbeConvert { 
+ static void p(Object o){System.out.println(o);}
+ static void t(java.util.function.Supplier<Object> s){try{p("  "+s.get());}catch(Throwable e){p("  "+e.getClass().getSimpleName()+" "+e.getMessage());}}
+ public static void main(String[] a){ Locale.setDefault(Locale.US);
+  double[] v={0,1234.5678,-1234567,0.0005,0.0015,2.5,-0.0001,1e15,0.1,Double.NaN,Double.POSITIVE_INFINITY};
+  for(String s:new String[]{"#,##0.###","0.00","#.##","000","#,##0.00;(#,##0.00)","0.#%","'n='0 'kg'","$#,##0.00"}){ StringBuilder b=new StringBuilder(s+" |"); var c=new NumberStringConverter(Locale.US,s); for(double d:v)b.append(" "+c.toString(d)+" |"); p(b);} 
+  StringBuilder b=new StringBuilder(); for(double d:v) b.append(new NumberStringConverter(Locale.US).toString(d)+"|"+new PercentageStringConverter(Locale.US).toString(d)+"|"+new CurrencyStringConverter(Locale.US).toString(d)+" ; "); p(b);
+  for(String s:new String[]{"12","1,234.5","12abc","abc",""," 7 ","-3","+3","1e3",".5"}){ p("parse '"+s+"'"); t(()->new NumberStringConverter(Locale.US).fromString(s)); t(()->new PercentageStringConverter(Locale.US).fromString(s+"%")); t(()->new CurrencyStringConverter(Locale.US).fromString("$"+s)); t(()->new CurrencyStringConverter(Locale.US).fromString(s));}
+  p("times"); t(()->new LocalTimeStringConverter(DateTimeFormatter.ofPattern("h:mm a",Locale.US),null).toString(LocalTime.of(0,5))); t(()->new LocalTimeStringConverter(DateTimeFormatter.ofPattern("hh:mm:ss a",Locale.US),null).toString(LocalTime.of(13,5,9))); t(()->new LocalTimeStringConverter(DateTimeFormatter.ofPattern("h:mm a",Locale.US),null).fromString("12:05 AM")); t(()->new LocalTimeStringConverter(DateTimeFormatter.ofPattern("HH:mm",Locale.US),null).fromString("25:05")); t(()->new LocalTimeStringConverter(DateTimeFormatter.ofPattern("HH:mm",Locale.US),null).fromString("9:05"));t(()->new LocalDateTimeStringConverter(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm",Locale.US),null).toString(LocalDateTime.of(2024,2,3,4,5)));
+  for(var c:new javafx.util.StringConverter[]{new ByteStringConverter(),new ShortStringConverter(),new CharacterStringConverter()}) for(String s:new String[]{"12","300","x",""}) t(()->c.fromString(s));
+  p(new Point2D(1,0).angle(0,1)+" "+new Point2D(1,2).angle(new Point2D(4,2),new Point2D(1,7))+" "+new Point2D(1,2).interpolate(new Point2D(3,4),0.25)+" "+new Point3D(1,2,3).crossProduct(new Point3D(4,5,6))+" "+new Point3D(1,2,2).magnitude()+" "+new Point3D(1,0,0).angle(new Point3D(1,1,0))+" "+new Point3D(0,0,0).normalize()+" "+new Dimension2D(3,4)+" "+new javafx.util.Pair<>("a",1)+" "+Rectangle2D.EMPTY);
+ }}

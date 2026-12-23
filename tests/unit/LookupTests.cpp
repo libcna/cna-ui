@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// What lookup() and lookupAll() find, next to JavaFX 21 (~/deps/cnaui-javafx-probes/LookupLab.java). Its output stands
+// What lookup() and lookupAll() find, next to JavaFX 21 (tools/javafx-probes/LookupLab.java). Its output stands
 // below: for every selector the first node, all nodes in the order of the tree, and what the scene finds.
 #include "UiFixture.hpp"
 

@@ -1,0 +1,185 @@
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.geometry.Orientation;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.StringConverter;
+
+/** Controls that hold a value: what their methods and limits do, step by step. */
+public class ValueControlLab extends Application {
+    static StringBuilder log = new StringBuilder();
+    static void step(String name, Runnable action, java.util.function.Supplier<String> state) {
+        log.setLength(0);
+        try { action.run(); } catch (Exception e) { log.append("!").append(e.getClass().getSimpleName()).append(' '); }
+        System.out.println(name + ": " + state.get() + (log.length() == 0 ? "" : " | " + log.toString().trim()));
+    }
+    @Override public void start(Stage stage) {
+        Spinner<Integer> ints = new Spinner<>(0, 10, 5);
+        Spinner<Integer> stepped = new Spinner<>(0, 10, 4, 3);
+        Spinner<Double> doubles = new Spinner<>(0.0, 1.0, 0.5, 0.1);
+        Spinner<String> words = new Spinner<>(FXCollections.observableArrayList("a", "b", "c"));
+        Slider slider = new Slider(0, 100, 50);
+        ScrollBar bar = new ScrollBar();
+        Pagination pages = new Pagination(5, 2);
+        ProgressBar progress = new ProgressBar();
+        ProgressIndicator indicator = new ProgressIndicator(0.25);
+        stage.setScene(new Scene(new VBox(ints, stepped, doubles, words, slider, bar, pages, progress, indicator), 300, 600));
+        stage.show();
+
+        System.out.println("# integer spinner");
+        SpinnerValueFactory.IntegerSpinnerValueFactory f = (SpinnerValueFactory.IntegerSpinnerValueFactory) ints.getValueFactory();
+        ints.valueProperty().addListener((o, a, b) -> log.append("value ").append(a).append("->").append(b).append(' '));
+        ints.getEditor().textProperty().addListener((o, a, b) -> log.append("text '").append(a).append("'->'").append(b).append("' "));
+        java.util.function.Supplier<String> is = () -> "value " + ints.getValue() + " text '" + ints.getEditor().getText() + "' min " + f.getMin() + " max " + f.getMax() + " step " + f.getAmountToStepBy() + " wrap " + f.isWrapAround();
+        step("initial", () -> { }, is);
+        step("increment", () -> ints.increment(), is);
+        step("increment(3)", () -> ints.increment(3), is);
+        step("increment(5) over the end", () -> ints.increment(5), is);
+        step("decrement(20)", () -> ints.decrement(20), is);
+        step("decrement at the start", () -> ints.decrement(), is);
+        step("setValue(7)", () -> f.setValue(7), is);
+        step("setValue(99)", () -> f.setValue(99), is);
+        step("setValue(-5)", () -> f.setValue(-5), is);
+        step("setValue(null)", () -> f.setValue(null), is);
+        step("setValue(3) setMax(2)", () -> { f.setValue(3); f.setMax(2); }, is);
+        step("setMin(5) above max", () -> f.setMin(5), is);
+        step("setMax(20)", () -> f.setMax(20), is);
+        step("setMin(-3) setValue(-3)", () -> { f.setMin(-3); f.setValue(-3); }, is);
+        step("wrap, decrement", () -> { f.setWrapAround(true); ints.decrement(); }, is);
+        step("wrap, increment(3)", () -> ints.increment(3), is);
+        step("wrap, increment(50)", () -> ints.increment(50), is);
+        step("wrap, decrement(25)", () -> ints.decrement(25), is);
+        step("setValue(10)", () -> f.setValue(10), is);
+        step("step 4, increment", () -> { f.setWrapAround(false); f.setAmountToStepBy(4); ints.increment(); }, is);
+        step("increment(0)", () -> ints.increment(0), is);
+        step("increment(-2)", () -> ints.increment(-2), is);
+        step("editable, typed 12, commit", () -> { ints.setEditable(true); ints.getEditor().setText("12"); ints.commitValue(); }, is);
+        step("typed 99, commit", () -> { ints.getEditor().setText("99"); ints.commitValue(); }, is);
+        step("typed abc, commit", () -> { ints.getEditor().setText("abc"); ints.commitValue(); }, is);
+        step("typed empty, commit", () -> { ints.getEditor().setText(""); ints.commitValue(); }, is);
+        step("typed 7, cancelEdit", () -> { ints.getEditor().setText("7"); ints.cancelEdit(); }, is);
+        step("typed 8, increment", () -> { ints.getEditor().setText("8"); ints.increment(); }, is);
+        step("setMax(-10) below min", () -> f.setMax(-10), is);
+        step("setMin(-20) setMax(30)", () -> { f.setMin(-20); f.setMax(30); }, is);
+        step("wrap from 1 to 12", () -> { f.setMin(1); f.setMax(12); f.setAmountToStepBy(1); f.setWrapAround(true); f.setValue(12); ints.increment(); }, is);
+        step("wrap back", () -> ints.decrement(), is);
+        step("wrap by 30", () -> ints.increment(30), is);
+        step("no factory", () -> { ints.setValueFactory(null); log.append(ints.getValue()).append(' '); ints.increment(); }, () -> "value " + ints.getValue() + " text '" + ints.getEditor().getText() + "'");
+
+        System.out.println("# stepped and double spinner");
+        java.util.function.Supplier<String> ss = () -> "value " + stepped.getValue();
+        step("initial", () -> { }, ss);
+        step("increment", () -> stepped.increment(), ss);
+        step("increment", () -> stepped.increment(), ss);
+        step("increment", () -> stepped.increment(), ss);
+        step("decrement(2)", () -> stepped.decrement(2), ss);
+        SpinnerValueFactory.DoubleSpinnerValueFactory df = (SpinnerValueFactory.DoubleSpinnerValueFactory) doubles.getValueFactory();
+        java.util.function.Supplier<String> ds = () -> "value " + doubles.getValue() + " text '" + doubles.getEditor().getText() + "'";
+        step("initial", () -> { }, ds);
+        step("increment", () -> doubles.increment(), ds);
+        step("increment(3)", () -> doubles.increment(3), ds);
+        step("increment(3)", () -> doubles.increment(3), ds);
+        step("decrement(7)", () -> doubles.decrement(7), ds);
+        step("decrement(9)", () -> doubles.decrement(9), ds);
+        step("setValue(0.123456)", () -> df.setValue(0.123456), ds);
+        step("step 0.25, increment", () -> { df.setAmountToStepBy(0.25); doubles.increment(); }, ds);
+        step("wrap, increment(3)", () -> { df.setWrapAround(true); doubles.increment(3); }, ds);
+        step("wrap, decrement", () -> doubles.decrement(), ds);
+        step("setMax(0.5)", () -> df.setMax(0.5), ds);
+        step("setMin(0.8) above max", () -> df.setMin(0.8), () -> ds.get() + " min " + df.getMin() + " max " + df.getMax());
+        step("setMax(0.1) below min", () -> df.setMax(0.1), () -> ds.get() + " min " + df.getMin() + " max " + df.getMax());
+        step("converter", () -> log.append(df.getConverter().toString(1234.5678)).append('|').append(df.getConverter().toString(0.1)).append('|').append(df.getConverter().toString(3.0)).append('|').append(df.getConverter().fromString("2.5")).append('|').append(df.getConverter().toString(null)), ds);
+
+        System.out.println("# list spinner");
+        SpinnerValueFactory.ListSpinnerValueFactory<String> lf = (SpinnerValueFactory.ListSpinnerValueFactory<String>) words.getValueFactory();
+        java.util.function.Supplier<String> ws = () -> "value " + words.getValue() + " text '" + words.getEditor().getText() + "'";
+        step("initial", () -> { }, ws);
+        step("increment", () -> words.increment(), ws);
+        step("increment(5)", () -> words.increment(5), ws);
+        step("decrement(9)", () -> words.decrement(9), ws);
+        step("wrap, decrement", () -> { lf.setWrapAround(true); words.decrement(); }, ws);
+        step("wrap, increment(4)", () -> words.increment(4), ws);
+        step("setValue(zzz)", () -> lf.setValue("zzz"), ws);
+        step("increment after a stranger", () -> words.increment(), ws);
+        step("remove the value", () -> { lf.setValue("b"); lf.getItems().remove("b"); }, ws);
+        step("items replaced", () -> lf.setItems(FXCollections.observableArrayList("x", "y")), ws);
+        step("items empty", () -> lf.getItems().clear(), ws);
+        step("increment on empty", () -> words.increment(), ws);
+
+        System.out.println("# slider");
+        slider.valueProperty().addListener((o, a, b) -> log.append("value ").append(a).append("->").append(b).append(' '));
+        java.util.function.Supplier<String> sl = () -> "value " + slider.getValue() + " min " + slider.getMin() + " max " + slider.getMax();
+        step("initial", () -> log.append(slider.getBlockIncrement()).append(' ').append(slider.getMajorTickUnit()).append(' ').append(slider.getMinorTickCount()).append(' ').append(slider.isSnapToTicks()).append(' ').append(slider.isShowTickMarks()).append(' ').append(slider.getOrientation()), sl);
+        step("setValue(150)", () -> slider.setValue(150), sl);
+        step("setValue(-20)", () -> slider.setValue(-20), sl);
+        step("setValue(30) increment", () -> { slider.setValue(30); slider.increment(); }, sl);
+        step("decrement", () -> slider.decrement(), sl);
+        step("block 25, increment", () -> { slider.setBlockIncrement(25); slider.increment(); }, sl);
+        step("increment", () -> slider.increment(), sl);
+        step("increment", () -> slider.increment(), sl);
+        step("adjustValue(33.3)", () -> slider.adjustValue(33.3), sl);
+        step("adjustValue(500)", () -> slider.adjustValue(500), sl);
+        step("snap, adjustValue(33.3)", () -> { slider.setSnapToTicks(true); slider.adjustValue(33.3); }, sl);
+        step("snap, minor 4, adjustValue(33.3)", () -> { slider.setMinorTickCount(4); slider.adjustValue(33.3); }, sl);
+        step("snap, setValue(41)", () -> slider.setValue(41), sl);
+        step("snap, increment", () -> slider.increment(), sl);
+        step("setMax(40)", () -> { slider.setSnapToTicks(false); slider.setValue(90); slider.setMax(40); }, sl);
+        step("setMin(60) above max", () -> slider.setMin(60), sl);
+        step("setMax(10) below min", () -> slider.setMax(10), sl);
+        step("setMin(200) setMax(100)", () -> { slider.setMin(200); slider.setMax(100); }, sl);
+        step("valueChanging", () -> { slider.setMin(0); slider.setMax(100); slider.setValueChanging(true); slider.setValue(55); slider.setValueChanging(false); }, sl);
+
+        System.out.println("# scroll bar");
+        bar.valueProperty().addListener((o, a, b) -> log.append("value ").append(a).append("->").append(b).append(' '));
+        java.util.function.Supplier<String> bs = () -> "value " + bar.getValue() + " min " + bar.getMin() + " max " + bar.getMax();
+        step("initial", () -> log.append(bar.getUnitIncrement()).append(' ').append(bar.getBlockIncrement()).append(' ').append(bar.getVisibleAmount()).append(' ').append(bar.getOrientation()), bs);
+        step("setValue(150)", () -> bar.setValue(150), bs);
+        step("setValue(-5)", () -> bar.setValue(-5), bs);
+        step("setValue(50) increment", () -> { bar.setValue(50); bar.increment(); }, bs);
+        step("decrement", () -> bar.decrement(), bs);
+        step("adjustValue(0.9)", () -> bar.adjustValue(0.9), bs);
+        step("adjustValue(0.9)", () -> bar.adjustValue(0.9), bs);
+        step("adjustValue(0.1)", () -> bar.adjustValue(0.1), bs);
+        step("adjustValue(0.55)", () -> bar.adjustValue(0.55), bs);
+        step("58, adjustValue(0.55)", () -> { bar.setValue(58); bar.adjustValue(0.55); }, bs);
+        step("52, adjustValue(0.55)", () -> { bar.setValue(52); bar.adjustValue(0.55); }, bs);
+        step("55, adjustValue(0.55)", () -> { bar.setValue(55); bar.adjustValue(0.55); }, bs);
+        step("95, adjustValue(1)", () -> { bar.setValue(95); bar.adjustValue(1); }, bs);
+        step("3, adjustValue(0)", () -> { bar.setValue(3); bar.adjustValue(0); }, bs);
+        step("block 30, 50, adjustValue(0.6)", () -> { bar.setBlockIncrement(30); bar.setValue(50); bar.adjustValue(0.6); bar.setBlockIncrement(10); }, bs);
+        step("setValue(98) increment(2)", () -> { bar.setValue(98); bar.increment(); bar.increment(); bar.increment(); }, bs);
+        step("setMax(50)", () -> bar.setMax(50), bs);
+
+        System.out.println("# pagination");
+        pages.currentPageIndexProperty().addListener((o, a, b) -> log.append("page ").append(a).append("->").append(b).append(' '));
+        java.util.function.Supplier<String> ps = () -> "page " + pages.getCurrentPageIndex() + " count " + pages.getPageCount() + " max " + pages.getMaxPageIndicatorCount();
+        step("initial", () -> { }, ps);
+        step("setCurrentPageIndex(9)", () -> pages.setCurrentPageIndex(9), ps);
+        step("setCurrentPageIndex(-1)", () -> pages.setCurrentPageIndex(-1), ps);
+        step("page 3, count 2", () -> { pages.setCurrentPageIndex(3); pages.setPageCount(2); }, ps);
+        step("count 0", () -> pages.setPageCount(0), ps);
+        step("count indeterminate", () -> { pages.setPageCount(Pagination.INDETERMINATE); pages.setCurrentPageIndex(1000); }, ps);
+        step("max indicators 0", () -> pages.setMaxPageIndicatorCount(0), ps);
+        step("max indicators 3", () -> pages.setMaxPageIndicatorCount(3), ps);
+        step("page 7, max indicators 5", () -> { pages.setCurrentPageIndex(7); pages.setMaxPageIndicatorCount(5); }, ps);
+        step("page 7, count 20", () -> { pages.setCurrentPageIndex(7); pages.setPageCount(20); }, ps);
+        step("count 8 keeps page 7?", () -> { pages.setCurrentPageIndex(7); pages.setPageCount(8); }, ps);
+        step("count 7", () -> pages.setPageCount(7), ps);
+        step("count -3", () -> pages.setPageCount(-3), ps);
+        step("max indicators -1", () -> { pages.setCurrentPageIndex(4); pages.setMaxPageIndicatorCount(-1); }, ps);
+
+        System.out.println("# progress");
+        java.util.function.Supplier<String> gs = () -> "bar " + progress.getProgress() + " " + progress.isIndeterminate() + " indicator " + indicator.getProgress() + " " + indicator.isIndeterminate();
+        step("initial", () -> { }, gs);
+        step("0.5", () -> { progress.setProgress(0.5); indicator.setProgress(0.5); }, gs);
+        step("2.5", () -> { progress.setProgress(2.5); indicator.setProgress(2.5); }, gs);
+        step("-0.5", () -> { progress.setProgress(-0.5); indicator.setProgress(-0.5); }, gs);
+        step("0", () -> { progress.setProgress(0); indicator.setProgress(0); }, gs);
+        step("NaN", () -> { progress.setProgress(Double.NaN); indicator.setProgress(Double.NaN); }, gs);
+        Platform.exit();
+    }
+    public static void main(String[] a) { launch(a); }
+}

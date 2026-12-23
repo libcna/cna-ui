@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Controls that hold a value, next to JavaFX 21 (~/deps/cnaui-javafx-probes/ValueControlLab.java): what their methods
+// Controls that hold a value, next to JavaFX 21 (tools/javafx-probes/ValueControlLab.java): what their methods
 // and limits do, step by step. Its output stands below.
 #include "UiFixture.hpp"
 

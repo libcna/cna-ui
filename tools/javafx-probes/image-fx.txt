@@ -1,0 +1,54 @@
+# loading
+wanted 0.0 x 0.0 stretched: 40.00 x 20.00 requested 0.0 x 0.0 preserve false smooth true error false progress 1.0
+wanted 0.0 x 0.0 keeping the ratio: 40.00 x 20.00 requested 0.0 x 0.0 preserve true smooth true error false progress 1.0
+wanted 80.0 x 0.0 stretched: 80.00 x 20.00 requested 80.0 x 0.0 preserve false smooth true error false progress 1.0
+wanted 80.0 x 0.0 keeping the ratio: 80.00 x 40.00 requested 80.0 x 0.0 preserve true smooth true error false progress 1.0
+wanted 0.0 x 10.0 stretched: 40.00 x 10.00 requested 0.0 x 10.0 preserve false smooth true error false progress 1.0
+wanted 0.0 x 10.0 keeping the ratio: 20.00 x 10.00 requested 0.0 x 10.0 preserve true smooth true error false progress 1.0
+wanted 80.0 x 80.0 stretched: 80.00 x 80.00 requested 80.0 x 80.0 preserve false smooth true error false progress 1.0
+wanted 80.0 x 80.0 keeping the ratio: 80.00 x 40.00 requested 80.0 x 80.0 preserve true smooth true error false progress 1.0
+wanted 20.0 x 20.0 stretched: 20.00 x 20.00 requested 20.0 x 20.0 preserve false smooth true error false progress 1.0
+wanted 20.0 x 20.0 keeping the ratio: 20.00 x 10.00 requested 20.0 x 20.0 preserve true smooth true error false progress 1.0
+wanted 10.0 x 40.0 stretched: 10.00 x 40.00 requested 10.0 x 40.0 preserve false smooth true error false progress 1.0
+wanted 10.0 x 40.0 keeping the ratio: 10.00 x 5.00 requested 10.0 x 40.0 preserve true smooth true error false progress 1.0
+wanted -5.0 x 30.0 stretched: 40.00 x 30.00 requested -5.0 x 30.0 preserve false smooth true error false progress 1.0
+wanted -5.0 x 30.0 keeping the ratio: 60.00 x 30.00 requested -5.0 x 30.0 preserve true smooth true error false progress 1.0
+wanted 0.4 x 0.4 stretched: 40.00 x 20.00 requested 0.4 x 0.4 preserve false smooth true error false progress 1.0
+wanted 0.4 x 0.4 keeping the ratio: 40.00 x 20.00 requested 0.4 x 0.4 preserve true smooth true error false progress 1.0
+wanted 100.6 x 0.0 stretched: 101.00 x 20.00 requested 100.6 x 0.0 preserve false smooth true error false progress 1.0
+wanted 100.6 x 0.0 keeping the ratio: 101.00 x 51.00 requested 100.6 x 0.0 preserve true smooth true error false progress 1.0
+plain: 40.00 x 20.00 url true background false smooth false preserve false progress 1.0 exception null
+missing file: 0.00 x 0.00 error true progress 1.0 exception FileNotFoundException reader null
+not a picture: 0.00 x 0.00 error true progress 1.0 exception ImageStorageException
+url : !IllegalArgumentException
+url no scheme and no file.png: !IllegalArgumentException
+url null: !NullPointerException
+pixels: ff000040 ffeae440 0x3c3c40ff format BYTE_BGRA_PRE
+pixel 40,0: !IndexOutOfBoundsException
+pixel -1,0: !IndexOutOfBoundsException
+pixel 0,20: !IndexOutOfBoundsException
+writable: 3.00 x 2.00 first 0 format BYTE_BGRA_PRE writer BYTE_BGRA_PRE progress 1.0 url null
+writable 0 x 5: !IllegalArgumentException
+writable 5 x 0: !IllegalArgumentException
+writable -1 x 5: !IllegalArgumentException
+writable from a part: 4.00 x 3.00 first ff3c3c40
+part outside: made
+# views
+fit 0.0 x 0.0 stretched: 40.00 x 20.00 pref 40.00 x 20.00 min 40.00 max 40.00 resizable false
+fit 80.0 x 0.0 stretched: 80.00 x 20.00 pref 80.00 x 20.00 min 80.00 max 80.00 resizable false
+fit 0.0 x 10.0 stretched: 40.00 x 10.00 pref 40.00 x 10.00 min 40.00 max 40.00 resizable false
+fit 80.0 x 80.0 stretched: 80.00 x 80.00 pref 80.00 x 80.00 min 80.00 max 80.00 resizable false
+fit 80.0 x 0.0 keeping the ratio: 80.00 x 40.00 pref 80.00 x 40.00 min 80.00 max 80.00 resizable false
+fit 0.0 x 10.0 keeping the ratio: 20.00 x 10.00 pref 20.00 x 10.00 min 20.00 max 20.00 resizable false
+fit 80.0 x 80.0 keeping the ratio: 80.00 x 40.00 pref 80.00 x 40.00 min 80.00 max 80.00 resizable false
+fit 10.0 x 80.0 keeping the ratio: 10.00 x 5.00 pref 10.00 x 5.00 min 10.00 max 10.00 resizable false
+fit -1.0 x -1.0 keeping the ratio: 40.00 x 20.00 pref 40.00 x 20.00 min 40.00 max 40.00 resizable false
+fit 0.0 x 0.0 stretched viewport 10.0,5.0 20.0x10.0: 20.00 x 10.00 pref 20.00 x 10.00 min 20.00 max 20.00 resizable false
+fit 80.0 x 0.0 keeping the ratio viewport 10.0,5.0 20.0x10.0: 80.00 x 40.00 pref 80.00 x 40.00 min 80.00 max 80.00 resizable false
+fit 80.0 x 80.0 stretched viewport 10.0,5.0 20.0x10.0: 80.00 x 80.00 pref 80.00 x 80.00 min 80.00 max 80.00 resizable false
+fit 0.0 x 0.0 stretched viewport 30.0,10.0 20.0x20.0: 20.00 x 20.00 pref 20.00 x 20.00 min 20.00 max 20.00 resizable false
+fit 0.0 x 0.0 stretched viewport 0.0,0.0 0.0x0.0: 40.00 x 20.00 pref 40.00 x 20.00 min 40.00 max 40.00 resizable false
+fit 50.0 x 50.0 keeping the ratio viewport -10.0,-10.0 30.0x30.0: 50.00 x 50.00 pref 50.00 x 50.00 min 50.00 max 50.00 resizable false
+no image: 0.00 x 0.00 smooth true preserve false fit 0.0 viewport null x 0.0
+moved: 7.0,3.0 7.00 contains true false
+view of a failed image: 30.00 x 0.00

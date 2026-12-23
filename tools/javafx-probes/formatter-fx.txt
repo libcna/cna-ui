@@ -1,0 +1,51 @@
+# what a filter sees
+setText: 'hello' anchor 0 caret 0 value null | change[added content text 'hello' range 0-0 old '' new 'hello' anchor 0->0 caret 0->0 sel 0-0]
+positionCaret(2): 'hello' anchor 2 caret 2 value null | change[selection text '' range 2-2 old 'hello' new 'hello' anchor 0->2 caret 0->2 sel 2-2]
+selectRange(1, 4): 'hello' anchor 1 caret 4 value null | change[selection text '' range 4-4 old 'hello' new 'hello' anchor 2->1 caret 2->4 sel 1-4]
+replaceSelection: 'hELo' anchor 3 caret 3 value null | change[added deleted replaced content text 'EL' range 1-4 old 'hello' new 'hELo' anchor 1->3 caret 4->3 sel 3-3]
+insertText(0): '>hELo' anchor 1 caret 1 value null | change[added content text '>' range 0-0 old 'hELo' new '>hELo' anchor 3->1 caret 3->1 sel 1-1]
+deleteText(0, 2): 'ELo' anchor 0 caret 0 value null | change[deleted content text '' range 0-2 old '>hELo' new 'ELo' anchor 1->0 caret 1->0 sel 0-0]
+appendText: 'ELo!' anchor 4 caret 4 value null | change[added content text '!' range 3-3 old 'ELo' new 'ELo!' anchor 0->4 caret 0->4 sel 4-4]
+selectAll: 'ELo!' anchor 0 caret 4 value null | change[selection text '' range 4-4 old 'ELo!' new 'ELo!' anchor 4->0 caret 4->4 sel 0-4]
+deselect: 'ELo!' anchor 4 caret 4 value null | change[selection text '' range 4-4 old 'ELo!' new 'ELo!' anchor 0->4 caret 4->4 sel 4-4]
+deletePreviousChar: 'ELo' anchor 3 caret 3 value null | change[deleted content text '' range 3-4 old 'ELo!' new 'ELo' anchor 4->3 caret 4->3 sel 3-3]
+clear: '' anchor 0 caret 0 value null | change[selection text '' range 3-3 old 'ELo' new 'ELo' anchor 3->3 caret 3->3 sel 3-3] change[deleted content text '' range 0-3 old 'ELo' new '' anchor 3->0 caret 3->0 sel 0-0]
+same text: 'x' anchor 0 caret 0 value null | change[added content text 'x' range 0-0 old '' new 'x' anchor 0->0 caret 0->0 sel 0-0] | change[added deleted replaced content text 'x' range 0-1 old 'x' new 'x' anchor 0->0 caret 0->0 sel 0-0]
+positionCaret same: 'x' anchor 0 caret 0 value null | change[selection text '' range 0-0 old 'x' new 'x' anchor 0->0 caret 0->0 sel 0-0]
+undo: 'x' anchor 0 caret 0 value null
+# a filter that takes digits only
+setText(123): '123' anchor 0 caret 0 value null
+setText(12a): '123' anchor 0 caret 0 value null
+appendText(4): '1234' anchor 4 caret 4 value null
+appendText(x): '1234' anchor 4 caret 4 value null
+insertText(1, 9z): '1234' anchor 4 caret 4 value null
+replaceText(0, 2, 77): '7734' anchor 2 caret 2 value null
+selectRange then replaceSelection(b): '7734' anchor 0 caret 2 value null
+paste letters: '7734' anchor 4 caret 4 value null
+paste digits: '773456' anchor 6 caret 6 value null
+deleteText: '73456' anchor 0 caret 0 value null
+# a filter that changes the change
+setText(abc): 'ABC' anchor 0 caret 0 value null
+appendText(def): 'ABCDEF' anchor 6 caret 6 value null
+insertText(0, xy): 'XYABCDEF' anchor 2 caret 2 value null
+setText(abcdefgh): 'abcde' anchor 0 caret 0 value null | cut
+appendText(xyz): 'abcde' anchor 5 caret 5 value null | cut
+deleteText(0, 2) appendText(12345): 'cde12' anchor 5 caret 5 value null | cut
+setRange in the filter: 'cde12' anchor 5 caret 5 value null | 'Q' 0 1
+bad answers: 'cde12' anchor 5 caret 5 value null | IllegalArgumentException IndexOutOfBoundsException IndexOutOfBoundsException 'abc'
+# a formatter with a value
+set the formatter: '5' anchor 1 caret 1 value 5 | text ''->'5'
+setText(42): '42' anchor 2 caret 2 value 42 | text '5'->'42' value 5->42
+commitValue: '42' anchor 2 caret 2 value 42
+setValue(7): '7' anchor 1 caret 1 value 7 | text '42'->'7' value 42->7
+typed 9, focus lost: '9' anchor 0 caret 0 value 9 | change[selection text '' range 0-0 old 'x' new 'x' anchor 0->0 caret 0->0 sel 0-0] text '7'->'9' value 7->9 change[selection text '' range 0-0 old 'x' new 'x' anchor 0->0 caret 0->0 sel 0-0]
+typed abc, commitValue: '9' anchor 1 caret 1 value 9 | text '9'->'abc' text 'abc'->'9'
+cancelEdit: '9' anchor 1 caret 1 value 9
+typed 12, cancelEdit: '12' anchor 2 caret 2 value 12 | text '9'->'12' value 9->12
+typed 13, action: '13' anchor 2 caret 2 value 13 | text '12'->'13' value 12->13 action
+setValue(null): '' anchor 0 caret 0 value null | text '13'->'' value 13->null
+typed empty, commitValue: '' anchor 0 caret 0 value null
+formatter to another field: '' anchor 0 caret 0 value null | IllegalStateException
+remove the formatter: '' anchor 0 caret 0 value -
+now to another field: '56' anchor 2 caret 0 value null
+identity: '56' anchor 2 caret 0 value null | 'start' start typed typed true null

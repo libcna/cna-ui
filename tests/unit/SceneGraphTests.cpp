@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The rules of the scene graph next to JavaFX 21 (~/deps/cnaui-javafx-probes/GraphLab.java): where a node may be, what
+// The rules of the scene graph next to JavaFX 21 (tools/javafx-probes/GraphLab.java): where a node may be, what
 // a parent tells its children, and where the focus goes. Every step has a frame of its own; what comes with the frames
 // after it stands behind "||". The output of JavaFX stands below.
 #include "UiFixture.hpp"

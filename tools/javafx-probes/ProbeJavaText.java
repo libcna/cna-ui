@@ -1,0 +1,1 @@
+public class ProbeJavaText { public static void main(String[] a){ System.out.println(Double.toString(1.0e7)+" "+Double.toString(1234567.0)+" "+Double.toString(0.00012)+" "+Double.toString(0.001)+" "+Float.toString(0.1f)+" "+Double.toString(100.0)+" "+Double.toString(1.0E-3)+" "+Double.toString(9999999.999)); } }

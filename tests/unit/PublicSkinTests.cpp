@@ -429,12 +429,12 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 #include "CNAUI/scene/control/ToggleButton.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
 
-// Not a test: prints the default sizes of the controls in the format of ~/deps/cnaui-javafx-probes/ProbeSizes.java, to
+// Not a test: prints the default sizes of the controls in the format of tools/javafx-probes/ProbeSizes.java, to
 // compare the two side by side. Run it with --gtest_also_run_disabled_tests --gtest_filter=*PrintDefaultSizes.
 namespace
 {
     using Measured = std::vector<std::pair<std::string, std::shared_ptr<cnaui::scene::control::Control>>>;
-    /// The controls whose sizes ~/deps/cnaui-javafx-probes/ProbeSizes.java measures in JavaFX, with the same names.
+    /// The controls whose sizes tools/javafx-probes/ProbeSizes.java measures in JavaFX, with the same names.
     Measured measuredControls()
     {
     using namespace cnaui::scene::control;
@@ -593,7 +593,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
 #include "CNAUI/scene/control/TreeTableView.hpp"
 
 // Not a test: prints the style classes of the parts of every control in the format of
-// ~/deps/cnaui-javafx-probes/StructureLab.java, to compare the two. Run it with --gtest_also_run_disabled_tests
+// tools/javafx-probes/StructureLab.java, to compare the two. Run it with --gtest_also_run_disabled_tests
 // --gtest_filter=*PrintStructure.
 TEST_F(PublicSkins, DISABLED_PrintStructure)
 {
@@ -708,7 +708,7 @@ TEST_F(PublicSkins, DISABLED_PrintStructure)
 }
 
 // Selectors that a style sheet written for JavaFX uses for the inner parts of controls; the structure was read from
-// JavaFX 21 with ~/deps/cnaui-javafx-probes/StructureLab.java.
+// JavaFX 21 with tools/javafx-probes/StructureLab.java.
 TEST_F(PublicSkins, SelectorsOfJavaFXFindTheParts)
 {
     using namespace cnaui::scene::control;

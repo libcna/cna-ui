@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // What new objects tell of themselves, next to JavaFX 21: tests/data/javafx-defaults.txt holds what every class of
 // JavaFX that can be made without arguments tells through its getters of numbers, truths, texts, enumerations and
-// simple values (~/deps/cnaui-javafx-probes/DefaultsLab.java). Compared is what the descriptions for FXML can read.
+// simple values (tools/javafx-probes/DefaultsLab.java). Compared is what the descriptions for FXML can read.
 #include "UiFixture.hpp"
 
 #include <fstream>

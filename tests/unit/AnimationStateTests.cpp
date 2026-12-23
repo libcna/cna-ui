@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What animations tell of themselves without time passing, next to JavaFX 21
-// (~/deps/cnaui-javafx-probes/AnimStateLab.java): durations, states, places and interpolators. Its output stands below.
+// (tools/javafx-probes/AnimStateLab.java): durations, states, places and interpolators. Its output stands below.
 #include "UiFixture.hpp"
 
 #include <format>

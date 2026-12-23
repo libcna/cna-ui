@@ -1,0 +1,2 @@
+import javafx.scene.input.KeyCode;
+public class KeyNames { public static void main(String[] a) { for (KeyCode k : KeyCode.values()) System.out.println(k.name()+"\t"+k.getName()+"\t"+(k.isNavigationKey()?"n":"")+(k.isArrowKey()?"a":"")+(k.isModifierKey()?"m":"")+(k.isLetterKey()?"l":"")+(k.isDigitKey()?"d":"")+(k.isKeypadKey()?"k":"")+(k.isFunctionKey()?"f":"")+(k.isWhitespaceKey()?"w":"")+(k.isMediaKey()?"e":"")); } }

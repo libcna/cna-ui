@@ -447,7 +447,7 @@ TEST_F(Fxml, Effects)
 }
 
 // One document with many of the things that FXML can say, loaded by JavaFX 21 and here: what
-// ~/deps/cnaui-javafx-probes/fxmllab/FxmlLab.java prints is what is expected.
+// tools/javafx-probes/fxmllab/FxmlLab.java prints is what is expected.
 namespace
 {
     struct LabController final : cnaui::fxml::Initializable

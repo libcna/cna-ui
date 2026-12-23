@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What a style sheet does to nodes, with the values that JavaFX 21 gives for the same sheet and the same nodes
-// (~/deps/cnaui-javafx-probes/CssLab.java).
+// (tools/javafx-probes/CssLab.java).
 #include "UiFixture.hpp"
 
 #include <format>
@@ -229,7 +229,7 @@ TEST_F(Css, DeriveLikeJavaFX)
 
 // --- Styleable properties of a program's own class -------------------------------------------------------------------
 // With the names of JavaFX: a factory, meta data, SimpleStyleableDoubleProperty. The expected values are what
-// JavaFX 21 prints for the same class and the same style sheets (~/deps/cnaui-javafx-probes/CssFactoryLab.java). Where
+// JavaFX 21 prints for the same class and the same style sheets (tools/javafx-probes/CssFactoryLab.java). Where
 // JavaFX has null for a value CNAUI has the default value of the type, and where it has no origin, USER_AGENT.
 
 #include "CNAUI/beans/property/Properties.hpp"
