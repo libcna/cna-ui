@@ -71,7 +71,8 @@ namespace cnaui::reflect
     {
         static void apply(TypeBuilder<scene::control::Spinner<T>>& b)
         {
-            b.name("javafx.scene.control.Spinner").template base<scene::control::Control>() CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(initialDelay) CNAUI_DESCRIBE_P(repeatDelay) CNAUI_DESCRIBE_P(promptText);
+            b.name("javafx.scene.control.Spinner").template base<scene::control::Control>() CNAUI_DESCRIBE_P(editable) CNAUI_DESCRIBE_P(initialDelay) CNAUI_DESCRIBE_P(repeatDelay) CNAUI_DESCRIBE_P(promptText)
+                CNAUI_DESCRIBE_P(valueFactory);
             if constexpr (std::is_same_v<T, int> || std::is_same_v<T, double>)
                 b.constructor({"min", "max", "initialValue", "amountToStepBy"}, [](const Arguments& a) {
                     return a.values.empty() ? std::make_shared<scene::control::Spinner<T>>()

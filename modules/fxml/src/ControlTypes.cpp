@@ -183,6 +183,21 @@ namespace cnaui::fxml
         ofText<scene::control::ChoiceBox>("ChoiceBox");
         ofText<scene::control::TreeView>("TreeView");
         ofText<scene::control::TreeItem>("TreeItem");
+        // The classes inside SpinnerValueFactory, for <valueFactory> of a spinner.
+        using scene::control::DoubleSpinnerValueFactory;
+        using scene::control::IntegerSpinnerValueFactory;
+        TypeRegistry::add<IntegerSpinnerValueFactory>("javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory").base<scene::control::SpinnerValueFactory<int>>()
+            P(min) P(max) P(amountToStepBy) P(wrapAround) P(value)
+            .constructor({"min", "max", "initialValue", "amountToStepBy"}, [](const Arguments& a) {
+                const int min = a.get<int>("min"), max = a.get<int>("max", 100);
+                return std::make_shared<IntegerSpinnerValueFactory>(min, max, a.get<int>("initialValue", min), a.get<int>("amountToStepBy", 1));
+            });
+        TypeRegistry::add<DoubleSpinnerValueFactory>("javafx.scene.control.SpinnerValueFactory.DoubleSpinnerValueFactory").base<scene::control::SpinnerValueFactory<double>>()
+            P(min) P(max) P(amountToStepBy) P(wrapAround) P(value)
+            .constructor({"min", "max", "initialValue", "amountToStepBy"}, [](const Arguments& a) {
+                const double min = a.get<double>("min"), max = a.get<double>("max", 100.0);
+                return std::make_shared<DoubleSpinnerValueFactory>(min, max, a.get<double>("initialValue", min), a.get<double>("amountToStepBy", 1.0));
+            });
         (void)TypeRegistry::get<scene::control::Spinner<int>>();
         (void)TypeRegistry::add<scene::control::Spinner<int>>("javafx.scene.control.Spinner");
     }

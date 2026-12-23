@@ -57,8 +57,8 @@ namespace
         "MenuItem properties", "Node properties", "Scene properties", "Tab properties", "TableColumnBase properties", "ToggleGroup properties", "Window properties",
         // not in the API, see docs/api-compatibility/differences.md
         "DatePicker chronology", "MenuBar useSystemMenuBar", "Stage fullScreenExitKeyCombination", "Window forceIntegerRenderScale", "Window renderScaleX", "Window renderScaleY",
-        // a spinner takes min, max, initialValue and amountToStepBy as attributes; the bounds of a viewport have no text
-        "ScrollPane viewportBounds", "Spinner valueFactory"};
+        // the bounds of a viewport have no text
+        "ScrollPane viewportBounds"};
 }
 
 class FxmlMembersLikeJavaFX : public cnaui::test::UiTest
@@ -128,6 +128,11 @@ TEST_F(FxmlMembersLikeJavaFX, ADocumentSetsThem)
     <Text fx:id="text" text="t" fontSmoothingType="LCD" boundsType="VISUAL"/>
     <TabPane fx:id="tabs" tabDragPolicy="REORDER" rotateGraphic="true"/>
     <Spinner fx:id="spinner" promptText="how many"/>
+    <Spinner>
+        <valueFactory>
+            <SpinnerValueFactory.IntegerSpinnerValueFactory min="2" max="9" initialValue="5" amountToStepBy="2" wrapAround="true"/>
+        </valueFactory>
+    </Spinner>
 </VBox>)");
     const auto root = loader.load<cnaui::scene::layout::VBox>(document);
     ASSERT_TRUE(root);
@@ -150,4 +155,15 @@ TEST_F(FxmlMembersLikeJavaFX, ADocumentSetsThem)
     const auto spinner = std::dynamic_pointer_cast<cnaui::scene::control::Spinner<int>>(root->getChildren().get(2));
     ASSERT_TRUE(spinner);
     EXPECT_EQ(spinner->getPromptText(), "how many");
+    const auto counted = std::dynamic_pointer_cast<cnaui::scene::control::Spinner<int>>(root->getChildren().get(3));
+    ASSERT_TRUE(counted);
+    const auto factory = std::dynamic_pointer_cast<cnaui::scene::control::IntegerSpinnerValueFactory>(counted->getValueFactory());
+    ASSERT_TRUE(factory);
+    EXPECT_EQ(factory->getMin(), 2);
+    EXPECT_EQ(factory->getMax(), 9);
+    EXPECT_EQ(factory->getAmountToStepBy(), 2);
+    EXPECT_TRUE(factory->isWrapAround());
+    EXPECT_EQ(counted->getValue(), 5);
+    counted->increment();
+    EXPECT_EQ(counted->getValue(), 7);
 }
