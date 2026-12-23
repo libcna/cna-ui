@@ -25,7 +25,6 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         {"TextFieldTreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         {"TreeTableCell padding", "Insets [top=3.3, right=7.6, bottom=3.3, left=7.6]"},
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
-        {"ChoiceBox padding", "Insets [top=0.0, right=0.0, bottom=0.0, left=8.7]"},
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
         {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
         {"MenuButton padding", "Insets [top=4.3, right=8.7, bottom=4.3, left=8.7]"},

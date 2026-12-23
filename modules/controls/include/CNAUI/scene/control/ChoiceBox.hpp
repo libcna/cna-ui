@@ -129,7 +129,9 @@ namespace cnaui::scene::control
         class ChoiceBoxSkin : public SkinBase<ChoiceBox<T>>
         {
         public:
-            explicit ChoiceBoxSkin(ChoiceBox<T>& box) : SkinBase<ChoiceBox<T>>(box), label_(std::make_shared<Label>()), arrow_(std::make_shared<layout::StackPane>()), menu_(std::make_shared<ContextMenu>())
+            explicit ChoiceBoxSkin(ChoiceBox<T>& box)
+                : SkinBase<ChoiceBox<T>>(box), label_(std::make_shared<Label>()), arrow_(std::make_shared<layout::StackPane>()), menu_(std::make_shared<ContextMenu>()),
+                  measured_(std::make_shared<ContextMenu>())
             {
                 auto arrow = std::make_shared<layout::Region>();
                 arrow->getStyleClass().setAll("arrow");
@@ -139,7 +141,11 @@ namespace cnaui::scene::control
                 label_->setMouseTransparent(true);
                 this->getChildren().setAll(label_, arrow_);
                 this->registerChangeListener(box.valueProperty(), [this] { update(); });
-                this->registerChangeListener(box.converterProperty(), [this] { update(); });
+                this->registerChangeListener(box.converterProperty(), [this] {
+                    update();
+                    measurePopup();
+                });
+                this->registerChangeListener(box.itemsProperty(), [this] { watchItems(); });
                 this->registerChangeListener(box.showingProperty(), [this] { getSkinnable().isShowing() ? open() : menu_->hide(); });
                 this->keep(menu_->showingProperty().subscribe([this] {
                     if (!menu_->isShowing())
@@ -161,18 +167,22 @@ namespace cnaui::scene::control
                     }
                 }));
                 update();
+                watchItems();
             }
             ~ChoiceBoxSkin() override { menu_->hide(); }
             using SkinBase<ChoiceBox<T>>::getSkinnable;
+            /// As measured in JavaFX 21 (tools/javafx-probes/ChoiceWidthLab.java): as wide as the text of the value and the
+            /// button, or as the menu of the items, whichever is wider. The menu is measured with the default font and
+            /// style, not with those of the scene; without items the box wants 50, whatever its font.
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
-                double width = 0; // enough for every item
-                for (const auto& item : getSkinnable().getItems())
-                    width = std::max(width, detail::TextLayout::measure(text(item), label_->getFont()));
-                return left + std::ceil(std::max(width, label_->prefWidth(-1))) + arrow_->prefWidth(-1) + right;
+                if (getSkinnable().getItems().isEmpty())
+                    return 50;
+                return std::max(left + label_->prefWidth(-1) + arrow_->prefWidth(-1) + right, popupWidth_);
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + std::ceil(std::max(label_->prefHeight(-1), arrow_->prefHeight(-1))) + bottom; }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + arrow_->prefWidth(-1) + 20 + right; }
+            /// The text of the value cut to its dots, and the button.
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + label_->minWidth(-1) + arrow_->prefWidth(-1) + right; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return this->control().prefWidth(-1); }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return this->control().prefHeight(-1); }
@@ -190,6 +200,30 @@ namespace cnaui::scene::control
             void update()
             {
                 label_->setText(nothing() ? std::string() : text(getSkinnable().getValue()));
+                this->control().requestLayout();
+            }
+            void watchItems()
+            {
+                items_ = getSkinnable().getItems().subscribe([this] { measurePopup(); });
+                measurePopup();
+            }
+            /// The width of the menu of the items, with the style that a menu has before it is shown.
+            void measurePopup()
+            {
+                std::vector<MenuItemPtr> items;
+                for (const auto& item : getSkinnable().getItems())
+                {
+                    auto row = std::make_shared<RadioMenuItem>(text(item));
+                    row->setMnemonicParsing(false);
+                    items.push_back(std::move(row));
+                }
+                measured_->getItems().setAll(std::move(items));
+                popupWidth_ = 0;
+                if (auto* root = measured_->getScene() != nullptr ? measured_->getScene()->getRoot().get() : nullptr)
+                {
+                    root->applyCss();
+                    popupWidth_ = root->prefWidth(-1);
+                }
                 this->control().requestLayout();
             }
             void open()
@@ -216,7 +250,9 @@ namespace cnaui::scene::control
             }
             std::shared_ptr<Label> label_;
             std::shared_ptr<layout::StackPane> arrow_;
-            std::shared_ptr<ContextMenu> menu_;
+            std::shared_ptr<ContextMenu> menu_, measured_; ///< the menu that is shown, the one that is measured
+            util::ScopedSubscription items_;
+            double popupWidth_ = 0;
         };
     }
 }

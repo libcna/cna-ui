@@ -292,12 +292,11 @@ namespace cnaui::scene::control
 .combo-box-base:focused, .choice-box:focused, .combo-box-base:editable:focus-within { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
 .combo-box-base:disabled, .choice-box:disabled, .spinner:disabled { -fx-opacity: 0.45; }
 .combo-box-base > .arrow-button { -fx-padding: 0.5em 0.667em 0.5em 0.833em; }
-.choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0.667em; }
+.choice-box > .open-button { -fx-padding: 0.5em 0.667em 0.5em 0; }
 .combo-box-base:editable > .arrow-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 0 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
 .combo-box-base > .list-cell { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-background-color: transparent; -fx-background: -fx-color; -fx-text-fill: -fx-text-base-color; }
 .combo-box-base > .text-field { -fx-background-color: -fx-control-inner-background; -fx-background-insets: 1 0 1 1; -fx-background-radius: 3 0 0 3; }
-.choice-box { -fx-padding: 0 0 0 0.667em; }
-.choice-box > .label { -fx-padding: 0.333em 0 0.333em 0; -fx-text-fill: -fx-text-base-color; }
+.choice-box > .label { -fx-padding: 0.333em 0.667em 0.333em 0.667em; -fx-text-fill: -fx-text-base-color; }
 .open-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; }
 .combo-box-list { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2); }
 .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell, .combo-box-list > .virtual-flow > .clipped-container > .sheet > .list-cell:odd { -fx-background: -fx-control-inner-background; }

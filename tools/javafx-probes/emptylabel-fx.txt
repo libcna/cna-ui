@@ -1,0 +1,9 @@
+Label empty min 0.00 x 16.00 pref 0.00 x 16.00
+Label Text min 12.40 x 16.00 pref 28.73 x 16.00
+Label empty padded min 10.00 x 22.00 pref 10.00 x 22.00
+Button empty min 18.00 x 24.00 pref 18.00 x 24.00
+Button OK min 30.40 x 24.00 pref 36.76 x 24.00
+CheckBox empty min 18.00 x 17.50 pref 18.00 x 17.50
+CheckBox Check min 36.40 x 17.50 pref 63.99 x 17.50
+ToggleButton empty min 18.00 x 24.00 pref 18.00 x 24.00
+Hyperlink empty min 8.00 x 22.00 pref 8.00 x 22.00

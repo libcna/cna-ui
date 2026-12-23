@@ -262,8 +262,11 @@ namespace cnaui::scene::control::skin
     {
         const auto& l = getSkinnable();
         const auto text = displayedText();
-        double height = text.empty() ? 0 : l.isSnapToPixel() ? TextLayout::controlLine(l.getFont()).height : TextLayout::lineHeight(l.getFont());
-        if (const auto graphic = shownGraphic())
+        // As measured in JavaFX 21 (tools/javafx-probes/EmptyLabelLab.java), a label without text and graphic is still a
+        // line high, at least as at most.
+        const auto shown = shownGraphic();
+        double height = text.empty() && shown ? 0 : l.isSnapToPixel() ? TextLayout::controlLine(l.getFont()).height : TextLayout::lineHeight(l.getFont());
+        if (const auto& graphic = shown)
         {
             const double g = graphic->minHeight(-1);
             const auto display = l.getContentDisplay();

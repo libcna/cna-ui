@@ -210,10 +210,14 @@ page describes what is different although the name is the same.
   `StackPane`, a `BorderPane` and a `FlowPane` count their insets as they are when they tell their sizes, while `HBox`, `VBox`,
   `GridPane`, `AnchorPane`, `TilePane` and the skins of controls round them to whole pixels; an `AnchorPane` rounds its anchors.
   Different: a pane with `snapToPixel` off still gives its children whole sizes.
-- **Sizes of controls.** With the same font, 32 of the 39 controls that were measured have exactly the preferred and the
-  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the seven that
+- **Sizes of controls.** With the same font, 33 of the 39 controls that were measured have exactly the preferred and the
+  minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the six that
   differ, each by less than a pixel and a half but for the least size of an empty table (34 by 34 against 16 by 43): `RadioButton`,
-  `ComboBox` with items, `ChoiceBox`, `DatePicker`, `ColorPicker`, the turning `ProgressIndicator`, `TableView`. A scroll pane
+  `ComboBox` with items, `DatePicker`, `ColorPicker`, the turning `ProgressIndicator`, `TableView`. A choice box is as wide as the
+  text of its value with its button or as the menu of its items, whichever is wider, and wants 50 without items
+  (`PublicSkins.ChoiceBoxSizesLikeJavaFX`); JavaFX measures that menu with its default font, so its width depends on the
+  machine there, while CNAUI's default font is always DejaVu Sans 13. A labelled control without text is a line high, also
+  at least. A scroll pane
   can become 36 by 36 and wants 100 by 100 with nothing in it; a menu bar can become as narrow as its titles cut to their dots. A combo box is at least 50 wide, the row of tabs wants 15 more than its tabs, a progress indicator
   is as wide as the text "Done" (which it shows at 100 %) or 52.73 by 52.5 when its progress is not known, a scroll bar is 15
   thick and 14 inside a scroll pane or a list.

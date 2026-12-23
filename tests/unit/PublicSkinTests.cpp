@@ -494,7 +494,9 @@ namespace
     put("Tooltip-less TextField 20", wide);
         return c;
     }
-    // What ProbeSizes.java prints with JavaFX 21 and the font DejaVu Sans 13, which is that of the tests.
+    // What ProbeSizes.java prints with JavaFX 21 and the font DejaVu Sans 13, which is that of the tests. The width of a
+    // ChoiceBox depends on JavaFX's default font too, which measures its menu: 74 where that is DejaVu Sans as here (the
+    // hosted machine of 2026-12-23), 72 with the default font of the machine where the rest was measured.
     const char* const SIZES_OF_JAVAFX = R"fx(
 Button OK                          pref   36.76 x   24.00  min   30.40 x   24.00
 Button Cancel                      pref   62.04 x   24.00  min   30.40 x   24.00
@@ -510,7 +512,7 @@ Spinner                            pref  170.25 x   24.00  min   16.00 x   24.00
 ComboBox empty                     pref   50.00 x   24.00  min   50.00 x   24.00
 ComboBox items                     pref   86.00 x   24.00  min   50.00 x   24.00
 ComboBox editable                  pref  198.00 x   24.00  min   50.00 x   24.00
-ChoiceBox                          pref   72.00 x   24.00  min   48.10 x   24.00
+ChoiceBox                          pref   74.00 x   24.00  min   48.10 x   24.00
 DatePicker                         pref  197.25 x   24.00  min   50.00 x   24.00
 ColorPicker                        pref  144.72 x   24.00  min   17.70 x   18.00
 Slider                             pref  140.00 x   15.20  min   45.60 x   15.20
@@ -536,6 +538,125 @@ ScrollPane                         pref   51.77 x   18.00  min   36.00 x   36.00
 SplitPane                          pref   25.00 x   18.00  min   25.00 x   18.00
 Tooltip-less TextField 20          pref  273.08 x   24.00  min   16.00 x   24.00
 )fx";
+}
+
+// JavaFX 21, tools/javafx-probes/ChoiceWidthLab.java (choicewidth-fx.txt), on a machine whose default font of JavaFX is
+// DejaVu Sans: a choice box is as wide as the text of its value with the button, or as the menu of its items measured with
+// the default font, whichever is wider; it can become as narrow as that text cut to its dots with the button; without
+// items it wants 50 at every font.
+TEST_F(PublicSkins, ChoiceBoxSizesLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 empty min 24.00 x 17.00 pref 50.00 x 17.00 | no value min 24.00 x 17.00 pref 74.00 x 17.00 | One min 32.58 x 17.00 pref 74.00 x 17.00 | Three min 32.58 x 17.00 pref 74.00 x 17.00
+font 9 wide item min 32.58 x 17.00 pref 155.00 x 17.00 | short items min 29.52 x 17.00 pref 45.00 x 17.00 | long value min 32.58 x 17.00 pref 155.00 x 17.00
+font 9 parts of null: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 12.00 x 17.00 pref 12.00 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | open-button min 12.00 x 12.00 pref 12.00 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=0.0] | arrow min 6.00 x 3.00 pref 6.00 x 3.00 padding Insets [top=1.5, right=3.0, bottom=1.5, left=3.0]
+font 9 parts of One: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 20.58 x 17.00 pref 30.33 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | open-button min 12.00 x 12.00 pref 12.00 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=0.0] | arrow min 6.00 x 3.00 pref 6.00 x 3.00 padding Insets [top=1.5, right=3.0, bottom=1.5, left=3.0]
+font 9 parts of Three: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 20.58 x 17.00 pref 37.98 x 17.00 padding Insets [top=3.0, right=6.0, bottom=3.0, left=6.0] | open-button min 12.00 x 12.00 pref 12.00 x 12.00 padding Insets [top=4.5, right=6.0, bottom=4.5, left=0.0] | arrow min 6.00 x 3.00 pref 6.00 x 3.00 padding Insets [top=1.5, right=3.0, bottom=1.5, left=3.0]
+font 13 empty min 35.70 x 24.00 pref 50.00 x 24.00 | no value min 35.70 x 24.00 pref 74.00 x 24.00 | One min 48.10 x 24.00 pref 74.00 x 24.00 | Three min 48.10 x 24.00 pref 74.00 x 24.00
+font 13 wide item min 48.10 x 24.00 pref 155.00 x 24.00 | short items min 43.67 x 24.00 pref 45.00 x 24.00 | long value min 48.10 x 24.00 pref 155.00 x 24.00
+font 13 parts of null: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 18.00 x 24.00 pref 18.00 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | open-button min 17.70 x 18.00 pref 17.70 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0] | arrow min 8.60 x 4.40 pref 8.60 x 4.40 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+font 13 parts of One: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 30.40 x 24.00 pref 44.47 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | open-button min 17.70 x 18.00 pref 17.70 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0] | arrow min 8.60 x 4.40 pref 8.60 x 4.40 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+font 13 parts of Three: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 30.40 x 24.00 pref 55.52 x 24.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] | open-button min 17.70 x 18.00 pref 17.70 x 18.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0] | arrow min 8.60 x 4.40 pref 8.60 x 4.40 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+font 20 empty min 53.30 x 39.00 pref 50.00 x 39.00 | no value min 53.30 x 39.00 pref 74.00 x 39.00 | One min 72.37 x 39.00 pref 94.02 x 39.00 | Three min 72.37 x 39.00 pref 111.02 x 39.00
+font 20 wide item min 72.37 x 39.00 pref 155.00 x 39.00 | short items min 65.56 x 39.00 pref 65.56 x 39.00 | long value min 72.37 x 39.00 pref 235.93 x 39.00
+font 20 parts of null: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 26.00 x 39.00 pref 26.00 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | open-button min 27.30 x 27.00 pref 27.30 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=0.0] | arrow min 13.40 x 6.60 pref 13.40 x 6.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7]
+font 20 parts of One: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 45.07 x 39.00 pref 66.72 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | open-button min 27.30 x 27.00 pref 27.30 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=0.0] | arrow min 13.40 x 6.60 pref 13.40 x 6.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7]
+font 20 parts of Three: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 45.07 x 39.00 pref 83.72 x 39.00 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3] | open-button min 27.30 x 27.00 pref 27.30 x 27.00 padding Insets [top=10.0, right=13.3, bottom=10.0, left=0.0] | arrow min 13.40 x 6.60 pref 13.40 x 6.60 padding Insets [top=3.3, right=6.7, bottom=3.3, left=6.7]
+font 40 empty min 107.70 x 75.00 pref 50.00 x 75.00 | no value min 107.70 x 75.00 pref 107.70 x 75.00 | One min 145.84 x 75.00 pref 189.15 x 75.00 | Three min 145.84 x 75.00 pref 223.15 x 75.00
+font 40 wide item min 145.84 x 75.00 pref 189.15 x 75.00 | short items min 132.21 x 75.00 pref 132.21 x 75.00 | long value min 145.84 x 75.00 pref 472.95 x 75.00
+font 40 parts of null: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 54.00 x 75.00 pref 54.00 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | open-button min 53.70 x 54.00 pref 53.70 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=0.0] | arrow min 26.60 x 13.40 pref 26.60 x 13.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3]
+font 40 parts of One: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 92.14 x 75.00 pref 135.45 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | open-button min 53.70 x 54.00 pref 53.70 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=0.0] | arrow min 26.60 x 13.40 pref 26.60 x 13.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3]
+font 40 parts of Three: padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | label min 92.14 x 75.00 pref 169.45 x 75.00 padding Insets [top=13.3, right=26.7, bottom=13.3, left=26.7] | open-button min 53.70 x 54.00 pref 53.70 x 54.00 padding Insets [top=20.0, right=26.7, bottom=20.0, left=0.0] | arrow min 26.60 x 13.40 pref 26.60 x 13.40 padding Insets [top=6.7, right=13.3, bottom=6.7, left=13.3]
+)fx";
+    using cnaui::collections::FXCollections;
+    using Choice = cnaui::scene::control::ChoiceBox<std::string>;
+    using cnaui::scene::layout::Region;
+    const auto choice = [](const char* value, std::vector<std::string> items) {
+        auto c = std::make_shared<Choice>(FXCollections::observableArrayList<std::string>(std::move(items)));
+        if (value != nullptr)
+            c->setValue(value);
+        return c;
+    };
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::function<std::string()>> later;
+    for (const int size : {9, 13, 20, 40})
+    {
+        auto box = std::make_shared<cnaui::scene::layout::VBox>();
+        box->setFillWidth(false);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        root->getChildren().add(box);
+        const std::vector<std::string> three{"One", "Two", "Three"};
+        auto empty = choice(nullptr, {}), none = choice(nullptr, three), one = choice("One", three), threeValue = choice("Three", three);
+        auto wide = choice("One", {"One", "A rather long item"}), shortItems = choice("a", {"a", "b"}), longValue = choice("A rather long item", {"a", "A rather long item"});
+        for (const auto& c : {empty, none, one, threeValue, wide, shortItems, longValue})
+            box->getChildren().add(c);
+        const std::string font = "font " + std::to_string(size);
+        later.emplace_back([=] {
+            std::string text = font + " empty " + m(*empty) + " | no value " + m(*none) + " | One " + m(*one) + " | Three " + m(*threeValue) + "\n";
+            text += font + " wide item " + m(*wide) + " | short items " + m(*shortItems) + " | long value " + m(*longValue) + "\n";
+            for (const auto& c : {empty, one, threeValue})
+            {
+                const auto& label = dynamic_cast<const Region&>(*c->lookup(".label"));
+                const auto& button = dynamic_cast<const Region&>(*c->lookup(".open-button"));
+                const auto& arrow = dynamic_cast<const Region&>(*c->lookup(".arrow"));
+                text += font + " parts of " + (c->getValue().empty() ? std::string("null") : c->getValue()) + ": padding " + c->getPadding().toString() + " | label " + m(label) +
+                        " padding " + label.getPadding().toString() + " | open-button " + m(button) + " padding " + button.getPadding().toString() + " | arrow " + m(arrow) +
+                        " padding " + arrow.getPadding().toString() + "\n";
+            }
+            return text;
+        });
+    }
+    show(root, 900, 2000);
+    frame();
+    std::string log;
+    for (const auto& line : later)
+        log += line();
+    EXPECT_EQ(log, javafx);
+}
+
+// JavaFX 21, tools/javafx-probes/EmptyLabelLab.java (emptylabel-fx.txt): labelled controls without text are a line high,
+// also at least.
+TEST_F(PublicSkins, EmptyLabelledSizesLikeJavaFX)
+{
+    const char* const javafx = R"fx(Label empty min 0.00 x 16.00 pref 0.00 x 16.00
+Label Text min 12.40 x 16.00 pref 28.73 x 16.00
+Label empty padded min 10.00 x 22.00 pref 10.00 x 22.00
+Button empty min 18.00 x 24.00 pref 18.00 x 24.00
+Button OK min 30.40 x 24.00 pref 36.76 x 24.00
+CheckBox empty min 18.00 x 17.50 pref 18.00 x 17.50
+CheckBox Check min 36.40 x 17.50 pref 63.99 x 17.50
+ToggleButton empty min 18.00 x 24.00 pref 18.00 x 24.00
+Hyperlink empty min 8.00 x 22.00 pref 8.00 x 22.00
+)fx";
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.2f", v);
+        return std::string(text);
+    };
+    const auto m = [&n](const Region& r) { return "min " + n(r.minWidth(-1)) + " x " + n(r.minHeight(-1)) + " pref " + n(r.prefWidth(-1)) + " x " + n(r.prefHeight(-1)); };
+    auto empty = std::make_shared<Label>(), text = std::make_shared<Label>("Text"), padded = std::make_shared<Label>();
+    padded->setStyle("-fx-padding: 3 5 3 5;");
+    auto button = std::make_shared<cnaui::scene::control::Button>(), buttonText = std::make_shared<cnaui::scene::control::Button>("OK");
+    auto check = std::make_shared<CheckBox>(), checkText = std::make_shared<CheckBox>("Check");
+    auto toggle = std::make_shared<ToggleButton>();
+    auto link = std::make_shared<Hyperlink>();
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    for (const auto& c : std::vector<std::shared_ptr<Control>>{empty, text, padded, button, buttonText, check, checkText, toggle, link})
+        root->getChildren().add(c);
+    show(root, 300, 400);
+    std::string log = "Label empty " + m(*empty) + "\nLabel Text " + m(*text) + "\nLabel empty padded " + m(*padded) + "\nButton empty " + m(*button) + "\nButton OK " +
+                      m(*buttonText) + "\nCheckBox empty " + m(*check) + "\nCheckBox Check " + m(*checkText) + "\nToggleButton empty " + m(*toggle) +
+                      "\nHyperlink empty " + m(*link) + "\n";
+    EXPECT_EQ(log, javafx);
 }
 
 TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
@@ -564,7 +685,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     const std::map<std::string, std::array<double, 4>> different{
         {"RadioButton", {60.82, 17.6, 36.4, 17.6}},
         {"ComboBox items", {85.0, 24.0, 50.0, 24.0}},
-        {"ChoiceBox", {73.4, 24.0, 55.4, 24.0}},
         {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
         {"ColorPicker", {145.0, 24.0, 17.7, 18.0}},
         {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
@@ -585,7 +705,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 32);
+    EXPECT_GE(exact, 33);
 }
 
 #include <set>
