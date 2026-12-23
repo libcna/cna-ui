@@ -43,6 +43,8 @@ namespace cnaui::scene::control
         CNAUI_READ_ONLY_BOOL_PROPERTY(TextTruncated, textTruncated)
         [[nodiscard]] std::optional<geometry::Orientation> getContentBias() const override { return isWrapText() ? std::optional(geometry::Orientation::HORIZONTAL) : std::nullopt; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Labeled"; }
+        /// With the text behind it: `Button[id=ok, styleClass=button primary]'OK'`
+        [[nodiscard]] std::string toString() const override { return Node::toString() + "'" + getText() + "'"; }
 
         /// TEXT is the accessible text, else the text without the mark of a mnemonic; MNEMONIC is the marked character.
         [[nodiscard]] std::any queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters = {}) override;

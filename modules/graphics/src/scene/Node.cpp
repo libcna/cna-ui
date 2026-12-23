@@ -5,6 +5,8 @@
 #include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
 
+#include <cstdint>
+#include <format>
 #include <utility>
 #include <cctype>
 #include <algorithm>
@@ -240,6 +242,26 @@ namespace cnaui::scene
     {
         if (auto* scene = getScene())
             scene->styleEngine().apply(*this);
+    }
+
+    std::string Node::toString() const
+    {
+        std::string text(getTypeSelector());
+        const bool named = !getId().empty();
+        if (!named)
+            text += std::format("@{:x}", static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(this) >> 4));
+        if (named || !styleClass_.isEmpty())
+        {
+            text += named ? "[id=" + getId() : "[";
+            if (!styleClass_.isEmpty())
+            {
+                text += named ? ", styleClass=" : "styleClass=";
+                for (int i = 0; i < styleClass_.size(); ++i)
+                    text += (i > 0 ? " " : "") + styleClass_.get(i);
+            }
+            text += "]";
+        }
+        return text;
     }
 
     NodePtr Node::lookup(const std::string& selector)

@@ -150,6 +150,13 @@ page describes what is different although the name is the same.
   with `std::make_shared` keeps itself alive from `show()` until it is hidden, as a showing window of JavaFX is not collected.
 - **Close requests.** `stage.fireEvent(WindowEvent(stage, WindowEvent::WINDOW_CLOSE_REQUEST))` closes the window unless a handler consumes
   the event, as in JavaFX. The first argument is not used: the window that the event is fired at is its source.
+- **Events of windows** come in the order of JavaFX 21 (`tests/unit/StageEventTests.cpp`): a window counts as showing from its
+  `WINDOW_SHOWING` on and as hidden from its `WINDOW_HIDING` on, and the listeners of `showingProperty()` are told last. A stage or
+  popup that a window owns is hidden with it and stays hidden when the owner shows again. `Popup::show(owner)` with an owner that is
+  not showing does nothing.
+- **`Node::toString()`** writes a node as JavaFX does: `Button[id=ok, styleClass=button primary]'OK'`, and for a node without an
+  identifier `Label@1f3a[styleClass=label]'x'`, where the number tells it from other nodes. Shapes and texts are written in the
+  same way; JavaFX writes their geometry and paints instead (`Rectangle[id=rect, x=0.0, y=0.0, width=10.0, ...]`).
 - **Tasks.** A `Task` is made with `std::make_shared` and started with `std::thread([task] { task->run(); })`. C++ cannot interrupt
   a thread, so `cancel()` only sets a mark: `call()` must ask `isCancelled()`. The exception is a `std::exception_ptr`. `Task<void>`
   stands for `Task<Void>`. The `source` of a `WorkerStateEvent` is an `EventTarget*`. An overridden `succeeded()` or `failed()` of a

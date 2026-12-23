@@ -135,6 +135,9 @@ namespace cnaui::stage
         bool explicitWidth_ = false, explicitHeight_ = false, resizing_ = false;
 
     private:
+        /// Shows or hides in earnest. isShowing() tells the new state already; the listeners of the property come last.
+        void showingChanged();
+        bool showMain_ = false; ///< whether the window that is being shown is the main one of its host
         friend class detail::UiHost;
         void moved();
         void setOutputScale(double scale);

@@ -93,6 +93,10 @@ namespace cnaui::scene
         [[nodiscard]] const std::vector<int>& pseudoClassStates() const { return pseudoClasses_; }
         /// The name that type selectors match; a class without its own also matches its base's.
         [[nodiscard]] virtual std::string_view getTypeSelector() const { return "Node"; }
+        /// As JavaFX writes a node: `Button[id=ok, styleClass=button primary]'OK'`; a node without an identifier has a
+        /// number after its name that tells it from others: `Label@1f3a[styleClass=label]'x'`. Shapes and texts are
+        /// written in this way too, without the numbers of their geometry that JavaFX adds.
+        [[nodiscard]] virtual std::string toString() const;
         /// Brings the styles of this node and its descendants up to date right now.
         void applyCss();
         /// A picture of the node as it looks now, drawn into @p image if there is one. A node outside a

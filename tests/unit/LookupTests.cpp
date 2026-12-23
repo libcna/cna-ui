@@ -233,4 +233,20 @@ TEST_F(LookupLikeJavaFX, Selectors)
     EXPECT_EQ(std::string(root->getTypeSelector()) + " " + std::string(ok->getTypeSelector()) + " " + std::string(rect->getTypeSelector()) + " " + std::string(group->getTypeSelector()) + " " +
                   std::string(list->getTypeSelector()) + " " + std::string(text::Text().getTypeSelector()) + " " + std::string(Region().getTypeSelector()) + " " + std::string(Pane().getTypeSelector()),
               "VBox Button Rectangle Group ListView Text Region Pane");
+    // As JavaFX writes nodes; the number of a node without an identifier is its own.
+    const auto plain = [](const std::string& text) {
+        const auto at = text.find('@');
+        if (at == std::string::npos)
+            return text;
+        auto end = at + 1;
+        while (end < text.size() && std::isxdigit(static_cast<unsigned char>(text[end])) != 0)
+            ++end;
+        return text.substr(0, at) + "@X" + text.substr(end);
+    };
+    EXPECT_EQ(ok->toString(), "Button[id=ok, styleClass=button primary]'OK'");
+    EXPECT_EQ(root->toString(), "VBox[id=root, styleClass=root]");
+    EXPECT_EQ(plain(Label("x").toString()), "Label@X[styleClass=label]'x'");
+    EXPECT_EQ(plain(Pane().toString()), "Pane@X");
+    EXPECT_EQ(plain(group->toString()), "Group@X[styleClass=holder]");
+    EXPECT_NE(Pane().toString(), plain(Pane().toString()));
 }

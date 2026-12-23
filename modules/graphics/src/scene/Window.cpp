@@ -37,7 +37,7 @@ namespace cnaui::stage
                        if (host_->mainWindow() == this)
                            host_->platform().setOpacity(getOpacity());
                    }),
-          showing_(this, "showing", false), focused_(this, "focused", false), outputScaleX_(this, "outputScaleX", 1.0),
+          showing_(this, "showing", false, [this] { showingChanged(); }), focused_(this, "focused", false), outputScaleX_(this, "outputScaleX", 1.0),
           outputScaleY_(this, "outputScaleY", 1.0), userData_(this, "userData", std::any())
     {
     }
@@ -175,8 +175,43 @@ namespace cnaui::stage
     {
         if (isShowing())
             return;
-        fireEvent(WindowEvent(WindowEvent::WINDOW_SHOWING));
         host_ = &host;
+        showMain_ = main;
+        showing_.store(true); // which shows the window, and tells the listeners of the property afterwards
+    }
+
+    // The order of JavaFX: the window counts as showing or hidden from the first event on, and the listeners of the
+    // property are told when everything is done. What a window owns leaves with it.
+    void Window::showingChanged()
+    {
+        if (!isShowing())
+        {
+            fireEvent(WindowEvent(WindowEvent::WINDOW_HIDING));
+            auto* host = host_;
+            const bool main = host != nullptr && host->mainWindow() == this;
+            host_ = nullptr;
+            getWindows().remove(this);
+            if (host != nullptr)
+                host->remove(*this);
+            fireEvent(WindowEvent(WindowEvent::WINDOW_HIDDEN));
+            for (Window* other : std::vector<Window*>(getWindows().asVector()))
+            {
+                if (!getWindows().contains(other))
+                    continue; // went with one before it
+                const auto* stage = dynamic_cast<const Stage*>(other);
+                const auto* popup = dynamic_cast<const PopupWindow*>(other);
+                if ((stage != nullptr && stage->getOwner() == this) || (popup != nullptr && popup->getOwnerWindow() == this))
+                    other->hide();
+            }
+            if (main)
+                host->platform().mainWindowHidden();
+            return;
+        }
+        detail::UiHost& host = *host_;
+        const bool main = showMain_;
+        fireEvent(WindowEvent(WindowEvent::WINDOW_SHOWING));
+        if (!isShowing() || host_ != &host) // a handler hid the window again
+            return;
         if (attachedScene_)
         {
             const auto frame = detail::UiHost::frameInsets(*this);
@@ -194,7 +229,6 @@ namespace cnaui::stage
                 host.platform().setContentSize(w, h);
         }
         setOutputScale(host.scale());
-        showing_.store(true);
         getWindows().add(this);
         host.add(*this, main);
         fireEvent(WindowEvent(WindowEvent::WINDOW_SHOWN));
@@ -210,19 +244,8 @@ namespace cnaui::stage
 
     void Window::hide()
     {
-        if (!isShowing())
-            return;
-        fireEvent(WindowEvent(WindowEvent::WINDOW_HIDING));
-        auto* host = host_;
-        const bool main = host != nullptr && host->mainWindow() == this;
-        host_ = nullptr;
-        showing_.store(false);
-        getWindows().remove(this);
-        if (host != nullptr)
-            host->remove(*this);
-        fireEvent(WindowEvent(WindowEvent::WINDOW_HIDDEN));
-        if (main)
-            host->platform().mainWindowHidden();
+        if (isShowing())
+            showing_.store(false); // which hides the window, see showingChanged()
     }
 
     void Window::setFocusedInternal(bool focused)
@@ -617,8 +640,8 @@ namespace cnaui::stage
     void PopupWindow::show(Window& owner, double screenX, double screenY)
     {
         auto* host = owner.host();
-        if (host == nullptr)
-            throw std::logic_error("Popup.show: the owner window is not showing");
+        if (host == nullptr) // an owner that is not showing shows nothing, as in JavaFX
+            return;
         if (!isShowing())
         {
             aboutToShow();
