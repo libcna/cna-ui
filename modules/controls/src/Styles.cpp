@@ -110,7 +110,9 @@ namespace cnaui::scene::control
 
 .scroll-bar { -fx-background-color: transparent; }
 .scroll-bar > .track { -fx-background-color: derive(-fx-background, -5%); }
-.scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 7; }
+.scroll-bar > .thumb { -fx-background-color: derive(-fx-base, -24%); -fx-background-insets: 2; -fx-background-radius: 6; -fx-padding: 0.577em; } /* a bar of 15, as in JavaFX */
+/* Inside a scroll pane or a list a bar is 14, as measured in JavaFX. */
+.scroll-pane > .scroll-bar > .thumb, .virtual-flow > .scroll-bar > .thumb { -fx-padding: 7; }
 .scroll-bar > .thumb:hover { -fx-background-color: derive(-fx-base, -36%); }
 .scroll-bar > .thumb:pressed { -fx-background-color: -fx-accent; }
 .scroll-bar > .increment-button, .scroll-bar > .decrement-button { -fx-background-color: derive(-fx-background, -5%); }
@@ -135,7 +137,7 @@ namespace cnaui::scene::control
 .separator:vertical > .line { -fx-padding: 0 0 0 1; }
 
 .progress-indicator { -fx-progress-color: -fx-accent; }
-.progress-indicator > .percentage { -fx-fill: -fx-text-background-color; }
+.progress-indicator > .percentage { -fx-fill: -fx-text-background-color; -fx-font-size: 0.917em; }
 .progress-bar { -fx-padding: 0; }
 .progress-bar > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
 .progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.754em; }

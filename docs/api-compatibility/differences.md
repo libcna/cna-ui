@@ -198,10 +198,11 @@ page describes what is different although the name is the same.
   `StackPane`, a `BorderPane` and a `FlowPane` count their insets as they are when they tell their sizes, while `HBox`, `VBox`,
   `GridPane`, `AnchorPane`, `TilePane` and the skins of controls round them to whole pixels; an `AnchorPane` rounds its anchors.
   Different: a pane with `snapToPixel` off still gives its children whole sizes.
-- **Sizes of controls.** With the same font, most of the 39 controls that were measured have exactly the preferred size of
-  JavaFX and the others are within a pixel or two (`PublicSkins.DefaultSizesAreThoseOfJavaFX`); a combo box is at least 50
-  wide, and the row of tabs wants 15 more than its tabs. Still different: `ProgressIndicator` and `ColorPicker` (140 against
-  144.7 wide).
+- **Sizes of controls.** With the same font, 30 of the 39 controls that were measured have exactly the preferred size of
+  JavaFX and the others are within a pixel and a half (`PublicSkins.DefaultSizesAreThoseOfJavaFX`), but for the `ColorPicker`
+  (140 against 144.7 wide). A combo box is at least 50 wide, the row of tabs wants 15 more than its tabs, a progress indicator
+  is as wide as the text "Done" (which it shows at 100 %) or 52.73 by 52.5 when its progress is not known, a scroll bar is 15
+  thick and 14 inside a scroll pane or a list.
 - **What styled nodes tell.** `tests/data/javafx-styled.txt` holds what the nodes of JavaFX 21 tell once they are in a scene and
   its style sheet has been applied; the tests `tests/unit/Styled*Tests.cpp` compare 1400 of these values. What differs is in
   `tests/unit/StyledKnown.cpp` with the reason: the colours are those of the own style sheet of CNAUI; the cells of trees and

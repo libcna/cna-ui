@@ -185,8 +185,16 @@ namespace cnaui::scene::control
                 getChildren().setAll(ring_, text_);
                 update();
             }
-            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + std::max(SIZE, std::ceil(TextLayout::measure("100%", text_->getFont()))) + right; }
-            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + SIZE + textHeight() + bottom; }
+            // The sizes of JavaFX 21 (IndicatorLab.java among the probes): an indicator that knows its progress is as wide
+            // as the text "Done" and as high as its circle and its text; one that does not is 52.73 by 52.5 whatever its font.
+            [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
+            {
+                return left + (getSkinnable().isIndeterminate() ? 52.73 : TextLayout::measure("Done", text_->getFont())) + right;
+            }
+            [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
+            {
+                return top + (getSkinnable().isIndeterminate() ? 52.5 : 2 * radius() + textHeight()) + bottom;
+            }
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 0; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 0; }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return control().prefWidth(-1); }
@@ -195,7 +203,7 @@ namespace cnaui::scene::control
             {
                 const double size = std::max(0.0, std::min(w, h - textHeight()));
                 ring_->resizeRelocate(x + (w - size) / 2, y + (h - textHeight() - size) / 2, size, size);
-                text_->relocate(std::round(x + (w - text_->getLayoutBounds().getWidth()) / 2), std::round(y + h - text_->getLayoutBounds().getHeight()));
+                text_->relocate(std::round(x + (w - text_->getLayoutBounds().getWidth()) / 2), std::round(y + h - textHeight() + 2));
             }
 
         protected:
@@ -203,7 +211,7 @@ namespace cnaui::scene::control
             {
                 const bool known = !getSkinnable().isIndeterminate();
                 text_->setVisible(known);
-                const std::string text = !known ? "" : std::format("{}%", static_cast<int>(shown() * 100));
+                const std::string text = !known ? "" : shown() >= 1 ? "Done" : std::format("{}%", static_cast<int>(std::round(shown() * 100))); // as JavaFX writes it
                 if (text != text_->getText())
                 {
                     text_->setText(text);
@@ -213,8 +221,14 @@ namespace cnaui::scene::control
             }
 
         private:
-            static constexpr double SIZE = 30;
-            [[nodiscard]] double textHeight() const { return getSkinnable().isIndeterminate() ? 0 : TextLayout::lineHeight(text_->getFont()) + 2; }
+            /// The size of the font of the control, of which the text has 0.917.
+            [[nodiscard]] double em() const { return text_->getFont().getSize() / 0.917; }
+            [[nodiscard]] double radius() const { return std::round(0.85 * em()); }
+            /// The text with 2 above and 2 below it.
+            [[nodiscard]] double textHeight() const
+            {
+                return getSkinnable().isIndeterminate() ? 0 : std::round(TextLayout::lineHeight(text::Font::font(text_->getFont().getFamily(), em()))) + 4;
+            }
             std::shared_ptr<Ring> ring_;
             std::shared_ptr<text::Text> text_;
         };
