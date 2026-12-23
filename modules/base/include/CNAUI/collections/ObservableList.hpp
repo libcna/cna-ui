@@ -60,10 +60,10 @@ namespace cnaui::collections
         void add(int index, T item) { insert(index, one(std::move(item))); }
         void addAll(std::vector<T> items) { insert(size(), std::move(items)); }
         void addAll(int index, std::vector<T> items) { insert(index, std::move(items)); }
-        /// Adds two or more items, each convertible to T: `getChildren().addAll(label, button)`. In a list of numbers a
-        /// number at the front is an item too: `sizes.addAll(11, 13, 16)`.
+        /// Adds one or more items, each convertible to T, as the varargs of Java do: `getChildren().addAll(label, button)`,
+        /// `getChildren().addAll(box)`. In a list of numbers a number at the front is an item too: `sizes.addAll(11, 13, 16)`.
         template <typename... Items>
-            requires(sizeof...(Items) >= 2 && (std::is_convertible_v<Items &&, T> && ...) &&
+            requires(sizeof...(Items) >= 1 && (std::is_convertible_v<Items &&, T> && ...) &&
                      (std::is_arithmetic_v<T> || !std::is_integral_v<std::remove_cvref_t<std::tuple_element_t<0, std::tuple<Items...>>>>))
         void addAll(Items&&... items)
         {

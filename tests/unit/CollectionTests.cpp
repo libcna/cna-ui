@@ -281,6 +281,23 @@ TEST(ObservableList, SeveralElementsAtOnce)
     sizes.addAll(11, 13, 16, 20); // numbers are items, not a place
     EXPECT_EQ(sizes.size(), 4);
     EXPECT_EQ(sizes.get(0), 11);
+    sizes.addAll(5); // one item as Java's varargs take it, not a place either
+    EXPECT_EQ(sizes.size(), 5);
+    EXPECT_EQ(sizes.get(4), 5);
+    sizes.addAll(std::vector<int>{1, 2}); // a vector is still the items, and an index and a vector a place
+    sizes.addAll(0, std::vector<int>{7});
+    EXPECT_EQ(sizes.size(), 8);
+    EXPECT_EQ(sizes.get(0), 7);
+    ObservableList<std::shared_ptr<const void>> pointers;
+    std::string changes;
+    pointers.addListener([&changes](ObservableList<std::shared_ptr<const void>>::Change& c) {
+        while (c.next())
+            changes += std::to_string(c.getAddedSize());
+    });
+    pointers.addAll(std::make_shared<int>(1)); // one item of a type that converts, in one change
+    const std::vector<std::shared_ptr<const void>> more{std::make_shared<int>(2), std::make_shared<int>(3)};
+    pointers.addAll(more);
+    EXPECT_EQ(changes, "12");
     ObservableList<std::string> list{"a", "b", "c", "d", "b"};
     EXPECT_TRUE(list.removeAll("b", "x"));
     EXPECT_EQ(joined(list.asVector()), "acd");
