@@ -12,6 +12,11 @@ cd "$(dirname "$0")" || exit 1
 [ -n "$1" ] || { sed -n '3,9p' "$0"; exit 2; }
 ls "$jars"/*.jar > /dev/null 2>&1 || { echo "no OpenJFX jars in $jars: run tools/setup_environment.sh javafx" >&2; exit 1; }
 path=$(ls "$jars"/*.jar | tr '\n' ':')
+# A JVM that finds JAVA_TOOL_OPTIONS or _JAVA_OPTIONS (a hosted session sets both) writes "Picked up ..." into the
+# output of the probe. The options are given on the command line instead, split at blanks.
+options="${JAVA_TOOL_OPTIONS:-} ${_JAVA_OPTIONS:-}"
+unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
+javac_options=$(for option in $options; do printf -- '-J%s ' "$option"; done)
 modules=javafx.controls,javafx.fxml,javafx.media,java.desktop
 if [ -d "$1" ]; then
     name=$(basename "$1"); main=$2; sources=$(find "$1" -name '*.java'); shift 2
@@ -22,5 +27,5 @@ else
     out=../../build/javafx-probes/classes; mkdir -p "$out"
 fi
 # shellcheck disable=SC2086
-javac --module-path "$path" --add-modules $modules -d "$out" $sources || exit 1
-exec xvfb-run -a java -Dprism.order=sw --module-path "$path" --add-modules $modules -cp "$out" "$main" "$@"
+javac $javac_options --module-path "$path" --add-modules $modules -d "$out" $sources || exit 1
+exec xvfb-run -a java $options -Dprism.order=sw --module-path "$path" --add-modules $modules -cp "$out" "$main" "$@"

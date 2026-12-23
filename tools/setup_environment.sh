@@ -8,13 +8,16 @@
 #              (needs root or sudo)
 #   harfbuzz   the HarfBuzz 10.2.0 sources in ~/deps/harfbuzz-10.2.0 (cmake/CnauiText.cmake looks there)
 #   siblings   cna, sharp-runtime, easy-gl and meta-gl next to this repository, at the commits CNAUI was last
-#              built with, and the submodules of cna that the build needs; googletest alone if cna cannot be had
+#              built with, and the submodules of cna that the build needs; googletest alone if cna cannot be had.
+#              A sibling that is already there is moved to that commit when it is older or its history is
+#              unknown (a shallow clone of the default branch, as a hosted session makes) and it has no local
+#              changes; one that is newer, or has local changes, is left as it is.
 #   javafx     the OpenJFX 21.0.5 jars in ~/deps/openjfx-21.0.5, for tools/javafx-probes and tools/api_compat.py
 #   all        every step above
 #
-# Without a step: packages, harfbuzz, siblings. A step leaves alone what is already there, so the script can be
-# run again. It has no part that depends on where it lies but `siblings`, so it can also be pasted as the setup
-# script of a hosted environment; `siblings` is then left to a run from the repository.
+# Without a step: packages, harfbuzz, siblings. A step leaves alone what is already there (siblings: see above), so
+# the script can be run again. It has no part that depends on where it lies but `siblings`, so it can also be pasted
+# as the setup script of a hosted environment; `siblings` is then left to a run from the repository.
 # A step that fails is named at the end; the exit status is 0 unless --strict is given.
 # CNAUI_DEPS is the directory for third-party sources in place of ~/deps.
 
@@ -81,7 +84,33 @@ harfbuzz()
     local directory="$deps/harfbuzz-10.2.0"
     if [ -f "$directory/src/harfbuzz.cc" ]; then say "harfbuzz: already in $directory"; return; fi
     mkdir -p "$deps"
-    git clone -q --depth 1 --branch 10.2.0 https://github.com/harfbuzz/harfbuzz "$directory" || fail "harfbuzz: clone into $directory"
+    git -c advice.detachedHead=false clone -q --depth 1 --branch 10.2.0 https://github.com/harfbuzz/harfbuzz "$directory" || fail "harfbuzz: clone into $directory"
+}
+
+# A sibling that is already checked out. A hosted session clones the default branch (`main`) shallowly, which is
+# older than the `develop` CNAUI is built with; such a clone is moved to the commit, a newer one is not touched.
+pin_sibling()
+{
+    local name=$1 directory=$2 commit=$3 head
+    head=$(git -C "$directory" rev-parse HEAD 2> /dev/null)
+    if [ "$head" = "$commit" ]; then say "siblings: $name is at ${commit:0:9}"; return; fi
+    if ! git -C "$directory" cat-file -e "$commit^{commit}" 2> /dev/null; then
+        local depth=
+        [ "$(git -C "$directory" rev-parse --is-shallow-repository)" = true ] && depth=--depth=1
+        git -C "$directory" fetch -q $depth origin "$commit" 2> /dev/null \
+            || { fail "siblings: $name is at ${head:0:9} and ${commit:0:9} could not be fetched; check out what CNAUI was built with by hand"; return; }
+    fi
+    if git -C "$directory" merge-base --is-ancestor "$commit" HEAD 2> /dev/null; then
+        say "siblings: $name is at ${head:0:9}, newer than ${commit:0:9}, left as it is"
+        return
+    fi
+    if [ -n "$(git -C "$directory" status --porcelain --untracked-files=no 2> /dev/null)" ]; then
+        fail "siblings: $name is at ${head:0:9}, not a descendant of ${commit:0:9}, and has local changes; left as it is"
+        return
+    fi
+    git -C "$directory" -c advice.detachedHead=false checkout -q --detach "$commit" \
+        && say "siblings: $name moved from ${head:0:9} to ${commit:0:9}" \
+        || fail "siblings: $name could not be moved from ${head:0:9} to ${commit:0:9}"
 }
 
 siblings()
@@ -100,7 +129,7 @@ siblings()
         [ -n "$name" ] || continue
         directory="$parent/$name"
         if [ -e "$directory/.git" ]; then
-            say "siblings: $name is there at $(git -C "$directory" rev-parse --short HEAD), left as it is (built with ${commit:0:9})"
+            pin_sibling "$name" "$directory" "$commit"
             continue
         fi
         git clone -q "$base/$name" "$directory" 2> /dev/null || git clone -q "https://github.com/$organization/$name" "$directory" \
@@ -111,7 +140,9 @@ siblings()
     if [ -e "$parent/cna/.git" ]; then
         # SDL, SDL_mixer and Draco are built with CNA; googletest serves the tests of CNAUI.
         for name in third_party/SDL third_party/SDL_mixer third_party/draco vendor/googletest; do
-            [ -n "$(ls -A "$parent/cna/$name" 2> /dev/null)" ] && continue
+            # A submodule that is there at the commit cna records is left alone; one that is missing or at another
+            # commit (cna was moved above) is checked out anew.
+            [[ "$(git -C "$parent/cna" submodule status -- "$name" 2> /dev/null)" == " "* ]] && continue
             git -C "$parent/cna" submodule update -q --init --depth 1 "$name" 2> /dev/null || git -C "$parent/cna" submodule update -q --init "$name" \
                 || fail "siblings: the submodule $name of cna"
         done

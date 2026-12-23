@@ -10,7 +10,9 @@
 jars=${CNAUI_OPENJFX:-$HOME/deps/openjfx-21.0.5}
 MP=$(ls "$jars"/*.jar | tr '\n' ':'); export CP=$1 CL=$2 OUT=$3 MP SCRIPT="$(cat)"
 xvfb-run -a -s "-screen 0 1000x760x24" bash -c '
-java -Dprism.order=sw --module-path "$MP" --add-modules javafx.controls,javafx.fxml,javafx.media,java.desktop -cp "$CP" "$CL" > "$OUT.log" 2>&1 & P=$!
+options="${JAVA_TOOL_OPTIONS:-} ${_JAVA_OPTIONS:-}"  # see run.sh
+# shellcheck disable=SC2086
+env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS java $options -Dprism.order=sw --module-path "$MP" --add-modules javafx.controls,javafx.fxml,javafx.media,java.desktop -cp "$CP" "$CL" > "$OUT.log" 2>&1 & P=$!
 for i in $(seq 100); do W=$(xdotool search --onlyvisible --name "." 2>/dev/null | head -1); [ -n "$W" ] && break; sleep 0.1; done
 sleep 1.5; W=$(xdotool search --onlyvisible --name "." | head -1); xdotool windowmove $W 0 0; xdotool windowfocus $W; sleep 0.5; n=0
 while IFS= read -r l; do [ -z "$l" ] && continue

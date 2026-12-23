@@ -47,9 +47,9 @@ tools/setup_environment.sh            # packages (root or sudo), HarfBuzz source
 tools/setup_environment.sh javafx     # the OpenJFX 21.0.5 jars, for measuring JavaFX
 ```
 
-The script says at its end what failed and whether GCC 14 has to be named when configuring. It was tested on the
-machine of origin for the parts that leave alone what is there and for the download of the jars; **its package list
-and its cloning of the siblings have not run on a clean machine yet**, so read its output and repair it if needed.
+The script says at its end what failed and whether GCC 14 has to be named when configuring. `all` ran without a
+failure in a hosted session (Ubuntu 24.04, 2026-12-23, see below); its cloning of siblings that are not there at all
+has still not run on a clean machine, so read its output.
 
 The build needs four sibling repositories of the same organization next to this one: `../cna`, `../sharp-runtime`,
 `../easy-gl`, `../meta-gl`, and of `cna` the submodules `third_party/SDL`, `third_party/SDL_mixer`,
@@ -71,25 +71,28 @@ ctest --test-dir build -j4 --timeout 120
 The first build compiles SDL, CNA and its runtime as well and takes long (about half an hour with three jobs and no
 compiler cache on the machine of origin). Run it in the background and wait for it; do not start a second build in
 the same directory. A few translation units need several GB of memory each: when the compiler is killed, build that
-target with fewer jobs. `ccache` is used when it is installed (the presets name it as the launcher).
+target with fewer jobs. `ccache` is used when it is installed (the presets name it as the launcher). In the hosted
+session the first build took 23 minutes with four jobs; `ctest` then takes a few seconds.
 
 ### In a hosted session
 
-What the documentation of hosted sessions said on 2026-12-23; none of it was tried from here, so check it:
+What a hosted session was like on 2026-12-23, when this was first done there:
 
-- The machine is a fresh Ubuntu 24.04 with about 4 processors, 16 GB of memory and 30 GB of disk, with GCC, CMake,
-  Ninja and OpenJDK 21 installed; the version of GCC is not stated. `tools/setup_environment.sh` installs `g++-14`
-  when the compiler is older.
-- A session reaches only the repositories that were added to it when it was started. This build needs five:
-  `cna-ui`, `cna`, `sharp-runtime`, `easy-gl`, `meta-gl`. Where a session puts several repositories is not
-  documented: look (`ls ..`) before cloning, and use `-DCNAUI_CNA_ROOT` when they are not side by side. The
-  submodules of `cna` come from public repositories.
-- Packages are installed by the setup script of the environment, which runs as root before the session and is kept
-  for later sessions when it takes less than about five minutes. `tools/setup_environment.sh` can be pasted there as
-  it is (its steps `packages`, `harfbuzz` and `javafx` do not need the repository); the build does not belong there.
-  With network access "limited", GitHub, the Ubuntu archive and Maven Central are reachable, which is all the script
-  uses.
+- The machine: Ubuntu 24.04, 4 processors, 15 GB of memory, no swap, root; GCC 13.3, CMake 3.28, Ninja, OpenJDK 21,
+  valgrind and `xvfb-run` installed. `tools/setup_environment.sh all` took half a minute and installed GCC 14.2
+  (`CC=gcc-14 CXX=g++-14 cmake --preset default`), the HarfBuzz sources and the jars; nothing failed.
+- The five repositories lie side by side (`/home/user/cna-ui`, `/home/user/cna`, ...), so no `-DCNAUI_CNA_ROOT` is
+  needed. They are **shallow clones of the default branch `main`**, which in the siblings is an older release than the
+  `develop` CNAUI is built with. The step `siblings` now moves such a clone to the commit named in the script (when it
+  has no local changes) and leaves a newer one alone; before that change it left them on `main`.
+- The JVM of a hosted session finds `JAVA_TOOL_OPTIONS` and `_JAVA_OPTIONS` set and writes "Picked up ..." to the
+  standard output; `tools/javafx-probes/run.sh` and `jshot.sh` give those options on the command line instead, so
+  the logs of the probes stay clean.
+- JavaFX's default font (`System`, 13) is DejaVu Sans there. On the machine of origin it was another font: what
+  JavaFX measures with its default font rather than with the font of the scene (the popup of a `ChoiceBox`) came out
+  2 pixels narrower there. Every probe log of this repository was written on the machine of origin.
 - A command may run for ten minutes at most: start builds and `ctest` in the background and wait for them.
+- Work is handed back by pushing to a branch of `cna-ui`; the owner names it (this session: `claude/cnaui-2d-parity`).
 - This file and `AGENTS.md` are read from the checkout; nothing else of the earlier sessions is there.
 
 A first message for such a session:
