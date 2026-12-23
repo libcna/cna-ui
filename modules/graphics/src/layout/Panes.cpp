@@ -54,7 +54,7 @@ namespace cnaui::scene::layout
             const double offset = left ? snapSpace(*left) : right ? 0 : child->getLayoutX() + child->getLayoutBounds().getMinX(); // anchors are rounded, as in JavaFX
             // A child stretched between two anchors can shrink, any other keeps its size.
             const double width = minimum && left && right ? child->minWidth(-1) : bounded(child->prefWidth(-1), child->minWidth(-1), child->maxWidth(-1));
-            result = std::max(result, offset + std::ceil(width - 1e-6) + snapSpace(right.value_or(0)));
+            result = std::max(result, offset + snapSize(width) + snapSpace(right.value_or(0)));
         }
         return snappedLeftInset() + result + snappedRightInset();
     }
@@ -67,7 +67,7 @@ namespace cnaui::scene::layout
             const auto top = anchor(*child, anchorTop), bottom = anchor(*child, anchorBottom);
             const double offset = top ? snapSpace(*top) : bottom ? 0 : child->getLayoutY() + child->getLayoutBounds().getMinY();
             const double height = minimum && top && bottom ? child->minHeight(-1) : bounded(child->prefHeight(-1), child->minHeight(-1), child->maxHeight(-1));
-            result = std::max(result, offset + std::ceil(height - 1e-6) + snapSpace(bottom.value_or(0)));
+            result = std::max(result, offset + snapSize(height) + snapSpace(bottom.value_or(0)));
         }
         return snappedTopInset() + result + snappedBottomInset();
     }

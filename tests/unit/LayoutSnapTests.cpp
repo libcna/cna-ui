@@ -4,6 +4,7 @@
 // the paddings of some panes as they are and those of others rounded; its output stands below.
 #include "UiFixture.hpp"
 
+#include <algorithm>
 #include <format>
 #include <map>
 
@@ -219,7 +220,7 @@ TEST_F(LayoutSnapLikeJavaFX, PaddingsAndChildrenThatAreNoWholePixels)
     show(std::make_shared<Pane>(root), 400, 400);
     const double paddings[][4] = {{0, 0, 0, 0}, {2.2, 2.2, 3.3, 3.3}, {4.3, 8.7, 4.3, 8.7}, {0.5, 0.5, 0.5, 0.5}, {1.5, 2.5, 1.5, 2.5}, {0.4, 0.6, 0.4, 0.6}};
     // A pane that does not snap to pixels still gives its children whole sizes here; that case is not compared.
-    for (const bool snap : {true})
+    for (const bool snap : {true, false})
         for (const auto& pad : paddings)
         {
             const Insets insets(pad[0], pad[1], pad[2], pad[3]);
@@ -277,4 +278,42 @@ TEST_F(LayoutSnapLikeJavaFX, PaddingsAndChildrenThatAreNoWholePixels)
                     EXPECT_EQ(ours, expected) << name;
             }
         }
+}
+
+// JavaFX 21, tools/javafx-probes/LabelSnapLab.java (labelsnap-fx.txt, without the place of the text): a label that does
+// not snap to pixels has lines as high as one that does, 16 with DejaVu Sans 13, and only counts its padding as it is.
+TEST_F(LayoutSnapLikeJavaFX, LabelsThatDoNotSnapToPixels)
+{
+    const char* const JAVAFX_LABELS = R"fx('x' snap true padding 0.0: pref 7.69 x 16.00 min 7.69 x 16.00 baseline 13.00
+'x' snap true padding 2.2: pref 12.69 x 21.00 min 12.69 x 21.00 baseline 15.00
+'x' snap false padding 0.0: pref 7.69 x 16.00 min 7.69 x 16.00 baseline 13.00
+'x' snap false padding 2.2: pref 13.19 x 21.50 min 13.19 x 21.50 baseline 15.20
+'one|two|three' snap true padding 0.0: pref 34.68 x 48.00 min 12.40 x 16.00 baseline 13.00
+'one|two|three' snap true padding 2.2: pref 39.68 x 53.00 min 17.40 x 21.00 baseline 15.00
+'one|two|three' snap false padding 0.0: pref 34.68 x 48.00 min 12.40 x 16.00 baseline 13.00
+'one|two|three' snap false padding 2.2: pref 40.18 x 53.50 min 17.90 x 21.50 baseline 15.20
+)fx";
+    auto root = std::make_shared<VBox>();
+    root->setFillWidth(false);
+    std::vector<std::shared_ptr<control::Label>> labels;
+    for (const char* text : {"x", "one\ntwo\nthree"})
+        for (const bool snap : {true, false})
+            for (const char* padding : {"0", "2.2 2.2 3.3 3.3"})
+            {
+                auto l = std::make_shared<control::Label>(text);
+                l->setSnapToPixel(snap);
+                l->setStyle(std::string("-fx-padding: ") + padding + ";");
+                labels.push_back(l);
+                root->getChildren().add(l);
+            }
+    show(root, 300, 600);
+    std::string log;
+    for (const auto& l : labels)
+    {
+        std::string text = l->getText();
+        std::ranges::replace(text, '\n', '|');
+        log += std::format("'{}' snap {} padding {}: pref {:.2f} x {:.2f} min {:.2f} x {:.2f} baseline {:.2f}\n", text, l->isSnapToPixel(), javaText(l->getPadding().getTop()),
+                           l->prefWidth(-1), l->prefHeight(-1), l->minWidth(-1), l->minHeight(-1), l->getBaselineOffset());
+    }
+    EXPECT_EQ(log, JAVAFX_LABELS);
 }

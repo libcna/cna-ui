@@ -428,6 +428,7 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 #include "CNAUI/scene/control/TextArea.hpp"
 #include "CNAUI/scene/control/ToggleButton.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 
 // Not a test: prints the default sizes of the controls in the format of tools/javafx-probes/ProbeSizes.java, to
 // compare the two side by side. Run it with --gtest_also_run_disabled_tests --gtest_filter=*PrintDefaultSizes.
@@ -659,6 +660,68 @@ Hyperlink empty min 8.00 x 22.00 pref 8.00 x 22.00
     EXPECT_EQ(log, javafx);
 }
 
+// JavaFX 21, tools/javafx-probes/MarkLab.java (mark-fx.txt, without the class names): the circle of a radio button does
+// not snap to pixels, so it is its padding and the dot as they are; the box of a check box rounds its mark up.
+TEST_F(PublicSkins, MarksLikeJavaFX)
+{
+    const char* const javafx = R"fx(font 9 RadioButton pref 41.488 x 12.000 | .radio pref 12.000 x 12.000 size 12.000 x 12.000 padding Insets [top=3.0, right=3.0, bottom=3.0, left=3.0] snap false | .dot pref 6.000 x 6.000 size 6.000 x 6.000 padding Insets [top=3.0, right=3.0, bottom=3.0, left=3.0] snap true
+font 9 CheckBox pref 44.686 x 12.800 | .box pref 12.800 x 12.800 size 13.000 x 13.000 padding Insets [top=1.5, right=1.5, bottom=2.3, left=2.3] snap true | .mark pref 8.300 x 8.300 size 10.000 x 10.000 padding Insets [top=3.8, right=3.8, bottom=4.5, left=4.5] snap true
+font 10 RadioButton pref 47.320 x 14.000 | .radio pref 13.200 x 13.200 size 14.000 x 14.000 padding Insets [top=3.3, right=3.3, bottom=3.3, left=3.3] snap false | .dot pref 6.600 x 6.600 size 7.400 x 7.400 padding Insets [top=3.3, right=3.3, bottom=3.3, left=3.3] snap true
+font 10 CheckBox pref 50.762 x 14.200 | .box pref 14.200 x 14.200 size 15.000 x 15.000 padding Insets [top=1.7, right=1.7, bottom=2.5, left=2.5] snap true | .mark pref 9.200 x 9.200 size 11.000 x 11.000 padding Insets [top=4.2, right=4.2, bottom=5.0, left=5.0] snap true
+font 11 RadioButton pref 51.152 x 14.800 | .radio pref 14.800 x 14.800 size 15.000 x 15.000 padding Insets [top=3.7, right=3.7, bottom=3.7, left=3.7] snap false | .dot pref 7.400 x 7.400 size 7.600 x 7.600 padding Insets [top=3.7, right=3.7, bottom=3.7, left=3.7] snap true
+font 11 CheckBox pref 54.838 x 15.600 | .box pref 15.600 x 15.600 size 16.000 x 16.000 padding Insets [top=1.8, right=1.8, bottom=2.8, left=2.8] snap true | .mark pref 10.100 x 10.100 size 12.000 x 12.000 padding Insets [top=4.6, right=4.6, bottom=5.5, left=5.5] snap true
+font 12 RadioButton pref 54.984 x 16.000 | .radio pref 16.000 x 16.000 size 16.000 x 16.000 padding Insets [top=4.0, right=4.0, bottom=4.0, left=4.0] snap false | .dot pref 8.000 x 8.000 size 8.000 x 8.000 padding Insets [top=4.0, right=4.0, bottom=4.0, left=4.0] snap true
+font 12 CheckBox pref 57.914 x 16.000 | .box pref 16.000 x 16.000 size 16.000 x 16.000 padding Insets [top=2.0, right=2.0, bottom=3.0, left=3.0] snap true | .mark pref 11.000 x 11.000 size 11.000 x 11.000 padding Insets [top=5.0, right=5.0, bottom=6.0, left=6.0] snap true
+font 13 RadioButton pref 60.816 x 17.200 | .radio pref 17.200 x 17.200 size 18.000 x 18.000 padding Insets [top=4.3, right=4.3, bottom=4.3, left=4.3] snap false | .dot pref 8.600 x 8.600 size 9.400 x 9.400 padding Insets [top=4.3, right=4.3, bottom=4.3, left=4.3] snap true
+font 13 CheckBox pref 63.990 x 17.500 | .box pref 17.500 x 17.500 size 18.000 x 18.000 padding Insets [top=2.2, right=2.2, bottom=3.3, left=3.3] snap true | .mark pref 11.900 x 11.900 size 13.000 x 13.000 padding Insets [top=5.4, right=5.4, bottom=6.5, left=6.5] snap true
+font 14 RadioButton pref 64.648 x 18.800 | .radio pref 18.800 x 18.800 size 19.000 x 19.000 padding Insets [top=4.7, right=4.7, bottom=4.7, left=4.7] snap false | .dot pref 9.400 x 9.400 size 9.600 x 9.600 padding Insets [top=4.7, right=4.7, bottom=4.7, left=4.7] snap true
+font 14 CheckBox pref 68.066 x 18.800 | .box pref 18.800 x 18.800 size 19.000 x 19.000 padding Insets [top=2.3, right=2.3, bottom=3.5, left=3.5] snap true | .mark pref 12.800 x 12.800 size 14.000 x 14.000 padding Insets [top=5.8, right=5.8, bottom=7.0, left=7.0] snap true
+font 15 RadioButton pref 69.480 x 20.000 | .radio pref 20.000 x 20.000 size 20.000 x 20.000 padding Insets [top=5.0, right=5.0, bottom=5.0, left=5.0] snap false | .dot pref 10.000 x 10.000 size 10.000 x 10.000 padding Insets [top=5.0, right=5.0, bottom=5.0, left=5.0] snap true
+font 15 CheckBox pref 74.143 x 20.300 | .box pref 20.300 x 20.300 size 21.000 x 21.000 padding Insets [top=2.5, right=2.5, bottom=3.8, left=3.8] snap true | .mark pref 13.800 x 13.800 size 15.000 x 15.000 padding Insets [top=6.3, right=6.3, bottom=7.5, left=7.5] snap true
+font 16 RadioButton pref 74.313 x 21.200 | .radio pref 21.200 x 21.200 size 22.000 x 22.000 padding Insets [top=5.3, right=5.3, bottom=5.3, left=5.3] snap false | .dot pref 10.600 x 10.600 size 11.400 x 11.400 padding Insets [top=5.3, right=5.3, bottom=5.3, left=5.3] snap true
+font 16 CheckBox pref 78.219 x 21.700 | .box pref 21.700 x 21.700 size 22.000 x 22.000 padding Insets [top=2.7, right=2.7, bottom=4.0, left=4.0] snap true | .mark pref 14.700 x 14.700 size 16.000 x 16.000 padding Insets [top=6.7, right=6.7, bottom=8.0, left=8.0] snap true
+font 18 RadioButton pref 82.977 x 24.000 | .radio pref 24.000 x 24.000 size 24.000 x 24.000 padding Insets [top=6.0, right=6.0, bottom=6.0, left=6.0] snap false | .dot pref 12.000 x 12.000 size 12.000 x 12.000 padding Insets [top=6.0, right=6.0, bottom=6.0, left=6.0] snap true
+font 18 CheckBox pref 88.371 x 24.500 | .box pref 24.500 x 24.500 size 25.000 x 25.000 padding Insets [top=3.0, right=3.0, bottom=4.5, left=4.5] snap true | .mark pref 16.500 x 16.500 size 18.000 x 18.000 padding Insets [top=7.5, right=7.5, bottom=9.0, left=9.0] snap true
+font 20 RadioButton pref 92.641 x 26.800 | .radio pref 26.800 x 26.800 size 27.000 x 27.000 padding Insets [top=6.7, right=6.7, bottom=6.7, left=6.7] snap false | .dot pref 13.400 x 13.400 size 13.600 x 13.600 padding Insets [top=6.7, right=6.7, bottom=6.7, left=6.7] snap true
+font 20 CheckBox pref 98.523 x 27.300 | .box pref 27.300 x 27.300 size 28.000 x 28.000 padding Insets [top=3.3, right=3.3, bottom=5.0, left=5.0] snap true | .mark pref 18.300 x 18.300 size 20.000 x 20.000 padding Insets [top=8.3, right=8.3, bottom=10.0, left=10.0] snap true
+)fx";
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    const auto n = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof text, "%.3f", v + 1e-9); // halves up, as String.format of Java
+        return std::string(text);
+    };
+    const auto r = [&n](const Node& node) {
+        const auto& region = dynamic_cast<const Region&>(node);
+        return "pref " + n(region.prefWidth(-1)) + " x " + n(region.prefHeight(-1)) + " size " + n(region.getWidth()) + " x " + n(region.getHeight()) + " padding " +
+               region.getPadding().toString() + " snap " + (region.isSnapToPixel() ? "true" : "false");
+    };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setFillWidth(false);
+    std::vector<std::function<std::string()>> later;
+    for (const int size : {9, 10, 11, 12, 13, 14, 15, 16, 18, 20})
+    {
+        auto radio = std::make_shared<RadioButton>("Radio");
+        auto check = std::make_shared<CheckBox>("Check");
+        auto box = std::make_shared<cnaui::scene::layout::HBox>(radio, check);
+        box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: " + std::to_string(size) + "px;");
+        root->getChildren().add(box);
+        later.emplace_back([=] {
+            const std::string font = "font " + std::to_string(size);
+            return font + " RadioButton pref " + n(radio->prefWidth(-1)) + " x " + n(radio->prefHeight(-1)) + " | .radio " + r(*radio->lookup(".radio")) + " | .dot " +
+                   r(*radio->lookup(".dot")) + "\n" + font + " CheckBox pref " + n(check->prefWidth(-1)) + " x " + n(check->prefHeight(-1)) + " | .box " +
+                   r(*check->lookup(".box")) + " | .mark " + r(*check->lookup(".mark")) + "\n";
+        });
+    }
+    show(root, 600, 900);
+    frame();
+    std::string log;
+    for (const auto& line : later)
+        log += line();
+    EXPECT_EQ(log, javafx);
+}
+
 TEST_F(PublicSkins, DISABLED_PrintDefaultSizes)
 {
     const auto c = measuredControls();
@@ -683,7 +746,6 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     frame();
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
-        {"RadioButton", {60.82, 17.6, 36.4, 17.6}},
         {"ComboBox items", {85.0, 24.0, 50.0, 24.0}},
         {"DatePicker", {198.0, 24.0, 50.0, 24.0}},
         {"ColorPicker", {145.0, 24.0, 17.7, 18.0}},
@@ -705,7 +767,7 @@ TEST_F(PublicSkins, SizesOfJavaFX)
                 << name << (i < 2 ? " preferred " : " minimal ") << (i % 2 == 0 ? "width" : "height") << ", JavaFX has " << fx[i];
         exact += known == different.end() ? 1 : 0;
     }
-    EXPECT_GE(exact, 33);
+    EXPECT_GE(exact, 34);
 }
 
 #include <set>

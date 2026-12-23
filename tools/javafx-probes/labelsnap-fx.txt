@@ -1,0 +1,8 @@
+'x' snap true padding 0.0: pref 7.69 x 16.00 min 7.69 x 16.00 baseline 13.00 text at 0.00, 13.00
+'x' snap true padding 2.2: pref 12.69 x 21.00 min 12.69 x 21.00 baseline 15.00 text at 3.00, 15.00
+'x' snap false padding 0.0: pref 7.69 x 16.00 min 7.69 x 16.00 baseline 13.00 text at 0.00, 13.00
+'x' snap false padding 2.2: pref 13.19 x 21.50 min 13.19 x 21.50 baseline 15.20 text at 3.30, 15.45
+'one|two|three' snap true padding 0.0: pref 34.68 x 48.00 min 12.40 x 16.00 baseline 13.00 text at 0.00, 13.00
+'one|two|three' snap true padding 2.2: pref 39.68 x 53.00 min 17.40 x 21.00 baseline 15.00 text at 3.00, 15.00
+'one|two|three' snap false padding 0.0: pref 34.68 x 48.00 min 12.40 x 16.00 baseline 13.00 text at 0.00, 13.00
+'one|two|three' snap false padding 2.2: pref 40.18 x 53.50 min 17.90 x 21.50 baseline 15.20 text at 3.30, 15.45

@@ -611,6 +611,13 @@ namespace cnaui::scene::layout
         double vertical(const Insets& m) { return m.getTop() + m.getBottom(); }
         double limited(double value, double low, double high) { return std::max(low, std::min(value, high)); }
         using Bias = geometry::Orientation;
+        /// A size of a child as its parent counts it: rounded up to whole pixels, unless the parent does not snap to
+        /// pixels (as measured in JavaFX 21, tools/javafx-probes/SnapLab.java).
+        double whole(const Node& child, double size)
+        {
+            const auto* parent = dynamic_cast<const Region*>(child.getParent());
+            return parent != nullptr && !parent->isSnapToPixel() ? size : std::ceil(size - 1e-6);
+        }
     }
 
     double Region::areaMinWidth(const Node& child, const Insets& m, double height, bool fillHeight)
@@ -618,28 +625,28 @@ namespace cnaui::scene::layout
         double h = -1;
         if (height >= 0 && child.isResizable() && child.getContentBias() == Bias::VERTICAL)
             h = limited(fillHeight ? height - vertical(m) : child.prefHeight(-1), child.minHeight(-1), child.maxHeight(-1));
-        return horizontal(m) + std::ceil(child.minWidth(h) - 1e-6);
+        return horizontal(m) + whole(child, child.minWidth(h));
     }
     double Region::areaMinHeight(const Node& child, const Insets& m, double width, bool fillWidth)
     {
         double w = -1;
         if (child.isResizable() && child.getContentBias() == Bias::HORIZONTAL)
             w = limited(width >= 0 && fillWidth ? width - horizontal(m) : width >= 0 ? std::min(width - horizontal(m), child.prefWidth(-1)) : child.prefWidth(-1), child.minWidth(-1), child.maxWidth(-1));
-        return vertical(m) + std::ceil(child.minHeight(w) - 1e-6);
+        return vertical(m) + whole(child, child.minHeight(w));
     }
     double Region::areaPrefWidth(const Node& child, const Insets& m, double height, bool fillHeight)
     {
         double h = -1;
         if (height >= 0 && child.isResizable() && child.getContentBias() == Bias::VERTICAL)
             h = limited(fillHeight ? height - vertical(m) : child.prefHeight(-1), child.minHeight(-1), child.maxHeight(-1));
-        return horizontal(m) + std::ceil(limited(child.prefWidth(h), child.minWidth(h), child.maxWidth(h)) - 1e-6);
+        return horizontal(m) + whole(child, limited(child.prefWidth(h), child.minWidth(h), child.maxWidth(h)));
     }
     double Region::areaPrefHeight(const Node& child, const Insets& m, double width, bool fillWidth)
     {
         double w = -1;
         if (child.isResizable() && child.getContentBias() == Bias::HORIZONTAL)
             w = limited(width >= 0 && fillWidth ? width - horizontal(m) : width >= 0 ? std::min(width - horizontal(m), child.prefWidth(-1)) : child.prefWidth(-1), child.minWidth(-1), child.maxWidth(-1));
-        return vertical(m) + std::ceil(limited(child.prefHeight(w), child.minHeight(w), child.maxHeight(w)) - 1e-6);
+        return vertical(m) + whole(child, limited(child.prefHeight(w), child.minHeight(w), child.maxHeight(w)));
     }
     double Region::areaMaxWidth(const Node& child, const Insets& m, double height)
     {

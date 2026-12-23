@@ -73,7 +73,8 @@ namespace cnaui::scene::control
     -fx-background-radius: 5, 3, 2;
     -fx-padding: 0.166667em 0.166667em 0.25em 0.25em;
 }
-.radio-button > .radio { -fx-background-radius: 1em; -fx-padding: 0.333333em; }
+/* As in JavaFX, the circle does not snap to pixels: it is 17.2 high at 13, where the box of a check box is 17.5 (MarkLab). */
+.radio-button > .radio { -fx-background-radius: 1em; -fx-padding: 0.333333em; -fx-snap-to-pixel: false; }
 .check-box:focused > .box, .radio-button:focused > .radio {
     -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-control-inner-background;
     -fx-background-insets: -2, 0, 1;

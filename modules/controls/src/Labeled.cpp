@@ -184,10 +184,11 @@ namespace cnaui::scene::control::skin
         TextLayout::Options options;
         options.wrappingWidth = getSkinnable().isWrapText() && width > 0 ? width : 0;
         // The lines of a label are a whole number of pixels high, as TextLayout::controlLine() tells: 16 with a font of
-        // 13, so two lines are 32 high, not 30.27.
+        // 13, so two lines are 32 high, not 30.27. So they are also when the label does not snap to pixels; only its
+        // padding then counts as it is (tools/javafx-probes/LabelSnapLab.java).
         const auto& l = getSkinnable();
         const auto line = TextLayout::controlLine(l.getFont());
-        options.lineSpacing = l.getLineSpacing() + (l.isSnapToPixel() ? line.height + line.gap - TextLayout::lineHeight(l.getFont()) : 0);
+        options.lineSpacing = l.getLineSpacing() + line.height + line.gap - TextLayout::lineHeight(l.getFont());
         return options;
     }
 
@@ -229,7 +230,7 @@ namespace cnaui::scene::control::skin
         // Whole pixels for the text, as JavaFX has them: a label of one line of 15.13 is 16 high.
         const double exact = text.empty() ? (graphic ? 0 : TextLayout::lineHeight(l.getFont())) : TextLayout(text, l.getFont(), textOptions(available)).height();
         // With whole pixels the last line is as high as the others, see textOptions().
-        const double textHeight = l.isSnapToPixel() && exact > 0 ? exact - TextLayout::lineHeight(l.getFont()) + TextLayout::controlLine(l.getFont()).height : exact;
+        const double textHeight = exact > 0 ? exact - TextLayout::lineHeight(l.getFont()) + TextLayout::controlLine(l.getFont()).height : exact;
         double height = textHeight;
         if (graphic)
         {
@@ -265,7 +266,7 @@ namespace cnaui::scene::control::skin
         // As measured in JavaFX 21 (tools/javafx-probes/EmptyLabelLab.java), a label without text and graphic is still a
         // line high, at least as at most.
         const auto shown = shownGraphic();
-        double height = text.empty() && shown ? 0 : l.isSnapToPixel() ? TextLayout::controlLine(l.getFont()).height : TextLayout::lineHeight(l.getFont());
+        double height = text.empty() && shown ? 0 : TextLayout::controlLine(l.getFont()).height;
         if (const auto& graphic = shown)
         {
             const double g = graphic->minHeight(-1);
@@ -283,7 +284,7 @@ namespace cnaui::scene::control::skin
         const auto& l = getSkinnable();
         const double text = TextLayout::lineHeight(l.getFont());
         // The baseline is at a whole pixel as well, 13 with a font of 13, as in JavaFX.
-        double offset = l.isSnapToPixel() ? TextLayout::controlLine(l.getFont()).baseline : TextLayout(std::string("x"), l.getFont()).baseline();
+        double offset = TextLayout::controlLine(l.getFont()).baseline;
         if (const auto graphic = shownGraphic())
         {
             const double g = graphic->prefHeight(-1);
@@ -367,7 +368,7 @@ namespace cnaui::scene::control::skin
         text_->setWrappingWidth(l.isWrapText() ? std::min(textW, measured.width() + 0.01) : 0);
         const auto line = TextLayout::controlLine(l.getFont());
         const double tw = shown.empty() ? 0 : measured.width();
-        const double th = shown.empty() ? 0 : l.isSnapToPixel() ? measured.height() - TextLayout::lineHeight(l.getFont()) + line.height : measured.height();
+        const double th = shown.empty() ? 0 : measured.height() - TextLayout::lineHeight(l.getFont()) + line.height;
 
         const HPos hpos = l.getAlignment().getHpos();
         const VPos vpos = l.getAlignment().getVpos();
@@ -407,7 +408,7 @@ namespace cnaui::scene::control::skin
         // Whole pixels keep glyphs sharp; the baseline is at a whole pixel, as in JavaFX.
         const double ascent = TextLayout(std::string("x"), l.getFont()).baseline();
         text_->setLineSpacing(options.lineSpacing);
-        text_->relocate(std::round(tx), std::round(ty) + (l.isSnapToPixel() ? line.baseline - ascent : 0));
+        text_->relocate(std::round(tx), std::round(ty) + line.baseline - ascent);
         if (underline_->getParent() != nullptr)
         {
             // Hidden if the character was cut off.

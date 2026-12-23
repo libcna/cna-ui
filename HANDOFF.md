@@ -27,13 +27,13 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 529 of 529 tests pass (502 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 502 of
-  502. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 531 of 531 tests pass (504 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 504 of
+  504. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
-  writable members of FXML. Sizes with the same font: 33 of 39 controls have exactly the preferred and the least size
+  writable members of FXML. Sizes with the same font: 34 of 39 controls have exactly the preferred and the least size
   of JavaFX; of 28 controls that hold something, those that differ are named in `tests/unit/FilledSizeTests.cpp`.
 - What differs on purpose or is not done is in `docs/api-compatibility/differences.md`. Keep it true.
 
@@ -182,7 +182,8 @@ They are in `docs/api-compatibility/differences.md` and in the tests. The ones t
 
 - Lengths in `em` and `ex` are rounded to tenths of a pixel, font sizes too; other units are exact.
 - Insets: `Region`, `Pane`, `StackPane`, `BorderPane`, `FlowPane` count them as given in their sizes; `HBox`, `VBox`,
-  `GridPane`, `AnchorPane`, `TilePane` and the skins of controls count them in whole pixels.
+  `GridPane`, `AnchorPane`, `TilePane` and the skins of controls count them in whole pixels. With `snapToPixel` off
+  nothing is rounded but the lines of text; the circle of a radio button is such a region.
 - Text has no kerning and no ligatures; a width is the sum of the advances.
 - The line of a control (`TextLayout::controlLine(font)`): with `whole(x) = floor(x + 0.75)`, a line is
   `whole(capital height) + 2 * whole(descent)` high, its baseline is at `whole(capital height) + whole(descent)`, and
@@ -205,8 +206,8 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
   51 wide against 47, the label of its heading 51 against 43.
 - `ColorPicker`: 145 wide against 144.72, and right only at this font: JavaFX has 104.5 at 9 and 211.1 at 20, a rule
   that is not linear in the font and was not found yet.
-- `RadioButton` 17.6 high against 17.2; `ComboBox` with items 85 against 86; `DatePicker` 198 against 197.25; the
-  turning `ProgressIndicator` 52.73 by 52.5 against 51.96 by 52.73.
+- `ComboBox` with items 85 against 86; `DatePicker` 198 against 197.25; the turning `ProgressIndicator` 52.73 by 52.5
+  against 51.96 by 52.73.
 - `Slider` with ticks: 38.2 high against 39.91, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
 - A cell of a list that lies across is 43 wide against 42.47.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep
@@ -224,7 +225,6 @@ Behaviour and structure:
 - `Node::toString()` of shapes and texts lacks the geometry that JavaFX writes.
 - The bounds in the parent of a rotated arc, curve or path are those of the turned box; JavaFX turns the outline.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.
-- A pane with `snapToPixel` off still places its children at whole pixels.
 - An axis without a chart tells side `BOTTOM` where JavaFX tells null.
 - Native Wayland: an undecorated stage cannot be moved by a title bar of the application; leaving full screen puts
   the window at 0, 32; a stage as large as the visual bounds reaches below the screen at first. A size asked twice
