@@ -240,7 +240,9 @@ namespace cnaui::scene::control::skin
         // themselves.
         if (const double asked = cell.cellSizeOfSkin(); asked != 24.0 && cell.getStyleClass().contains("list-cell"))
             size = std::max(size, asked);
-        return std::max(1.0, snapSize(size));
+        // As measured in JavaFX 21 (ListCellLengthLab): a cell is as long as it wants, in parts of a pixel; where it lies
+        // is rounded (place()).
+        return std::max(1.0, size);
     }
     double VirtualFlow::sizeOf(int index) { return getFixedCellSize() > 0 ? getFixedCellSize() : sizeOf(*cell(index), measure_); }
     double VirtualFlow::breadthOf(const CellBase& cell) const { return snapSize(isVertical() ? cell.prefWidth(-1) : cell.prefHeight(-1)); }

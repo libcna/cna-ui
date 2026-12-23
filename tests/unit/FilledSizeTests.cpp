@@ -102,8 +102,6 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
     std::map<std::string, std::vector<std::string>> parts;
     // What is different here, with what it is, so that a change of it shows.
     std::map<std::string, std::string> known{
-        // The cell is as wide as its text in whole pixels; JavaFX does not round it.
-        {"ListView across", "ListView across                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .list-cell 43.00x398.00"},
         // The arrow of a row is as high as the row leaves it, 16; in JavaFX it reaches a pixel over it.
         {"TreeView of two", "TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x16.00 | "
                             ".tree-disclosure-node > .arrow 6.00x9.00"},

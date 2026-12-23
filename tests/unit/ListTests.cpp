@@ -2,6 +2,8 @@
 // Numbers and orders were observed in JavaFX 21 unless a comment says otherwise.
 #include "UiFixture.hpp"
 
+#include <format>
+
 #include "CNAUI/scene/control/ChoiceBox.hpp"
 #include "CNAUI/scene/control/ComboBox.hpp"
 #include "CNAUI/collections/transformation/FilteredList.hpp"
@@ -481,4 +483,40 @@ TEST_F(Lists, PlaceholderInPlaceOfTheRowsAndNoFrameInASplitPane)
     frame();
     EXPECT_EQ(side->getInsets(), cnaui::geometry::Insets(0));
     EXPECT_EQ(side->getBackground().getFills().size(), 1U);
+}
+
+// JavaFX 21 with DejaVu Sans, tools/javafx-probes/ListCellLengthLab.java (listcell-fx.txt): a cell of a list is as long as it
+// wants, in parts of a pixel, and lies where the lengths before it end, rounded.
+TEST_F(Lists, CellsLieAsInJavaFX)
+{
+    const auto make = [](bool across, const char* font) {
+        auto list = std::make_shared<ListView<std::string>>(FXCollections::observableArrayList<std::string>("One", "Two", "Three", "Four"));
+        if (across)
+            list->setOrientation(cnaui::geometry::Orientation::HORIZONTAL);
+        if (font != nullptr)
+            list->setStyle(std::string("-fx-font-size: ") + font + "px;");
+        list->setPrefSize(300, 120);
+        return list;
+    };
+    const auto across = make(true, nullptr), down = make(false, nullptr), downOdd = make(false, "9.5"), acrossOdd = make(true, "9.5");
+    auto box = std::make_shared<VBox>(across, down, downOdd, acrossOdd);
+    box->setStyle("-fx-font-family: 'DejaVu Sans';");
+    show(box, 400, 600);
+    frame();
+    std::string log;
+    const std::pair<const char*, std::shared_ptr<ListView<std::string>>> lists[] = {{"across 13", across}, {"down 13", down}, {"down 9.5", downOdd}, {"across 9.5", acrossOdd}};
+    for (const auto& [name, list] : lists)
+    {
+        log += std::string(name) + ":";
+        for (const auto& node : list->lookupAll(".list-cell"))
+            if (const auto cell = std::dynamic_pointer_cast<ListCell<std::string>>(node); cell && !cell->isEmpty() && cell->isVisible())
+                log += std::format(" {} at {:.4f},{:.4f} size {:.4f}x{:.4f} pref {:.4f}x{:.4f}", cell->getItem(), cell->getLayoutX(), cell->getLayoutY(), cell->getWidth(), cell->getHeight(),
+                                   cell->prefWidth(-1), cell->prefHeight(-1));
+        log += "\n";
+    }
+    EXPECT_EQ(log, R"fx(across 13: One at 0.0000,0.0000 size 42.4697x118.0000 pref 42.4697x22.0000 Two at 42.0000,0.0000 size 42.5269x118.0000 pref 42.5269x22.0000 Three at 85.0000,0.0000 size 53.5210x118.0000 pref 53.5210x22.0000 Four at 139.0000,0.0000 size 45.0151x118.0000 pref 45.0151x22.0000
+down 13: One at 0.0000,0.0000 size 398.0000x22.0000 pref 42.4697x22.0000 Two at 0.0000,22.0000 size 398.0000x22.0000 pref 42.5269x22.0000 Three at 0.0000,44.0000 size 398.0000x22.0000 pref 53.5210x22.0000 Four at 0.0000,66.0000 size 398.0000x22.0000 pref 45.0151x22.0000
+down 9.5: One at 0.0000,0.0000 size 398.0000x15.0000 pref 31.3433x15.0000 Two at 0.0000,15.0000 size 398.0000x15.0000 pref 31.3850x15.0000 Three at 0.0000,30.0000 size 398.0000x15.0000 pref 39.4192x15.0000 Four at 0.0000,45.0000 size 398.0000x15.0000 pref 33.2034x15.0000
+across 9.5: One at 0.0000,0.0000 size 31.3433x118.0000 pref 31.3433x15.0000 Two at 31.0000,0.0000 size 31.3850x118.0000 pref 31.3850x15.0000 Three at 63.0000,0.0000 size 39.4192x118.0000 pref 39.4192x15.0000 Four at 102.0000,0.0000 size 33.2034x118.0000 pref 33.2034x15.0000
+)fx");
 }
