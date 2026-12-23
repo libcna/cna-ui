@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <string>
 
 namespace cnaui::geometry
 {
@@ -31,7 +32,7 @@ namespace cnaui::geometry
         [[nodiscard]] Point2D normalize() const
         {
             const double length = magnitude();
-            return length == 0.0 ? Point2D() : multiply(1.0 / length);
+            return length == 0.0 ? Point2D() : Point2D(x_ / length, y_ / length);
         }
         [[nodiscard]] constexpr Point2D interpolate(Point2D end, double t) const { return add(end.subtract(*this).multiply(std::clamp(t, 0.0, 1.0))); }
         [[nodiscard]] constexpr Point2D interpolate(double x, double y, double t) const { return interpolate({x, y}, t); }
@@ -44,6 +45,8 @@ namespace cnaui::geometry
         [[nodiscard]] double angle(double x, double y) const { return angle({x, y}); }
         /// At this point between the directions to @p p1 and @p p2.
         [[nodiscard]] double angle(Point2D p1, Point2D p2) const { return p1.subtract(*this).angle(p2.subtract(*this)); }
+        /// "Point2D [x = 1.0, y = 2.5]", as JavaFX writes it.
+        [[nodiscard]] std::string toString() const;
         friend constexpr bool operator==(Point2D, Point2D) = default;
         friend constexpr Point2D operator+(Point2D a, Point2D b) { return a.add(b); }
         friend constexpr Point2D operator-(Point2D a, Point2D b) { return a.subtract(b); }

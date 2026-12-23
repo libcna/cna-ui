@@ -110,6 +110,10 @@ namespace cnaui::scene::transform
         [[nodiscard]] static std::shared_ptr<class Shear> shear(double x, double y);
         [[nodiscard]] static std::shared_ptr<class Shear> shear(double x, double y, double pivotX, double pivotY);
 
+        /// As JavaFX writes it: "Translate [x=1.0, y=2.0, z=0.0]", "Rotate [angle=30.0, pivotX=5.0, ...]"; an Affine
+        /// has its matrix in four lines. The third dimension is always there, with the values of a flat transform.
+        [[nodiscard]] std::string toString() const;
+
         /// The current value. Not part of JavaFX.
         [[nodiscard]] virtual Matrix toMatrix() const = 0;
         [[nodiscard]] double getMxx() const { return toMatrix().getMxx(); }

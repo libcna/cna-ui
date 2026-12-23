@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/util/StringConverter.hpp"
 
@@ -24,11 +25,7 @@ namespace cnaui::detail
             else if constexpr (std::is_same_v<T, bool>)
                 return value ? "true" : "false";
             else if constexpr (std::is_floating_point_v<T>)
-            {
-                // Like Java, a whole number has ".0".
-                auto text = std::format("{}", value);
-                return std::isfinite(value) && text.find_first_of(".e") == std::string::npos ? text + ".0" : text;
-            }
+                return cnaui::detail::javaText(value); // as Java writes it: "100.0", "1.0E10", "NaN"
             else
                 return std::format("{}", value);
         }

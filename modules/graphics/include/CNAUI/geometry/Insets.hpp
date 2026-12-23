@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <string>
+
 namespace cnaui::geometry
 {
     /// Inside offsets of the four sides of a rectangle.
@@ -16,6 +18,8 @@ namespace cnaui::geometry
         [[nodiscard]] constexpr double getRight() const { return right_; }
         [[nodiscard]] constexpr double getBottom() const { return bottom_; }
         [[nodiscard]] constexpr double getLeft() const { return left_; }
+        /// "Insets [top=1.0, right=2.0, bottom=3.0, left=4.0]", as JavaFX writes it.
+        [[nodiscard]] std::string toString() const;
         friend constexpr bool operator==(const Insets&, const Insets&) = default;
         friend constexpr Insets operator+(const Insets& a, const Insets& b)
         {

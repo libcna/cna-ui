@@ -67,6 +67,9 @@ namespace cnaui::geometry
             return x1 < x0 || y1 < y0 ? Bounds() : ofCorners(x0, y0, x1, y1);
         }
         [[nodiscard]] constexpr Bounds expanded(double by) const { return {minX_ - by, minY_ - by, width_ + 2 * by, height_ + 2 * by}; }
+        /// As JavaFX writes a BoundingBox, with the third dimension that is always 0 here:
+        /// "BoundingBox [minX:1.0, minY:2.0, minZ:0.0, width:30.0, height:40.0, depth:0.0, maxX:31.0, maxY:42.0, maxZ:0.0]"
+        [[nodiscard]] std::string toString() const;
         friend constexpr bool operator==(const Bounds&, const Bounds&) = default;
 
     private:

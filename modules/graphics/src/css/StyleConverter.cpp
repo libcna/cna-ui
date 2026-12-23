@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/css/StyleConverter.hpp"
 
+#include <cctype>
 #include <cmath>
 #include <numbers>
 #include <vector>
@@ -71,7 +72,14 @@ namespace cnaui::css
                 return std::nullopt;
             double offset = -1; // filled in later
             if (parts.size() > 1)
-                offset = toSize(*parts[1], units).value_or(-1);
+            {
+                // A share of the way; JavaFX refuses a length here as well.
+                bool percent = false;
+                const auto share = toSize(*parts[1], units, &percent);
+                if (!share || !percent)
+                    return std::nullopt;
+                offset = *share;
+            }
             Stop stop(0, *color);
             stop.offset = offset;
             return stop;
@@ -169,7 +177,8 @@ namespace cnaui::css
 
         std::optional<Paint> toRadialGradient(const CssValue& value, const Units& units)
         {
-            double focusAngle = 0, focusDistance = 0, x = 0.5, y = 0.5, radius = 0.5;
+            double focusAngle = 0, focusDistance = 0, x = 0, y = 0, radius = 0; // without a center it is the corner, as in JavaFX
+            bool sized = false;
             bool proportional = true;
             CycleMethod cycle = CycleMethod::NO_CYCLE;
             std::vector<Stop> stops;
@@ -183,8 +192,8 @@ namespace cnaui::css
                     focusDistance = size(1).value_or(0);
                 else if (parts[0]->isIdentifier("center"))
                 {
-                    x = size(1).value_or(0.5);
-                    y = size(2).value_or(0.5);
+                    x = size(1).value_or(0);
+                    y = size(2).value_or(0);
                 }
                 else if (parts[0]->isIdentifier("radius"))
                 {
@@ -192,6 +201,7 @@ namespace cnaui::css
                     if (!r)
                         return std::nullopt;
                     radius = *r;
+                    sized = true;
                 }
                 else if (const auto method = toCycle(item))
                     cycle = *method;
@@ -200,7 +210,7 @@ namespace cnaui::css
                 else
                     return std::nullopt;
             }
-            if (stops.empty())
+            if (stops.empty() || !sized) // the radius must be said
                 return std::nullopt;
             spread(stops);
             return Paint(RadialGradient(focusAngle, focusDistance, x, y, radius, proportional, cycle, std::move(stops)));
@@ -314,7 +324,8 @@ namespace cnaui::scene::paint
 {
     Paint Paint::valueOf(std::string_view text)
     {
-        const auto paint = css::toPaint(css::CssParser::parseValue(text), {});
+        const bool blank = !text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0; // refused by JavaFX
+        const auto paint = blank ? std::nullopt : css::toPaint(css::CssParser::parseValue(text), {});
         if (!paint)
             throw std::invalid_argument("Invalid paint specification: '" + std::string(text) + "'");
         return *paint;

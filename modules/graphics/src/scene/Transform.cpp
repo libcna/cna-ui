@@ -48,7 +48,7 @@ namespace cnaui::scene::transform
         if (d == 0.0 || !std::isfinite(d))
             throw NonInvertibleTransformException("The matrix is not invertible");
         const double a = myy_ / d, b = -mxy_ / d, c = -myx_ / d, e = mxx_ / d;
-        return {a, b, -(a * tx_ + b * ty_), c, e, -(c * tx_ + e * ty_)};
+        return {a, b, 0.0 - (a * tx_ + b * ty_), c, e, 0.0 - (c * tx_ + e * ty_)}; // 0.0, not -0.0, where nothing is moved
     }
 
     Matrix Scale::toMatrix() const
@@ -69,9 +69,43 @@ namespace cnaui::scene::transform
     std::shared_ptr<Shear> Transform::shear(double x, double y) { return std::make_shared<Shear>(x, y); }
     std::shared_ptr<Shear> Transform::shear(double x, double y, double pivotX, double pivotY) { return std::make_shared<Shear>(x, y, pivotX, pivotY); }
 
-    std::shared_ptr<Transform> Transform::createConcatenation(const Transform& other) const { return std::make_shared<Affine>(toMatrix() * other.toMatrix()); }
-    std::shared_ptr<Transform> Transform::createInverse() const { return std::make_shared<Affine>(toMatrix().createInverse()); }
-    std::shared_ptr<Transform> Transform::clone() const { return std::make_shared<Affine>(toMatrix()); }
+    // As in JavaFX, the result is of the kind of this transform where that kind can hold it: two translations give a
+    // Translate, the inverse of a Rotate is a Rotate. Everything else is an Affine with the same matrix.
+    std::shared_ptr<Transform> Transform::createConcatenation(const Transform& other) const
+    {
+        if (const auto* t = dynamic_cast<const Translate*>(this))
+            if (const auto* u = dynamic_cast<const Translate*>(&other))
+                return std::make_shared<Translate>(t->getX() + u->getX(), t->getY() + u->getY());
+        if (const auto* s = dynamic_cast<const Scale*>(this))
+            if (const auto* u = dynamic_cast<const Scale*>(&other); u != nullptr && s->getPivotX() == u->getPivotX() && s->getPivotY() == u->getPivotY())
+                return std::make_shared<Scale>(s->getX() * u->getX(), s->getY() * u->getY(), s->getPivotX(), s->getPivotY());
+        if (const auto* r = dynamic_cast<const Rotate*>(this))
+            if (const auto* u = dynamic_cast<const Rotate*>(&other); u != nullptr && r->getPivotX() == u->getPivotX() && r->getPivotY() == u->getPivotY())
+                return std::make_shared<Rotate>(r->getAngle() + u->getAngle(), r->getPivotX(), r->getPivotY());
+        return std::make_shared<Affine>(toMatrix() * other.toMatrix());
+    }
+    std::shared_ptr<Transform> Transform::createInverse() const
+    {
+        if (const auto* t = dynamic_cast<const Translate*>(this))
+            return std::make_shared<Translate>(-t->getX(), -t->getY());
+        if (const auto* r = dynamic_cast<const Rotate*>(this))
+            return std::make_shared<Rotate>(-r->getAngle(), r->getPivotX(), r->getPivotY());
+        if (const auto* s = dynamic_cast<const Scale*>(this); s != nullptr && s->getX() != 0 && s->getY() != 0)
+            return std::make_shared<Scale>(1 / s->getX(), 1 / s->getY(), s->getPivotX(), s->getPivotY());
+        return std::make_shared<Affine>(toMatrix().createInverse());
+    }
+    std::shared_ptr<Transform> Transform::clone() const
+    {
+        if (const auto* t = dynamic_cast<const Translate*>(this))
+            return std::make_shared<Translate>(t->getX(), t->getY());
+        if (const auto* r = dynamic_cast<const Rotate*>(this))
+            return std::make_shared<Rotate>(r->getAngle(), r->getPivotX(), r->getPivotY());
+        if (const auto* s = dynamic_cast<const Scale*>(this))
+            return std::make_shared<Scale>(s->getX(), s->getY(), s->getPivotX(), s->getPivotY());
+        if (const auto* h = dynamic_cast<const Shear*>(this))
+            return std::make_shared<Shear>(h->getX(), h->getY(), h->getPivotX(), h->getPivotY());
+        return std::make_shared<Affine>(toMatrix());
+    }
 
     namespace
     {

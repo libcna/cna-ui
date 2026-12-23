@@ -207,6 +207,14 @@ page describes what is different although the name is the same.
 - **Combined shapes.** `Shape.union()` is `Shape::union_()`, because `union` is a C++ keyword. The results of the three operations have
   many short lines where JavaFX keeps the curves.
 - **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
+- **Texts of values.** `toString()` of points, insets, boxes, colors, gradients, durations, key combinations and transforms gives what
+  JavaFX writes, and `valueOf()` reads what it reads, with these differences. `Rectangle2D` is the same class as `BoundingBox`: it
+  writes itself as one, rectangles that only touch intersect, and a negative size is an empty box, not an error.
+  `KeyCombination::valueOf()` also takes the names of the enumerators ("PAGE_UP") and "Escape", "Control" and "Cmd", which JavaFX
+  reads as characters that no key types or refuses; a combination of the key `UNDEFINED` is "no combination", where JavaFX has
+  `null`. A quarter turn is exact, where JavaFX has numbers such as 6.1e-17. A concatenation of transforms of different kinds is an
+  `Affine`, where JavaFX sometimes finds a `Scale` with a pivot for the same matrix. `Color::web("hsl(...)")` reads hue, saturation
+  and brightness, as JavaFX does in spite of the name.
 - **Fonts.** The default font is DejaVu Sans at 13 pixels on every system; its family is "System" and its name "System Regular", as
   in JavaFX. Of the faces of a family the one of normal width is taken before a condensed or extended one. `Font(name, size)`
   takes the name of a family or the full name of a font.

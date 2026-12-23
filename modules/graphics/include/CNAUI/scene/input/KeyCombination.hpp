@@ -34,12 +34,25 @@ namespace cnaui::scene::input
         static const KeyCombination NO_MATCH;
         /// No combination; matches nothing.
         KeyCombination() = default;
+        /// @throws std::invalid_argument for a modifier that is given twice, and for a modifier key as the key.
         template <typename... Down>
         explicit KeyCombination(KeyCode code, Down... down) : code_(code)
         {
-            (require(down), ...);
+            checkKey();
+            unsigned given = 0;
+            (require(down, given), ...);
         }
-        /// Parses "Ctrl+Shift+S", "Shortcut+Plus", "Ctrl+'+'" and the like. Throws std::invalid_argument.
+        KeyCombination(KeyCode code, ModifierValue shift, ModifierValue control, ModifierValue alt, ModifierValue meta, ModifierValue shortcut)
+            : code_(code), shift_(shift), control_(control), alt_(alt), meta_(meta), shortcut_(shortcut)
+        {
+            checkKey();
+        }
+        /// Parses a name as getName() gives it: modifiers and a key with + between them, such as "Ctrl+Shift+S",
+        /// "Shortcut+Plus" or "Ignore Shift+Ctrl+'+'". The modifiers are Shift, Ctrl, Alt, Meta and Shortcut, in any
+        /// order and case; "Ignore" before one means that it does not matter. The key is the name of a KeyCode
+        /// ("Page Up", in any case) or a character in single quotes; any other text is taken as a character too, as
+        /// in JavaFX. Other than there, the names of the enumerators (PAGE_UP) and "Escape" are keys as well.
+        /// @throws std::invalid_argument
         [[nodiscard]] static KeyCombination valueOf(std::string_view text);
         [[nodiscard]] static KeyCombination keyCombination(std::string_view text) { return valueOf(text); }
 
@@ -49,19 +62,23 @@ namespace cnaui::scene::input
         [[nodiscard]] ModifierValue getControl() const { return control_; }
         [[nodiscard]] ModifierValue getAlt() const { return alt_; }
         [[nodiscard]] ModifierValue getMeta() const { return meta_; }
-        /// The shortcut key is Control.
-        [[nodiscard]] ModifierValue getShortcut() const { return control_; }
-        /// "Ctrl+S": a text for valueOf().
+        /// The modifier of the platform for shortcuts, which is Control here: a combination with it matches when
+        /// Control is held, whatever getControl() says.
+        [[nodiscard]] ModifierValue getShortcut() const { return shortcut_; }
+        /// A text for valueOf(), with the modifiers in the order of JavaFX: "Shift+Ctrl+Alt+Meta+Shortcut+S",
+        /// "Ignore Shift+Ctrl+Page Up", "Ctrl+'+'".
         [[nodiscard]] std::string getName() const;
-        [[nodiscard]] bool isNull() const { return code_ == KeyCode::UNDEFINED; }
-        /// "Ctrl+S": what menus show.
+        [[nodiscard]] std::string toString() const { return getName(); }
+        [[nodiscard]] bool isNull() const { return code_ == KeyCode::UNDEFINED && character_.empty(); }
+        /// What menus show, as JavaFX writes it on Linux and Windows: "Ctrl+Alt+Shift+S", with a sign for the keys
+        /// that have one ("Ctrl++", "Alt+←").
         [[nodiscard]] std::string getDisplayText() const;
         friend auto operator<=>(const KeyCombination&, const KeyCombination&) = default;
 
     protected:
-        /// The key that types a character. Throws std::invalid_argument if there is none.
+        /// The key that types a character on an US keyboard. A character that no key types matches nothing.
         explicit KeyCombination(std::string_view character);
-        void require(Modifier modifier);
+        void require(Modifier modifier, unsigned& given);
         [[nodiscard]] const std::string& character() const { return character_; }
 
     private:
@@ -71,8 +88,9 @@ namespace cnaui::scene::input
             result.shift_ = result.control_ = result.alt_ = result.meta_ = ModifierValue::DOWN;
             return result;
         }
+        void checkKey() const;
         KeyCode code_ = KeyCode::UNDEFINED;
-        ModifierValue shift_ = ModifierValue::UP, control_ = ModifierValue::UP, alt_ = ModifierValue::UP, meta_ = ModifierValue::UP;
+        ModifierValue shift_ = ModifierValue::UP, control_ = ModifierValue::UP, alt_ = ModifierValue::UP, meta_ = ModifierValue::UP, shortcut_ = ModifierValue::UP;
         std::string character_; ///< if the key was given by what it types
     };
     inline constexpr KeyCombination::Modifier KeyCombination::SHORTCUT_DOWN{KeyCode::SHORTCUT, ModifierValue::DOWN};
@@ -96,7 +114,8 @@ namespace cnaui::scene::input
         template <typename... Down>
         explicit KeyCharacterCombination(std::string_view character, Down... down) : KeyCombination(character)
         {
-            (require(down), ...);
+            unsigned given = 0;
+            (require(down, given), ...);
         }
         [[nodiscard]] const std::string& getCharacter() const { return character(); }
     };

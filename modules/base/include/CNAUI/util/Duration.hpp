@@ -38,6 +38,10 @@ namespace cnaui::util
         [[nodiscard]] constexpr Duration multiply(double factor) const { return Duration(millis_ * factor); }
         [[nodiscard]] constexpr Duration divide(double divisor) const { return Duration(millis_ / divisor); }
         [[nodiscard]] constexpr Duration negate() const { return Duration(-millis_); }
+        /// How many times the other fits into this one, as a duration of so many milliseconds; so does JavaFX.
+        [[nodiscard]] constexpr Duration divide(Duration other) const { return Duration(millis_ / other.millis_); }
+        /// Negative, zero or positive, as this one is shorter, equal or longer.
+        [[nodiscard]] constexpr int compareTo(Duration other) const { return millis_ < other.millis_ ? -1 : millis_ > other.millis_ ? 1 : 0; }
 
         [[nodiscard]] bool isIndefinite() const { return std::isinf(millis_) && millis_ > 0; }
         [[nodiscard]] bool isUnknown() const { return std::isnan(millis_); }

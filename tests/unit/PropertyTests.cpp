@@ -266,7 +266,7 @@ TEST(Duration, ParseAndCompare)
     EXPECT_THROW((void)Duration::valueOf("5"), std::invalid_argument);
     EXPECT_TRUE(Duration::INDEFINITE.isIndefinite());
     EXPECT_EQ(Duration::UNKNOWN, Duration::UNKNOWN);
-    EXPECT_EQ(Duration::millis(250).toString(), "250 ms");
+    EXPECT_EQ(Duration::millis(250).toString(), "250.0 ms"); // as JavaFX writes it
 }
 
 TEST(Property, TextAndNumberFollowEachOther) // JavaFX 21

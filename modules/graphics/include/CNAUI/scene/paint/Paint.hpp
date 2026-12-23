@@ -25,6 +25,8 @@ namespace cnaui::scene::paint
         Stop(double stopOffset, const Color& stopColor);
         [[nodiscard]] double getOffset() const { return offset; }
         [[nodiscard]] const Color& getColor() const { return color; }
+        /// "0xff0000ff 50.0%"
+        [[nodiscard]] std::string toString() const;
         friend bool operator==(const Stop&, const Stop&) = default;
         double offset;
         Color color;
@@ -54,6 +56,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] const std::vector<Stop>& getStops() const { return stops_; }
         /// Whether nothing behind it shows through.
         [[nodiscard]] bool isOpaque() const;
+        /// A text that Paint::valueOf() reads: "linear-gradient(from 0.0% 0.0% to 100.0% 0.0%, 0xff0000ff 0.0%, 0x0000ffff 100.0%)"
+        [[nodiscard]] std::string toString() const;
         friend bool operator==(const LinearGradient&, const LinearGradient&) = default;
 
     private:
@@ -84,6 +88,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] const std::vector<Stop>& getStops() const { return stops_; }
         /// Whether nothing behind it shows through.
         [[nodiscard]] bool isOpaque() const;
+        /// A text that Paint::valueOf() reads: "radial-gradient(focus-angle 45.0deg, focus-distance 30.0% , center 50.0% 50.0%, radius 70.0%, ...)"
+        [[nodiscard]] std::string toString() const;
         friend bool operator==(const RadialGradient&, const RadialGradient&) = default;
 
     private:
@@ -140,6 +146,8 @@ namespace cnaui::scene::paint
         [[nodiscard]] const LinearGradient* asLinearGradient() const { return pointee<LinearGradient>(); }
         [[nodiscard]] const RadialGradient* asRadialGradient() const { return pointee<RadialGradient>(); }
         [[nodiscard]] const ImagePattern* asImagePattern() const { return pointee<ImagePattern>(); }
+        /// The text of the color or of the gradient; "null" for no paint and "ImagePattern" for a pattern.
+        [[nodiscard]] std::string toString() const;
         friend bool operator==(const Paint& a, const Paint& b);
 
     private:

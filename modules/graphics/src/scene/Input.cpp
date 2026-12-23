@@ -44,7 +44,10 @@ namespace cnaui::scene::input
             for (const auto& [symbol, code] : symbols)
                 if (symbol == character)
                     return code;
-            const auto code = character.size() == 1 ? KeyCode::getKeyCode(character) : KeyCode::UNDEFINED;
+            if (character.size() != 1)
+                return KeyCode::UNDEFINED;
+            const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(character.front())));
+            const auto code = KeyCode::getKeyCode(std::string_view(&upper, 1));
             return code.isLetterKey() || code.isDigitKey() ? code : KeyCode::UNDEFINED;
         }
     }
@@ -67,7 +70,7 @@ namespace cnaui::scene::input
     KeyCode KeyCode::getKeyCode(std::string_view name)
     {
         for (std::size_t i = 0; i < std::size(keyNames); ++i)
-            if (same(keyNames[i].name, name))
+            if (keyNames[i].name == name) // exactly, as in JavaFX
                 return static_cast<Value>(i);
         return KeyCode::UNDEFINED;
     }
@@ -78,66 +81,134 @@ namespace cnaui::scene::input
         return node != nullptr ? node->sceneToLocal(scene_) : scene_;
     }
 
-    void KeyCombination::require(Modifier modifier)
+    namespace
     {
-        switch (modifier.getKey())
+        using Value = KeyCombination::ModifierValue;
+
+        /// The key with a name, in any case; UNDEFINED if there is none.
+        KeyCode keyNamed(std::string_view name)
         {
-        case KeyCode::SHIFT: shift_ = modifier.getValue(); break;
-        case KeyCode::ALT: alt_ = modifier.getValue(); break;
-        case KeyCode::META: meta_ = modifier.getValue(); break;
-        default: control_ = modifier.getValue(); break; // the shortcut key is Control
+            for (std::size_t i = 0; i < std::size(keyNames); ++i)
+                if (same(keyNames[i].name, name))
+                    return static_cast<KeyCode::Value>(i);
+            return KeyCode::UNDEFINED;
+        }
+        /// What JavaFX shows for a key in a menu, where that is not its name.
+        constexpr std::pair<KeyCode::Value, std::string_view> shown[] = {
+            {KeyCode::ENTER, "\u21B5"}, {KeyCode::LEFT, "\u2190"}, {KeyCode::UP, "\u2191"}, {KeyCode::RIGHT, "\u2192"}, {KeyCode::DOWN, "\u2193"}, {KeyCode::COMMA, ","},
+            {KeyCode::MINUS, "-"}, {KeyCode::PERIOD, "."}, {KeyCode::SLASH, "/"}, {KeyCode::SEMICOLON, ";"}, {KeyCode::EQUALS, "="}, {KeyCode::OPEN_BRACKET, "["},
+            {KeyCode::BACK_SLASH, "\\"}, {KeyCode::CLOSE_BRACKET, "]"}, {KeyCode::MULTIPLY, "*"}, {KeyCode::ADD, "+"}, {KeyCode::SUBTRACT, "-"}, {KeyCode::DECIMAL, "."},
+            {KeyCode::DIVIDE, "/"}, {KeyCode::BACK_QUOTE, "`"}, {KeyCode::QUOTE, "\""}, {KeyCode::AMPERSAND, "&"}, {KeyCode::ASTERISK, "*"}, {KeyCode::LESS, "<"},
+            {KeyCode::GREATER, ">"}, {KeyCode::BRACELEFT, "{"}, {KeyCode::BRACERIGHT, "}"}, {KeyCode::AT, "@"}, {KeyCode::COLON, ":"}, {KeyCode::CIRCUMFLEX, "^"},
+            {KeyCode::DOLLAR, "$"}, {KeyCode::EURO_SIGN, "\u20AC"}, {KeyCode::EXCLAMATION_MARK, "!"}, {KeyCode::LEFT_PARENTHESIS, "("}, {KeyCode::NUMBER_SIGN, "#"},
+            {KeyCode::PLUS, "+"}, {KeyCode::RIGHT_PARENTHESIS, ")"}, {KeyCode::UNDERSCORE, "_"}};
+        /// The text of a key in a menu: its sign, its digit, or its enumerator with capitals ("Back Space").
+        std::string shownKey(KeyCode code)
+        {
+            for (const auto& [key, text] : shown)
+                if (key == code)
+                    return std::string(text);
+            if (code.isDigitKey() && !code.isKeypadKey())
+                return std::string(code.getName());
+            std::string text(code.toString());
+            bool first = true;
+            for (char& c : text)
+            {
+                if (c == '_')
+                    c = ' ';
+                else if (!first)
+                    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                first = c == ' ';
+            }
+            return text;
         }
     }
 
-    KeyCombination::KeyCombination(std::string_view character) : code_(keyOf(character)), character_(character)
+    void KeyCombination::checkKey() const
     {
-        if (code_ == KeyCode::UNDEFINED)
-            throw std::invalid_argument("No key has the character '" + std::string(character) + "'");
+        if (code_ == KeyCode::SHIFT || code_ == KeyCode::CONTROL || code_ == KeyCode::ALT || code_ == KeyCode::META || code_ == KeyCode::SHORTCUT)
+            throw std::invalid_argument("The key of a combination cannot be the modifier " + std::string(code_.getName()));
     }
+
+    void KeyCombination::require(Modifier modifier, unsigned& given)
+    {
+        const auto take = [&](unsigned bit, ModifierValue& value) {
+            if ((given & bit) != 0)
+                throw std::invalid_argument("The modifier " + std::string(modifier.getKey().getName()) + " is given twice");
+            given |= bit;
+            value = modifier.getValue();
+        };
+        switch (modifier.getKey())
+        {
+        case KeyCode::SHIFT: take(1, shift_); break;
+        case KeyCode::CONTROL: take(2, control_); break;
+        case KeyCode::ALT: take(4, alt_); break;
+        case KeyCode::META: take(8, meta_); break;
+        case KeyCode::SHORTCUT: take(16, shortcut_); break;
+        default: throw std::invalid_argument(std::string(modifier.getKey().getName()) + " is no modifier");
+        }
+    }
+
+    KeyCombination::KeyCombination(std::string_view character) : code_(keyOf(character)), character_(character) {}
 
     KeyCombination KeyCombination::valueOf(std::string_view text)
     {
-        KeyCombination result;
-        std::string_view rest = text;
-        for (;;)
-        {
-            const auto plus = rest.starts_with('\'') ? std::string_view::npos : rest.find('+', 1); // "Ctrl++" ends with the key '+'
-            std::string_view token = rest.substr(0, plus);
+        const auto trimmed = [](std::string_view token) {
             while (!token.empty() && token.front() == ' ')
                 token.remove_prefix(1);
             while (!token.empty() && token.back() == ' ')
                 token.remove_suffix(1);
+            return token;
+        };
+        const auto fail = [&](const char* what) -> KeyCombination { throw std::invalid_argument(std::string(what) + " in the key combination '" + std::string(text) + "'"); };
+        KeyCombination result;
+        unsigned given = 0;
+        std::string_view rest = text;
+        for (;;)
+        {
+            // A quoted key is the last part, whatever stands in it; otherwise the next + ends a part, but not one that
+            // is itself the key, as in "Ctrl++".
+            const auto start = rest.find_first_not_of(' ');
+            const bool quoted = start != std::string_view::npos && rest[start] == '\'';
+            const auto plus = quoted ? std::string_view::npos : rest.find('+', start == std::string_view::npos ? 0 : start + 1);
+            const std::string_view token = trimmed(rest.substr(0, plus));
             if (plus == std::string_view::npos)
             {
+                if (token.empty())
+                    return fail("No key");
+                if (token.front() == '\'' && (token.size() < 3 || token.back() != '\''))
+                    if (token != "''")
+                        return fail("An open quote");
+                KeyCombination key;
                 if (token.size() > 2 && token.front() == '\'' && token.back() == '\'')
+                    key = KeyCombination(token.substr(1, token.size() - 2));
+                else
                 {
-                    const KeyCombination key(token.substr(1, token.size() - 2));
-                    result.code_ = key.code_;
-                    result.character_ = key.character_;
-                    return result;
+                    KeyCode code = same(token, "Escape") ? KeyCode(KeyCode::ESCAPE) : keyNamed(token);
+                    for (std::size_t i = 0; i < std::size(keyNames) && code == KeyCode::UNDEFINED && !same(token, "Undefined"); ++i)
+                        if (same(keyNames[i].enumerator, token))
+                            code = static_cast<KeyCode::Value>(i);
+                    if (code == KeyCode::UNDEFINED && same(token, "Undefined"))
+                        return fail("No key");
+                    key = code != KeyCode::UNDEFINED ? KeyCombination(code) : KeyCombination(token); // a text that names no key is a character
                 }
-                result.code_ = same(token, "Escape") ? KeyCode::ESCAPE : KeyCode::getKeyCode(token);
-                if (result.code_ == KeyCode::UNDEFINED)
-                    result.code_ = keyOf(token);
-                for (std::size_t i = 0; i < std::size(keyNames) && result.code_ == KeyCode::UNDEFINED; ++i)
-                    if (same(keyNames[i].enumerator, token))
-                        result.code_ = static_cast<KeyCode::Value>(i);
-                if (result.code_ == KeyCode::UNDEFINED)
-                    throw std::invalid_argument("Unknown key in combination: '" + std::string(text) + "'");
+                result.code_ = key.code_;
+                result.character_ = key.character_;
                 return result;
             }
-            if (same(token, "shift"))
-                result.require(SHIFT_DOWN);
-            else if (same(token, "ctrl") || same(token, "control"))
-                result.require(CONTROL_DOWN);
-            else if (same(token, "alt"))
-                result.require(ALT_DOWN);
-            else if (same(token, "meta") || same(token, "cmd"))
-                result.require(META_DOWN);
-            else if (same(token, "shortcut"))
-                result.require(SHORTCUT_DOWN);
-            else
-                throw std::invalid_argument("Unknown modifier in combination: '" + std::string(text) + "'");
+            std::string_view name = token;
+            const bool ignore = name.size() > 7 && same(name.substr(0, 7), "ignore ");
+            if (ignore)
+                name = trimmed(name.substr(7));
+            const KeyCode key = same(name, "shift")                           ? KeyCode::SHIFT
+                                : same(name, "ctrl") || same(name, "control") ? KeyCode::CONTROL
+                                : same(name, "alt")                           ? KeyCode::ALT
+                                : same(name, "meta") || same(name, "cmd")     ? KeyCode::META
+                                : same(name, "shortcut")                      ? KeyCode::SHORTCUT
+                                                                              : KeyCode::UNDEFINED;
+            if (key == KeyCode::UNDEFINED)
+                return fail("An unknown modifier");
+            result.require(Modifier(key, ignore ? ModifierValue::ANY : ModifierValue::DOWN), given);
             rest.remove_prefix(plus + 1);
         }
     }
@@ -145,16 +216,18 @@ namespace cnaui::scene::input
     bool KeyCombination::match(const KeyEvent& event) const
     {
         const auto fits = [](ModifierValue wanted, bool down) { return wanted == ModifierValue::ANY || (wanted == ModifierValue::DOWN) == down; };
-        return !isNull() && event.getCode() == code_ && fits(shift_, event.isShiftDown()) && fits(control_, event.isControlDown()) && fits(alt_, event.isAltDown()) &&
+        // The shortcut key is Control: where it is wanted, Control is held, and where it does not matter, neither does Control.
+        const ModifierValue control = shortcut_ == ModifierValue::UP ? control_ : shortcut_;
+        return code_ != KeyCode::UNDEFINED && event.getCode() == code_ && fits(shift_, event.isShiftDown()) && fits(control, event.isControlDown()) && fits(alt_, event.isAltDown()) &&
                fits(meta_, event.isMetaDown());
     }
 
     std::string KeyCombination::getDisplayText() const
     {
-        if (isNull())
+        if (isNull() || *this == NO_MATCH)
             return {};
         std::string result;
-        if (control_ == ModifierValue::DOWN)
+        if (control_ == ModifierValue::DOWN || shortcut_ == ModifierValue::DOWN)
             result += "Ctrl+";
         if (alt_ == ModifierValue::DOWN)
             result += "Alt+";
@@ -162,20 +235,29 @@ namespace cnaui::scene::input
             result += "Shift+";
         if (meta_ == ModifierValue::DOWN)
             result += "Meta+";
-        if (!character_.empty())
-            return result + character_;
-        for (const auto& [symbol, code] : symbols)
-            if (code == code_ && code != KeyCode::SPACE)
-                return result + std::string(symbol);
-        return result + std::string(code_.getName());
+        return result + (!character_.empty() ? character_ : shownKey(code_));
     }
 
     std::string KeyCombination::getName() const
     {
-        std::string text = getDisplayText();
-        if (!character_.empty())
-            text.replace(text.size() - character_.size(), character_.size(), "'" + character_ + "'");
-        return text;
+        if (isNull() || *this == NO_MATCH)
+            return {};
+        std::string result;
+        const auto add = [&](ModifierValue value, const char* name) {
+            if (value != ModifierValue::UP)
+                result += std::string(value == ModifierValue::ANY ? "Ignore " : "") + name + "+";
+        };
+        add(shift_, "Shift");
+        add(control_, "Ctrl");
+        add(alt_, "Alt");
+        add(meta_, "Meta");
+        add(shortcut_, "Shortcut");
+        if (character_.empty())
+            return result + std::string(code_.getName());
+        result += '\'';
+        for (const char c : character_)
+            (c == '\'' ? result += '\\' : result) += c;
+        return result + '\'';
     }
 
     namespace

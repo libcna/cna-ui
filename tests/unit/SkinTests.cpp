@@ -160,7 +160,9 @@ TEST(KeyCombinations, ModifiersThatDoNotMatter)
     EXPECT_FALSE(keys.match(pressed(false, true, false)));
     EXPECT_FALSE(keys.match(pressed(true, true, true)));
     EXPECT_EQ(keys.getShift(), KeyCombination::ModifierValue::ANY);
-    EXPECT_EQ(keys.getName(), "Ctrl+A");
+    EXPECT_EQ(keys.getName(), "Ignore Shift+Ctrl+A"); // as JavaFX names it
+    EXPECT_EQ(keys.getDisplayText(), "Ctrl+A");
+    EXPECT_EQ(KeyCombination::valueOf(keys.getName()), keys);
 }
 
 TEST_F(Skins, LayoutPulseListeners)
@@ -181,15 +183,20 @@ TEST(KeyCombinations, Characters)
     using cnaui::scene::input::KeyCharacterCombination;
     const KeyCharacterCombination plus("+", KeyCombination::SHORTCUT_DOWN);
     EXPECT_EQ(plus.getCharacter(), "+");
-    EXPECT_EQ(plus.getName(), "Ctrl+'+'");
+    EXPECT_EQ(plus.getName(), "Shortcut+'+'"); // the shortcut modifier keeps its name; it is Control when a key is pressed
     EXPECT_EQ(plus.getDisplayText(), "Ctrl++");
-    EXPECT_EQ(KeyCombination::valueOf("Ctrl+'+'"), KeyCombination(plus));
+    EXPECT_EQ(KeyCombination::valueOf("Shortcut+'+'"), KeyCombination(plus));
+    EXPECT_NE(KeyCombination::valueOf("Ctrl+'+'"), KeyCombination(plus));
     cnaui::scene::input::Modifiers control;
     control.control = true;
     EXPECT_TRUE(plus.match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::PLUS, control)));
     EXPECT_FALSE(plus.match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::PLUS, {})));
     EXPECT_TRUE(KeyCharacterCombination("x").match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::X, {})));
-    EXPECT_THROW(KeyCharacterCombination("\xC3\xA9"), std::invalid_argument);
+    // A character that no key of the US keyboard types is a combination that matches nothing, as in JavaFX without such a key.
+    const KeyCharacterCombination accent("\xC3\xA9");
+    EXPECT_EQ(accent.getName(), "'\xC3\xA9'");
+    EXPECT_FALSE(accent.isNull());
+    EXPECT_FALSE(accent.match(KeyEvent(KeyEvent::KEY_PRESSED, "", KeyCode::E, {})));
     EXPECT_EQ(KeyCombination::SHIFT_ANY.getKey(), KeyCode::SHIFT);
     EXPECT_EQ(KeyCombination::SHIFT_ANY.getValue(), KeyCombination::ModifierValue::ANY);
     EXPECT_EQ(KeyCode::ENTER.getCode(), 10);

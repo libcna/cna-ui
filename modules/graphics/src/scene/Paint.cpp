@@ -80,13 +80,23 @@ namespace cnaui::scene::paint
             const bool hsl = name == "hsl" || name == "hsla", rgb = name == "rgb" || name == "rgba", alpha = name.back() == 'a';
             if (!(hsl || rgb) || values.size() != (alpha ? 4u : 3u))
                 invalid(original);
-            const double opacity = alpha ? std::clamp(percents[3] ? values[3] / 100 : values[3], 0.0, 1.0) : 1.0;
-            const auto component = [&](std::size_t i) { return std::clamp(percents[i] ? values[i] / 100 : values[i] / 255, 0.0, 1.0); };
+            if (alpha && percents[3]) // the opacity is a number from 0 to 1
+                invalid(original);
+            const double opacity = alpha ? std::clamp(values[3], 0.0, 1.0) : 1.0;
             if (rgb)
+            {
+                // A number from 0 to 255 is whole; a share is not.
+                for (std::size_t i = 0; i < 3; ++i)
+                    if (!percents[i] && values[i] != std::floor(values[i]))
+                        invalid(original);
+                const auto component = [&](std::size_t i) { return std::clamp(percents[i] ? values[i] / 100 : values[i] / 255, 0.0, 1.0); };
                 return {component(0), component(1), component(2), opacity};
-            const double s = std::clamp(values[1] / 100, 0.0, 1.0), l = std::clamp(values[2] / 100, 0.0, 1.0);
-            const double v = l + s * std::min(l, 1 - l);
-            return Color::hsb(values[0], v == 0 ? 0 : 2 * (1 - l / v), v, opacity);
+            }
+            // JavaFX reads the three numbers of hsl() as hue, saturation and brightness: hsl(120, 100%, 50%) is a dark
+            // green there, not the green of a web page. A program that is ported expects the color of JavaFX.
+            if (percents[0])
+                invalid(original);
+            return Color::hsb(values[0], std::clamp(values[1] / 100, 0.0, 1.0), std::clamp(values[2] / 100, 0.0, 1.0), opacity);
         }
     }
 
@@ -120,10 +130,13 @@ namespace cnaui::scene::paint
         std::string text = lower(original);
         if (text.empty())
             invalid(original);
-        if (text == "transparent")
-            return TRANSPARENT;
         if (text.back() == ')')
             return parseFunction(text, original);
+        // Only rgb() and its relatives may have blanks.
+        if (text.size() != original.size())
+            invalid(original);
+        if (text == "transparent")
+            return TRANSPARENT;
 #define CNAUI_COLOR(name, value)                                                                                          \
     if (text.size() == sizeof(#name) - 1 &&                                                                               \
         std::ranges::equal(text, std::string_view(#name), [](char a, char b) { return std::toupper(static_cast<unsigned char>(a)) == b; })) \

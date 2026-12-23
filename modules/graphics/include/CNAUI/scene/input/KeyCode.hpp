@@ -32,7 +32,7 @@ namespace cnaui::scene::input
         [[nodiscard]] int getCode() const;
         [[nodiscard]] std::string getChar() const;
         /// @}
-        /// Inverse of getName(); UNDEFINED for unknown names, where JavaFX returns null.
+        /// Inverse of getName(), with the same capitals; UNDEFINED for unknown names, where JavaFX returns null.
         [[nodiscard]] static KeyCode getKeyCode(std::string_view name);
         [[nodiscard]] constexpr bool isArrowKey() const
         {
