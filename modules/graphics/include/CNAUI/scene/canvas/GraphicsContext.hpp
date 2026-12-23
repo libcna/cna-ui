@@ -43,14 +43,18 @@ namespace cnaui::scene::canvas
         [[nodiscard]] shape::StrokeLineCap getLineCap() const { return state_.line.cap; }
         void setLineJoin(shape::StrokeLineJoin join) { state_.line.join = join; }
         [[nodiscard]] shape::StrokeLineJoin getLineJoin() const { return state_.line.join; }
-        void setMiterLimit(double limit) { state_.line.miterLimit = limit; }
+        /// A limit that is not above 0 is ignored, as in JavaFX.
+        void setMiterLimit(double limit);
         [[nodiscard]] double getMiterLimit() const { return state_.line.miterLimit; }
-        void setLineDashes(std::vector<double> dashes) { state_.line.dashes = std::move(dashes); }
+        /// As in JavaFX: a negative length leaves the dashes as they are, lengths that are all 0 (or none) end them, and
+        /// an odd number of lengths is taken twice.
+        void setLineDashes(std::vector<double> dashes);
         template <typename... Dashes>
             requires(sizeof...(Dashes) > 0 && (std::is_arithmetic_v<Dashes> && ...))
         void setLineDashes(Dashes... dashes) { setLineDashes(std::vector<double>{static_cast<double>(dashes)...}); }
         [[nodiscard]] const std::vector<double>& getLineDashes() const { return state_.line.dashes; }
-        void setLineDashOffset(double offset) { state_.line.dashOffset = offset; }
+        /// An offset that is not a finite number is ignored, as in JavaFX.
+        void setLineDashOffset(double offset);
         [[nodiscard]] double getLineDashOffset() const { return state_.line.dashOffset; }
         void setGlobalAlpha(double alpha) { state_.alpha = alpha; }
         [[nodiscard]] double getGlobalAlpha() const { return state_.alpha; }

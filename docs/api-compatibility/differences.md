@@ -162,6 +162,9 @@ page describes what is different although the name is the same.
   not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
   does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
   a click on the button closes the menu.
+- **The state of a graphics context** is that of JavaFX 21 (`tests/unit/CanvasStateTests.cpp`): the defaults, the values that
+  are refused (a line width or a miter limit that is not above 0, dashes with a negative length, an offset that is no number),
+  dashes of an odd number of lengths taken twice, what `save()` and `restore()` keep, and a path that lies where it was made.
 - **Sizes of images** are those of JavaFX 21 (`tests/unit/ImageSizeTests.cpp`): a wanted size counts in whole pixels, less than
   half a pixel or a negative number is no wish, `getRequestedWidth()` tells what was asked; an image from a URL alone is not
   smooth; a viewport without a width or a height is none; an `ImageView` of an image that could not be loaded still has the

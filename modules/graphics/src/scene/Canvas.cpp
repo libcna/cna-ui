@@ -51,6 +51,32 @@ namespace cnaui::scene::canvas
             state_.line.width = width;
     }
 
+    void GraphicsContext::setMiterLimit(double limit)
+    {
+        if (limit > 0 && std::isfinite(limit))
+            state_.line.miterLimit = limit;
+    }
+    void GraphicsContext::setLineDashes(std::vector<double> dashes)
+    {
+        bool lengths = false;
+        for (const double dash : dashes)
+        {
+            if (!(dash >= 0) || !std::isfinite(dash))
+                return;
+            lengths = lengths || dash > 0;
+        }
+        if (!lengths)
+            dashes.clear();
+        else if (dashes.size() % 2 == 1)
+            dashes.insert(dashes.end(), dashes.begin(), dashes.begin() + static_cast<std::ptrdiff_t>(dashes.size()));
+        state_.line.dashes = std::move(dashes);
+    }
+    void GraphicsContext::setLineDashOffset(double offset)
+    {
+        if (std::isfinite(offset))
+            state_.line.dashOffset = offset;
+    }
+
     double GraphicsContext::resolution() const
     {
         const auto* scene = canvas_.getScene();
