@@ -37,6 +37,7 @@ add_executable(cnaui_unit_tests
     unit/AnimationStateTests.cpp
     unit/StageEventTests.cpp
     unit/SceneGraphTests.cpp
+    unit/DefaultsTests.cpp
     unit/MenuTests.cpp
     unit/OrientationTests.cpp
     unit/PaneTests.cpp
@@ -65,6 +66,7 @@ add_executable(cnaui_unit_tests
     unit/WindowTests.cpp)
 # The application module without its toolkit: the tests bring their own.
 target_include_directories(cnaui_unit_tests PRIVATE support)
+set_source_files_properties(unit/DefaultsTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_DEFAULTS=\"${PROJECT_SOURCE_DIR}/tests/data/javafx-defaults.txt\"")
 target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui::media cnaui::application gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
 

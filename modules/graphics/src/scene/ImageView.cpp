@@ -22,6 +22,7 @@ namespace cnaui::scene::image
           viewport_(this, "viewport", geometry::Rectangle2D(), [this] { geometryChanged(); })
     {
         setAccessibleRole(AccessibleRole::IMAGE_VIEW);
+        setNodeOrientation(geometry::NodeOrientation::LEFT_TO_RIGHT); // as in JavaFX: a picture is not mirrored
     }
 
     Node::Bounds ImageView::source() const

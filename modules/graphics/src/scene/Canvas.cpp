@@ -32,6 +32,7 @@ namespace cnaui::scene::canvas
                   }),
           context_(*this)
     {
+        setNodeOrientation(geometry::NodeOrientation::LEFT_TO_RIGHT); // as in JavaFX: a drawing is not mirrored
     }
 
     GraphicsContext::Bounds GraphicsContext::all() const { return {0, 0, canvas_.getWidth(), canvas_.getHeight()}; }

@@ -49,7 +49,7 @@ namespace cnaui::scene::control
     {
         getStyleClass().add("button");
         setAccessibleRole(AccessibleRole::BUTTON);
-        css::setInitial(alignmentProperty(), geometry::Pos::CENTER);
+        // The text is in the middle through the style sheet; a button that was never styled tells CENTER_LEFT, as in JavaFX.
     }
     Button::~Button() = default;
 

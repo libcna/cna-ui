@@ -673,6 +673,7 @@ namespace cnaui::detail
             if (menu_ && menu_->isShowing())
                 return menu_->hide();
             menu_ = std::make_shared<ContextMenu>();
+            menu_->setConsumeAutoHidingEvents(true); // a click on the button closes its menu and does not open it again
             const std::function<void(const std::vector<TableColumnPtr>&)> add = [&](const auto& columns) {
                 for (const auto& column : columns)
                 {

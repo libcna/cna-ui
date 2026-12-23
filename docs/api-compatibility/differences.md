@@ -154,6 +154,13 @@ page describes what is different although the name is the same.
   `WINDOW_SHOWING` on and as hidden from its `WINDOW_HIDING` on, and the listeners of `showingProperty()` are told last. A stage or
   popup that a window owns is hidden with it and stays hidden when the owner shows again. `Popup::show(owner)` with an owner that is
   not showing does nothing.
+- **What new objects tell.** The values that a new object of JavaFX 21 tells through its getters are in
+  `tests/data/javafx-defaults.txt` (7000 values of 174 classes); `tests/unit/DefaultsTests.cpp` compares those that the
+  descriptions for FXML can read, about 2300. Different on purpose: a window that was never shown is at 0, 0 and has no size,
+  where JavaFX tells `NaN`; an axis without a chart is at the bottom, where JavaFX tells `null`; `Spinner` and `DatePicker` are
+  not `focusTraversable`, because the text field inside has the focus; a text is empty where JavaFX has `null`. A `ContextMenu`
+  does not consume the click that closes it, as in JavaFX; the menus that a `MenuButton` or a table opens for itself do, so that
+  a click on the button closes the menu.
 - **The scene graph** follows the rules of JavaFX 21 (`tests/unit/SceneGraphTests.cpp`): a node is at one place only, among the
   children of one parent, as the root of one scene or as the clip of one node, and anything else throws `std::invalid_argument`;
   a node that is added to another parent leaves the first one and tells of its parent before its scene; a clip is in the scene of

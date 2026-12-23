@@ -468,6 +468,7 @@ namespace cnaui::scene::control
         box_->owner = this;
         box_->setItems(items_);
         setAutoHide(true);
+        setConsumeAutoHidingEvents(false); // as in JavaFX: the click that closes a menu also reaches what is under it
         items_.addListener([this](collections::ObservableList<MenuItemPtr>::Change& change) {
             while (change.next())
             {
@@ -846,6 +847,7 @@ namespace cnaui::scene::control
         if (!popup_)
         {
             popup_ = std::make_shared<ContextMenu>();
+            popup_->setConsumeAutoHidingEvents(true); // a click on the button closes its menu and does not open it again
             popup_->showItemsOf(items_);
             popupState_ = popup_->showingProperty().subscribe([this] {
                 if (!popup_->isShowing())

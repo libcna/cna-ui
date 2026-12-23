@@ -20,6 +20,7 @@ namespace cnaui::scene::text
           lineSpacing_(this, this, "lineSpacing", "-fx-line-spacing", 0.0, [this] { textChanged(); }), tabSize_(this, this, "tabSize", "-fx-tab-size", 8, [this] { textChanged(); }),
           underline_(this, this, "underline", "-fx-underline", false, [this] { placeChanged(); }), strikethrough_(this, this, "strikethrough", "-fx-strikethrough", false, [this] { placeChanged(); })
     {
+        setPickOnBounds(true); // as in JavaFX: the whole box of a text takes the mouse, not only its glyphs
         setAccessibleRole(AccessibleRole::TEXT);
     }
     std::any Text::queryAccessibleAttribute(AccessibleAttribute attribute, const std::vector<std::any>& parameters)
