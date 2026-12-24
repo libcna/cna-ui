@@ -24,6 +24,10 @@ namespace cnaui::cna::native
     /// Gives the keyboard to the window if no window has it at all, as after a popup has closed on an X server
     /// without a window manager. Does nothing where somebody looks after the keyboard.
     bool takeLostKeyboard(const Window& window);
+    /// Whether the native window has the keyboard of the window system (X11; false elsewhere, where it is not asked).
+    [[nodiscard]] bool hasKeyboard(const Window& window);
+    /// Gives the keyboard of the window system to the native window (X11).
+    void giveKeyboard(const Window& window);
     /// Keeps the window above its owner; a modal one also keeps the owner from being used.
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal);
     /// The part of a display that panels and docks leave free, as x, y, width and height; nothing if nobody tells.

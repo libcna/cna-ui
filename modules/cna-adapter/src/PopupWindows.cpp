@@ -71,7 +71,12 @@ namespace cnaui::cna
             Shown& shown = shown_[overhang.window];
             if (shown.handle == nullptr)
             {
+                // Where no window manager looks after the keyboard, SDL gives it to every window that it shows, a popup
+                // too, which has no text input: typed text was lost (reported). The stage that had it gets it back.
+                const bool hadKeyboard = native::hasKeyboard(*parent);
                 shown.handle = native::createPopup(platform_, *parent, whole(b.getMinX()), whole(b.getMinY()), whole(b.getWidth()), whole(b.getHeight()));
+                if (hadKeyboard && shown.handle != nullptr && !native::hasKeyboard(*parent))
+                    native::giveKeyboard(*parent);
                 if (shown.handle == nullptr)
                 {
                     works_ = 0; // popups stay inside their window from now on

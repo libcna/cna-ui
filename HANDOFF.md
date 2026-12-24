@@ -139,6 +139,10 @@ These were decided by the owner and are not to be asked again.
   lasting one, `differences.md` for a difference to JavaFX), go on.
 - Windows and GPU programs are never tried on a desktop somebody works on: `xvfb-run -a`, `tools/shot.sh`,
   `tools/run_in_window.sh`.
+- `ctest` runs the tests of native windows on SDL's dummy driver; after a change in `modules/cna-adapter`, run them on
+  a real X server too, which is where the window system can take the keyboard away:
+  `xvfb-run -a env CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
+  build/tests/cnaui_render_tests --gtest_filter='NativeStageWindows.*'`.
 - The order of work: 2D parity first, 3D after it (owner, 2026-12-23).
 - Sample applications of others ported to CNAUI are standalone programs in their own repository,
   `libcna/cna-ui-samples` (next to this one, it builds CNAUI from `../cna-ui`), not part of CNAUI (owner, 2026-12-23).

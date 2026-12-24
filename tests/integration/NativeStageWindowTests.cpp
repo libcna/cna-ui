@@ -36,6 +36,7 @@ namespace
         std::string typed;
         bool blocked = false, focusedField = false;
         int overhangs = -1, windowsWithList = -1, windowsBefore = -1, listBelowStage = -1;
+        int keyboardOnPopup = -1; ///< whether the window system gave the keyboard to the window of the list
         std::string chosen;
     };
     Seen seen;
@@ -91,6 +92,10 @@ namespace
                 seen.listBelowStage = !overhangs.empty() && overhangs.front().bounds.getMaxY() > primary.host()->height() ? 1 : 0;
 #if defined(CNAUI_TEST_HAS_SDL3)
                 seen.windowsWithList = static_cast<int>(nativeWindows().size());
+                // Typed text goes where the keyboard is: a window of the list that took it would swallow it, as it did
+                // in X11 without a window manager, where SDL gives the keyboard to every window it shows (reported).
+                if (SDL_Window* keyboard = SDL_GetKeyboardFocus())
+                    seen.keyboardOnPopup = (SDL_GetWindowFlags(keyboard) & SDL_WINDOW_POPUP_MENU) != 0 ? 1 : 0;
 #endif
                 // The pointer is on the last item, which is below the window of the stage if the list reaches there.
                 const geometry::Point2D last(60, overhangs.empty() ? 0 : overhangs.front().bounds.getMaxY() - 8);
@@ -189,6 +194,8 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
         std::printf("the platform has no windows for popups; the list stays inside its stage\n");
 #if defined(CNAUI_TEST_HAS_SDL3)
     EXPECT_EQ(seen.windowsWithList - seen.windowsBefore, seen.overhangs);
+    if (seen.overhangs == 1)
+        EXPECT_NE(seen.keyboardOnPopup, 1);
     EXPECT_EQ(seen.windows - seen.afterClosing, 1);
     EXPECT_TRUE(seen.dialogFrameless);
     // CNA's renderer for memory, which the tests use by default, has no window that SDL knows. With a real one,

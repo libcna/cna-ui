@@ -14,6 +14,8 @@
 #include <windows.h>
 #elif defined(__unix__) || defined(__APPLE__)
 #include <dlfcn.h>
+#include <optional>
+#include <utility>
 #endif
 
 namespace cnaui::cna::native
@@ -107,14 +109,11 @@ namespace cnaui::cna::native
         void* target = sdlWindow(platform, window);
         return target != nullptr && sdl().raise != nullptr && sdl().raise(target);
     }
-    bool takeLostKeyboard(const Window& window)
-    {
 #if defined(__unix__) && !defined(__APPLE__)
-        // Xlib itself: SDL only asks the window manager, and there is none where this is needed. The library is the
-        // one that SDL has loaded.
-        const auto handle = window.GetNativeHandle();
-        if (handle.system != CNA::Platform::NativeWindowSystem::X11 || handle.display == nullptr || handle.windowId == 0)
-            return false;
+    namespace
+    {
+        /// Xlib itself: SDL only asks the window manager, and there is none where this is needed. The library is the
+        /// one that SDL has loaded.
         struct Xlib
         {
             int (*getFocus)(void*, unsigned long*, int*) = nullptr;
@@ -134,29 +133,77 @@ namespace cnaui::cna::native
                     setErrorHandler = reinterpret_cast<decltype(setErrorHandler)>(::dlsym(library, "XSetErrorHandler"));
                 }
             }
+            [[nodiscard]] bool works() const { return getFocus != nullptr && setFocus != nullptr && sync != nullptr && setErrorHandler != nullptr; }
         };
-        static const Xlib x;
-        if (x.getFocus == nullptr || x.setFocus == nullptr || x.sync == nullptr || x.setErrorHandler == nullptr)
+        const Xlib& xlib()
+        {
+            static const Xlib x;
+            return x;
+        }
+        /// The display and window of X11, or nothing.
+        std::optional<std::pair<void*, unsigned long>> x11Window(const Window& window)
+        {
+            const auto handle = window.GetNativeHandle();
+            if (handle.system != CNA::Platform::NativeWindowSystem::X11 || handle.display == nullptr || handle.windowId == 0 || !xlib().works())
+                return std::nullopt;
+            return std::pair{handle.display, static_cast<unsigned long>(handle.windowId)};
+        }
+        unsigned long focusOf(void* display)
+        {
+            unsigned long focused = 0;
+            int revert = 0;
+            xlib().getFocus(display, &focused, &revert);
+            return focused;
+        }
+        void focus(void* display, unsigned long window)
+        {
+            // A window that is going away at this moment cannot take the keyboard; that must not end the program.
+            const auto& x = xlib();
+            x.sync(display, 0);
+            const auto before = x.setErrorHandler([](void*, void*) { return 0; });
+            constexpr int revertToParent = 2;
+            x.setFocus(display, window, revertToParent, 0);
+            x.sync(display, 0);
+            x.setErrorHandler(before);
+        }
+    }
+#endif
+    bool takeLostKeyboard(const Window& window)
+    {
+#if defined(__unix__) && !defined(__APPLE__)
+        const auto target = x11Window(window);
+        if (!target)
             return false;
-        unsigned long focused = 0;
-        int revert = 0;
-        x.getFocus(handle.display, &focused, &revert);
+        const unsigned long focused = focusOf(target->first);
         constexpr unsigned long none = 0, pointerRoot = 1;
         // The root window has it after a window went away that had taken it from another one of ours: nobody then.
-        const bool root = x.rootWindow != nullptr && focused == x.rootWindow(handle.display);
+        const bool root = xlib().rootWindow != nullptr && focused == xlib().rootWindow(target->first);
         if (focused != none && focused != pointerRoot && !root)
             return false;
-        // A window that is going away at this moment cannot take the keyboard; that must not end the program.
-        x.sync(handle.display, 0);
-        const auto before = x.setErrorHandler([](void*, void*) { return 0; });
-        constexpr int revertToParent = 2;
-        x.setFocus(handle.display, static_cast<unsigned long>(handle.windowId), revertToParent, 0);
-        x.sync(handle.display, 0);
-        x.setErrorHandler(before);
+        focus(target->first, target->second);
         return true;
 #else
         (void)window;
         return false;
+#endif
+    }
+    bool hasKeyboard(const Window& window)
+    {
+#if defined(__unix__) && !defined(__APPLE__)
+        const auto target = x11Window(window);
+        return target && focusOf(target->first) == target->second;
+#else
+        (void)window;
+        return false;
+#endif
+    }
+    void giveKeyboard(const Window& window)
+    {
+#if defined(__unix__) && !defined(__APPLE__)
+        if (const auto target = x11Window(window))
+            focus(target->first, target->second);
+#else
+        (void)window;
 #endif
     }
     bool setOwner(const Platform& platform, Window& window, Window& owner, bool modal)
