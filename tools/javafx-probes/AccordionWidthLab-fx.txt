@@ -1,0 +1,38 @@
+animated=true expanded=-1 before show: accordion pref 0.0x0.0 width 0.0
+  General expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+  Address expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+animated=true expanded=-1 after show: accordion pref 269.0x48.0 width 269.0
+  General expanded=false pref 269.0x24.0 min 89.0 width 269.0 content pref 267.0 content width 267.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 269.0 content pref 267.0 content width 267.0
+animated=true expanded=-1 scene 269.0x48.0
+animated=true expanded=0 before show: accordion pref 0.0x0.0 width 0.0
+  General expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+  Address expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+animated=true expanded=0 after show: accordion pref 269.0x117.0 width 269.0
+  General expanded=true pref 269.0x93.0 min 89.0 width 269.0 content pref 267.0 content width 267.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 269.0 content pref 267.0 content width 267.0
+animated=true expanded=0 scene 269.0x117.0
+animated=false expanded=-1 before show: accordion pref 0.0x0.0 width 0.0
+  General expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+  Address expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+animated=false expanded=-1 after show: accordion pref 269.0x48.0 width 269.0
+  General expanded=false pref 269.0x24.0 min 89.0 width 269.0 content pref 267.0 content width 267.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 269.0 content pref 267.0 content width 267.0
+animated=false expanded=-1 scene 269.0x48.0
+animated=false expanded=0 before show: accordion pref 0.0x0.0 width 0.0
+  General expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+  Address expanded=true pref 0.0x0.0 min 0.0 width 0.0 content pref 0.0 content width 0.0
+animated=false expanded=0 after show: accordion pref 269.0x117.0 width 269.0
+  General expanded=true pref 269.0x93.0 min 89.0 width 269.0 content pref 267.0 content width 267.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 269.0 content pref 267.0 content width 267.0
+animated=false expanded=0 scene 269.0x117.0
+alone titled pane: pref 269.0 scene 269.0x93.0 content pref 267.0
+collapsed titled pane: pref 269.0 scene 269.0x24.0
+datepicker styled=false: accordion pref 280.0x111.0 width 280.0
+  General expanded=true pref 280.0x87.0 min 89.0 width 280.0 content pref 278.0 content width 278.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 280.0 content pref 267.0 content width 278.0
+  scene 280.0x111.0 grid pref 278.0 grid width 278.0 label pref 75.1689453125 width 76.0 date pref 181.248046875 width 182.0 accordion insets Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] min 90.0x111.0 max 1.7976931348623157E308
+datepicker styled=true: accordion pref 280.0x145.0 width 280.0
+  General expanded=true pref 280.0x87.0 min 89.0 width 246.0 content pref 278.0 content width 244.0
+  Address expanded=false pref 269.0x24.0 min 90.0 width 246.0 content pref 267.0 content width 244.0
+  scene 280.0x145.0 grid pref 278.0 grid width 244.0 label pref 75.1689453125 width 59.0 date pref 181.248046875 width 165.0 accordion insets Insets [top=17.0, right=17.0, bottom=17.0, left=17.0] min 124.0x145.0 max 1.7976931348623157E308

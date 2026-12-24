@@ -129,6 +129,26 @@ TEST_F(Panes, TitledPaneAndAccordion)
     EXPECT_EQ(accordion->getExpandedPane(), nullptr);
 }
 
+TEST_F(Panes, AccordionPrefWidthLeavesOutItsInsetsLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/AccordionWidthLab): the preferred width of an Accordion is that of its widest
+    // pane, whatever its padding and border; its least width and its preferred height do add them. A padded
+    // Accordion as the root of a scene therefore gives its panes less than they want.
+    auto one = std::make_shared<TitledPane>("one", box(200, 50)), two = std::make_shared<TitledPane>("two", box(120, 70));
+    auto accordion = std::make_shared<Accordion>(one, two);
+    accordion->setExpandedPane(one);
+    show(accordion);
+    const double paneWidth = one->prefWidth(-1), paneMin = std::max(one->minWidth(-1), two->minWidth(-1));
+    const double plainHeight = accordion->prefHeight(-1);
+    EXPECT_EQ(accordion->prefWidth(-1), paneWidth);
+    accordion->setStyle("-fx-padding: 10; -fx-border-style: solid inside; -fx-border-width: 2; -fx-border-insets: 5; -fx-border-color: blue;");
+    frame();
+    EXPECT_EQ(accordion->getInsets().getLeft(), 17);
+    EXPECT_EQ(accordion->prefWidth(-1), paneWidth);
+    EXPECT_EQ(accordion->minWidth(-1), paneMin + 34);
+    EXPECT_EQ(accordion->prefHeight(-1), plainHeight + 34);
+}
+
 TEST_F(Panes, TabSelection)
 {
     auto a = std::make_shared<Tab>("a", box()), b = std::make_shared<Tab>("b", box(200, 80)), c = std::make_shared<Tab>("c");

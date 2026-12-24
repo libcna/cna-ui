@@ -523,12 +523,14 @@ namespace cnaui::scene::control
                 }));
                 rebuild();
             }
-            [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override
+            // As in JavaFX 21, the widest pane without the insets of the Accordion: a padded Accordion gives its
+            // panes less than they want (its least width and its heights do add the insets).
+            [[nodiscard]] double computePrefWidth(double, double, double, double, double) const override
             {
                 double width = 0;
                 for (const auto& pane : getSkinnable().getPanes())
                     width = std::max(width, pane->prefWidth(-1));
-                return l + width + r;
+                return width;
             }
             [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override
             {
