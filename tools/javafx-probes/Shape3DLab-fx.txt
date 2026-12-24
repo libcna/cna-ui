@@ -1,0 +1,99 @@
+Shape3DLab.java:21: warning: [removal] DEFAULT_SIZE in Box has been deprecated and marked for removal
+        System.out.println("Box.DEFAULT_SIZE " + Box.DEFAULT_SIZE);
+                                                    ^
+1 warning
+Dec 24, 2026 7:03:56 PM javafx.scene.paint.Material <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Box(): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] layout BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] typeSelector Box styleClass  pickOnBounds false depthTest INHERIT
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Box(100, 50, 20): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:-50.0, minY:-25.0, minZ:-10.0, width:100.0, height:50.0, depth:20.0, maxX:50.0, maxY:25.0, maxZ:10.0] layout BoundingBox [minX:-50.0, minY:-25.0, minZ:-10.0, width:100.0, height:50.0, depth:20.0, maxX:50.0, maxY:25.0, maxZ:10.0] typeSelector Box styleClass  pickOnBounds false depthTest INHERIT
+Box.DEFAULT_SIZE 2.0
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] layout BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] typeSelector Sphere styleClass  pickOnBounds false depthTest INHERIT
+Sphere() divisions 64 radius 1.0
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, -1) divisions 1
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 0) divisions 1
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 1) divisions 1
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 2) divisions 2
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 3) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 5) divisions 5
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 7) divisions 7
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(50, 64) divisions 64
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] layout BoundingBox [minX:-1.0, minY:-1.0, minZ:-1.0, width:2.0, height:2.0, depth:2.0, maxX:1.0, maxY:1.0, maxZ:1.0] typeSelector Cylinder styleClass  pickOnBounds false depthTest INHERIT
+Cylinder() divisions 64 radius 1.0 height 2.0
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, -1) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 0) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 1) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 2) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 3) divisions 3
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 5) divisions 5
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Cylinder(50, 100, 64) divisions 64
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Box(-10, 20, 30): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] typeSelector Box styleClass  pickOnBounds false depthTest INHERIT
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Sphere(-5): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] typeSelector Sphere styleClass  pickOnBounds false depthTest INHERIT
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+MeshView(): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] typeSelector MeshView styleClass  pickOnBounds false depthTest INHERIT
+MeshView() mesh null
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Mesh <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+TriangleMesh() format POINT_TEXCOORD sizes point 3 normal 3 texCoord 2 face 6
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Mesh <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+TriangleMesh(POINT_NORMAL_TEXCOORD) face 9 format POINT_NORMAL_TEXCOORD offsets point 0 normal 1 texCoord 2 size 3
+POINT_TEXCOORD offsets point 0 normal -1 texCoord 1 size 2
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+MeshView(triangle): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:100.0, height:50.0, depth:30.0, maxX:100.0, maxY:50.0, maxZ:30.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:100.0, height:50.0, depth:30.0, maxX:100.0, maxY:50.0, maxZ:30.0] typeSelector MeshView styleClass  pickOnBounds false depthTest INHERIT
+after a point moved: BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:100.0, height:50.0, depth:30.0, maxX:100.0, maxY:50.0, maxZ:30.0]
+with a bad face: BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:100.0, height:50.0, depth:30.0, maxX:100.0, maxY:50.0, maxZ:30.0] smoothing groups 0
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Mesh <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+MeshView(a point no face uses): material null drawMode FILL cullFace BACK bounds BoundingBox [minX:-500.0, minY:-500.0, minZ:-500.0, width:510.0, height:510.0, depth:500.0, maxX:10.0, maxY:10.0, maxZ:0.0] layout BoundingBox [minX:-500.0, minY:-500.0, minZ:-500.0, width:510.0, height:510.0, depth:500.0, maxX:10.0, maxY:10.0, maxZ:0.0] typeSelector MeshView styleClass  pickOnBounds false depthTest INHERIT
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+turned box in parent BoundingBox [minX:-15.0, minY:-10.0, minZ:-8.881784197001252E-16, width:30.0, height:20.0, depth:10.0, maxX:15.0, maxY:10.0, maxZ:10.0]
+Dec 24, 2026 7:03:56 PM javafx.scene.shape.Shape3D <init>
+WARNING: System can't support ConditionalFeature.SCENE3D
+group of a box BoundingBox [minX:-5.0, minY:-5.0, minZ:-5.0, width:10.0, height:10.0, depth:10.0, maxX:5.0, maxY:5.0, maxZ:5.0]
