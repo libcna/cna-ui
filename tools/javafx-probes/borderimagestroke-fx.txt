@@ -1,0 +1,2 @@
+stroke alone: border images 0, strokes 1, pixel on the stroke at 50,0 0x000000ff, at 0,35 0x000000ff
+stroke and image: border images 1, strokes 1, pixel on the stroke at 50,0 0xffffffff, at 0,35 0xffffffff

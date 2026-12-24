@@ -335,3 +335,22 @@ TEST(Backgrounds, VerticalRadiiInCss)
     EXPECT_EQ(radii.getTopRightVerticalRadius(), 6);
     EXPECT_EQ(radii.getBottomRightVerticalRadius(), 5);
 }
+
+// JavaFX 21, tools/javafx-probes/BorderImageStrokeLab.java (borderimagestroke-fx.txt), found with BorderImageTest of Learn
+// JavaFX 17: a border with an image that has loaded draws the image alone, not its strokes.
+TEST(Borders, AnImageTakesThePlaceOfTheStrokesLikeJavaFX)
+{
+    const BorderStroke black(Color::BLACK, BorderStrokeStyle::SOLID, CornerRadii::EMPTY, BorderWidths(1));
+    const BorderImage image(nineParts(), BorderWidths(3), Insets(5), BorderWidths(3), false, BorderRepeat::STRETCH, BorderRepeat::STRETCH);
+    auto strokeAlone = std::make_shared<Region>();
+    strokeAlone->setBorder(Border(black));
+    auto both = std::make_shared<Region>();
+    both->setBorder(Border({black}, {image}));
+    // stroke alone: the pixels on the line are black; stroke and image: white
+    EXPECT_EQ(picture(strokeAlone, 20, 14).substr(0, 21), "####################\n");
+    EXPECT_EQ(picture(both, 20, 14).substr(0, 21), "....................\n");
+    auto broken = std::make_shared<Region>();
+    broken->setBorder(Border({black}, {BorderImage(std::make_shared<cnaui::scene::image::Image>("/nowhere/missing.png"), BorderWidths(3), Insets(5), BorderWidths(3),
+                                                   false, BorderRepeat::STRETCH, BorderRepeat::STRETCH)}));
+    EXPECT_EQ(picture(broken, 20, 14).substr(0, 21), "####################\n"); // an image that did not load draws nothing
+}

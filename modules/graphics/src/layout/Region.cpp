@@ -982,7 +982,11 @@ namespace cnaui::scene::layout
         }
         for (const auto& image : getBackground().getImages())
             paintImage(painter, image, w, h);
-        for (const auto& stroke : getBorder().getStrokes())
+        // A border image that has loaded takes the place of the strokes, as in JavaFX 21 (BorderImageStrokeLab).
+        const bool imageShown = std::ranges::any_of(getBorder().getImages(), [](const BorderImage& image) {
+            return image.getImage() != nullptr && !image.getImage()->isError() && image.getImage()->getWidth() > 0;
+        });
+        for (const auto& stroke : imageShown ? std::vector<BorderStroke>() : getBorder().getStrokes())
         {
             if (outline_.empty())
             {
