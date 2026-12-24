@@ -34,3 +34,23 @@ picking. What `BasicEffect` cannot express is approximated and listed in `docs/a
 more than one point or spot light on a shape (the nearest is the punctual one, others become directional from the
 shape's center), the specular, bump and self-illumination maps, and the attenuation of JavaFX lights beyond what the
 punctual light has. 3D inside a layer is drawn by the processor, as 2D is there.
+
+## Amendment: what came of it (2026-12-24)
+
+Built so far, and decided for what comes next, where it differs from the plan above:
+
+- **Views in the `DrawList`.** A scene or sub-scene with a `PerspectiveCamera` or a depth buffer adds a view: the
+  projection of its camera, measured against JavaFX (`tools/javafx-probes/ProjectionLab`, `ParallelClipLab`), and a
+  scissor box. Triangles in space (`Vertex3D`: position, texture coordinates, colour) are drawn in a view with or
+  without the depth test. CNA's renderer draws them with `AlphaTestEffect`, so that what is transparent hides nothing,
+  as in JavaFX (`DepthLab`); CNAUI's software renderer clips, projects and depth-tests them on the processor.
+- **2D in space** is painted into a picture per plane by the processor and drawn as one rectangle in space, as JavaFX
+  draws a 2D node in a 3D scene.
+- **Decided, not built yet: light is computed per vertex by the processor, by the formulas of JavaFX**, not by
+  `BasicEffect`. Measured
+  (`DefaultLightLab`): without lights JavaFX lights a shape from the eye of the camera, with no ambient part, and its
+  highlight is Phong's (R·V)^power, while `BasicEffect` has Blinn's (N·H)^power, directional lights only, and the
+  point light of `PunctualLightEXT`, which not every renderer of CNA executes. Lit colours per vertex reach every
+  renderer the same way and give the processor the same picture as the device. Large flat faces are divided finely
+  enough that the light across them is close to JavaFX's per-pixel light; the highlight is drawn in a second,
+  added pass. The device still transforms, clips, rasterises and depth-tests everything.

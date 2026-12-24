@@ -24,35 +24,74 @@ namespace cnaui::detail
         ++revision_;
     }
 
+    Matrix4 Matrix4::operator*(const Matrix4& inner) const
+    {
+        Matrix4 r;
+        for (std::size_t row = 0; row < 4; ++row)
+            for (std::size_t column = 0; column < 4; ++column)
+            {
+                double sum = 0;
+                for (std::size_t k = 0; k < 4; ++k)
+                    sum += m[row * 4 + k] * inner.m[k * 4 + column];
+                r.m[row * 4 + column] = sum;
+            }
+        return r;
+    }
+
+    std::array<double, 4> Matrix4::transform(double x, double y, double z) const
+    {
+        std::array<double, 4> r{};
+        for (std::size_t row = 0; row < 4; ++row)
+            r[row] = m[row * 4] * x + m[row * 4 + 1] * y + m[row * 4 + 2] * z + m[row * 4 + 3];
+        return r;
+    }
+
     void DrawList::clear()
     {
         vertices.clear();
+        vertices3D.clear();
         indices.clear();
         batches.clear();
+        views.clear();
     }
 
     DrawBatch& DrawList::batchFor(const TexturePtr& texture, std::size_t vertexCount, DrawMode mode)
     {
         constexpr std::size_t limit = 65535;
         if (batches.empty() || batches.back().texture != texture || batches.back().mode != mode || batches.back().vertexCount + vertexCount > limit)
-            batches.push_back({texture, static_cast<std::uint32_t>(vertices.size()), 0, static_cast<std::uint32_t>(indices.size()), 0, mode});
+            batches.push_back({texture, static_cast<std::uint32_t>(mode.view >= 0 ? vertices3D.size() : vertices.size()), 0, static_cast<std::uint32_t>(indices.size()), 0, mode});
         return batches.back();
+    }
+
+    namespace
+    {
+        template <typename Corner>
+        void addFan(DrawList& list, std::vector<Corner>& into, const TexturePtr& texture, const Corner* polygon, std::size_t count, DrawMode mode)
+        {
+            if (count < 3)
+                return;
+            auto& batch = list.batchFor(texture, count, mode);
+            const auto base = batch.vertexCount;
+            into.insert(into.end(), polygon, polygon + count);
+            for (std::size_t i = 2; i < count; ++i)
+            {
+                list.indices.push_back(static_cast<std::uint16_t>(base));
+                list.indices.push_back(static_cast<std::uint16_t>(base + i - 1));
+                list.indices.push_back(static_cast<std::uint16_t>(base + i));
+            }
+            batch.vertexCount += static_cast<std::uint32_t>(count);
+            batch.indexCount += static_cast<std::uint32_t>((count - 2) * 3);
+        }
+    }
+
+    void DrawList::addPolygon(const TexturePtr& texture, const Vertex3D* polygon, std::size_t count, DrawMode mode)
+    {
+        addFan(*this, vertices3D, texture, polygon, count, mode);
     }
 
     void DrawList::addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count, DrawMode mode)
     {
-        if (count < 3)
-            return;
-        auto& batch = batchFor(texture, count, mode);
-        const auto base = batch.vertexCount;
-        vertices.insert(vertices.end(), polygon, polygon + count);
-        for (std::size_t i = 2; i < count; ++i)
-        {
-            indices.push_back(static_cast<std::uint16_t>(base));
-            indices.push_back(static_cast<std::uint16_t>(base + i - 1));
-            indices.push_back(static_cast<std::uint16_t>(base + i));
-        }
-        batch.vertexCount += static_cast<std::uint32_t>(count);
-        batch.indexCount += static_cast<std::uint32_t>((count - 2) * 3);
+        mode.view = -1;
+        addFan(*this, vertices, texture, polygon, count, mode);
     }
 }

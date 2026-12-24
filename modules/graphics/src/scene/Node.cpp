@@ -848,6 +848,14 @@ namespace cnaui::scene
             return;
         const detail::Painter::Scope scope(painter);
         painter.concat(getLocalToParentTransform());
+        renderInPlace(painter);
+    }
+
+    void Node::renderInPlace(detail::Painter& painter) const
+    {
+        if (!isVisible() || getOpacity() <= 0)
+            return;
+        const detail::Painter::Scope scope(painter);
         const Bounds& bounds = getBoundsInLocal();
         if (bounds.isEmpty() || painter.isHidden(bounds))
             return;

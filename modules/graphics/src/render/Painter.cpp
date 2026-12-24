@@ -185,11 +185,21 @@ namespace cnaui::detail
         state_.clipBounds = deviceBounds;
     }
 
+    namespace
+    {
+        /// Where @p local lies on the device, or in a layer, which are flat: what z it is at does not matter.
+        Bounds onDevice(const Matrix& m, const Bounds& local)
+        {
+            const Bounds box = m.transform(local);
+            return box.isEmpty() ? box : Bounds(box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight());
+        }
+    }
+
     double Painter::deviceScale() const { return std::sqrt(std::abs(state_.transform.determinant())); }
 
     bool Painter::isHidden(const Bounds& local) const
     {
-        const Bounds device = state_.transform.transform(local).expanded(1);
+        const Bounds device = onDevice(state_.transform, local).expanded(1);
         return state_.opacity <= 0 || state_.clipBounds.isEmpty() || !device.intersects(state_.clipBounds);
     }
 
@@ -198,7 +208,7 @@ namespace cnaui::detail
         const auto& m = state_.transform;
         if (m.isAxisAligned() && state_.clipPolygon.empty())
         {
-            const Bounds d = m.transform(local);
+            const Bounds d = onDevice(m, local);
             state_.clipBounds = state_.clipBounds.intersected(
                 Bounds::ofCorners(std::round(d.getMinX()), std::round(d.getMinY()), std::round(d.getMaxX()), std::round(d.getMaxY())));
             return;
@@ -560,7 +570,7 @@ namespace cnaui::detail
         const Source source = sourceFor(paint, paintBounds);
         const auto& m = state_.transform;
         if (m.isAxisAligned())
-            return fillDeviceRect(m.transform(rect), source);
+            return fillDeviceRect(onDevice(m, rect), source);
         fillConvex({m.transform({rect.getMinX(), rect.getMinY()}), m.transform({rect.getMaxX(), rect.getMinY()}), m.transform({rect.getMaxX(), rect.getMaxY()}),
                     m.transform({rect.getMinX(), rect.getMaxY()})},
                    source);
@@ -842,6 +852,88 @@ namespace cnaui::detail
         emit(region.texture, quad, 4);
     }
 
+    namespace
+    {
+        /// What a list has in space, for the hash of a picture made of it.
+        void addSpace(Hash& hash, const DrawList& list)
+        {
+            for (const auto& v : list.vertices3D)
+                hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.x)) << 32 | std::bit_cast<std::uint32_t>(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.z)))
+                    .add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
+            for (const auto& batch : list.batches)
+                hash.add(batch.mode.view).add(static_cast<int>(batch.mode.depthTest));
+            for (const auto& view : list.views)
+            {
+                for (const double e : view.toDevice.m)
+                    hash.add(e);
+                hash.add(view.scissor.getMinX()).add(view.scissor.getMinY()).add(view.scissor.getWidth()).add(view.scissor.getHeight());
+            }
+        }
+    }
+
+    int Painter::addView(const Matrix4& toLocal, const Bounds& area)
+    {
+        const Matrix& m = state_.transform;
+        // The plane of the device: x and y as the painter places them, z and w as they are.
+        const Matrix4 toDevice{{m.getMxx(), m.getMxy(), 0, m.getTx(), m.getMyx(), m.getMyy(), 0, m.getTy(), 0, 0, 1, 0, 0, 0, 0, 1}};
+        Bounds scissor = onDevice(m, area).intersected(state_.clipBounds);
+        if (scissor.isEmpty())
+            scissor = Bounds(0, 0, 0, 0);
+        target_.views.push_back({toDevice * toLocal, scissor});
+        return static_cast<int>(target_.views.size()) - 1;
+    }
+
+    void Painter::drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth)
+    {
+        if (!texture || state_.opacity <= 0)
+            return;
+        std::vector<Vertex3D> tinted(corners, corners + count);
+        if (state_.opacity < 1)
+            for (auto& corner : tinted)
+            {
+                const auto part = [&](int shift) { return static_cast<std::uint32_t>(std::lround(((corner.color >> shift) & 255) * state_.opacity)); };
+                corner.color = packPixel(part(0), part(8), part(16), part(24));
+            }
+        DrawMode mode;
+        mode.smooth = smooth;
+        mode.view = view;
+        mode.depthTest = depthTest;
+        target_.addPolygon(texture, tinted.data(), tinted.size(), mode);
+    }
+
+    TexturePtr Painter::paintImage(int width, int height, const Matrix& toImage, const std::function<void(Painter&)>& paint) const
+    {
+        if (width <= 0 || height <= 0)
+            return nullptr;
+        DrawList list;
+        {
+            Painter painter(list, Bounds(0, 0, width, height), outputScale_);
+            painter.state_.transform = toImage;
+            paint(painter);
+        }
+        if (list.batches.empty())
+            return nullptr;
+        Hash hash;
+        hash.add(6).add(width).add(height);
+        const auto rounded = [](float v) { return static_cast<int>(std::lround(v * 256)); };
+        for (const auto& batch : list.batches)
+            hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(batch.texture.get()))).add(batch.texture->appendOnly() ? std::uint64_t(0) : batch.texture->revision()).add(static_cast<int>(batch.indexCount)).add(static_cast<int>(batch.mode.blend)).add(static_cast<int>(batch.mode.smooth));
+        for (const auto& v : list.vertices)
+            hash.add(rounded(v.x)).add(rounded(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
+        addSpace(hash, list);
+        const TextureRegion region = RenderCache::instance().cached(hash.value(), [&] {
+            Raster image(0, 0, width, height);
+            drawSoftware(list, image.pixels, width, height);
+            TextureRegion result;
+            result.width = width;
+            result.height = height;
+            result.u1 = result.v1 = 1;
+            result.texture = std::make_shared<TextureSource>(width, height, std::move(image.pixels));
+            return result;
+        });
+        return region.texture;
+    }
+
     void Painter::drawLayer(const Layer& layer, const std::function<void(Painter&)>& paint)
     {
         const auto& m = state_.transform;
@@ -853,10 +945,10 @@ namespace cnaui::detail
         const bool direct = layer.effect == nullptr || (m.getMxy() == 0 && m.getMyx() == 0 && m.getMxx() > 0 && std::abs(m.getMxx() - m.getMyy()) < 1e-9);
         const Matrix toLayer = direct ? m : Matrix::scaling(scale, scale), toTarget = direct ? Matrix() : m * Matrix::scaling(1 / scale, 1 / scale);
 
-        Bounds area = toLayer.transform(layer.content).expanded(1);
+        Bounds area = onDevice(toLayer, layer.content).expanded(1);
         const double reach = layer.effect != nullptr ? layer.effect->reach() * scale : 0;
         if (std::isfinite(reach))
-            area = area.intersected((direct ? state_.clipBounds : toTarget.createInverse().transform(state_.clipBounds)).expanded(reach + 2));
+            area = area.intersected((direct ? state_.clipBounds : onDevice(toTarget.createInverse(), state_.clipBounds)).expanded(reach + 2));
         constexpr double limit = 4096;
         const int left = static_cast<int>(std::floor(area.getMinX())), top = static_cast<int>(std::floor(area.getMinY()));
         const int width = static_cast<int>(std::ceil(std::min(area.getMaxX(), left + limit))) - left, height = static_cast<int>(std::ceil(std::min(area.getMaxY(), top + limit))) - top;
@@ -878,6 +970,7 @@ namespace cnaui::detail
                 hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(batch.texture.get()))).add(batch.texture->appendOnly() ? std::uint64_t(0) : batch.texture->revision()).add(static_cast<int>(batch.indexCount)).add(static_cast<int>(batch.mode.blend)).add(static_cast<int>(batch.mode.smooth));
             for (const auto& v : list.vertices)
                 hash.add(rounded(v.x)).add(rounded(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
+            addSpace(hash, list);
         };
         DrawList content, mask;
         record(content, paint);

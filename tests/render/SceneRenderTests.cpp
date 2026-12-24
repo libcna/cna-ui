@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/PerspectiveCamera.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
@@ -206,5 +207,45 @@ TEST_F(SceneRender, BlendModesWorkOnBothProfiles)
         EXPECT_NEAR(picture.red(50, 20), 228, 2);
         EXPECT_NEAR(picture.green(50, 20), 178, 2);
         EXPECT_NEAR(picture.blue(50, 20), 255, 2);
+    }
+}
+
+TEST_F(SceneRender, ThroughACameraWithADepthBufferLikeJavaFX)
+{
+    // tools/javafx-probes/DepthLab and ProjectionLab, drawn by CNA: what is nearer hides what is farther, the
+    // transparent corner of a circle's box hides nothing, and a square at z 100 is smaller, towards the middle.
+    for (const bool perspective : {false, true})
+    {
+        auto near = std::make_shared<shape::Rectangle>(50, 50, 100, 100);
+        near->setFill(Color::RED);
+        near->setTranslateZ(-50);
+        auto far = std::make_shared<shape::Rectangle>(100, 100, 100, 100);
+        far->setFill(Color::BLUE);
+        auto ring = std::make_shared<shape::Circle>(275, 75, 50, Color::GREEN);
+        ring->setTranslateZ(-50);
+        auto behind = std::make_shared<shape::Rectangle>(225, 25, 100, 100);
+        behind->setFill(Color::ORANGE);
+        auto small = std::make_shared<shape::Rectangle>(100, 170, 100, 100);
+        small->setFill(Color::RED);
+        small->setTranslateZ(100);
+        Scene scene(std::make_shared<Group>(near, far, ring, behind, small), 400, 300, true);
+        scene.setFill(Color::WHITE);
+        if (perspective)
+            scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        const auto picture = paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true);
+        const std::string how = perspective ? "perspective" : "parallel";
+        EXPECT_GT(picture.red(125, 125), 250) << how;
+        EXPECT_LT(picture.blue(125, 125), 5) << how;
+        EXPECT_GT(picture.blue(180, 180), 250) << how;
+        EXPECT_GT(picture.red(232, 32), 250) << how; // orange behind the transparent corner
+        EXPECT_GT(picture.green(232, 32), 150) << how;
+        EXPECT_LT(picture.blue(232, 32), 50) << how; // not the white of the scene
+        EXPECT_GT(picture.green(275, 75), 100) << how; // the circle
+        EXPECT_LT(picture.red(275, 75), 5) << how;
+        // ProjectionLab at z 100: 100 .. 199 flat, 115,108 .. 199,191 in perspective (here at y 170 .. 270: 3 lower down,
+        // 23 above the middle, and so on); only its left edge is looked at.
+        EXPECT_GT(picture.red(perspective ? 117 : 102, 220), 250) << how;
+        EXPECT_GT(picture.green(perspective ? 113 : 98, 220), 250) << how;
     }
 }

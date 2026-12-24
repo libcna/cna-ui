@@ -119,9 +119,14 @@ page describes what is different although the name is the same.
   for a point outside of it that a child contains. An empty box stays empty when it is transformed.
 - **3D is being built** (decision 18, `HANDOFF.md` section 8). Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
   three dimensions (`tests/unit/Transform3DTests.cpp`, `Node3DTests.cpp`); JavaFX computes bounds in floats, CNAUI in doubles. Cameras,
-  `Scene`'s depth buffer and `SubScene` exist with the values of JavaFX (`tests/unit/SubSceneTests.cpp`), but nothing is drawn through a
-  camera or a depth buffer yet: a scene looks as through a `ParallelCamera` without one. A `SubScene` has no `userAgentStylesheet` of its
-  own, and selectors of descendants do not reach from outside into it.
+  `Scene`'s depth buffer and `SubScene` have the values of JavaFX (`tests/unit/SubSceneTests.cpp`). A scene or sub-scene with a
+  `PerspectiveCamera` or a depth buffer is drawn through them where JavaFX draws (`tests/unit/ProjectionTests.cpp`: within a pixel, two
+  close to the eye; `tests/render/SceneRenderTests.cpp` on the graphics device): what lies in one plane, and a node with an effect or a
+  clip, is painted into a picture by the processor and drawn in space by the device; what is transparent in it hides nothing, as in
+  JavaFX. Blend modes of the parents that are gone through are left out. Without a perspective camera or a depth buffer a scene is drawn
+  flat, also what JavaFX leaves out for being farther than half the larger side of the scene. A turned `SubScene` cuts its content to
+  the box around it. Picking does not yet go through a perspective camera. A `SubScene` has no `userAgentStylesheet` of its own, and
+  selectors of descendants do not reach from outside into it.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those

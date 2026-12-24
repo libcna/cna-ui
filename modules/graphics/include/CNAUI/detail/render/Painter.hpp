@@ -168,6 +168,14 @@ namespace cnaui::detail
         void drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target, bool smooth = true);
         void drawGlyph(const std::shared_ptr<FontFace>& face, std::uint32_t glyph, double size, double x, double baseline, const scene::paint::Paint& paint,
                        const Bounds& paintBounds);
+        /// A view into space whose points @p toLocal takes to homogeneous coordinates of the local space, shown in @p area
+        /// of it: the index to draw in it with drawPolygon3D().
+        [[nodiscard]] int addView(const Matrix4& toLocal, const Bounds& area);
+        /// A polygon in space in a view of addView(), with the opacity of the painter.
+        void drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth = true);
+        /// Paints into a picture of width × height whose pixels @p toImage maps the local space to; kept as long as
+        /// the same is painted. Nothing if nothing is painted.
+        [[nodiscard]] TexturePtr paintImage(int width, int height, const Matrix& toImage, const std::function<void(Painter&)>& paint) const;
         /// A soft rounded box, the shadow of a rectangle. @p radius is the blur reach outside it.
         void drawBoxShadow(const Bounds& rect, double cornerRadius, double radius, const scene::paint::Color& color);
 

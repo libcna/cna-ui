@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "CNAUI/detail/render/DrawList.hpp"
+#include "Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
 #include "Microsoft/Xna/Framework/Graphics/Texture2D.hpp"
@@ -39,7 +40,10 @@ namespace cnaui::cna
 
         Microsoft::Xna::Framework::Graphics::GraphicsDevice& device_;
         Microsoft::Xna::Framework::Graphics::BasicEffect effect_;
+        /// For triangles in space: what is transparent neither shows nor hides what is behind, as in JavaFX.
+        Microsoft::Xna::Framework::Graphics::AlphaTestEffect spaceEffect_;
         Microsoft::Xna::Framework::Graphics::VertexDeclaration layout_;
+        Microsoft::Xna::Framework::Graphics::VertexDeclaration spaceLayout_; ///< of the triangles in space
         std::unordered_map<const detail::TextureSource*, Uploaded> textures_;
     };
 }

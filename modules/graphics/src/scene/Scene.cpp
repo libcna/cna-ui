@@ -2,6 +2,8 @@
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
 
+#include "SpaceRenderer.hpp"
+
 #include "TouchGestures.hpp"
 
 #include "CNAUI/detail/UiHost.hpp"
@@ -232,7 +234,10 @@ namespace cnaui::scene
         const auto content = [this](detail::Painter& p) {
             if (!overlay_)
                 p.fillRect({0, 0, getWidth(), getHeight()}, getFill());
-            attachedRoot_->render(p);
+            if (SpaceRenderer::needed(getCamera().get(), depthBuffer_))
+                SpaceRenderer::render(p, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_);
+            else
+                attachedRoot_->render(p);
         };
         // A graphics device cannot read the pixels that some blend modes need.
         if (attachedRoot_->needsBackdrop())

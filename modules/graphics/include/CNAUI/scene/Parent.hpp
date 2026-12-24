@@ -92,6 +92,7 @@ namespace cnaui::scene
         friend class Node;
         friend class Scene;
         friend class SubScene;
+        friend class SpaceRenderer;
         class ChildList final : public collections::ObservableList<NodePtr>
         {
         public:

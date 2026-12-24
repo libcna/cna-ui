@@ -1,0 +1,4 @@
+depth false perspective false: overlap ff0000ff near only ffff0000 far only ff0000ff box corner of the near circle ffffa500 circle ffffa500
+depth false perspective true: overlap ff0000ff near only ffff0000 far only ff0000ff box corner of the near circle ffffa500 circle ffffa500
+depth true perspective false: overlap ffff0000 near only ffff0000 far only ff0000ff box corner of the near circle ffffa500 circle ff008000
+depth true perspective true: overlap ffff0000 near only ffff0000 far only ff0000ff box corner of the near circle ffffa500 circle ff008000

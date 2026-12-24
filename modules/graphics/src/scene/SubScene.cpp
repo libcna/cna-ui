@@ -5,6 +5,7 @@
 
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "SpaceRenderer.hpp"
 
 namespace cnaui::scene
 {
@@ -99,7 +100,11 @@ namespace cnaui::scene
         painter.clip(area);
         if (const auto& fill = getFill(); !fill.isNull())
             painter.fillRect(area, fill);
-        if (attachedRoot_ && attachedRoot_->isVisible())
+        if (!attachedRoot_ || !attachedRoot_->isVisible())
+            return;
+        if (SpaceRenderer::needed(getCamera().get(), depthBuffer_))
+            SpaceRenderer::render(painter, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_);
+        else
             attachedRoot_->render(painter);
     }
 

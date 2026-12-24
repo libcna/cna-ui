@@ -413,6 +413,8 @@ namespace cnaui::scene
         [[nodiscard]] virtual bool clipsSimply() const { return false; }
         /// @internal Paints this node and everything below it.
         void render(detail::Painter& painter) const;
+        /// @internal The same in the coordinates of the node, without its own transforms.
+        void renderInPlace(detail::Painter& painter) const;
         /// @internal The innermost node at a point in the coordinates of the parent.
         [[nodiscard]] virtual Node* pick(Point2D inParent);
         /// @internal Children in no particular order of ownership; empty for leaves.
@@ -476,6 +478,7 @@ namespace cnaui::scene
         friend class input::Mnemonic;
         friend class Scene;
         friend class SubScene;
+        friend class SpaceRenderer;
         friend class detail::StyleEngine;
 
         /// Bounds that are computed when somebody asks and kept until something changes.
