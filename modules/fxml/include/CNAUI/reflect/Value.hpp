@@ -13,7 +13,7 @@
 #include "CNAUI/detail/Numbers.hpp"
 #include "CNAUI/event/Event.hpp"
 #include "CNAUI/event/EventHandler.hpp"
-#include "CNAUI/reflect/EnumNames.hpp"
+#include "CNAUI/detail/EnumNames.hpp"
 #include "CNAUI/scene/image/Image.hpp"
 #include "CNAUI/scene/paint/Paint.hpp"
 #include "CNAUI/scene/text/Font.hpp"

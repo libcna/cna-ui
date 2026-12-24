@@ -8,7 +8,7 @@
 #include <limits>
 
 #include "CNAUI/detail/JavaFormat.hpp"
-#include "CNAUI/reflect/EnumNames.hpp"
+#include "CNAUI/detail/EnumNames.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
 #include "CNAUI/scene/transform/Affine.hpp"
 

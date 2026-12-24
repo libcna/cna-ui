@@ -12,7 +12,7 @@
 #include <string>
 
 #include "CNAUI/detail/JavaFormat.hpp"
-#include "CNAUI/reflect/EnumNames.hpp"
+#include "CNAUI/detail/EnumNames.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 
 namespace cnaui::test

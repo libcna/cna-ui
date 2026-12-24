@@ -11,6 +11,7 @@
 #include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
 #include "CNAUI/scene/control/cell/ChoiceBoxListCell.hpp"
 #include "CNAUI/scene/control/cell/ComboBoxListCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldListCell.hpp"
@@ -374,6 +375,30 @@ TEST_F(Lists, SpinnerValues)
     EXPECT_EQ(names.getValue(), "b");
     names.decrement(5);
     EXPECT_EQ(names.getValue(), "a");
+}
+
+TEST_F(Lists, EnumeratorsShowTheirNamesLikeJavaFX)
+{
+    // JavaFX 21 shows an enum by its toString(), its name (Learn JavaFX 17, TabClosingTest: a ChoiceBox of
+    // TabClosingPolicy); one not among the first values of the enumeration shows its number. (The first enumerator is
+    // T(), which stands for null: docs/api-compatibility/differences.md, "No value".)
+    using Policy = TabPane::TabClosingPolicy;
+    auto box = std::make_shared<ChoiceBox<Policy>>(FXCollections::observableArrayList<Policy>(Policy::ALL_TABS, Policy::SELECTED_TAB, Policy::UNAVAILABLE));
+    box->setValue(Policy::ALL_TABS);
+    auto combo = std::make_shared<ComboBox<Policy>>(FXCollections::observableArrayList<Policy>(Policy::UNAVAILABLE));
+    combo->setValue(Policy::UNAVAILABLE);
+    auto list = std::make_shared<ListView<Policy>>(FXCollections::observableArrayList<Policy>(Policy::ALL_TABS));
+    show(std::make_shared<VBox>(box, combo, list));
+    const auto label = std::dynamic_pointer_cast<Label>(box->lookup(".label"));
+    ASSERT_NE(label, nullptr);
+    EXPECT_EQ(label->getText(), "ALL_TABS");
+    const auto shown = std::dynamic_pointer_cast<ListCell<Policy>>(combo->lookup(".list-cell"));
+    ASSERT_NE(shown, nullptr);
+    EXPECT_EQ(shown->getText(), "UNAVAILABLE");
+    const auto cell = std::dynamic_pointer_cast<ListCell<Policy>>(list->lookup(".list-cell"));
+    ASSERT_NE(cell, nullptr);
+    EXPECT_EQ(cell->getText(), "ALL_TABS");
+    EXPECT_EQ(cnaui::detail::itemText(static_cast<Policy>(200)), "200");
 }
 
 TEST(ChoiceBoxes, ShowingEvents)

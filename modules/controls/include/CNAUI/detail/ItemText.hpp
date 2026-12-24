@@ -6,9 +6,11 @@
 #include <string>
 #include <type_traits>
 
+#include "CNAUI/detail/EnumNames.hpp"
+
 namespace cnaui::detail
 {
-    /// What controls show for an item of any type: text as it is, numbers, the result of a
+    /// What controls show for an item of any type: text as it is, numbers, the name of an enumerator, the result of a
     /// toString() method (also behind a pointer) or of operator<<. Other types are shown empty,
     /// so the application needs a cell factory or a converter for them.
     template <typename T>
@@ -20,6 +22,12 @@ namespace cnaui::detail
             return item ? "true" : "false";
         else if constexpr (std::is_arithmetic_v<T>)
             return std::format("{}", item);
+        else if constexpr (std::is_enum_v<T>)
+        {
+            // as Java's Enum.toString(): the name; a value without one shows its number
+            const auto name = enumeratorNameOf(item);
+            return name.empty() ? std::format("{}", static_cast<std::underlying_type_t<T>>(item)) : std::string(name);
+        }
         else if constexpr (requires { { item.toString() } -> std::convertible_to<std::string>; })
             return item.toString();
         else if constexpr (requires { { item->toString() } -> std::convertible_to<std::string>; })
