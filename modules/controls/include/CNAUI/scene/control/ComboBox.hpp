@@ -221,6 +221,10 @@ namespace cnaui::scene::control
                 const auto& m = event.modifiers();
                 if (!model || m.control || m.alt || m.meta)
                     return false;
+                // As in JavaFX 21 (tools/javafx-probes/EditableComboKeysLab) the arrows of an editable combo box
+                // choose only in the open list; with the list closed they are the editor's.
+                if (box().isEditable() && !box().isShowing())
+                    return false;
                 if (event.getCode() == KeyCode::DOWN)
                     model->selectNext();
                 else if (event.getCode() == KeyCode::UP)

@@ -1,0 +1,34 @@
+start: value null index -1 editor '' showing false fromString 0
+after DOWN, closed: value null index -1 editor '' showing false fromString 0
+after another DOWN: value null index -1 editor '' showing false fromString 0
+after UP: value null index -1 editor '' showing false fromString 0
+popup open: value null index -1 editor '' showing true fromString 0
+  value null -> one
+  action
+  index -1 -> 0
+  value one -> two
+  action
+  index 0 -> 1
+after DOWN DOWN, open: value two index 1 editor 'two' showing true fromString 0
+after ENTER: value two index 1 editor 'two' showing false fromString 1
+typed x: value two index 1 editor 'x' showing false fromString 0
+  index 1 -> -1
+  value two -> x
+  action
+after ENTER on typed text: value x index -1 editor 'x' showing false fromString 1
+after ENTER again: value x index -1 editor 'x' showing false fromString 2
+  value x -> null
+  action
+not editable, focused: value null index -1 editor 'x' showing false fromString 0
+  value null -> one
+  action
+  index -1 -> 0
+not editable, after DOWN, closed: value one index 0 editor 'x' showing false fromString 0
+  value one -> two
+  action
+  index 0 -> 1
+not editable, after another DOWN: value two index 1 editor 'x' showing false fromString 0
+  value two -> one
+  action
+  index 1 -> 0
+not editable, after UP: value one index 0 editor 'x' showing false fromString 0

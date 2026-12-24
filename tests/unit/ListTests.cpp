@@ -16,6 +16,7 @@
 #include "CNAUI/scene/control/cell/ComboBoxListCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldListCell.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/util/StringConverter.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
@@ -375,6 +376,64 @@ TEST_F(Lists, SpinnerValues)
     EXPECT_EQ(names.getValue(), "b");
     names.decrement(5);
     EXPECT_EQ(names.getValue(), "a");
+}
+
+TEST_F(Lists, KeysOfAnEditableComboBoxLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/EditableComboKeysLab, keys typed for real): with the list closed the arrows do
+    // nothing; in the open list they change the value at once; ENTER reads the editor through the converter once.
+    struct Counting final : cnaui::util::StringConverter<std::string>
+    {
+        mutable int reads = 0;
+        [[nodiscard]] std::string toString(const std::string& s) const override { return s; }
+        [[nodiscard]] std::string fromString(const std::string& s) const override
+        {
+            ++reads;
+            return s;
+        }
+    };
+    auto converter = std::make_shared<Counting>();
+    auto box = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("one", "two", "three"));
+    box->setEditable(true);
+    box->setConverter(converter);
+    int actions = 0;
+    box->setOnAction([&](cnaui::event::ActionEvent&) { ++actions; });
+    show(std::make_shared<VBox>(box));
+    box->getEditor()->requestFocus();
+    type(KeyCode::DOWN);
+    type(KeyCode::DOWN);
+    type(KeyCode::UP);
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), -1);
+    EXPECT_EQ(box->getValue(), "");
+    EXPECT_FALSE(box->isShowing());
+    EXPECT_EQ(actions, 0);
+    EXPECT_EQ(converter->reads, 0);
+    box->show();
+    frame();
+    type(KeyCode::DOWN);
+    EXPECT_EQ(box->getValue(), "one");
+    type(KeyCode::DOWN);
+    EXPECT_EQ(box->getValue(), "two");
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), 1);
+    EXPECT_EQ(actions, 2);
+    EXPECT_EQ(converter->reads, 0);
+    type(KeyCode::ENTER);
+    EXPECT_FALSE(box->isShowing());
+    EXPECT_EQ(box->getValue(), "two");
+    EXPECT_EQ(converter->reads, 1);
+    EXPECT_EQ(actions, 2);
+    converter->reads = 0;
+    box->getEditor()->selectAll();
+    type("x");
+    EXPECT_EQ(converter->reads, 0);
+    type(KeyCode::ENTER);
+    EXPECT_EQ(box->getValue(), "x");
+    EXPECT_EQ(box->getSelectionModel()->getSelectedIndex(), -1);
+    EXPECT_EQ(converter->reads, 1);
+    EXPECT_EQ(actions, 3);
+    type(KeyCode::ENTER);
+    EXPECT_EQ(converter->reads, 2);
+    EXPECT_EQ(actions, 3);
 }
 
 TEST_F(Lists, EnumeratorsShowTheirNamesLikeJavaFX)
