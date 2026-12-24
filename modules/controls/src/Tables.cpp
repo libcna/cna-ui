@@ -931,7 +931,15 @@ namespace cnaui::detail
         }
     }
 
-    double TableSkin::computePrefWidth(double, double, double, double, double) const { return cnaui::detail::LIST_WIDTH; } // whatever the columns are, as in JavaFX
+    // As measured in JavaFX 21 (TablePrefWidthLab): the preferred widths of the visible columns and the insets, but at
+    // least as wide as a list, whatever the rows make of the columns.
+    double TableSkin::computePrefWidth(double, double, double right, double, double left) const
+    {
+        double columns = 0;
+        for (const auto& column : getSkinnable().leaves())
+            columns += column->getPrefWidth();
+        return std::max(cnaui::detail::LIST_WIDTH, left + columns + right);
+    }
     double TableSkin::computePrefHeight(double, double, double, double, double) const { return 400; }
     // As measured in JavaFX 21 (TableMinLab): the header, and while the placeholder shows, that and a pixel more.
     double TableSkin::computeMinWidth(double, double, double right, double, double left) const

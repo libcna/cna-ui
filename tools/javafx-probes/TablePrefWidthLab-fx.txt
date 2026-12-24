@@ -1,0 +1,32 @@
+Note: TablePrefWidthLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+five rows before show: pref 0.00x0.00 width 0.00 insets Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] columns 80.00/80.00 80.00/80.00 80.00/80.00 80.00/80.00 sum 320.00
+five rows: pref 322.00x400.00 width 322.00 insets Insets [top=1.0, right=1.0, bottom=1.0, left=1.0] columns 32.09/80.00 90.79/80.00 89.56/80.00 91.55/80.00 sum 303.99
+no rows: pref 322.00x400.00 width 322.00 insets Insets [top=1.0, right=1.0, bottom=1.0, left=1.0] columns 80.00/80.00 80.00/80.00 80.00/80.00 80.00/80.00 sum 320.00
+forty rows: pref 322.00x400.00 width 322.00 insets Insets [top=1.0, right=1.0, bottom=1.0, left=1.0] columns 32.54/80.00 90.79/80.00 89.56/80.00 91.55/80.00 sum 304.44
+scenes 322.0 322.0 322.0
+columns 0 of 80.0: pref 247.21 scene 248.0
+columns 0 of 40.0: pref 247.21 scene 248.0
+columns 0 of 150.0: pref 247.21 scene 248.0
+columns 1 of 80.0: pref 247.21 scene 248.0
+columns 1 of 40.0: pref 247.21 scene 248.0
+columns 1 of 150.0: pref 247.21 scene 248.0
+columns 2 of 80.0: pref 247.21 scene 248.0
+columns 2 of 40.0: pref 247.21 scene 248.0
+columns 2 of 150.0: pref 302.00 scene 302.0
+columns 3 of 80.0: pref 247.21 scene 248.0
+columns 3 of 40.0: pref 247.21 scene 248.0
+columns 3 of 150.0: pref 452.00 scene 452.0
+columns 4 of 80.0: pref 322.00 scene 322.0
+columns 4 of 40.0: pref 247.21 scene 248.0
+columns 4 of 150.0: pref 602.00 scene 602.0
+columns 5 of 80.0: pref 402.00 scene 402.0
+columns 5 of 40.0: pref 247.21 scene 248.0
+columns 5 of 150.0: pref 752.00 scene 752.0
+columns 6 of 80.0: pref 482.00 scene 482.0
+columns 6 of 40.0: pref 247.21 scene 248.0
+columns 6 of 150.0: pref 902.00 scene 902.0
+nested 2 under a parent and a hidden one: pref 247.21 parent pref 160.0
+tree table 5 of 80: pref 402.00; table 5 of 80, one hidden: pref 322.00
+five rows, later: pref 322.00x400.00 width 322.00 insets Insets [top=1.0, right=1.0, bottom=1.0, left=1.0] columns 32.09/80.00 90.79/80.00 89.56/80.00 91.55/80.00 sum 303.99
+forty rows, later: pref 322.00x400.00 width 322.00 insets Insets [top=1.0, right=1.0, bottom=1.0, left=1.0] columns 32.54/80.00 90.79/80.00 89.56/80.00 91.55/80.00 sum 304.44

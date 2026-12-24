@@ -87,6 +87,35 @@ protected:
     std::shared_ptr<Ages> age;
 };
 
+TEST_F(Tables, PrefWidthOfTheColumnsLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/TablePrefWidthLab): a table wants the preferred widths of its visible columns
+    // and its insets, but at least 247.21 (400 times the golden ratio), whatever the rows make of the columns.
+    const auto table = [](int count, double width, int hidden = -1) {
+        auto t = std::make_shared<TableView<std::string>>();
+        for (int i = 0; i < count; ++i)
+        {
+            auto column = std::make_shared<TableColumn<std::string, std::string>>("c" + std::to_string(i));
+            column->setPrefWidth(width);
+            column->setVisible(i != hidden);
+            t->getColumns().add(column);
+        }
+        return t;
+    };
+    auto four = table(4, 80), five = table(5, 80), three = table(3, 80), wide = table(2, 150), small = table(6, 40), hiding = table(5, 80, 0);
+    auto tree = std::make_shared<TreeTableView<std::string>>();
+    for (int i = 0; i < 5; ++i)
+        tree->getColumns().add(std::make_shared<TreeTableColumn<std::string, std::string>>("t" + std::to_string(i)));
+    show(std::make_shared<VBox>(four, five, three, wide, small, hiding, tree), 1000, 1000);
+    EXPECT_NEAR(four->prefWidth(-1), 322, 0.01);
+    EXPECT_NEAR(five->prefWidth(-1), 402, 0.01);
+    EXPECT_NEAR(three->prefWidth(-1), 247.21, 0.01);
+    EXPECT_NEAR(wide->prefWidth(-1), 302, 0.01);
+    EXPECT_NEAR(small->prefWidth(-1), 247.21, 0.01);
+    EXPECT_NEAR(hiding->prefWidth(-1), 322, 0.01);
+    EXPECT_NEAR(tree->prefWidth(-1), 402, 0.01);
+}
+
 TEST_F(Tables, CellsFollowTheItems)
 {
     EXPECT_EQ(cell(0, 0)->getText(), "c");
