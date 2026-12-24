@@ -6,10 +6,13 @@
 #include <fstream>
 #include <map>
 #include <regex>
+#include <span>
 #include <sstream>
 #include <string>
 
 #include "CNAUI/application/Platform.hpp"
+#include "CNAUI/animation/RotateTransition.hpp"
+#include "CNAUI/scene/DepthTest.hpp"
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/LightBase.hpp"
 #include "CNAUI/scene/ParallelCamera.hpp"
@@ -20,6 +23,7 @@
 #include "CNAUI/scene/shape/Box.hpp"
 #include "CNAUI/scene/shape/Cylinder.hpp"
 #include "CNAUI/scene/shape/MeshView.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/shape/Sphere.hpp"
 #include "CNAUI/scene/shape/TriangleMesh.hpp"
 #include "CNAUI/scene/transform/Rotate.hpp"
@@ -716,4 +720,195 @@ TEST_F(ShapesDrawn, SpecularAndSelfIlluminationMapsLikeJavaFX)
         compareRow(seen.snapshot(), lines[i], 150, 3, compared);
     }
     EXPECT_EQ(compared, 6 * 7);
+}
+
+TEST_F(ShapesDrawn, DepthTestOfNodesLikeJavaFX)
+{
+    // DepthTestLab (the book's DepthTestCheck): a red square at z 400 added after a green one at z 300. DISABLE
+    // neither tests nor writes depth, INHERIT takes the parent's, and ENABLE overrides it.
+    const auto lines = labLines("DepthTestLab-fx.txt");
+    ASSERT_EQ(lines.size(), 8U);
+    int compared = 0;
+    for (int k = 0; k < 6; ++k)
+    {
+        auto red = std::make_shared<shape::Rectangle>(100, 100);
+        red->setFill(Color::RED);
+        red->setTranslateX(100);
+        red->setTranslateY(100);
+        red->setTranslateZ(400);
+        auto green = std::make_shared<shape::Rectangle>(100, 100);
+        green->setFill(Color::GREEN);
+        green->setTranslateX(150);
+        green->setTranslateY(150);
+        green->setTranslateZ(300);
+        auto center = std::make_shared<Group>(green, red);
+        if (k == 1)
+        {
+            red->setDepthTest(DepthTest::DISABLE);
+            green->setDepthTest(DepthTest::DISABLE);
+        }
+        if (k == 2)
+            red->setDepthTest(DepthTest::DISABLE);
+        if (k == 3)
+            green->setDepthTest(DepthTest::DISABLE);
+        if (k >= 4)
+            center->setDepthTest(DepthTest::DISABLE);
+        if (k == 5)
+            red->setDepthTest(DepthTest::ENABLE);
+        Scene seen(std::make_shared<Group>(center), 400, 400, true);
+        seen.setFill(Color::WHITE);
+        seen.setCamera(std::make_shared<PerspectiveCamera>());
+        compareRow(seen.snapshot(), lines[static_cast<std::size_t>(k)], 0, 3, compared);
+    }
+    EXPECT_EQ(compared, 6 * 5);
+}
+
+TEST_F(ShapesDrawn, RotateTransitionTurnsAboutItsAxisLikeJavaFX)
+{
+    // DepthTestLab: no axis by default; with one, the node takes it as its rotation axis.
+    auto turned = std::make_shared<shape::Rectangle>(10, 10);
+    show(std::make_shared<Group>(turned));
+    cnaui::animation::RotateTransition rt(cnaui::util::Duration::millis(100), turned);
+    EXPECT_FALSE(rt.getAxis());
+    rt.setAxis(transform::Rotate::X_AXIS);
+    rt.setToAngle(45);
+    rt.play();
+    for (int i = 0; i < 12; ++i)
+        frame();
+    EXPECT_EQ(turned->getRotationAxis(), transform::Rotate::X_AXIS);
+    EXPECT_EQ(turned->getRotate(), 45);
+}
+
+TEST_F(ShapesDrawn, ACameraOutsideTheGraphRedrawsItsSceneWhenItMoves)
+{
+    // The book's CameraTest turns a camera that is in no scene graph; each turn is a new picture.
+    auto box = std::make_shared<Box>(100, 100, 100);
+    auto camera = std::make_shared<PerspectiveCamera>();
+    auto sub = std::make_shared<SubScene>(std::make_shared<Group>(box), 200, 200, true, SceneAntialiasing::DISABLED);
+    sub->setCamera(camera);
+    auto other = std::make_shared<PerspectiveCamera>();
+    show(std::make_shared<Group>(sub));
+    scene->setCamera(other);
+    frame();
+    EXPECT_FALSE(scene->isFrameNeeded());
+    camera->setTranslateX(30); // the camera of the sub-scene
+    EXPECT_TRUE(scene->isFrameNeeded());
+    frame();
+    other->setRotate(10); // the camera of the scene
+    EXPECT_TRUE(scene->isFrameNeeded());
+    frame();
+    other->setFieldOfView(40);
+    EXPECT_TRUE(scene->isFrameNeeded());
+    frame();
+    scene->setCamera(nullptr);
+    frame();
+    other->setRotate(20); // no longer its camera
+    EXPECT_FALSE(scene->isFrameNeeded());
+}
+
+TEST_F(ShapesDrawn, TwoSidedFacesAreNotSmoothedTogetherLikeJavaFX)
+{
+    // TwoSidedLab: the back of a face over the same points leaves the light of the front as it is.
+    const auto lines = labLines("TwoSidedLab-fx.txt");
+    ASSERT_EQ(lines.size(), 3U);
+    int compared = 0;
+    for (int k = 0; k < 3; ++k)
+    {
+        auto mesh = std::make_shared<TriangleMesh>();
+        mesh->getPoints().addAll(100, 50, 0, 300, 100, 60, 150, 250, 0);
+        mesh->getTexCoords().addAll(0, 0);
+        mesh->getFaces().addAll(0, 0, 2, 0, 1, 0);
+        if (k >= 1)
+            mesh->getFaces().addAll(0, 0, 1, 0, 2, 0);
+        if (k == 2)
+            mesh->getFaceSmoothingGroups().addAll(1, 2);
+        Scene seen(std::make_shared<Group>(std::make_shared<MeshView>(mesh), placed(std::make_shared<PointLight>(Color::RED), 200, 150, -300)), 400, 300, true);
+        seen.setFill(Color::WHITE);
+        seen.setCamera(std::make_shared<PerspectiveCamera>());
+        compareRow(seen.snapshot(), lines[static_cast<std::size_t>(k)], 0, 3, compared);
+    }
+    EXPECT_EQ(compared, 9);
+}
+
+TEST_F(ShapesDrawn, TheBooksTetrahedronLikeJavaFX)
+{
+    // TetraLab: the tetrahedron of Learn JavaFX 17, scaled unevenly (10, 20, 10), two-sided or with front faces only,
+    // with and without smoothing groups, lit by a red point light, sampled on a grid. JavaFX lights a shape that is
+    // scaled unevenly otherwise than by its true normals (ScaledNormalLab; see differences.md), so only where the
+    // shape is is compared here: every sample of JavaFX's that is red is red, every other one is the background.
+    const auto lines = labLines("TetraLab-fx.txt");
+    ASSERT_EQ(lines.size(), 4U);
+    const std::vector<float> points{10, 10, 10, 20, 20, 0, 0, 20, 0, 10, 20, 20};
+    const std::vector<float> tex{0.50f, 0.33f, 0.25f, 0.75f, 0.50f, 1.00f, 0.66f, 0.66f, 1.00f, 0.35f, 0.90f, 0.00f, 0.10f, 0.00f, 0.00f, 0.35f};
+    const std::vector<int> front{0, 0, 2, 1, 1, 3, 0, 0, 1, 4, 3, 5, 0, 0, 3, 6, 2, 7, 1, 3, 3, 2, 2, 1};
+    const std::vector<int> both{0, 0, 2, 1, 1, 3, 0, 0, 1, 3, 2, 1, 0, 0, 1, 4, 3, 5, 0, 0, 3, 5, 1, 4, 0, 0, 3, 6, 2, 7, 0, 0, 2, 7, 3, 6, 1, 3, 3, 2, 2, 1, 1, 3, 2, 1, 3, 2};
+    int compared = 0;
+    for (int k = 0; k < 4; ++k)
+    {
+        auto mesh = std::make_shared<TriangleMesh>();
+        mesh->getPoints().addAll(std::span<const float>(points));
+        mesh->getTexCoords().addAll(std::span<const float>(tex));
+        const auto& faces = k % 2 == 0 ? both : front;
+        mesh->getFaces().addAll(std::span<const int>(faces));
+        if (k >= 2)
+            for (std::size_t f = 0; f < faces.size() / 6; ++f)
+                mesh->getFaceSmoothingGroups().addAll(1 << f);
+        auto view = std::make_shared<MeshView>(mesh);
+        view->setTranslateX(250);
+        view->setTranslateY(50);
+        view->setTranslateZ(400);
+        view->setScaleX(10);
+        view->setScaleY(20);
+        view->setScaleZ(10);
+        auto camera = std::make_shared<PerspectiveCamera>(false);
+        camera->setTranslateX(100);
+        camera->setTranslateZ(100);
+        auto root = std::make_shared<Group>(view, placed(std::make_shared<PointLight>(Color::RED), 250, -100, 250));
+        root->setRotationAxis(transform::Rotate::Y_AXIS);
+        root->setRotate(45);
+        Scene seen(root, 200, 150, true);
+        seen.setCamera(camera);
+        const auto image = seen.snapshot();
+        const std::string& line = lines[static_cast<std::size_t>(k)];
+        const std::regex sample(R"((\d+),(\d+):([0-9a-f]{6}))");
+        for (std::sregex_iterator it(line.begin(), line.end(), sample), end; it != end; ++it)
+        {
+            const int x = std::stoi((*it)[1]), y = std::stoi((*it)[2]);
+            const auto rgb = rgbAt(image, x, y);
+            // red there: some red, no green or blue (the faces turned from the light are dark red or black)
+            EXPECT_EQ(rgb & 0xffffU, 0U) << line.substr(0, line.find(':')) << " at " << x << "," << y << ": " << std::hex << rgb;
+            ++compared;
+        }
+        // and the background where JavaFX has none of the shape: around the tetrahedron
+        for (const auto& [x, y] : {std::pair(60, 20), std::pair(180, 20), std::pair(60, 140), std::pair(195, 140)})
+            EXPECT_EQ(rgbAt(image, x, y), 0xffffffU) << x << "," << y;
+    }
+    EXPECT_GT(compared, 60);
+}
+
+TEST(Lights, ALightTakesABoxOfOneInItsParentLikeJavaFX)
+{
+    // TetraBoundsLab: the book's Tetrahedron and its light, which moves the middle the group turns around.
+    auto mesh = std::make_shared<TriangleMesh>();
+    mesh->getPoints().addAll(10, 10, 10, 20, 20, 0, 0, 20, 0, 10, 20, 20);
+    mesh->getTexCoords().addAll(0, 0);
+    mesh->getFaces().addAll(0, 0, 2, 0, 1, 0, 0, 0, 1, 0, 3, 0, 0, 0, 3, 0, 2, 0, 1, 0, 3, 0, 2, 0);
+    auto view = std::make_shared<MeshView>(mesh);
+    view->setTranslateX(250);
+    view->setTranslateY(50);
+    view->setTranslateZ(400);
+    view->setScaleX(10);
+    view->setScaleY(20);
+    view->setScaleZ(10);
+    auto light = placed(std::make_shared<PointLight>(Color::RED), 250, -100, 250);
+    Group root(view, light);
+    root.setRotationAxis(transform::Rotate::Y_AXIS);
+    root.setRotate(45);
+    EXPECT_TRUE(light->getBoundsInLocal().isEmpty());
+    EXPECT_EQ(light->getBoundsInParent(), Bounds(249, -101, 249, 1, 1, 1));
+    EXPECT_EQ(view->getBoundsInParent(), Bounds(160, -35, 310, 200, 200, 200));
+    EXPECT_EQ(root.getLayoutBounds(), Bounds(160, -101, 249, 200, 266, 261));
+    const auto m = root.getLocalToParentTransform();
+    EXPECT_NEAR(m.getTx(), -192.1947865687971, 1e-9);
+    EXPECT_NEAR(m.getTz(), 295.0007396482075, 1e-9);
 }

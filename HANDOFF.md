@@ -27,9 +27,9 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 618 of 618 tests pass (585 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 585 of
-  585. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 624 of 624 tests pass (591 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 591 of
+  591. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -258,7 +258,10 @@ on the CPU, was replaced the same day). The order of the steps:
    Done: 3D transforms and bounds (`3a1cc5b`), nodes with z (`a819fc7`), cameras, depth buffer and `SubScene` (`fb03fbe`),
    drawing through the camera on the CPU and on the device (views in `DrawList`, `SpaceRenderer`, `AlphaTestEffect` in
    `CnaRenderer`; verified on CNA's SOFTWARE renderer and on OPENGLES3 under xvfb with Mesa), 3D shapes with JavaFX's
-   light without lights, computed per vertex (step 3), lights and the specular and self-illumination maps (step 4).
+   light without lights, computed per vertex (step 3), lights and the specular and self-illumination maps (step 4),
+   `Node.depthTest`, `RotateTransition.axis` and cameras outside the graph (step 5a); the nine programs of chapter 16 of
+   Learn JavaFX 17 run in learn-java-fx-17. Open: picking through a perspective camera; light of shapes scaled unevenly
+   (see differences.md).
 2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`; 3D batches in the
    `DrawList`, drawn by CNA's renderer and by CNAUI's software renderer.
 3. `Shape3D`: `Box`, `Sphere`, `Cylinder`, `MeshView` with `TriangleMesh`; `CullFace`, `DrawMode`.

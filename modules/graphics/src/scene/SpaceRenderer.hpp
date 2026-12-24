@@ -21,6 +21,7 @@ namespace cnaui::scene
 
     private:
         struct Context;
-        static void visit(const Node& node, const transform::Matrix& toParentScene, Context& context);
+        /// @param depthTested whether the parent is depth-tested: what a node with DepthTest::INHERIT is
+        static void visit(const Node& node, const transform::Matrix& toParentScene, Context& context, bool depthTested);
     };
 }

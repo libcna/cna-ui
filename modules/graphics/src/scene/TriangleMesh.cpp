@@ -48,6 +48,7 @@ namespace cnaui::scene::shape
             Vec operator-(const Vec& o) const { return {x - o.x, y - o.y, z - o.z}; }
             Vec operator+(const Vec& o) const { return {x + o.x, y + o.y, z + o.z}; }
             [[nodiscard]] Vec cross(const Vec& o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
+            [[nodiscard]] double dot(const Vec& o) const { return x * o.x + y * o.y + z * o.z; }
             [[nodiscard]] Vec unit() const
             {
                 const double length = std::hypot(x, y, z);
@@ -118,10 +119,14 @@ namespace cnaui::scene::shape
                 }
                 else
                 {
+                    // A face turned the other way, as the back of a two-sided face over the same points, is not
+                    // smoothed with (tools/javafx-probes/TwoSidedLab and the book's Tetrahedron).
+                    const Vec facing = face.weighted.unit();
                     for (const std::size_t other : atPoint[face.point[c]])
                     {
                         const int g = valid[other].group;
-                        if (other == f || (face.group == -1 && g == -1) || (face.group != -1 && g != -1 && (face.group & g) != 0))
+                        const bool grouped = (face.group == -1 && g == -1) || (face.group != -1 && g != -1 && (face.group & g) != 0);
+                        if (other == f || (grouped && valid[other].weighted.unit().dot(facing) > -0.99))
                             normal = normal + valid[other].weighted;
                     }
                     normal = normal.unit();

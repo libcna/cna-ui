@@ -28,6 +28,12 @@ namespace cnaui::scene
         return scope_.isEmpty();
     }
 
+    Node::Bounds LightBase::transformedBounds(const transform::Matrix& matrix) const
+    {
+        const geometry::Point3D at = matrix.transform(geometry::Point3D(0, 0, 0));
+        return {at.getX() - 1, at.getY() - 1, at.getZ() - 1, 1, 1, 1};
+    }
+
     PointLight::PointLight(paint::Color color)
         : LightBase(color), maxRange_(this, "maxRange", std::numeric_limits<double>::infinity(), [this] { requestRepaint(); }),
           constantAttenuation_(this, "constantAttenuation", 1.0, [this] { requestRepaint(); }), linearAttenuation_(this, "linearAttenuation", 0.0, [this] { requestRepaint(); }),

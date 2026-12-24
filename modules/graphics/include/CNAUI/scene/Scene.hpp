@@ -268,7 +268,9 @@ namespace cnaui::scene
         css::OwnedProperty<std::shared_ptr<Parent>> root_;
         std::shared_ptr<Parent> attachedRoot_;
         css::OwnedProperty<paint::Paint> fill_;
-        css::OwnedProperty<std::shared_ptr<Camera>> camera_{this, "camera", nullptr, [this] { requestFrame(); }};
+        css::OwnedProperty<std::shared_ptr<Camera>> camera_{this, "camera", nullptr, [this] { cameraChanged(); }};
+        std::shared_ptr<Camera> attachedCamera_;
+        void cameraChanged();
         bool depthBuffer_ = false;
         SceneAntialiasing antiAliasing_ = SceneAntialiasing::DISABLED;
         css::OwnedProperty<Cursor> cursor_;

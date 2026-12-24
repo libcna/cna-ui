@@ -1,0 +1,4 @@
+scale z 1.0: middle b4b4b4
+scale z 2.0: middle ffffff
+scale z 0.5: middle 5a5a5a
+scale z 4.0: middle ffffff

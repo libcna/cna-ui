@@ -69,7 +69,8 @@ namespace cnaui::animation
           byAngle_(this, "byAngle", 0, [this] {
               if (std::isnan(getByAngle())) // no number is no step, as in JavaFX
                   setByAngle(0);
-          })
+          }),
+          axis_(this, "axis", std::nullopt)
     {
         setCycleDuration(duration);
     }
@@ -83,8 +84,11 @@ namespace cnaui::animation
     }
     void RotateTransition::interpolate(double fraction)
     {
-        if (target_)
-            target_->setRotate(between(start_, end_, fraction));
+        if (!target_)
+            return;
+        if (const auto& axis = getAxis()) // as JavaFX 21 does (tools/javafx-probes/DepthTestLab)
+            target_->setRotationAxis(*axis);
+        target_->setRotate(between(start_, end_, fraction));
     }
 
 #define CNAUI_XY_TRANSITION(Name, X, Y)                                                                                                                                            \

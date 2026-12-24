@@ -330,6 +330,23 @@ namespace cnaui::scene::shape
         const auto& vertices = geometry->vertices;
         const auto& triangles = geometry->triangles;
         std::vector<Lit> grid;
+        // Neighbours divided into different numbers of parts meet in T-junctions, where rounding can leave a pixel
+        // uncovered. Each triangle is therefore also drawn whole beneath its parts, a little farther from the eye, so
+        // that its parts win the depth test and it shows only in such a pixel. Not under transparent faces, where it
+        // would be seen through them.
+        const bool underlay = diffuse.getOpacity() >= 1;
+        const std::optional<Matrix> sceneToView = target.toScene.determinant() != 0 ? std::optional<Matrix>(target.toView * target.toScene.createInverse()) : std::nullopt;
+        const auto behind = [&](detail::Vertex3D corner, const detail::MeshVertex& v) {
+            if (!sceneToView)
+                return corner;
+            const Vec p = transformed(target.toScene, {v.x, v.y, v.z});
+            const Vec away = target.perspective ? (p - eye) : look * (eye - p).length();
+            const Vec farther = transformed(*sceneToView, p + away * 1e-3);
+            corner.x = static_cast<float>(farther.x);
+            corner.y = static_cast<float>(farther.y);
+            corner.z = static_cast<float>(farther.z);
+            return corner;
+        };
         for (std::size_t t = 0; t + 2 < triangles.size(); t += 3)
         {
             const detail::MeshVertex &a = vertices[triangles[t]], &b = vertices[triangles[t + 1]], &c = vertices[triangles[t + 2]];
@@ -398,6 +415,11 @@ namespace cnaui::scene::shape
                     if (nearest <= lamp.range && lamp.range < farthest)
                         parts = std::max(parts, std::clamp(static_cast<int>(std::ceil(longest / 2)), 1, 128));
                 }
+            if (parts > 1 && underlay)
+            {
+                const detail::Vertex3D whole[] = {behind(light(a).base, a), behind(light(b).base, b), behind(light(c).base, c)};
+                painter.drawPolygon3D(texture, whole, 3, target.view, target.depthTest);
+            }
             const auto at = [&](int i, int j) { return static_cast<std::size_t>(i * (parts + 1) + j); };
             grid.assign(static_cast<std::size_t>((parts + 1) * (parts + 1)), Lit{});
             for (int i = 0; i <= parts; ++i)

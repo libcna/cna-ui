@@ -53,7 +53,7 @@ namespace cnaui::scene
     namespace
     {
         template <typename Context>
-        void drawFlat(const Node& node, const Matrix& toScene, Context& context)
+        void drawFlat(const Node& node, const Matrix& toScene, Context& context, bool depth)
         {
             const Bounds bounds = node.getBoundsInLocal();
             if (bounds.isEmpty() || toScene.determinant() == 0)
@@ -92,15 +92,19 @@ namespace cnaui::scene
             };
             const detail::Vertex3D quad[] = {corner(area.getMinX(), area.getMinY(), 0, 0), corner(right, area.getMinY(), 1, 0), corner(right, bottom, 1, 1),
                                              corner(area.getMinX(), bottom, 0, 1)};
-            context.painter.drawPolygon3D(picture, quad, 4, context.view, context.depth);
+            context.painter.drawPolygon3D(picture, quad, 4, context.view, depth);
         }
 
     }
 
-    void SpaceRenderer::visit(const Node& node, const Matrix& toParentScene, Context& context)
+    void SpaceRenderer::visit(const Node& node, const Matrix& toParentScene, Context& context, bool depthTested)
     {
         if (!node.isVisible() || node.getOpacity() <= 0)
             return;
+        // DISABLE: neither tested nor written, as in JavaFX (tools/javafx-probes/DepthTestLab).
+        if (node.getDepthTest() != DepthTest::INHERIT)
+            depthTested = node.getDepthTest() == DepthTest::ENABLE;
+        const bool depth = context.depth && depthTested;
         const Matrix toScene = toParentScene * node.getLocalToParentTransform();
         if (const auto* shape = dynamic_cast<const shape::Shape3D*>(&node))
         {
@@ -110,7 +114,7 @@ namespace cnaui::scene
             target.view = context.view;
             target.toView = toScene;
             target.toScene = toScene;
-            target.depthTest = context.depth;
+            target.depthTest = depth;
             target.eye = context.eye.position;
             target.perspective = context.eye.perspective;
             target.lookDirection = context.eye.look;
@@ -120,17 +124,17 @@ namespace cnaui::scene
         }
         const auto* parent = dynamic_cast<const Parent*>(&node);
         if (parent == nullptr || flat(node))
-            return drawFlat(node, toScene, context);
+            return drawFlat(node, toScene, context, depth);
         const detail::Painter::Scope scope(context.painter);
         context.painter.multiplyOpacity(node.getOpacity());
         for (const Node* child : parent->paintOrder())
-            visit(*child, toScene, context);
+            visit(*child, toScene, context, depthTested);
     }
 
     void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer)
     {
         Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height), shape::Shape3D::lightsBelow(root)};
         context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height));
-        visit(root, Matrix(), context);
+        visit(root, Matrix(), context, true);
     }
 }

@@ -1,0 +1,10 @@
+mesh view local BoundingBox [minX:0.0, minY:10.0, minZ:0.0, width:20.0, height:10.0, depth:20.0, maxX:20.0, maxY:20.0, maxZ:20.0]
+mesh view in parent BoundingBox [minX:160.0, minY:-35.0, minZ:310.0, width:200.0, height:200.0, depth:200.0, maxX:360.0, maxY:165.0, maxZ:510.0]
+group layout BoundingBox [minX:160.0, minY:-101.0, minZ:249.0, width:200.0, height:266.0, depth:261.0, maxX:360.0, maxY:165.0, maxZ:510.0]
+group in parent BoundingBox [minX:97.01188659667969, minY:-101.0, minZ:216.5118865966797, width:325.9761962890625, height:266.0, depth:325.9761962890625, maxX:422.9880828857422, maxY:165.0, maxZ:542.4880828857422]
+light in parent BoundingBox [minX:249.0, minY:-101.0, minZ:249.0, width:1.0, height:1.0, depth:1.0, maxX:250.0, maxY:-100.0, maxZ:250.0]
+group localToParent Transform [
+	0.7071067811865476, 0.0, 0.7071067811865475, -192.1947865687971
+	0.0, 1.0, 0.0, 0.0
+	-0.7071067811865475, 0.0, 0.7071067811865476, 295.0007396482075
+]

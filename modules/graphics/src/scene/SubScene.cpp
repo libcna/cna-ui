@@ -12,7 +12,14 @@ namespace cnaui::scene
     SubScene::SubScene(std::shared_ptr<Parent> root, double width, double height)
         : root_(this, "root", nullptr, [this] { rootChanged(); }), width_(this, "width", width, [this] { sizeChanged(); }),
           height_(this, "height", height, [this] { sizeChanged(); }), fill_(this, "fill", paint::Paint(), [this] { requestRepaint(); }),
-          camera_(this, "camera", nullptr, [this] { requestRepaint(); })
+          camera_(this, "camera", nullptr, [this] {
+              if (attachedCamera_)
+                  attachedCamera_->setViewer(nullptr);
+              attachedCamera_ = getCamera();
+              if (attachedCamera_)
+                  attachedCamera_->setViewer([this] { requestRepaint(); });
+              requestRepaint();
+          })
     {
         setRoot(std::move(root));
     }
@@ -26,6 +33,8 @@ namespace cnaui::scene
 
     SubScene::~SubScene()
     {
+        if (attachedCamera_)
+            attachedCamera_->setViewer(nullptr);
         if (attachedRoot_ && attachedRoot_->subSceneHost_ == this)
             attachedRoot_->subSceneHost_ = nullptr;
     }

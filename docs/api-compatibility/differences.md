@@ -136,7 +136,12 @@ page describes what is different although the name is the same.
   so a map that varies within a division varies the power more coarsely. The bump map of `PhongMaterial` is kept but not drawn.
 - **Lights** (`AmbientLight`, `PointLight`, `SpotLight`, `DirectionalLight`) light as JavaFX 21's do, within 3 of 255 in every
   measured case (`ShapesDrawn.LightsLikeJavaFX`, `WhichLightsReachAShapeLikeJavaFX`): attenuation, range, cones, scopes, three lights
-  besides ambient ones per shape, lights in sub-scenes.
+  besides ambient ones per shape, lights in sub-scenes. A light takes a box of 1 ending at its place in the bounds of its parent, as in
+  JavaFX. `Node.depthTest` and `RotateTransition.axis` do what JavaFX's do (`DepthTestLab`).
+- **Shapes scaled unevenly** are lit by their true normals. JavaFX lights them otherwise, in a way not found out: a flat face
+  at 45 degrees, scaled by 2 along z under a directional light, comes out white in JavaFX where its true normal gives 0.45
+  (`tools/javafx-probes/ScaledNormalLab`), and the book's Tetrahedron, scaled (10, 20, 10) under a point light, is lighter
+  in JavaFX (`TetraLab`). Shapes scaled evenly or not at all are lit as in JavaFX.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/Camera.hpp"
 
 #include "SpaceRenderer.hpp"
 
@@ -59,8 +60,20 @@ namespace cnaui::scene
             attachedRoot_->reapplyCss();
     }
 
+    void Scene::cameraChanged()
+    {
+        if (attachedCamera_)
+            attachedCamera_->setViewer(nullptr);
+        attachedCamera_ = getCamera();
+        if (attachedCamera_)
+            attachedCamera_->setViewer([this] { requestFrame(); });
+        requestFrame();
+    }
+
     Scene::~Scene()
     {
+        if (attachedCamera_)
+            attachedCamera_->setViewer(nullptr);
         // A root that has become the child of another parent since belongs to the scene of that parent now.
         if (attachedRoot_ && attachedRoot_->getParent() == nullptr && attachedRoot_->getScene() == this)
         {

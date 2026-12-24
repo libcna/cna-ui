@@ -62,6 +62,7 @@ namespace cnaui::scene
         css::OwnedProperty<paint::Paint> fill_;
         css::OwnedProperty<std::shared_ptr<Camera>> camera_;
         std::shared_ptr<Parent> attachedRoot_;
+        std::shared_ptr<Camera> attachedCamera_;
         std::vector<NodePtr> contents_; ///< the root, for styles and the scene
         bool depthBuffer_ = false;
         SceneAntialiasing antiAliasing_ = SceneAntialiasing::DISABLED;

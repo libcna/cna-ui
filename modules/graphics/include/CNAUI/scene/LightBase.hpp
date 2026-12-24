@@ -26,6 +26,9 @@ namespace cnaui::scene
         [[nodiscard]] const collections::ObservableList<NodePtr>& getExclusionScope() const { return exclusionScope_; }
         /// Whether this light reaches @p node, by the scopes.
         [[nodiscard]] bool reaches(const Node& node) const;
+        /// Its own bounds are empty, but in its parent it takes a box of 1 that ends at its place, as in JavaFX 21
+        /// (tools/javafx-probes/TetraBoundsLab), which moves the middle of a group that holds it.
+        [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
 
     protected:
         explicit LightBase(paint::Color color);

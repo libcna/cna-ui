@@ -14,7 +14,8 @@ namespace cnaui::scene::shape
     /// A mesh of triangles: points (x, y, z), normals (x, y, z), texture coordinates (u, v) and faces whose corners
     /// refer to them by index, as its vertex format says. A face with an index outside its array is not drawn. Without
     /// normals, the normal of a corner is that of its face, averaged with the faces at the same point whose smoothing
-    /// groups share a bit with its own; without smoothing groups every face is smooth with every other.
+    /// groups share a bit with its own; without smoothing groups every face is smooth with every other. A face turned
+    /// the other way, as the back of a two-sided face, is not averaged in.
     class TriangleMesh : public Mesh
     {
     public:

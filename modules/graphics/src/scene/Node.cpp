@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/css/converter/Converters.hpp"
 #include "CNAUI/scene/Node.hpp"
+
+#include "CNAUI/scene/Camera.hpp"
 #include "CNAUI/event/ActionEvent.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
@@ -520,8 +522,12 @@ namespace cnaui::scene
         if (auto* scene = getScene())
             scene->requestFrame();
         else
+        {
             for (const Node* node : clipping_)
                 node->requestRepaint();
+            if (const auto* camera = dynamic_cast<const Camera*>(this)) // the camera of a scene, outside its graph
+                camera->viewChanged();
+        }
     }
 
     void Node::boundsInParentChanged()
