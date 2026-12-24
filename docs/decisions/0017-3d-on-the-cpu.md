@@ -1,6 +1,6 @@
 # 17. 3D is rasterized on the CPU
 
-Status: accepted
+Status: replaced by [decision 18](0018-3d-through-cna.md) on 2026-12-24, before any of it was built: the owner wants 3D on the GPU.
 
 ## Context
 

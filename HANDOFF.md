@@ -251,10 +251,12 @@ Behaviour and structure:
 ## 8. Then 3D
 
 Decided by the owner after the 2D list, and asked for in full on 2026-12-24 together with chapter 16 of Learn JavaFX
-17. How it is drawn: [decision 17](docs/decisions/0017-3d-on-the-cpu.md). The order of the steps:
+17. How it is drawn: [decision 18](docs/decisions/0018-3d-through-cna.md), on the GPU through CNA's `BasicEffect` (decision 17,
+on the CPU, was replaced the same day). The order of the steps:
 
 1. z coordinates of nodes and depth in bounds and transforms (`translateZ`, `Rotate` about an axis, `Point3D`).
-2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`.
+2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`; 3D batches in the
+   `DrawList`, drawn by CNA's renderer and by CNAUI's software renderer.
 3. `Shape3D`: `Box`, `Sphere`, `Cylinder`, `MeshView` with `TriangleMesh`; `CullFace`, `DrawMode`.
 4. `PhongMaterial` and the lights (`AmbientLight`, `PointLight`, `DirectionalLight`, `SpotLight`).
 5. Picking in 3D (`PickResult` with the point, the face and the texture coordinates).

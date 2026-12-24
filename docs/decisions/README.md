@@ -18,4 +18,5 @@
 | 14 | [Enumerations with methods are classes](0014-enumerations-with-methods.md) |
 | 15 | [Stages have native windows in a standalone application](0015-native-windows.md) |
 | 16 | [Accessibility works inside the program only](0016-accessibility-inside-the-program.md) |
-| 17 | [3D is rasterized on the CPU](0017-3d-on-the-cpu.md) |
+| 17 | [3D is rasterized on the CPU](0017-3d-on-the-cpu.md) (replaced by 18) |
+| 18 | [3D is drawn by CNA's graphics device](0018-3d-through-cna.md) |
