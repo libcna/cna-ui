@@ -599,3 +599,43 @@ TEST_F(MouseEventsLikeJavaFX, NestedNodes)
     EXPECT_EQ(taken(), "root.filter:pressed other.filter:pressed other:pressed[other<other] root:pressed[other<root] other:context root.filter:released other.filter:released other:released[other<other] "
                        "root:released[other<root] root.filter:clicked(1) other.filter:clicked(1) other:clicked[other<other] root:clicked[other<root]");
 }
+
+// JavaFX 21, tools/javafx-probes/GroupRootSizeLab.java (grouprootsize-fx.txt), found with NodesLayoutInGroup and GroupEffect of
+// Learn JavaFX 17: a scene whose root cannot be resized reaches to the far edges of the root's bounds in its parent, rounded
+// up: from 0, 0, so that what lies at 10, 10 is seen with the space before it, and with the root's rotation and effect.
+TEST(SceneSize, OfARootThatCannotBeResizedLikeJavaFX)
+{
+    using cnaui::scene::Group;
+    using cnaui::scene::shape::Rectangle;
+    const auto at = [](double x, double y, double w, double h) {
+        auto r = std::make_shared<Rectangle>(w, h);
+        r->setLayoutX(x);
+        r->setLayoutY(y);
+        return r;
+    };
+    const auto size = [](const std::shared_ptr<Group>& root) {
+        cnaui::scene::Scene scene(root);
+        scene.initializeSize(); // what a window does when it shows the scene
+        return std::format("{} x {}", scene.getWidth(), scene.getHeight());
+    };
+    EXPECT_EQ(size(std::make_shared<Group>(at(10, 10, 50, 20))), "60 x 30");
+    EXPECT_EQ(size(std::make_shared<Group>(at(-10, -10, 50, 20))), "40 x 10");
+    EXPECT_EQ(size(std::make_shared<Group>(at(10.5, 10.25, 50.3, 20.6))), "61 x 31");
+    auto rotated = std::make_shared<Group>(at(10, 10, 50, 20));
+    rotated->setRotate(10);
+    EXPECT_EQ(size(rotated), "62 x 35");
+    auto shadowed = std::make_shared<Group>(at(10, 10, 50, 20));
+    shadowed->setEffect(std::make_shared<cnaui::scene::effect::DropShadow>());
+    EXPECT_EQ(size(shadowed), "69 x 39");
+    auto both = std::make_shared<Group>(at(10, 10, 50, 20));
+    both->setEffect(std::make_shared<cnaui::scene::effect::DropShadow>());
+    both->setRotate(10);
+    EXPECT_EQ(size(both), "72 x 45");
+    auto moved = std::make_shared<Group>(at(0, 0, 50, 20));
+    moved->setLayoutX(30);
+    moved->setTranslateY(15);
+    EXPECT_EQ(size(moved), "80 x 35");
+    auto scaled = std::make_shared<Group>(at(0, 0, 50, 20));
+    scaled->setScaleX(2);
+    EXPECT_EQ(size(scaled), "75 x 20");
+}

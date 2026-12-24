@@ -160,8 +160,10 @@ namespace cnaui::stage
         auto& root = *attachedScene_->getRoot();
         attachedScene_->pulse();
         const auto fit = [](double pref, double low, double high) { return std::ceil(std::max(low, std::min(pref, high)) - 1e-6); };
-        const double w = fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1));
-        const double h = fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1));
+        // A root that cannot be resized reaches to the far edges of its bounds in its parent (JavaFX 21, GroupRootSizeLab).
+        const auto reach = root.getBoundsInParent();
+        const double w = root.isResizable() ? fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1)) : std::max(0.0, std::ceil(reach.getMaxX() - 1e-6));
+        const double h = root.isResizable() ? fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1)) : std::max(0.0, std::ceil(reach.getMaxY() - 1e-6));
         const auto frame = detail::UiHost::frameInsets(*this);
         resizing_ = true;
         width_.store(w + frame.getLeft() + frame.getRight());

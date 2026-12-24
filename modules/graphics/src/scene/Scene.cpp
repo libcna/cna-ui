@@ -7,6 +7,7 @@
 #include "CNAUI/detail/UiHost.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <cstdio>
 #include <cmath>
 #include <limits>
@@ -156,10 +157,13 @@ namespace cnaui::scene
         root.layout();
         const auto fit = [](double pref, double low, double high) { return std::ceil(std::max(low, std::min(pref, high)) - 1e-6); };
         double w = requestedWidth_, h = requestedHeight_;
+        // A root that cannot be resized is seen from 0, 0 to the far edges of its bounds in its parent, with its rotation and
+        // effect, as in JavaFX 21 (GroupRootSizeLab).
+        const auto reach = root.isResizable() ? std::optional<geometry::Bounds>() : std::optional(root.getBoundsInParent());
         if (w < 0)
-            w = fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1));
+            w = reach ? std::max(0.0, std::ceil(reach->getMaxX() - 1e-6)) : fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1));
         if (h < 0)
-            h = fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1));
+            h = reach ? std::max(0.0, std::ceil(reach->getMaxY() - 1e-6)) : fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1));
         requestedWidth_ = w;
         requestedHeight_ = h;
         resize(w, h);
