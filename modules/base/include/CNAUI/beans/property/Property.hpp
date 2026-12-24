@@ -99,6 +99,13 @@ namespace cnaui::beans::property
             binding_.reset();
         }
         [[nodiscard]] bool isBound() const { return binding_ != nullptr; }
+        /// "IntegerProperty [bean: ..., name: count, value: 10]"; a bound property that has not computed its value
+        /// since its source changed writes "bound, invalid" and does not compute it, as in JavaFX.
+        [[nodiscard]] std::string toString() const
+        {
+            const std::string state = !isBound() ? "value: " + detail::valueText(getValue()) : valid_ ? "bound, value: " + detail::valueText(value_) : std::string("bound, invalid");
+            return detail::propertyText(std::string(detail::valueKind<T>()).append("Property"), bean_, name_, state);
+        }
 
         /// Keeps both properties equal in both directions; this property first takes the value of
         /// @p other. The link ends when either one is destroyed.
@@ -193,13 +200,16 @@ namespace cnaui::beans::property
     protected:
         /// Called whenever the value may have changed, before any listener.
         virtual void invalidated() {}
+        /// Called after the listeners have heard that the value may have changed (not for a change of the content).
+        virtual void notified() {}
 
-        /// Notifies about a change inside the value (for example of an observable collection).
+        /// Notifies about a change inside the value (for example of an observable collection): the change listeners
+        /// hear of it with the same value as old and new one, as in JavaFX.
         void fireContentChanged()
         {
             valid_ = false;
             invalidated();
-            this->fireValueChangedEvent();
+            this->fireValueChangedEvent(true);
         }
 
         /// Replaces the value even when the property is bound. For owners only.
@@ -279,6 +289,7 @@ namespace cnaui::beans::property
             valid_ = false;
             invalidated();
             this->fireValueChangedEvent();
+            notified();
         }
 
         void removeLink(std::shared_ptr<Link> link)

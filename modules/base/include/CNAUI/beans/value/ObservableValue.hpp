@@ -139,8 +139,9 @@ namespace cnaui::beans::value
         /// @}
 
     protected:
-        /// Tells the listeners that the value may have changed.
-        void fireValueChangedEvent()
+        /// Tells the listeners that the value may have changed. With @p evenIfEqual the change listeners hear of it also
+        /// when the value is the same, as those of a collection property do when its content changes.
+        void fireValueChangedEvent(bool evenIfEqual = false)
         {
             fireInvalidation();
             if (changeListeners_.empty())
@@ -154,7 +155,7 @@ namespace cnaui::beans::value
                 *lastValue_ = now;
             else
                 lastValue_ = std::make_unique<T>(now);
-            if (!detail::valuesEqual(old, now))
+            if (evenIfEqual || !detail::valuesEqual(old, now))
                 changeListeners_.fire(*this, old, now);
         }
 

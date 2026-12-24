@@ -150,6 +150,21 @@ page describes what is different although the name is the same.
   of its methods, what a filtered and a sorted view report, the order of invalidation and change listeners, lazy bindings and
   properties that are bound in both directions. Two things differ: a text has no `null` apart from the empty text, and
   `subscribe()` with a function without arguments does not compute a lazy value, as `addListener()` does.
+- **Collection properties** (`ListProperty`, `SetProperty`, `MapProperty`) tell their listeners what JavaFX 21's tell
+  (`tools/javafx-probes/CollectionPropertyLab.java`, `tests/unit/PropertyTests.cpp`): a change of the content reaches the change
+  listeners with the same collection as old and new value, the changes of the collection are passed on, and another collection
+  in its place is reported as a change of all elements (of each element or key of a set or map). They are no collections
+  themselves: their content is reached with `->` (`lp->add("x")`), a change names the collection where JavaFX names the property,
+  and the replacement of a bound property's collection is reported when the property computes its value. `valueAt()` and
+  `asString()` follow whichever collection the property holds; `bindContent()` returns a subscription, which ends the binding
+  where JavaFX has `unbindContent()`.
+- **`toString()` of properties and bindings** writes what JavaFX 21 writes (`PropertyTextLab`): `IntegerProperty [bean: …, name:
+  count, value: 10]`, `bound, invalid` for a bound property that has not computed its value, `ReadOnlyIntegerProperty [...]` for
+  the read-only view of a wrapper, `IntegerBinding [invalid]`. The bean is written as its address, where JavaFX writes its
+  `toString()`. `ObservableSet` has `addAll()`, `removeAll()` and `retainAll()` of `java.util.Set`.
+- **The order of sets and maps.** An `ObservableSet` and an `ObservableMap` keep their elements and keys sorted (`std::set`,
+  `std::map`), so they are walked, written and cleared in that order. JavaFX's `observableSet()` and `observableHashMap()` are hash
+  tables, which Java walks in the order of the hash codes: `[two, three, one]` there is `[one, three, two]` here.
 - **Roots of scenes** are checked as in JavaFX 21, with its messages (`SceneGraphLikeJavaFX.RootsOfScenes`): null, a node inside
   a scene graph and the root of another scene are refused, also by the constructor. Different: where JavaFX keeps the root
   that it refused, so that the scene and its old root disagree, a scene keeps its old root. A bound root that becomes such a
@@ -430,7 +445,8 @@ page describes what is different although the name is the same.
   windows of CNAUI as if the user had made them, the pointer of the desktop stays where it is, and a picture shows the windows of the
   application on black. A letter, a digit or the space is typed as well as pressed.
 - **Screens.** `Screen::getVisualBounds()` leaves out the panels and docks of the desktop where SDL tells of them, and a maximized
-  primary stage fills that area. A stage in full screen keeps the resolution of the monitor.
+  primary stage fills that area. A stage in full screen keeps the resolution of the monitor. `getDpi()` is 96 times the scale of
+  the display, as SDL knows no physical size of a monitor; JavaFX reads it from the window system (95.0 for an Xvfb of 1280x1024).
 - **Default sizes.** With the same font, buttons, labels, text fields, spinners, lists, trees, tables, titled panes and accordions have
   the preferred sizes of JavaFX (a button of one line is 24 high at 13 pixels, a list is 247.21 wide). Combo boxes, pickers, bars,
   indicators, tab panes, menu bars and paginations follow CNAUI's own style sheet and differ by a few pixels.

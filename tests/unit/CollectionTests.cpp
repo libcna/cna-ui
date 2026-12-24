@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The change sequences were observed on OpenJFX 21.0.5.
 #include <format>
+#include <set>
 
 #include <gtest/gtest.h>
 
@@ -575,4 +576,23 @@ TEST(LikeJavaFX, BindingsAndProperties)
     EXPECT_FALSE(fresh->isValid());
     fresh->addListener([](const Observable&) {});
     EXPECT_TRUE(fresh->isValid());
+}
+
+// Set.addAll(), removeAll() and retainAll(), as java.util.Set has them: one change for each element that comes or
+// goes, true if any did (Learn JavaFX 17, SetChangeTest); FXCollections.observableSet() of a set.
+TEST(ObservableSets, AllAtOnceLikeJava)
+{
+    using cnaui::collections::FXCollections;
+    auto set = FXCollections::observableSet(std::set<std::string>{"one", "two"});
+    std::string log;
+    set->addListener([&](const cnaui::collections::ObservableSet<std::string>::Change& change) { log += (change.wasAdded() ? "+" : "-") + change.getElement() + " "; });
+    EXPECT_TRUE(set->addAll(std::vector<std::string>{"two", "four", "five"}));
+    EXPECT_FALSE(set->addAll(std::set<std::string>{"one", "four"}));
+    EXPECT_TRUE(set->removeAll(std::vector<std::string>{"one", "seven"}));
+    EXPECT_FALSE(set->removeAll(std::vector<std::string>{"seven"}));
+    EXPECT_TRUE(set->retainAll(std::vector<std::string>{"four"}));
+    EXPECT_FALSE(set->retainAll(std::vector<std::string>{"four", "eight"}));
+    EXPECT_EQ(log, "+four +five -one -five -two ");
+    EXPECT_EQ(set->size(), 1);
+    EXPECT_TRUE(set->contains("four"));
 }

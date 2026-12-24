@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <algorithm>
+
 #include <functional>
 #include <set>
 #include <utility>
@@ -63,6 +65,38 @@ namespace cnaui::collections
         {
             for (const auto& item : std::vector<T>(items_.begin(), items_.end()))
                 remove(item);
+        }
+        /// Set.addAll(): adds the elements that are not there yet, each with a change of its own; true if any was added.
+        template <typename Range>
+            requires requires(const Range& r) { r.begin(); r.end(); }
+        bool addAll(const Range& items)
+        {
+            bool changed = false;
+            for (const auto& item : std::vector<T>(items.begin(), items.end()))
+                changed = add(item) || changed;
+            return changed;
+        }
+        /// Set.removeAll(): removes the elements that are given; true if any was removed.
+        template <typename Range>
+            requires requires(const Range& r) { r.begin(); r.end(); }
+        bool removeAll(const Range& items)
+        {
+            bool changed = false;
+            for (const auto& item : std::vector<T>(items.begin(), items.end()))
+                changed = remove(item) || changed;
+            return changed;
+        }
+        /// Set.retainAll(): removes the elements that are not given; true if any was removed.
+        template <typename Range>
+            requires requires(const Range& r) { r.begin(); r.end(); }
+        bool retainAll(const Range& items)
+        {
+            const std::vector<T> keep(items.begin(), items.end());
+            bool changed = false;
+            for (const auto& item : std::vector<T>(items_.begin(), items_.end()))
+                if (std::ranges::find(keep, item) == keep.end())
+                    changed = remove(item) || changed;
+            return changed;
         }
 
     private:

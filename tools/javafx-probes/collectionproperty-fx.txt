@@ -1,0 +1,60 @@
+add b
+  invalidated
+  changed old [a, b] new [a, b] same true
+  list change from 1 to 2 removed [] added [b] replaced false list is the property true
+set [x, y]
+  invalidated
+  changed old [a, b] new [x, y] same false
+  list change from 0 to 2 removed [a, b] added [x, y] replaced true list is the property true
+set the same list
+set an equal list
+  invalidated
+  changed old [x, y] new [x, y] same false
+  list change from 0 to 2 removed [x, y] added [x, y] replaced true list is the property true
+set null
+  invalidated
+  changed old [x, y] new null same false
+  list change from 0 to 0 removed [x, y] added [] replaced false list is the property true
+set [z]
+  invalidated
+  changed old null new [z] same false
+  list change from 0 to 1 removed [] added [z] replaced false list is the property true
+set empty
+  invalidated
+  changed old [z] new [] same false
+  list change from 0 to 0 removed [z] added [] replaced false list is the property true
+old list changed
+bind to [s]
+  invalidated
+  changed old [] new [s] same false
+  list change from 0 to 1 removed [] added [s] replaced false list is the property true
+get
+source set [t]
+  invalidated
+  changed old [s] new [t] same false
+  list change from 0 to 1 removed [s] added [t] replaced true list is the property true
+get
+source content add u
+  invalidated
+  invalidated
+  changed old [t, u] new [t, u] same true
+  list change from 1 to 2 removed [] added [u] replaced false list is the property true
+set add b
+  set changed old [a, b] new [a, b]
+  set change added b set is the property true
+set set [x]
+  set changed old [a, b] new [x]
+  set change removed a set is the property true
+  set change removed b set is the property true
+  set change added x set is the property true
+set set null
+  set changed old [x] new null
+  set change removed x set is the property true
+map put b
+  map changed old {a=1, b=2} new {a=1, b=2}
+  map change key b added 2
+map set {x=9}
+  map changed old {a=1, b=2} new {x=9}
+  map change key a removed 1
+  map change key b removed 2
+  map change key x added 9

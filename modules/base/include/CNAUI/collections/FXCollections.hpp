@@ -5,6 +5,7 @@
 #include <memory>
 #include <numeric>
 #include <random>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -125,6 +126,15 @@ namespace cnaui::collections
         [[nodiscard]] static std::shared_ptr<ObservableMap<K, V>> observableHashMap()
         {
             return std::make_shared<ObservableMap<K, V>>();
+        }
+        /// JavaFX wraps the given set; here its elements are copied.
+        template <typename T>
+        [[nodiscard]] static std::shared_ptr<ObservableSet<T>> observableSet(const std::set<T>& items)
+        {
+            auto set = std::make_shared<ObservableSet<T>>();
+            for (const auto& item : items)
+                set->add(item);
+            return set;
         }
         template <typename T, typename... Items>
         [[nodiscard]] static std::shared_ptr<ObservableSet<T>> observableSet(Items&&... items)

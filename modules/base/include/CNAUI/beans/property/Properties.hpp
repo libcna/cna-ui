@@ -88,10 +88,90 @@ namespace cnaui::beans::property
         Collection* operator->() const { return this->getValue().get(); }
         Collection& operator*() const { return *this->getValue(); }
 
+        /// The element at an index of the list that the property holds, whichever it is; empty where there is none
+        /// (JavaFX: null).
+        [[nodiscard]] auto valueAt(int index) const
+            requires requires(const Collection& c) { c.asVector(); }
+        {
+            return binding::Bindings::createObjectBinding([this, index] { return elementAt(index); }, *this);
+        }
+        /// The element at an index that changes; the binding keeps the index alive.
+        [[nodiscard]] auto valueAt(std::shared_ptr<const value::ObservableValue<int>> index) const
+            requires requires(const Collection& c) { c.asVector(); }
+        {
+            const auto& observed = *index;
+            return binding::Bindings::createObjectBinding([this, index = std::move(index)] { return elementAt(index->getValue()); }, *this, observed);
+        }
+        /// The value of a key of the map that the property holds, whichever it is; empty where there is none.
+        template <typename K>
+            requires requires(const Collection& c, const K& k) { c.containsKey(k); }
+        [[nodiscard]] auto valueAt(K key) const
+        {
+            return binding::Bindings::createObjectBinding([this, key = std::move(key)] {
+                const auto& map = this->getValue();
+                const auto* found = map ? map->get(key) : nullptr;
+                return found != nullptr ? std::optional(*found) : std::nullopt;
+            }, *this);
+        }
+
+        using Base::addListener;
+        /// Hears the changes of the content of whichever collection the property holds, as JavaFX's ListProperty,
+        /// SetProperty and MapProperty do. Another collection in its place is reported as a change of its own: of all
+        /// elements of a list at once, of each element or key of a set or map, removals first (JavaFX 21,
+        /// CollectionPropertyLab). The change names the collection, where JavaFX names the property.
+        util::Subscription addListener(typename Collection::ChangeFunction listener)
+        {
+            if (contentListeners_.empty())
+                reported_ = this->getValue();
+            return contentListeners_.add(std::move(listener));
+        }
+
     protected:
         void invalidated() override { observe(); }
+        void notified() override
+        {
+            if (contentListeners_.empty())
+                return;
+            auto now = this->getValue();
+            if (now == reported_)
+                return;
+            const auto old = std::exchange(reported_, now);
+            static const Collection none;
+            const Collection& before = old ? *old : none;
+            const Collection& after = now ? *now : none;
+            if constexpr (requires { before.asVector(); })
+            {
+                typename Collection::Change::Part part;
+                part.to = after.size();
+                part.removed = before.asVector();
+                if (part.to == 0 && part.removed.empty())
+                    return;
+                typename Collection::Change change(after, std::span(&part, 1));
+                contentListeners_.fire(change);
+            }
+            else if constexpr (requires { before.containsKey(before.begin()->first); })
+            {
+                for (const auto& [key, value] : before)
+                    contentListeners_.fire(typename Collection::Change{after, key, value, std::nullopt});
+                for (const auto& [key, value] : after)
+                    contentListeners_.fire(typename Collection::Change{after, key, std::nullopt, value});
+            }
+            else
+            {
+                for (const auto& element : before)
+                    contentListeners_.fire(typename Collection::Change{after, element, false});
+                for (const auto& element : after)
+                    contentListeners_.fire(typename Collection::Change{after, element, true});
+            }
+        }
 
     private:
+        [[nodiscard]] auto elementAt(int index) const
+        {
+            const auto& list = this->getValue();
+            using Element = std::remove_cvref_t<decltype(list->get(0))>;
+            return list && index >= 0 && index < list->size() ? std::optional<Element>(list->get(index)) : std::optional<Element>();
+        }
         void observe()
         {
             const auto& current = this->getValue();
@@ -102,7 +182,22 @@ namespace cnaui::beans::property
             subscription_ = current ? util::ScopedSubscription(current->addListener(
                                           InvalidationListener([this](const Observable&) { this->fireContentChanged(); })))
                                     : util::ScopedSubscription();
+            // After the invalidation, as the collection tells its own listeners.
+            contentSubscription_ = current ? util::ScopedSubscription(current->addListener(typename Collection::ChangeFunction([this](auto& change) {
+                                                 if constexpr (requires { change.reset(); })
+                                                     change.reset();
+                                                 contentListeners_.fire(change);
+                                             })))
+                                           : util::ScopedSubscription();
         }
+
+        template <typename F>
+        struct ArgumentOf;
+        template <typename A>
+        struct ArgumentOf<std::function<void(A)>>
+        {
+            using type = A;
+        };
 
         struct Counts
         {
@@ -129,7 +224,9 @@ namespace cnaui::beans::property
         std::unique_ptr<Counts> counts_;
         std::weak_ptr<Collection> observed_;
         bool observing_ = false;
-        util::ScopedSubscription subscription_;
+        util::ScopedSubscription subscription_, contentSubscription_;
+        detail::ListenerList<typename ArgumentOf<typename Collection::ChangeFunction>::type> contentListeners_;
+        std::shared_ptr<Collection> reported_; ///< the collection whose content the content listeners know
     };
 
     template <typename T>

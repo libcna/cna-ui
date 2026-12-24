@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -12,6 +13,7 @@
 #include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/detail/JavaFormat.hpp"
+#include "CNAUI/detail/ValueText.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/util/Duration.hpp"
 #include "CNAUI/util/converter/NumberStringConverter.hpp"
@@ -635,4 +637,209 @@ min(3f, d) = 3.0 (DoubleBinding)
     EXPECT_EQ(sum->get(), 12);
     EXPECT_DOUBLE_EQ(Bindings::multiply(Bindings::multiply(d, d), 2.0)->get(), 112.5);
     EXPECT_EQ(Bindings::subtract(100, Bindings::add(i, i))->get(), 80);
+}
+
+// JavaFX 21, tools/javafx-probes/PropertyTextLab.java (propertytext-fx.txt): what toString() of a property or binding
+// tells. JavaFX writes the bean's toString(); here a bean is an address and is written as one, and a string property
+// holds an empty string where JavaFX holds null.
+TEST(PropertyText, LikeJavaFX)
+{
+    using namespace cnaui::beans;
+    using namespace cnaui::beans::property;
+    struct Bean
+    {
+        [[nodiscard]] std::string toString() const { return "TheBean"; }
+    } bean;
+    const std::string theBean = std::format("bean: {}", static_cast<const void*>(&bean));
+    EXPECT_EQ(SimpleIntegerProperty(10).toString(), "IntegerProperty [value: 10]");
+    EXPECT_EQ(SimpleIntegerProperty(&bean, "count", 10).toString(), "IntegerProperty [" + theBean + ", name: count, value: 10]");
+    EXPECT_EQ(SimpleIntegerProperty(nullptr, "count", 10).toString(), "IntegerProperty [name: count, value: 10]");
+    EXPECT_EQ(SimpleIntegerProperty(&bean, "", 10).toString(), "IntegerProperty [" + theBean + ", value: 10]");
+    EXPECT_EQ(SimpleDoubleProperty(1.5).toString(), "DoubleProperty [value: 1.5]");
+    EXPECT_EQ(SimpleDoubleProperty(100).toString(), "DoubleProperty [value: 100.0]");
+    EXPECT_EQ(SimpleFloatProperty(2.25f).toString(), "FloatProperty [value: 2.25]");
+    EXPECT_EQ(SimpleLongProperty(7).toString(), "LongProperty [value: 7]");
+    EXPECT_EQ(SimpleBooleanProperty(true).toString(), "BooleanProperty [value: true]");
+    EXPECT_EQ(SimpleStringProperty("text").toString(), "StringProperty [value: text]");
+    EXPECT_EQ(SimpleStringProperty().toString(), "StringProperty [value: ]"); // JavaFX: value: null
+    EXPECT_EQ(SimpleObjectProperty<Bean>(bean).toString(), "ObjectProperty [value: TheBean]");
+    EXPECT_EQ(SimpleObjectProperty<std::shared_ptr<Bean>>().toString(), "ObjectProperty [value: null]");
+    EXPECT_EQ(SimpleListProperty<std::string>(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b")).toString(), "ListProperty [value: [a, b]]");
+    EXPECT_EQ(SimpleListProperty<std::string>().toString(), "ListProperty [value: null]");
+    EXPECT_EQ(SimpleSetProperty<std::string>(cnaui::collections::FXCollections::observableSet<std::string>("a")).toString(), "SetProperty [value: [a]]");
+    EXPECT_EQ((SimpleMapProperty<std::string, int>(cnaui::collections::FXCollections::observableHashMap<std::string, int>()).toString()), "MapProperty [value: {}]");
+    SimpleIntegerProperty source(3), bound(&bean, "bound", 1);
+    bound.bind(source);
+    EXPECT_EQ(bound.toString(), "IntegerProperty [" + theBean + ", name: bound, bound, invalid]");
+    source.set(4);
+    EXPECT_EQ(bound.toString(), "IntegerProperty [" + theBean + ", name: bound, bound, invalid]");
+    (void)bound.get();
+    EXPECT_EQ(bound.toString(), "IntegerProperty [" + theBean + ", name: bound, bound, value: 4]");
+    ReadOnlyIntegerWrapper wrapper(&bean, "wrapped", 5);
+    EXPECT_EQ(wrapper.toString(), "IntegerProperty [" + theBean + ", name: wrapped, value: 5]");
+    EXPECT_EQ(wrapper.getReadOnlyProperty().toString(), "ReadOnlyIntegerProperty [" + theBean + ", name: wrapped, value: 5]");
+    ReadOnlyStringWrapper text("w");
+    EXPECT_EQ(text.getReadOnlyProperty().toString(), "ReadOnlyStringProperty [value: w]");
+    SimpleIntegerProperty one(1);
+    const auto sum = one.add(2);
+    EXPECT_EQ(sum->toString(), "IntegerBinding [invalid]");
+    EXPECT_EQ(one.asString()->toString(), "StringBinding [invalid]");
+    (void)sum->get();
+    EXPECT_EQ(sum->toString(), "IntegerBinding [value: 3]");
+}
+
+// JavaFX 21, tools/javafx-probes/CollectionPropertyLab.java (collectionproperty-fx.txt): what the listeners of a
+// ListProperty, SetProperty and MapProperty hear. A change of the content is a change of the value with the same
+// collection as old and new one, and it is passed on; another collection is a change of all its elements.
+TEST(CollectionProperties, ListenersHearLikeJavaFX)
+{
+    using namespace cnaui::beans::property;
+    using cnaui::collections::FXCollections;
+    using cnaui::detail::valueText;
+    std::string log;
+    const auto p = [&](const std::string& line) { log += line + "\n"; };
+    SimpleListProperty<std::string> lp(FXCollections::observableArrayList<std::string>("a"));
+    lp.addListener(InvalidationListener([&](const Observable&) { p("  invalidated"); }));
+    lp.addListener(cnaui::beans::value::ChangeListener<std::shared_ptr<cnaui::collections::ObservableList<std::string>>>([&](const auto&, const auto& a, const auto& b) {
+        p("  changed old " + valueText(a) + " new " + valueText(b) + " same " + (a == b ? "true" : "false"));
+    }));
+    lp.addListener([&](cnaui::collections::ListChangeListener<std::string>::Change& c) {
+        while (c.next())
+            p(std::format("  list change from {} to {} removed {} added {} replaced {}", c.getFrom(), c.getTo(), valueText(c.getRemoved()),
+                          c.wasAdded() ? valueText(c.getAddedSubList()) : "[]", c.wasReplaced() ? "true" : "false"));
+    });
+    p("add b");
+    lp->add("b");
+    p("set [x, y]");
+    auto other = FXCollections::observableArrayList<std::string>("x", "y");
+    lp.set(other);
+    p("set the same list");
+    lp.set(other);
+    p("set an equal list");
+    lp.set(FXCollections::observableArrayList<std::string>("x", "y"));
+    p("set null");
+    lp.set(nullptr);
+    p("set [z]");
+    lp.set(FXCollections::observableArrayList<std::string>("z"));
+    p("set empty");
+    lp.set(FXCollections::observableArrayList<std::string>());
+    p("old list changed");
+    other->add("w");
+
+    SimpleSetProperty<std::string> sp(FXCollections::observableSet<std::string>("a"));
+    sp.addListener(cnaui::beans::value::ChangeListener<std::shared_ptr<cnaui::collections::ObservableSet<std::string>>>([&](const auto&, const auto& a, const auto& b) { p("  set changed old " + valueText(a) + " new " + valueText(b)); }));
+    sp.addListener([&](const cnaui::collections::ObservableSet<std::string>::Change& c) {
+        p("  set change " + (c.wasAdded() ? "added " + *c.getElementAdded() : "") + (c.wasRemoved() ? "removed " + *c.getElementRemoved() : ""));
+    });
+    p("set add b");
+    sp->add("b");
+    p("set set [x]");
+    sp.set(FXCollections::observableSet<std::string>("x"));
+    p("set set null");
+    sp.set(nullptr);
+
+    SimpleMapProperty<std::string, int> mp(FXCollections::observableHashMap<std::string, int>());
+    mp->put("a", 1);
+    mp.addListener(cnaui::beans::value::ChangeListener<std::shared_ptr<cnaui::collections::ObservableMap<std::string, int>>>([&](const auto&, const auto& a, const auto& b) { p("  map changed old " + valueText(a) + " new " + valueText(b)); }));
+    mp.addListener([&](const cnaui::collections::ObservableMap<std::string, int>::Change& c) {
+        p("  map change key " + c.getKey() + (c.wasRemoved() ? " removed " + std::to_string(c.getValueRemoved()) : "") + (c.wasAdded() ? " added " + std::to_string(c.getValueAdded()) : ""));
+    });
+    p("map put b");
+    mp->put("b", 2);
+    auto m2 = FXCollections::observableHashMap<std::string, int>();
+    m2->put("x", 9);
+    p("map set {x=9}");
+    mp.set(m2);
+    // collectionproperty-fx.txt without the part about bindings and "list is the property"
+    EXPECT_EQ(log, R"(add b
+  invalidated
+  changed old [a, b] new [a, b] same true
+  list change from 1 to 2 removed [] added [b] replaced false
+set [x, y]
+  invalidated
+  changed old [a, b] new [x, y] same false
+  list change from 0 to 2 removed [a, b] added [x, y] replaced true
+set the same list
+set an equal list
+  invalidated
+  changed old [x, y] new [x, y] same false
+  list change from 0 to 2 removed [x, y] added [x, y] replaced true
+set null
+  invalidated
+  changed old [x, y] new null same false
+  list change from 0 to 0 removed [x, y] added [] replaced false
+set [z]
+  invalidated
+  changed old null new [z] same false
+  list change from 0 to 1 removed [] added [z] replaced false
+set empty
+  invalidated
+  changed old [z] new [] same false
+  list change from 0 to 0 removed [z] added [] replaced false
+old list changed
+set add b
+  set changed old [a, b] new [a, b]
+  set change added b
+set set [x]
+  set changed old [a, b] new [x]
+  set change removed a
+  set change removed b
+  set change added x
+set set null
+  set changed old [x] new null
+  set change removed x
+map put b
+  map changed old {a=1, b=2} new {a=1, b=2}
+  map change key b added 2
+map set {x=9}
+  map changed old {a=1, b=2} new {x=9}
+  map change key a removed 1
+  map change key b removed 2
+  map change key x added 9
+)");
+}
+
+// valueAt() and asString() of collection properties, as the examples of Learn JavaFX 17 show them in JavaFX 21
+// (BindingToListElements, MapBindingTest, ListBindingTest): the binding follows the collection that the property holds.
+TEST(CollectionProperties, ValueAtAndTextLikeJavaFX)
+{
+    using namespace cnaui::beans::property;
+    using cnaui::collections::FXCollections;
+    using cnaui::detail::valueText;
+    SimpleListProperty<std::string> lp(FXCollections::observableArrayList<std::string>());
+    const auto last = lp.valueAt(lp.sizeProperty().subtract(1));
+    const auto first = lp.valueAt(0);
+    std::string seen;
+    const auto look = [&] { seen += "List:" + valueText(lp.get()) + ", Last Value: " + valueText(last->get()) + ", first " + valueText(first->get()) + "\n"; };
+    look();
+    lp->add("John");
+    look();
+    lp->addAll("Donna", "Geshan");
+    look();
+    lp->remove("Geshan");
+    look();
+    lp.set(FXCollections::observableArrayList<std::string>("Other"));
+    look();
+    lp->clear();
+    look();
+    EXPECT_EQ(seen, R"(List:[], Last Value: null, first null
+List:[John], Last Value: John, first John
+List:[John, Donna, Geshan], Last Value: Geshan, first John
+List:[John, Donna], Last Value: Donna, first John
+List:[Other], Last Value: Other, first Other
+List:[], Last Value: null, first null
+)");
+    SimpleMapProperty<std::string, double> mp(FXCollections::observableHashMap<std::string, double>());
+    const auto ken = mp.valueAt("Ken");
+    SimpleStringProperty initStr("Size: "), desc;
+    desc.bind(initStr.concat(mp.sizeProperty())->concat(", Map: ")->concat(mp.asString())->concat(", Ken Salary: ")->concat(*ken));
+    EXPECT_EQ(desc.get(), "Size: 0, Map: {}, Ken Salary: null");
+    mp->put("Ken", 7890.90);
+    mp->put("Jim", 9800.80);
+    EXPECT_EQ(desc.get(), "Size: 2, Map: {Jim=9800.8, Ken=7890.9}, Ken Salary: 7890.9"); // JavaFX: in the order of a HashMap
+    auto other = FXCollections::observableHashMap<std::string, double>();
+    mp.set(other);
+    EXPECT_EQ(desc.get(), "Size: 0, Map: {}, Ken Salary: null");
+    other->put("Ken", 7500.90);
+    EXPECT_EQ(desc.get(), "Size: 1, Map: {Ken=7500.9}, Ken Salary: 7500.9");
 }

@@ -407,7 +407,7 @@ namespace cnaui::beans::binding
             else if constexpr (std::is_arithmetic_v<T>)
                 return std::format("{}", value);
             else
-                return value.toString();
+                return cnaui::detail::valueText(value); // also a collection: "[a, b]", as Java writes it
         }
         /// @internal
         template <typename T>

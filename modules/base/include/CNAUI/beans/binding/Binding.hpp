@@ -9,6 +9,7 @@
 
 #include "CNAUI/beans/binding/Dependencies.hpp"
 #include "CNAUI/beans/value/ObservableValue.hpp"
+#include "CNAUI/detail/ValueText.hpp"
 
 namespace cnaui::beans::binding
 {
@@ -52,6 +53,12 @@ namespace cnaui::beans::binding
         [[nodiscard]] const T& get() const { return getValue(); }
 
         [[nodiscard]] bool isValid() const { return valid_; }
+        /// "IntegerBinding [value: 3]", or "IntegerBinding [invalid]" before it has computed its value, which it does
+        /// not compute for this, as in JavaFX.
+        [[nodiscard]] std::string toString() const
+        {
+            return std::string(detail::valueKind<T>()).append("Binding [").append(valid_ && value_ ? "value: " + detail::valueText(*value_) : std::string("invalid")) + "]";
+        }
 
         void invalidate()
         {
