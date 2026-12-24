@@ -523,3 +523,37 @@ TEST_F(NativeStages, TheLaterOfTwoModalStagesTakesTheInputLikeJavaFX)
     EXPECT_EQ(plainUi.blocker(), nullptr); // shown after the modal one
     EXPECT_EQ(desk.primary.ui.blocker(), &modalUi);
 }
+
+// JavaFX 21, tools/javafx-probes/StagePlaceLab.java (stageplace-fx.txt): a stage that the application has not placed
+// is put in the middle of the screen across and a third of the free height down, the primary stage too.
+TEST_F(NativeStages, StagesNotPlacedAreCenteredLikeJavaFX)
+{
+    showPrimary(300, 200);
+    EXPECT_EQ(primary.getX(), 810); // round((1920 - 300) / 2)
+    EXPECT_EQ(primary.getY(), 293); // round((1080 - 200) / 3)
+    EXPECT_EQ(desk.primary.place, Point2D(810, 293));
+    Stage other;
+    other.setScene(content(777, 501));
+    other.show();
+    EXPECT_EQ(other.getX(), 572); // round(571.5)
+    EXPECT_EQ(other.getY(), 193); // round(193)
+}
+
+// JavaFX 21, StagePlaceLab: a stage without a scene and without a size of its own is 320 x 200; one with a size keeps it.
+TEST_F(NativeStages, StagesWithoutASceneLikeJavaFX)
+{
+    primary.show();
+    frame();
+    EXPECT_EQ(primary.getWidth(), 320);
+    EXPECT_EQ(primary.getHeight(), 200);
+    Stage sized;
+    sized.setWidth(250);
+    sized.setHeight(150);
+    sized.show();
+    EXPECT_EQ(sized.getWidth(), 250);
+    EXPECT_EQ(sized.getHeight(), 150);
+    Stage other;
+    other.show();
+    EXPECT_EQ(other.getWidth(), 320);
+    EXPECT_EQ(other.getHeight(), 200);
+}

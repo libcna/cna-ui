@@ -447,6 +447,9 @@ page describes what is different although the name is the same.
 - **Screens.** `Screen::getVisualBounds()` leaves out the panels and docks of the desktop where SDL tells of them, and a maximized
   primary stage fills that area. A stage in full screen keeps the resolution of the monitor. `getDpi()` is 96 times the scale of
   the display, as SDL knows no physical size of a monitor; JavaFX reads it from the window system (95.0 for an Xvfb of 1280x1024).
+  A stage that the application has not placed, the primary one too, is centered across and a third of the free height down,
+  as in JavaFX (`StagePlaceLab`); a stage without a scene is 320 x 200 and black, as there, but it is centered too, where JavaFX
+  leaves its place to the window system and reports `NaN` for it.
 - **Default sizes.** With the same font, buttons, labels, text fields, spinners, lists, trees, tables, titled panes and accordions have
   the preferred sizes of JavaFX (a button of one line is 24 high at 13 pixels, a list is 247.21 wide). Combo boxes, pickers, bars,
   indicators, tab panes, menu bars and paginations follow CNAUI's own style sheet and differ by a few pixels.

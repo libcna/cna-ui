@@ -1,0 +1,11 @@
+primary without a scene: x=NaN y=NaN width=320.0 height=200.0
+scene 100x70: x=590.0 y=318.0 width=100.0 height=70.0 scene 100.0x70.0
+scene 300x200: x=490.0 y=275.0 width=300.0 height=200.0 scene 300.0x200.0
+scene 777x501: x=252.0 y=174.0 width=777.0 height=501.0 scene 777.0x501.0
+scene 400x400: x=440.0 y=208.0 width=400.0 height=400.0 scene 400.0x400.0
+scene 900x700: x=190.0 y=108.0 width=900.0 height=700.0 scene 900.0x700.0
+scene 801x601: x=240.0 y=141.0 width=801.0 height=601.0 scene 801.0x601.0
+scene 1x1: x=640.0 y=341.0 width=1.0 height=1.0 scene 1.0x1.0
+setWidth 250 setHeight 150, no scene: x=515.0 y=291.0 width=250.0 height=150.0
+centerOnScreen after placing at 5, 5: x=590.0 y=318.0 width=100.0 height=70.0 scene 100.0x70.0
+second stage without a scene: x=NaN y=NaN width=320.0 height=200.0

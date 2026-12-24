@@ -16,6 +16,8 @@
 #include "PlatformProxy.hpp"
 #include "PopupWindows.hpp"
 #include "StageWindow.hpp"
+#include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/stage/Window.hpp"
 #include "Microsoft/Xna/Framework/Game.hpp"
 #include "Microsoft/Xna/Framework/GameWindow.hpp"
 #include "Microsoft/Xna/Framework/Graphics/DisplayMode.hpp"
@@ -161,7 +163,9 @@ namespace cnaui::cna
             void Draw(const GameTime& time) override
             {
                 auto& device = getGraphicsDeviceProperty();
-                device.Clear(Color::White);
+                // A stage without a scene shows black, as in JavaFX.
+                const auto* main = host_.mainWindow();
+                device.Clear(main != nullptr && main->getScene() == nullptr ? Color::Black : Color::White);
                 if (!renderer_)
                     renderer_ = std::make_unique<CnaRenderer>(device);
                 renderer_->draw(host_.frame());

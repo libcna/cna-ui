@@ -461,6 +461,14 @@ namespace cnaui::stage
         if (isShowing())
             return;
         shownSelf_ = weak_from_this().lock();
+        // A stage without a scene and without a size of its own is 320 x 200 (JavaFX 21, StagePlaceLab).
+        if (getScene() == nullptr)
+        {
+            if (std::isnan(getWidth()))
+                setWidth(320);
+            if (std::isnan(getHeight()))
+                setHeight(200);
+        }
         const bool placed = !std::isnan(getX()) || !std::isnan(getY()); // also at 0, 0
         const bool decorated = style_ == StageStyle::DECORATED || style_ == StageStyle::UTILITY || style_ == StageStyle::UNIFIED;
         // What a stage with a native window of its own does after it has its size.
@@ -475,9 +483,10 @@ namespace cnaui::stage
                 platform.setAlwaysOnTop(true);
             if (getOpacity() < 1)
                 platform.setOpacity(getOpacity());
+            // A stage that the application has not placed is centered, the primary one too (JavaFX 21, StagePlaceLab).
             if (placed)
                 platform.setPosition(getX(), getY());
-            else if (!isPrimary())
+            else
                 centerOnScreen();
             if (isFullScreen())
                 enterFullScreen();
