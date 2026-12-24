@@ -24,8 +24,9 @@ public class DefaultLightLab extends Application {
         scene.setCamera(new PerspectiveCamera());
         stage.setScene(scene);
         stage.show();
-        String[] names = {"no material", "red", "red specular white power 32", "red specular white power 4", "diffuse 50% grey"};
-        PhongMaterial[] materials = {null, new PhongMaterial(Color.RED), new PhongMaterial(Color.RED), new PhongMaterial(Color.RED), new PhongMaterial(Color.gray(0.5))};
+        String[] names = {"no material", "red", "red specular white power 32", "red specular white power 4", "diffuse 50% grey", "diffuse null"};
+        PhongMaterial[] materials = {null, new PhongMaterial(Color.RED), new PhongMaterial(Color.RED), new PhongMaterial(Color.RED), new PhongMaterial(Color.gray(0.5)),
+            new PhongMaterial(null)};
         materials[2].setSpecularColor(Color.WHITE);
         materials[3].setSpecularColor(Color.WHITE);
         materials[3].setSpecularPower(4);

@@ -35,4 +35,15 @@ namespace cnaui::detail
     };
 
     [[nodiscard]] Projection projectionFor(const scene::Camera* camera, double width, double height);
+
+    /// Where a camera looks from, in its scene: the eye of a PerspectiveCamera; for a ParallelCamera, or none, where
+    /// the eye of a PerspectiveCamera with the default field of view would be, which is where JavaFX puts the light
+    /// when there is none (tools/javafx-probes/ParallelLightLab).
+    struct Eye
+    {
+        geometry::Point3D position;
+        geometry::Point3D look{0, 0, 1}; ///< the direction the camera looks in, of length 1
+        bool perspective = false;
+    };
+    [[nodiscard]] Eye eyeOf(const scene::Camera* camera, double width, double height);
 }

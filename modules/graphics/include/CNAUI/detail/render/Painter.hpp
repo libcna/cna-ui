@@ -171,8 +171,14 @@ namespace cnaui::detail
         /// A view into space whose points @p toLocal takes to homogeneous coordinates of the local space, shown in @p area
         /// of it: the index to draw in it with drawPolygon3D().
         [[nodiscard]] int addView(const Matrix4& toLocal, const Bounds& area);
+        /// A view of the local space as the painter places it on the device, with the depth from -halfDepth to
+        /// +halfDepth in z of the device; for a Shape3D in a scene that is drawn flat.
+        [[nodiscard]] int addFlatView(double halfDepth);
         /// A polygon in space in a view of addView(), with the opacity of the painter.
-        void drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth = true);
+        void drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth = true,
+                           BlendMode blend = BlendMode::SRC_OVER);
+        /// A line a pixel wide in space in a view of addView(), with the opacity of the painter.
+        void drawLine3D(const TexturePtr& texture, const Vertex3D& from, const Vertex3D& to, int view, bool depthTest);
         /// Paints into a picture of width × height whose pixels @p toImage maps the local space to; kept as long as
         /// the same is painted. Nothing if nothing is painted.
         [[nodiscard]] TexturePtr paintImage(int width, int height, const Matrix& toImage, const std::function<void(Painter&)>& paint) const;

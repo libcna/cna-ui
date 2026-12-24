@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <memory>
+
+#include "CNAUI/detail/render/MeshGeometry.hpp"
+#include "CNAUI/scene/Node.hpp"
+#include "CNAUI/scene/paint/Material.hpp"
+#include "CNAUI/scene/shape/CullFace.hpp"
+#include "CNAUI/scene/shape/DrawMode.hpp"
+#include "CNAUI/util/Subscription.hpp"
+
+namespace cnaui::scene::shape
+{
+    /// @internal Where a Shape3D is drawn and how it is lit.
+    struct SpaceTarget
+    {
+        int view = -1;                 ///< of the painter
+        transform::Matrix toView;      ///< from the shape to the coordinates of the view
+        transform::Matrix toScene;     ///< from the shape to its scene or sub-scene, where the light is
+        bool depthTest = false;
+        geometry::Point3D eye;         ///< of the camera, in the scene; also where the light is when there is no light
+        bool perspective = false;      ///< faces turn away from the eye; otherwise from the direction of the camera
+        geometry::Point3D lookDirection{0, 0, 1};
+    };
+
+    /// A shape in space with a material, filled or drawn as lines, without the faces that turn away from the camera
+    /// or those that turn to it. JavaFX 21's defaults (tools/javafx-probes/Shape3DLab): no material (drawn as a white
+    /// PhongMaterial), FILL, BACK. Without lights in its scene a shape is lit from the eye of the camera, with no
+    /// ambient light (DefaultLightLab, ParallelLightLab). The light is computed per corner by JavaFX's formulas, with
+    /// large faces divided, and the highlight is added in a second pass (decision 18).
+    class Shape3D : public Node
+    {
+    public:
+        CNAUI_PROPERTY(std::shared_ptr<paint::Material>, Material, material)
+        CNAUI_PROPERTY(shape::DrawMode, DrawMode, drawMode)
+        CNAUI_PROPERTY(shape::CullFace, CullFace, cullFace)
+
+        /// @internal The triangles of the shape in its own coordinates; nullptr or empty when there are none.
+        [[nodiscard]] virtual const detail::MeshGeometry* meshGeometry() const = 0;
+        /// @internal Draws the shape in a view of the painter.
+        void drawInSpace(detail::Painter& painter, const SpaceTarget& target) const;
+
+    protected:
+        Shape3D();
+        /// Drawn in a scene that is drawn flat: through a parallel camera without a depth buffer.
+        void paint(detail::Painter& painter) const override;
+        /// The mesh changed: new bounds and a new picture.
+        void meshChanged();
+
+    private:
+        css::OwnedProperty<std::shared_ptr<paint::Material>> material_;
+        css::OwnedProperty<shape::DrawMode> drawMode_;
+        css::OwnedProperty<shape::CullFace> cullFace_;
+        util::ScopedSubscription materialWatch_;
+    };
+}

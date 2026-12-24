@@ -9,6 +9,7 @@
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/detail/render/Projection.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/shape/Shape3D.hpp"
 
 namespace cnaui::scene
 {
@@ -23,6 +24,8 @@ namespace cnaui::scene
 
         bool flat(const Node& node)
         {
+            if (dynamic_cast<const shape::Shape3D*>(&node) != nullptr)
+                return false;
             if (node.getEffect() || node.getClip())
                 return true;
             const auto* parent = dynamic_cast<const Parent*>(&node);
@@ -41,6 +44,7 @@ namespace cnaui::scene
         detail::Projection projection;
         int view;
         bool depth;
+        detail::Eye eye;
     };
 
     bool SpaceRenderer::needed(const Camera* camera, bool depthBuffer) { return depthBuffer || dynamic_cast<const PerspectiveCamera*>(camera) != nullptr; }
@@ -97,6 +101,21 @@ namespace cnaui::scene
         if (!node.isVisible() || node.getOpacity() <= 0)
             return;
         const Matrix toScene = toParentScene * node.getLocalToParentTransform();
+        if (const auto* shape = dynamic_cast<const shape::Shape3D*>(&node))
+        {
+            const detail::Painter::Scope scope(context.painter);
+            context.painter.multiplyOpacity(node.getOpacity());
+            shape::SpaceTarget target;
+            target.view = context.view;
+            target.toView = toScene;
+            target.toScene = toScene;
+            target.depthTest = context.depth;
+            target.eye = context.eye.position;
+            target.perspective = context.eye.perspective;
+            target.lookDirection = context.eye.look;
+            shape->drawInSpace(context.painter, target);
+            return;
+        }
         const auto* parent = dynamic_cast<const Parent*>(&node);
         if (parent == nullptr || flat(node))
             return drawFlat(node, toScene, context);
@@ -108,7 +127,7 @@ namespace cnaui::scene
 
     void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer)
     {
-        Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer};
+        Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height)};
         context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height));
         visit(root, Matrix(), context);
     }

@@ -63,4 +63,21 @@ namespace cnaui::detail
         p.m = {d, 0, width / 2, 0, 0, d, height / 2, 0, 0, 0, far / (far - near), far * (eyeBehind - near) / (far - near), 0, 0, 1, eyeBehind};
         return {p * view(camera)};
     }
+
+    Eye eyeOf(const scene::Camera* camera, double width, double height)
+    {
+        const auto* perspective = dynamic_cast<const scene::PerspectiveCamera*>(camera);
+        const double fieldOfView = perspective != nullptr ? perspective->getFieldOfView() : 30;
+        const double half = (perspective == nullptr || perspective->isVerticalFieldOfView() ? height : width) / 2;
+        const double d = half / std::tan(fieldOfView * std::numbers::pi / 360);
+        const geometry::Point3D local = perspective != nullptr && perspective->isFixedEyeAtCameraZero() ? geometry::Point3D(0, 0, 0) : geometry::Point3D(width / 2, height / 2, -d);
+        Eye eye{local, {0, 0, 1}, perspective != nullptr};
+        if (camera != nullptr)
+        {
+            const auto where = camera->getLocalToSceneTransform();
+            eye.position = where.transform(local);
+            eye.look = where.deltaTransform(geometry::Point3D(0, 0, 1)).normalize();
+        }
+        return eye;
+    }
 }

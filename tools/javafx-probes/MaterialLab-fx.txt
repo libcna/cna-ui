@@ -1,0 +1,5 @@
+PhongMaterial(): PhongMaterial[diffuseColor=0xffffffff, specularColor=null, specularPower=32.0, diffuseMap=null, specularMap=null, bumpMap=null, selfIlluminationMap=null]
+PhongMaterial(RED): PhongMaterial[diffuseColor=0xff0000ff, specularColor=null, specularPower=32.0, diffuseMap=null, specularMap=null, bumpMap=null, selfIlluminationMap=null]
+with specular WHITE, power -5 and a map: PhongMaterial[diffuseColor=0xffffffff, specularColor=0xffffffff, specularPower=-5.0, diffuseMap=javafx.scene.image.WritableImage@58638f43, specularMap=null, bumpMap=null, selfIlluminationMap=null] power -5.0
+diffuse null: null
+five arguments: PhongMaterial[diffuseColor=0x0000ffff, specularColor=null, specularPower=32.0, diffuseMap=null, specularMap=null, bumpMap=null, selfIlluminationMap=null]

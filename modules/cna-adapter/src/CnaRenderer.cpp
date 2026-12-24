@@ -207,9 +207,9 @@ namespace cnaui::cna
             }
             device_.getSamplerStatesProperty()(0, samplerFor(*batch.texture, batch.mode.smooth));
             if (space)
-                device_.DrawUserIndexedPrimitives(PrimitiveType::TriangleList, static_cast<const void*>(list.vertices3D.data() + batch.firstVertex), 0,
-                                                  static_cast<int>(batch.vertexCount), list.indices.data() + batch.firstIndex, 0,
-                                                  static_cast<int>(batch.indexCount / 3), spaceLayout_);
+                device_.DrawUserIndexedPrimitives(batch.mode.lines ? PrimitiveType::LineList : PrimitiveType::TriangleList,
+                                                  static_cast<const void*>(list.vertices3D.data() + batch.firstVertex), 0, static_cast<int>(batch.vertexCount),
+                                                  list.indices.data() + batch.firstIndex, 0, static_cast<int>(batch.indexCount / (batch.mode.lines ? 2 : 3)), spaceLayout_);
             else
                 device_.DrawUserIndexedPrimitives(PrimitiveType::TriangleList, static_cast<const void*>(list.vertices.data() + batch.firstVertex), 0,
                                                   static_cast<int>(batch.vertexCount), list.indices.data() + batch.firstIndex, 0,

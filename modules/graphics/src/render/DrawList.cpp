@@ -86,7 +86,21 @@ namespace cnaui::detail
 
     void DrawList::addPolygon(const TexturePtr& texture, const Vertex3D* polygon, std::size_t count, DrawMode mode)
     {
+        mode.lines = false;
         addFan(*this, vertices3D, texture, polygon, count, mode);
+    }
+
+    void DrawList::addLine(const TexturePtr& texture, const Vertex3D& from, const Vertex3D& to, DrawMode mode)
+    {
+        mode.lines = true;
+        auto& batch = batchFor(texture, 2, mode);
+        const auto base = batch.vertexCount;
+        vertices3D.push_back(from);
+        vertices3D.push_back(to);
+        indices.push_back(static_cast<std::uint16_t>(base));
+        indices.push_back(static_cast<std::uint16_t>(base + 1));
+        batch.vertexCount += 2;
+        batch.indexCount += 2;
     }
 
     void DrawList::addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count, DrawMode mode)

@@ -3,6 +3,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <numbers>
@@ -861,7 +862,7 @@ namespace cnaui::detail
                 hash.add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.x)) << 32 | std::bit_cast<std::uint32_t>(v.y)).add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.z)))
                     .add(static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(v.u)) << 32 | std::bit_cast<std::uint32_t>(v.v)).add(static_cast<std::uint64_t>(v.color));
             for (const auto& batch : list.batches)
-                hash.add(batch.mode.view).add(static_cast<int>(batch.mode.depthTest));
+                hash.add(batch.mode.view).add(static_cast<int>(batch.mode.depthTest)).add(static_cast<int>(batch.mode.lines));
             for (const auto& view : list.views)
             {
                 for (const double e : view.toDevice.m)
@@ -883,22 +884,56 @@ namespace cnaui::detail
         return static_cast<int>(target_.views.size()) - 1;
     }
 
-    void Painter::drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth)
+    int Painter::addFlatView(double halfDepth)
     {
-        if (!texture || state_.opacity <= 0)
+        const Matrix& m = state_.transform;
+        const double scale = halfDepth > 0 ? 1 / (2 * halfDepth) : 0;
+        const Matrix4 toDevice{{m.getMxx(), m.getMxy(), m.getMxz(), m.getTx(), m.getMyx(), m.getMyy(), m.getMyz(), m.getTy(), m.getMzx() * scale, m.getMzy() * scale,
+                                m.getMzz() * scale, m.getTz() * scale + 0.5, 0, 0, 0, 1}};
+        target_.views.push_back({toDevice, state_.clipBounds});
+        return static_cast<int>(target_.views.size()) - 1;
+    }
+
+    namespace
+    {
+        Pixel faded(Pixel color, double opacity)
+        {
+            const auto part = [&](int shift) { return static_cast<std::uint32_t>(std::lround(((color >> shift) & 255) * opacity)); };
+            return packPixel(part(0), part(8), part(16), part(24));
+        }
+    }
+
+    void Painter::drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth, BlendMode blend)
+    {
+        if (!texture || state_.opacity <= 0 || count < 3 || count > 16)
             return;
-        std::vector<Vertex3D> tinted(corners, corners + count);
+        std::array<Vertex3D, 16> tinted{};
+        std::copy(corners, corners + count, tinted.begin());
         if (state_.opacity < 1)
-            for (auto& corner : tinted)
-            {
-                const auto part = [&](int shift) { return static_cast<std::uint32_t>(std::lround(((corner.color >> shift) & 255) * state_.opacity)); };
-                corner.color = packPixel(part(0), part(8), part(16), part(24));
-            }
+            for (std::size_t i = 0; i < count; ++i)
+                tinted[i].color = faded(tinted[i].color, state_.opacity);
         DrawMode mode;
+        mode.blend = blend;
         mode.smooth = smooth;
         mode.view = view;
         mode.depthTest = depthTest;
-        target_.addPolygon(texture, tinted.data(), tinted.size(), mode);
+        target_.addPolygon(texture, tinted.data(), count, mode);
+    }
+
+    void Painter::drawLine3D(const TexturePtr& texture, const Vertex3D& from, const Vertex3D& to, int view, bool depthTest)
+    {
+        if (!texture || state_.opacity <= 0)
+            return;
+        Vertex3D a = from, b = to;
+        if (state_.opacity < 1)
+        {
+            a.color = faded(a.color, state_.opacity);
+            b.color = faded(b.color, state_.opacity);
+        }
+        DrawMode mode;
+        mode.view = view;
+        mode.depthTest = depthTest;
+        target_.addLine(texture, a, b, mode);
     }
 
     TexturePtr Painter::paintImage(int width, int height, const Matrix& toImage, const std::function<void(Painter&)>& paint) const

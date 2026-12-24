@@ -46,11 +46,12 @@ Built so far, and decided for what comes next, where it differs from the plan ab
   as in JavaFX (`DepthLab`); CNAUI's software renderer clips, projects and depth-tests them on the processor.
 - **2D in space** is painted into a picture per plane by the processor and drawn as one rectangle in space, as JavaFX
   draws a 2D node in a 3D scene.
-- **Decided, not built yet: light is computed per vertex by the processor, by the formulas of JavaFX**, not by
-  `BasicEffect`. Measured
+- **Light is computed per vertex by the processor, by the formulas of JavaFX**, not by `BasicEffect`; built for the
+  light without lights so far, lights follow. Measured
   (`DefaultLightLab`): without lights JavaFX lights a shape from the eye of the camera, with no ambient part, and its
   highlight is Phong's (R·V)^power, while `BasicEffect` has Blinn's (N·H)^power, directional lights only, and the
   point light of `PunctualLightEXT`, which not every renderer of CNA executes. Lit colours per vertex reach every
   renderer the same way and give the processor the same picture as the device. Large flat faces are divided finely
-  enough that the light across them is close to JavaFX's per-pixel light; the highlight is drawn in a second,
-  added pass. The device still transforms, clips, rasterises and depth-tests everything.
+  enough that the light across them is close to JavaFX's per-pixel light (every 10 units, every unit where a
+  highlight is); the highlight is drawn in a second, added pass, whose depth equals that of the first. The device still
+  transforms, clips, rasterises and depth-tests everything; lines of `DrawMode.LINE` are drawn as lines.

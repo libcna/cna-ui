@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 395 |
+| Implemented | 408 |
 | Intentionally omitted | 189 |
 | Partially implemented | 182 |
-| Unsupported | 34 |
+| Unsupported | 21 |
 
-Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6956 of 7608 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -842,7 +842,7 @@ Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by 
 | Track | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
 | VideoTrack | Unsupported | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md |
 
-## javafx.scene.paint → cnaui::scene::paint (7 of 9)
+## javafx.scene.paint → cnaui::scene::paint (9 of 9)
 
 | Class | Status | Details |
 |---|---|---|
@@ -850,9 +850,9 @@ Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by 
 | CycleMethod | Implemented |  |
 | ImagePattern | Implemented |  |
 | LinearGradient | Implemented |  |
-| Material | Unsupported | 3D is being built (decision 18) |
+| Material | Implemented |  |
 | Paint | Implemented |  |
-| PhongMaterial | Unsupported | 3D is being built (decision 18) |
+| PhongMaterial | Implemented |  |
 | RadialGradient | Implemented |  |
 | Stop | Implemented |  |
 
@@ -862,30 +862,30 @@ Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by 
 |---|---|---|
 | Robot | Implemented |  |
 
-## javafx.scene.shape → cnaui::scene::shape (26 of 37)
+## javafx.scene.shape → cnaui::scene::shape (37 of 37)
 
 | Class | Status | Details |
 |---|---|---|
 | Arc | Implemented |  |
 | ArcTo | Implemented |  |
 | ArcType | Implemented |  |
-| Box | Unsupported | 3D is being built (decision 18) |
+| Box | Implemented |  |
 | Circle | Implemented |  |
 | ClosePath | Implemented |  |
 | CubicCurve | Implemented |  |
 | CubicCurveTo | Implemented |  |
-| CullFace | Unsupported | 3D is being built (decision 18) |
-| Cylinder | Unsupported | 3D is being built (decision 18) |
-| DrawMode | Unsupported | 3D is being built (decision 18) |
+| CullFace | Implemented |  |
+| Cylinder | Implemented |  |
+| DrawMode | Implemented |  |
 | Ellipse | Implemented |  |
 | FillRule | Implemented |  |
 | HLineTo | Implemented |  |
 | Line | Implemented |  |
 | LineTo | Implemented |  |
-| Mesh | Unsupported | 3D is being built (decision 18) |
-| MeshView | Unsupported | 3D is being built (decision 18) |
+| Mesh | Implemented |  |
+| MeshView | Implemented |  |
 | MoveTo | Implemented |  |
-| ObservableFaceArray | Unsupported | 3D is being built (decision 18) |
+| ObservableFaceArray | Implemented |  |
 | Path | Implemented |  |
 | PathElement | Implemented |  |
 | Polygon | Implemented |  |
@@ -895,14 +895,14 @@ Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by 
 | Rectangle | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | SVGPath | Implemented |  |
 | Shape | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `union`: C++ keyword, therefore union_ |
-| Shape3D | Unsupported | 3D is being built (decision 18) |
-| Sphere | Unsupported | 3D is being built (decision 18) |
+| Shape3D | Implemented |  |
+| Sphere | Implemented |  |
 | StrokeLineCap | Implemented |  |
 | StrokeLineJoin | Implemented |  |
 | StrokeType | Implemented |  |
-| TriangleMesh | Unsupported | 3D is being built (decision 18) |
+| TriangleMesh | Implemented |  |
 | VLineTo | Implemented |  |
-| VertexFormat | Unsupported | 3D is being built (decision 18) |
+| VertexFormat | Implemented |  |
 
 ## javafx.scene.text → cnaui::scene::text (9 of 9)
 

@@ -127,6 +127,12 @@ page describes what is different although the name is the same.
   flat, also what JavaFX leaves out for being farther than half the larger side of the scene. A turned `SubScene` cuts its content to
   the box around it. Picking does not yet go through a perspective camera. A `SubScene` has no `userAgentStylesheet` of its own, and
   selectors of descendants do not reach from outside into it.
+- **3D shapes** (`Box`, `Sphere`, `Cylinder`, `MeshView` with a `TriangleMesh`) have the values, bounds, divisions, texture coordinates,
+  culling and lines of JavaFX 21 (`tests/unit/Shape3DTests.cpp`). They are lit per corner by JavaFX's formulas, with large faces divided
+  and finer where a highlight is: without lights, the colours of JavaFX's light from the eye come out within 1 of 255. Between smoothed
+  corners JavaFX shades up to 8 darker than interpolated normals give. The bounds of a `MeshView` follow its mesh at once, JavaFX's at
+  the next pulse. Lights are not there yet, nor the specular, bump and self-illumination maps of `PhongMaterial`, which are kept but
+  not drawn.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those

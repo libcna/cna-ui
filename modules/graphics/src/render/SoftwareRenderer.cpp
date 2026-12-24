@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <optional>
 #include <utility>
 
 namespace cnaui::detail
@@ -184,6 +185,25 @@ namespace cnaui::detail
             return polygon;
         }
 
+        /// The part of a line between the near and the far plane, if there is one.
+        std::optional<std::pair<Clipped, Clipped>> clipSegment(Clipped a, Clipped b)
+        {
+            constexpr double tiny = 1e-9;
+            const std::array<std::function<double(const Clipped&)>, 3> planes{[](const Clipped& c) { return c.z; }, [](const Clipped& c) { return c.w - c.z; },
+                                                                               [](const Clipped& c) { return c.w - tiny; }};
+            for (const auto& inside : planes)
+            {
+                const double da = inside(a), db = inside(b);
+                if (da < 0 && db < 0)
+                    return std::nullopt;
+                if (da < 0)
+                    a = mix(a, b, da / (da - db));
+                else if (db < 0)
+                    b = mix(a, b, da / (da - db));
+            }
+            return std::pair(a, b);
+        }
+
         /// A triangle after the division by w: x and y in device pixels, the depth, and 1 / w with the carried values
         /// divided by w, so that they are interpolated as they lie in space.
         struct Projected
@@ -198,7 +218,31 @@ namespace cnaui::detail
             std::vector<float>* depth;
             bool test;
             int left, top, right, bottom; // the scissor box
+            bool add = false;             // BlendMode::ADD: the colour is added to what is there
         };
+
+        /// Puts one pixel of a triangle or line in space: hidden by what is nearer, nothing where it is transparent.
+        void putSpacePixel(std::vector<Pixel>& pixels, std::size_t at, const Space& space, double depth, const Channels& color)
+        {
+            // Compared as it is stored, so that a second pass over the same triangle passes.
+            if (space.test && static_cast<float>(depth) > (*space.depth)[at])
+                return;
+            if (color[3] <= 0.5f) // nothing: neither shows nor hides what is behind, as in JavaFX (DepthLab)
+                return;
+            if (space.test)
+                (*space.depth)[at] = static_cast<float>(depth);
+            Pixel& target = pixels[at];
+            const Channels below = unpack(target);
+            if (space.add)
+            {
+                const auto sum = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(color[i] + below[i] + 0.5f, 0.0f, 255.0f)); };
+                const auto alpha = static_cast<std::uint32_t>(std::clamp(color[3] + below[3] * (1 - color[3] / 255) + 0.5f, 0.0f, 255.0f));
+                target = packPixel(sum(0), sum(1), sum(2), alpha);
+                return;
+            }
+            const auto blend = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(color[i] + below[i] * (1 - color[3] / 255) + 0.5f, 0.0f, 255.0f)); };
+            target = packPixel(blend(0), blend(1), blend(2), blend(3));
+        }
 
         void drawProjectedTriangle(const TextureSource& texture, bool smooth, const Projected* p0, const Projected* p1, const Projected* p2, const Space& space,
                                    std::vector<Pixel>& pixels, int width)
@@ -227,23 +271,46 @@ namespace cnaui::detail
                     const double w0 = e0 / area, w1 = e1 / area, w2 = 1 - w0 - w1;
                     const std::size_t at = static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
                     const double depth = w0 * p0->depth + w1 * p1->depth + w2 * p2->depth;
-                    if (space.test && depth > (*space.depth)[at])
+                    if (space.test && static_cast<float>(depth) > (*space.depth)[at])
                         continue;
+                    // (the rest as putSpacePixel, but the texture is only sampled where the depth test passes)
                     const double q = w0 * p0->q + w1 * p1->q + w2 * p2->q;
                     const auto u = static_cast<float>((w0 * p0->uq + w1 * p1->uq + w2 * p2->uq) / q), v = static_cast<float>((w0 * p0->vq + w1 * p1->vq + w2 * p2->vq) / q);
                     const Channels texel = sample(texture, smooth, u, v);
                     Channels color;
                     for (std::size_t i = 0; i < 4; ++i)
                         color[i] = static_cast<float>(texel[i] * ((w0 * p0->colorQ[i] + w1 * p1->colorQ[i] + w2 * p2->colorQ[i]) / q) / 255);
-                    if (color[3] <= 0.5f) // nothing: neither shows nor hides what is behind, as in JavaFX (DepthLab)
-                        continue;
-                    if (space.test)
-                        (*space.depth)[at] = static_cast<float>(depth);
-                    Pixel& target = pixels[at];
-                    const Channels below = unpack(target);
-                    const auto blend = [&](std::size_t i) { return static_cast<std::uint32_t>(std::clamp(color[i] + below[i] * (1 - color[3] / 255) + 0.5f, 0.0f, 255.0f)); };
-                    target = packPixel(blend(0), blend(1), blend(2), blend(3));
+                    putSpacePixel(pixels, at, space, depth, color);
                 }
+        }
+
+        /// A line a pixel wide: on each pixel along its longer extent, the pixel whose centre is nearest to it, the
+        /// lower one where two are as near, as GL draws it (tools/javafx-probes/WindingLab: a line at y 50 on row 49).
+        void drawProjectedLine(const TextureSource& texture, bool smooth, const Projected& a, const Projected& b, const Space& space, std::vector<Pixel>& pixels, int width)
+        {
+            const double dx = static_cast<double>(b.at.x) - a.at.x, dy = static_cast<double>(b.at.y) - a.at.y;
+            const bool alongX = std::abs(dx) >= std::abs(dy);
+            const double from = alongX ? std::min(a.at.x, b.at.x) : std::min(a.at.y, b.at.y), to = alongX ? std::max(a.at.x, b.at.x) : std::max(a.at.y, b.at.y);
+            const double extent = alongX ? dx : dy;
+            if (extent == 0 || !std::isfinite(extent))
+                return;
+            const int first = static_cast<int>(std::ceil(from - 0.5)), last = static_cast<int>(std::ceil(to - 0.5)); // centres in [from, to)
+            for (int major = first; major < last; ++major)
+            {
+                const double t = ((major + 0.5) - (alongX ? a.at.x : a.at.y)) / extent;
+                const double minorAt = alongX ? a.at.y + dy * t : a.at.x + dx * t;
+                const int minor = static_cast<int>(std::ceil(minorAt)) - 1;
+                const int x = alongX ? major : minor, y = alongX ? minor : major;
+                if (x < space.left || x >= space.right || y < space.top || y >= space.bottom)
+                    continue;
+                const double q = a.q + (b.q - a.q) * t;
+                const auto u = static_cast<float>((a.uq + (b.uq - a.uq) * t) / q), v = static_cast<float>((a.vq + (b.vq - a.vq) * t) / q);
+                const Channels texel = sample(texture, smooth, u, v);
+                Channels color;
+                for (std::size_t i = 0; i < 4; ++i)
+                    color[i] = static_cast<float>(texel[i] * ((a.colorQ[i] + (b.colorQ[i] - a.colorQ[i]) * t) / q) / 255);
+                putSpacePixel(pixels, static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x), space, a.depth + (b.depth - a.depth) * t, color);
+            }
         }
 
         void drawSpaceBatch(const DrawList& list, const DrawBatch& batch, std::vector<float>& depth, std::vector<Pixel>& pixels, int width, int height)
@@ -255,9 +322,40 @@ namespace cnaui::detail
                               std::min(width, static_cast<int>(std::ceil(view.scissor.getMaxX()))), std::min(height, static_cast<int>(std::ceil(view.scissor.getMaxY())))};
             if (space.right <= space.left || space.bottom <= space.top)
                 return;
+            Space how = space;
+            how.add = batch.mode.blend == BlendMode::ADD;
             const bool smooth = batch.mode.smooth && batch.texture->smooth();
             const Vertex3D* vertices = list.vertices3D.data() + batch.firstVertex;
             const std::uint16_t* indices = list.indices.data() + batch.firstIndex;
+            const auto project = [](const std::vector<Clipped>& clipped) {
+                std::vector<Projected> projected;
+                for (const auto& c : clipped)
+                {
+                    const double q = 1 / c.w;
+                    Projected p{{static_cast<float>(c.x * q), static_cast<float>(c.y * q), 0, 0, 0}, c.z * q, q, c.u * q, c.v * q, {}};
+                    for (std::size_t j = 0; j < 4; ++j)
+                        p.colorQ[j] = static_cast<float>(c.color[j] * q);
+                    projected.push_back(p);
+                }
+                return projected;
+            };
+            const auto corner = [&](std::uint16_t index) {
+                const Vertex3D& c = vertices[index];
+                const auto h = view.toDevice.transform(c.x, c.y, c.z);
+                return Clipped{h[0], h[1], h[2], h[3], c.u, c.v, unpack(c.color)};
+            };
+            if (batch.mode.lines)
+            {
+                for (std::uint32_t i = 0; i + 1 < batch.indexCount; i += 2)
+                {
+                    auto segment = clipSegment(corner(indices[i]), corner(indices[i + 1]));
+                    if (!segment)
+                        continue;
+                    const auto ends = project({segment->first, segment->second});
+                    drawProjectedLine(*batch.texture, smooth, ends[0], ends[1], how, pixels, width);
+                }
+                return;
+            }
             for (std::uint32_t i = 0; i + 2 < batch.indexCount; i += 3)
             {
                 std::vector<Clipped> polygon;
@@ -268,17 +366,9 @@ namespace cnaui::detail
                     polygon.push_back({h[0], h[1], h[2], h[3], c.u, c.v, unpack(c.color)});
                 }
                 polygon = clipToDepth(std::move(polygon));
-                std::vector<Projected> projected;
-                for (const auto& c : polygon)
-                {
-                    const double q = 1 / c.w;
-                    Projected p{{static_cast<float>(c.x * q), static_cast<float>(c.y * q), 0, 0, 0}, c.z * q, q, c.u * q, c.v * q, {}};
-                    for (std::size_t j = 0; j < 4; ++j)
-                        p.colorQ[j] = static_cast<float>(c.color[j] * q);
-                    projected.push_back(p);
-                }
+                const auto projected = project(polygon);
                 for (std::size_t k = 2; k < projected.size(); ++k)
-                    drawProjectedTriangle(*batch.texture, smooth, &projected[0], &projected[k - 1], &projected[k], space, pixels, width);
+                    drawProjectedTriangle(*batch.texture, smooth, &projected[0], &projected[k - 1], &projected[k], how, pixels, width);
             }
         }
     }

@@ -5,6 +5,12 @@
 
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/paint/PhongMaterial.hpp"
+#include "CNAUI/scene/shape/Box.hpp"
+#include "CNAUI/scene/shape/MeshView.hpp"
+#include "CNAUI/scene/shape/Sphere.hpp"
+#include "CNAUI/scene/shape/TriangleMesh.hpp"
+#include "CNAUI/scene/transform/Rotate.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
@@ -248,4 +254,66 @@ TEST_F(SceneRender, ThroughACameraWithADepthBufferLikeJavaFX)
         EXPECT_GT(picture.red(perspective ? 117 : 102, 220), 250) << how;
         EXPECT_GT(picture.green(perspective ? 113 : 98, 220), 250) << how;
     }
+}
+
+TEST_F(SceneRender, ShapesLitLikeJavaFX)
+{
+    // tools/javafx-probes/DefaultLightLab, red with a white highlight of power 4, drawn by CNA: the light from the
+    // eye, the highlight added in a second pass that passes the depth test of the first.
+    auto material = std::make_shared<paint::PhongMaterial>(Color::RED);
+    material->setSpecularColor(Color::WHITE);
+    material->setSpecularPower(4);
+    auto front = std::make_shared<shape::Box>(100, 100, 100);
+    front->setTranslateX(100);
+    front->setTranslateY(150);
+    auto turned = std::make_shared<shape::Box>(100, 100, 100);
+    turned->setTranslateX(300);
+    turned->setTranslateY(150);
+    turned->setRotationAxis(transform::Rotate::Y_AXIS);
+    turned->setRotate(30);
+    auto ball = std::make_shared<shape::Sphere>(40);
+    ball->setTranslateX(200);
+    ball->setTranslateY(250);
+    for (const auto& s : std::initializer_list<std::shared_ptr<shape::Shape3D>>{front, turned, ball})
+        s->setMaterial(material);
+    Scene scene(std::make_shared<Group>(front, turned, ball), 400, 300, true);
+    scene.setFill(Color::WHITE);
+    scene.setCamera(std::make_shared<PerspectiveCamera>());
+    scene.pulse();
+    const auto picture = paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true);
+    const struct
+    {
+        int x, y;
+        int r, g, b;
+    } samples[] = {{100, 150, 0xff, 0xc6, 0xc6}, {70, 120, 0xff, 0xa2, 0xa2}, {130, 180, 0xff, 0xdc, 0xdc}, {290, 150, 0xff, 0x50, 0x50},
+                   {330, 150, 0xff, 0x7a, 0x7a}, {200, 250, 0xff, 0xfe, 0xfe}, {185, 235, 0xe8, 0x0d, 0x0d}, {228, 250, 0xb3, 0x00, 0x00}, {200, 282, 0x9c, 0x00, 0x00}};
+    for (const auto& s : samples)
+    {
+        EXPECT_NEAR(picture.red(s.x, s.y), s.r, 4) << s.x << "," << s.y;
+        EXPECT_NEAR(picture.green(s.x, s.y), s.g, 4) << s.x << "," << s.y;
+        EXPECT_NEAR(picture.blue(s.x, s.y), s.b, 4) << s.x << "," << s.y;
+    }
+}
+
+TEST_F(SceneRender, LinesOfAShapeLikeJavaFX)
+{
+    // WindingLab: the edges of a triangle in DrawMode.LINE, a pixel wide, a line at y 50 on row 49.
+    auto mesh = std::make_shared<shape::TriangleMesh>();
+    mesh->getPoints().addAll(20, 50, 0, 120, 50, 0, 20, 150, 0);
+    mesh->getTexCoords().addAll(0, 0);
+    mesh->getFaces().addAll(0, 0, 2, 0, 1, 0);
+    auto view = std::make_shared<shape::MeshView>(mesh);
+    view->setMaterial(std::make_shared<paint::PhongMaterial>(Color::WHITE));
+    view->setDrawMode(shape::DrawMode::LINE);
+    Scene scene(std::make_shared<Group>(view), 400, 300, true);
+    scene.setFill(Color::BLACK);
+    scene.setCamera(std::make_shared<PerspectiveCamera>());
+    scene.pulse();
+    const auto picture = paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true);
+    EXPECT_GT(picture.red(60, 49), 200);
+    EXPECT_LT(picture.red(60, 48), 30);
+    EXPECT_LT(picture.red(60, 50), 30);
+    EXPECT_GT(picture.red(19, 100), 200);
+    EXPECT_LT(picture.red(20, 100), 30);
+    EXPECT_LT(picture.red(40, 70), 30);
 }

@@ -4,3 +4,4 @@ red: front (100,150)=fb0000 (70,120)=f80000 (130,180)=fd0000 turned (290,150)=ee
 red specular white power 32: front (100,150)=ff2222 (70,120)=ff0707 (130,180)=ff4f4f turned (290,150)=ee0000 (330,150)=f50101 sphere (200,250)=fffafa (185,235)=db0000 (228,250)=b30000 (200,282)=9c0000
 red specular white power 4: front (100,150)=ffc6c6 (70,120)=ffa2a2 (130,180)=ffdcdc turned (290,150)=ff5050 (330,150)=ff7a7a sphere (200,250)=fffefe (185,235)=e80d0d (228,250)=b30000 (200,282)=9c0000
 diffuse 50% grey: front (100,150)=7e7e7e (70,120)=7c7c7c (130,180)=7e7e7e turned (290,150)=777777 (330,150)=7a7a7a sphere (200,250)=7f7f7f (185,235)=6e6e6e (228,250)=595959 (200,282)=4e4e4e
+diffuse null: front (100,150)=ffffff (70,120)=ffffff (130,180)=ffffff turned (290,150)=ffffff (330,150)=ffffff sphere (200,250)=ffffff (185,235)=ffffff (228,250)=ffffff (200,282)=ffffff

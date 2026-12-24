@@ -103,6 +103,7 @@ namespace cnaui::detail
         bool smooth = true;     ///< false: the nearest texel, whatever the texture says
         std::int32_t view = -1; ///< a View3D of the list: the triangles are in space, their corners in vertices3D
         bool depthTest = false; ///< hidden by what is nearer in the depth buffer, and hides what is farther
+        bool lines = false;     ///< in a view: lines a pixel wide, two indices each, instead of triangles
         friend bool operator==(const DrawMode&, const DrawMode&) = default;
     };
 
@@ -134,5 +135,7 @@ namespace cnaui::detail
         void addPolygon(const TexturePtr& texture, const Vertex* polygon, std::size_t count, DrawMode mode = {});
         /// Appends a polygon in space to the view of @p mode, as a triangle fan.
         void addPolygon(const TexturePtr& texture, const Vertex3D* polygon, std::size_t count, DrawMode mode);
+        /// Appends a line in space to the view of @p mode.
+        void addLine(const TexturePtr& texture, const Vertex3D& from, const Vertex3D& to, DrawMode mode);
     };
 }

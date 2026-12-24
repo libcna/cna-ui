@@ -23,6 +23,7 @@ add_executable(cnaui_unit_tests
     unit/Node3DTests.cpp
     unit/SubSceneTests.cpp
     unit/ProjectionTests.cpp
+    unit/Shape3DTests.cpp
     unit/PublicSkinTests.cpp
     unit/CursorTests.cpp
     unit/ButtonTests.cpp
@@ -93,6 +94,7 @@ add_executable(cnaui_unit_tests
 target_include_directories(cnaui_unit_tests PRIVATE support)
 set_source_files_properties(unit/FxmlCoverageTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_WRITABLE=\"${PROJECT_SOURCE_DIR}/tests/data/javafx-writable.txt\"")
 set_source_files_properties(unit/ProjectionTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_PROJECTION=\"${PROJECT_SOURCE_DIR}/tools/javafx-probes/ProjectionLab-fx.txt\"")
+set_source_files_properties(unit/Shape3DTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_PROBES=\"${PROJECT_SOURCE_DIR}/tools/javafx-probes\"")
 set_source_files_properties(unit/DefaultsTests.cpp PROPERTIES COMPILE_DEFINITIONS "CNAUI_TEST_DEFAULTS=\"${PROJECT_SOURCE_DIR}/tests/data/javafx-defaults.txt\"")
 target_link_libraries(cnaui_unit_tests PRIVATE cnaui::controls cnaui::fxml cnaui::media cnaui::application GTest::gtest_main cnaui_build_flags)
 gtest_discover_tests(cnaui_unit_tests)
