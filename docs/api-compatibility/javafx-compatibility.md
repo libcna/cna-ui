@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 384 |
+| Implemented | 390 |
 | Intentionally omitted | 189 |
-| Partially implemented | 188 |
+| Partially implemented | 182 |
 | Unsupported | 39 |
 
-Of the members of the classes that exist in CNAUI, 6774 of 7495 (90 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6831 of 7495 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -391,7 +391,7 @@ Of the members of the classes that exist in CNAUI, 6774 of 7495 (90 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | BoundingBox | Implemented |  |
-| Bounds | Partially implemented | `getCenterZ`, `getDepth`, `getMaxZ`, `getMinZ`: two dimensions only |
+| Bounds | Implemented |  |
 | Dimension2D | Implemented |  |
 | HPos | Implemented |  |
 | HorizontalDirection | Implemented |  |
@@ -922,15 +922,15 @@ Of the members of the classes that exist in CNAUI, 6774 of 7495 (90 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| Affine | Partially implemented | `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `mxzProperty`, `myzProperty`, `mzxProperty`, `mzyProperty`, `mzzProperty`, `setMxz`, `setMyz`, `setMzx`, `setMzy`, `setMzz`, `setTz`, `tzProperty`: two dimensions only |
+| Affine | Implemented |  |
 | MatrixType | Implemented |  |
 | NonInvertibleTransformException | Implemented |  |
-| Rotate | Partially implemented | `X_AXIS`, `Y_AXIS`, `Z_AXIS`, `axisProperty`, `getAxis`, `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getPivotZ`, `getTz`, `pivotZProperty`, `setAxis`, `setPivotZ`: two dimensions only |
-| Scale | Partially implemented | `getMzz`, `getPivotZ`, `getTz`, `getZ`, `pivotZProperty`, `setPivotZ`, `setZ`, `zProperty`: two dimensions only |
+| Rotate | Implemented |  |
+| Scale | Implemented |  |
 | Shear | Implemented |  |
-| Transform | Partially implemented | `getMxz`, `getMyz`, `getMzx`, `getMzy`, `getMzz`, `getTz`, `inverseTransform3DPoints`, `transform3DPoints`: two dimensions only |
+| Transform | Implemented |  |
 | TransformChangedEvent | Implemented |  |
-| Translate | Partially implemented | `getTz`, `getZ`, `setZ`, `zProperty`: two dimensions only |
+| Translate | Implemented |  |
 
 ## javafx.stage → cnaui::stage (12 of 12)
 

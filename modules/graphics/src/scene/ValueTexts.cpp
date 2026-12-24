@@ -13,6 +13,7 @@ namespace cnaui::geometry
     using cnaui::detail::javaText;
 
     std::string Point2D::toString() const { return "Point2D [x = " + javaText(x_) + ", y = " + javaText(y_) + "]"; }
+    std::string Point3D::toString() const { return "Point3D [x = " + javaText(x_) + ", y = " + javaText(y_) + ", z = " + javaText(z_) + "]"; }
     std::string Dimension2D::toString() const { return "Dimension2D [width = " + javaText(width_) + ", height = " + javaText(height_) + "]"; }
     std::string Insets::toString() const
     {
@@ -20,8 +21,8 @@ namespace cnaui::geometry
     }
     std::string Bounds::toString() const
     {
-        return "BoundingBox [minX:" + javaText(minX_) + ", minY:" + javaText(minY_) + ", minZ:0.0, width:" + javaText(width_) + ", height:" + javaText(height_) + ", depth:0.0, maxX:" +
-               javaText(getMaxX()) + ", maxY:" + javaText(getMaxY()) + ", maxZ:0.0]";
+        return "BoundingBox [minX:" + javaText(minX_) + ", minY:" + javaText(minY_) + ", minZ:" + javaText(minZ_) + ", width:" + javaText(width_) + ", height:" + javaText(height_) +
+               ", depth:" + javaText(depth_) + ", maxX:" + javaText(getMaxX()) + ", maxY:" + javaText(getMaxY()) + ", maxZ:" + javaText(getMaxZ()) + "]";
     }
 }
 
@@ -73,16 +74,18 @@ namespace cnaui::scene::transform
     std::string Transform::toString() const
     {
         if (const auto* t = dynamic_cast<const Translate*>(this))
-            return "Translate [x=" + javaText(t->getX()) + ", y=" + javaText(t->getY()) + ", z=0.0]";
+            return "Translate [x=" + javaText(t->getX()) + ", y=" + javaText(t->getY()) + ", z=" + javaText(t->getZ()) + "]";
         if (const auto* s = dynamic_cast<const Scale*>(this))
-            return "Scale [x=" + javaText(s->getX()) + ", y=" + javaText(s->getY()) + ", z=1.0, pivotX=" + javaText(s->getPivotX()) + ", pivotY=" + javaText(s->getPivotY()) + ", pivotZ=0.0]";
+            return "Scale [x=" + javaText(s->getX()) + ", y=" + javaText(s->getY()) + ", z=" + javaText(s->getZ()) + ", pivotX=" + javaText(s->getPivotX()) +
+                   ", pivotY=" + javaText(s->getPivotY()) + ", pivotZ=" + javaText(s->getPivotZ()) + "]";
         if (const auto* r = dynamic_cast<const Rotate*>(this))
-            return "Rotate [angle=" + javaText(r->getAngle()) + ", pivotX=" + javaText(r->getPivotX()) + ", pivotY=" + javaText(r->getPivotY()) +
-                   ", pivotZ=0.0, axis=Point3D [x = 0.0, y = 0.0, z = 1.0]]";
+            return "Rotate [angle=" + javaText(r->getAngle()) + ", pivotX=" + javaText(r->getPivotX()) + ", pivotY=" + javaText(r->getPivotY()) + ", pivotZ=" + javaText(r->getPivotZ()) +
+                   ", axis=" + r->getAxis().toString() + "]";
         if (const auto* h = dynamic_cast<const Shear*>(this))
             return "Shear [x=" + javaText(h->getX()) + ", y=" + javaText(h->getY()) + ", pivotX=" + javaText(h->getPivotX()) + ", pivotY=" + javaText(h->getPivotY()) + "]";
         const Matrix m = toMatrix();
-        return "Affine [\n\t" + javaText(m.getMxx()) + ", " + javaText(m.getMxy()) + ", 0.0, " + javaText(m.getTx()) + "\n\t" + javaText(m.getMyx()) + ", " + javaText(m.getMyy()) + ", 0.0, " +
-               javaText(m.getTy()) + "\n\t0.0, 0.0, 1.0, 0.0\n]";
+        return "Affine [\n\t" + javaText(m.getMxx()) + ", " + javaText(m.getMxy()) + ", " + javaText(m.getMxz()) + ", " + javaText(m.getTx()) + "\n\t" + javaText(m.getMyx()) + ", " +
+               javaText(m.getMyy()) + ", " + javaText(m.getMyz()) + ", " + javaText(m.getTy()) + "\n\t" + javaText(m.getMzx()) + ", " + javaText(m.getMzy()) + ", " + javaText(m.getMzz()) +
+               ", " + javaText(m.getTz()) + "\n]";
     }
 }

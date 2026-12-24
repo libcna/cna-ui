@@ -94,8 +94,9 @@ TEST(Transforms, ElementsAndMatrixTypes)
     EXPECT_EQ(affine.getTy(), 7);
     affine.setToIdentity();
     EXPECT_EQ(identity, (std::vector<bool>{false, true}));
-    EXPECT_THROW(affine.setElement(MatrixType::MT_3D_3x4, 0, 2, 1), std::invalid_argument);
     EXPECT_TRUE(affine.type2DProperty().get());
+    affine.setElement(MatrixType::MT_3D_3x4, 0, 2, 1); // mxz: the transform is no longer 2D (Transform3DTests)
+    EXPECT_FALSE(affine.type2DProperty().get());
 }
 
 TEST(Transforms, PartsOfArrays)

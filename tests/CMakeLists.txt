@@ -19,6 +19,7 @@ add_executable(cnaui_unit_tests
     unit/BlendTests.cpp
     unit/BorderTests.cpp
     unit/TouchTests.cpp
+    unit/Transform3DTests.cpp
     unit/PublicSkinTests.cpp
     unit/CursorTests.cpp
     unit/ButtonTests.cpp

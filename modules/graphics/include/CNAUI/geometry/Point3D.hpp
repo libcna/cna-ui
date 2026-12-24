@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <string>
 
 namespace cnaui::geometry
 {
@@ -50,6 +51,8 @@ namespace cnaui::geometry
         [[nodiscard]] double angle(double x, double y, double z) const { return angle({x, y, z}); }
         /// At this point between the directions to @p p1 and @p p2.
         [[nodiscard]] double angle(Point3D p1, Point3D p2) const { return p1.subtract(*this).angle(p2.subtract(*this)); }
+        /// As JavaFX writes it: "Point3D [x = 1.0, y = 2.0, z = 3.0]".
+        [[nodiscard]] std::string toString() const;
         friend constexpr bool operator==(Point3D, Point3D) = default;
 
     private:

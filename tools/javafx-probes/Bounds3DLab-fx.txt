@@ -1,0 +1,9 @@
+deep BoundingBox [minX:0.0, minY:0.0, minZ:5.0, width:10.0, height:10.0, depth:1.0, maxX:10.0, maxY:10.0, maxZ:6.0] empty false
+contains(1,1) false contains(Point2D) false contains(1,1,0) false contains(1,1,5.5) true contains(Point3D 1,1,6) true
+contains(flat) false contains(2,2,3,3) false contains(2,2,5,3,3,1) true
+intersects(flat) false intersects(2,2,3,3) false intersects(2,2,5.5,3,3,0) true intersects(2,2,7,3,3,1) false
+flat contains(1,1,0) true flat contains(1,1,1) false
+empty group BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] empty true
+negative depth true zero size false
+centers 5.0 5.0 5.5 maxZ 6.0
+equal true hash true
