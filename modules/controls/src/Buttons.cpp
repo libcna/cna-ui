@@ -404,11 +404,12 @@ namespace cnaui::scene::control::skin
 
     MarkedButtonSkin::MarkedButtonSkin(ButtonBase& control, const std::string& boxClass, const std::string& markClass) : ButtonSkin(control)
     {
-        auto mark = std::make_shared<layout::Region>();
+        // The box and the mark are StackPanes that the mouse finds, as in JavaFX 21 (MarkTargetLab): the mark is the target
+        // of what the mouse does over the box, and the events reach the button through them.
+        auto mark = std::make_shared<layout::StackPane>();
         mark->getStyleClass().add(markClass);
         auto box = std::make_shared<layout::StackPane>(mark);
         box->getStyleClass().setAll(boxClass);
-        box->setMouseTransparent(true);
         box_ = box;
         extraChildren_ = {box};
         updateChildren();

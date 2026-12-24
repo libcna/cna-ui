@@ -1,0 +1,40 @@
+CheckBox children [LabeledTexttext, StackPanebox]
+  inside StackPanebox: [StackPanemark mouseTransparent=false] own mouseTransparent=false
+RadioButton children [LabeledTexttext, StackPaneradio]
+  inside StackPaneradio: [StackPanedot mouseTransparent=false] own mouseTransparent=false
+CheckBox: the mouse goes to the middle of the box and clicks
+CheckBox: the mouse goes to the text and clicks
+RadioButton: the mouse goes to the middle of the box and clicks
+RadioButton: the mouse goes to the text and clicks
+  MOUSE_ENTERED target CheckBoxcheck-box
+  MOUSE_ENTERED_TARGET target StackPanebox
+  MOUSE_ENTERED_TARGET target StackPanemark
+  MOUSE_PRESSED target StackPanemark
+  MOUSE_RELEASED target StackPanemark
+  MOUSE_CLICKED target StackPanemark
+  MOUSE_EXITED target CheckBoxcheck-box
+  MOUSE_EXITED_TARGET target StackPanebox
+  MOUSE_EXITED_TARGET target StackPanemark
+  MOUSE_ENTERED target CheckBoxcheck-box
+  MOUSE_ENTERED_TARGET target LabeledTexttext
+  MOUSE_PRESSED target LabeledTexttext
+  MOUSE_RELEASED target LabeledTexttext
+  MOUSE_CLICKED target LabeledTexttext
+  MOUSE_EXITED target CheckBoxcheck-box
+  MOUSE_EXITED_TARGET target LabeledTexttext
+  MOUSE_ENTERED target RadioButtonradio-button
+  MOUSE_ENTERED_TARGET target StackPaneradio
+  MOUSE_ENTERED_TARGET target StackPanedot
+  MOUSE_PRESSED target StackPanedot
+  MOUSE_RELEASED target StackPanedot
+  MOUSE_CLICKED target StackPanedot
+  MOUSE_EXITED target RadioButtonradio-button
+  MOUSE_EXITED_TARGET target StackPaneradio
+  MOUSE_EXITED_TARGET target StackPanedot
+  MOUSE_ENTERED target RadioButtonradio-button
+  MOUSE_ENTERED_TARGET target LabeledTexttext
+  MOUSE_PRESSED target LabeledTexttext
+  MOUSE_RELEASED target LabeledTexttext
+  MOUSE_CLICKED target LabeledTexttext
+  MOUSE_EXITED target RadioButtonradio-button
+  MOUSE_EXITED_TARGET target LabeledTexttext

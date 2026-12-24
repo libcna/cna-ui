@@ -12,12 +12,14 @@
 #include "CNAUI/scene/control/RadioButton.hpp"
 #include "CNAUI/scene/control/ToggleGroup.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
 using namespace cnaui::scene::layout;
+using cnaui::scene::input::MouseEvent;
 
 class Buttons : public cnaui::test::UiTest
 {
@@ -532,4 +534,64 @@ TEST(ToggleGroupLikeJavaFX, OnlyASharedGroupTakesToggles)
     EXPECT_TRUE(group.getToggles().isEmpty());
     EXPECT_EQ(radio.getToggleGroup(), nullptr);
     EXPECT_THROW(group.getToggles().add(nullptr), std::invalid_argument);
+}
+
+// JavaFX 21, tools/javafx-probes/MarkTargetLab.java (marktarget-fx.txt), found with MouseEnteredExitedTarget of Learn JavaFX
+// 17: the box of a check box and of a radio button and the mark inside it are StackPanes that the mouse finds, so that
+// the mark is the target of what the mouse does over the box. CNAUI's box let the mouse through to the button.
+TEST_F(Buttons, TheMouseFindsTheMarkLikeJavaFX)
+{
+    auto check = std::make_shared<CheckBox>("Check");
+    auto radio = std::make_shared<RadioButton>("Radio");
+    show(std::make_shared<VBox>(10, check, radio), 200, 100);
+    std::string log;
+    const auto name = [](cnaui::event::EventTarget* target) {
+        auto* node = dynamic_cast<Node*>(target);
+        if (node == nullptr)
+            return std::string("?");
+        std::string classes;
+        for (const auto& c : node->getStyleClass())
+            classes += (classes.empty() ? "" : " ") + c;
+        return "[" + classes + "]";
+    };
+    for (ButtonBase* button : {static_cast<ButtonBase*>(check.get()), static_cast<ButtonBase*>(radio.get())})
+        button->addEventFilter(MouseEvent::ANY, [&](MouseEvent& e) {
+            if (e.getEventType() != MouseEvent::MOUSE_MOVED)
+                log += std::string(e.getEventType().getName()) + " target " + name(e.getTarget()) + "\n";
+        });
+    for (ButtonBase* button : {static_cast<ButtonBase*>(check.get()), static_cast<ButtonBase*>(radio.get())})
+    {
+        const auto box = button->lookup(button == check.get() ? ".box" : ".radio");
+        ASSERT_NE(box, nullptr);
+        EXPECT_NE(dynamic_cast<StackPane*>(box.get()), nullptr);
+        EXPECT_NE(dynamic_cast<StackPane*>(box->lookup(button == check.get() ? ".mark" : ".dot").get()), nullptr);
+        log += "box\n";
+        click(center(*box));
+        host.mouseMoved({100, 95});
+        frame();
+    }
+    // marktarget-fx.txt, the box parts; JavaFX names the classes of the targets, here their style classes stand
+    EXPECT_EQ(log, R"(box
+MOUSE_ENTERED target [check-box]
+MOUSE_ENTERED_TARGET target [box]
+MOUSE_ENTERED_TARGET target [mark]
+MOUSE_PRESSED target [mark]
+MOUSE_RELEASED target [mark]
+MOUSE_CLICKED target [mark]
+MOUSE_EXITED target [check-box]
+MOUSE_EXITED_TARGET target [box]
+MOUSE_EXITED_TARGET target [mark]
+box
+MOUSE_ENTERED target [radio-button]
+MOUSE_ENTERED_TARGET target [radio]
+MOUSE_ENTERED_TARGET target [dot]
+MOUSE_PRESSED target [dot]
+MOUSE_RELEASED target [dot]
+MOUSE_CLICKED target [dot]
+MOUSE_EXITED target [radio-button]
+MOUSE_EXITED_TARGET target [radio]
+MOUSE_EXITED_TARGET target [dot]
+)");
+    EXPECT_TRUE(check->isSelected());
+    EXPECT_TRUE(radio->isSelected());
 }
