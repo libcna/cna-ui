@@ -566,6 +566,38 @@ as root 200 high: center at 30.00,40.00 size 270.00x400.00, left at 40.00 height
 // JavaFX 21, tools/javafx-probes/SplitRemoveLab.java (splitremove-fx.txt): items removed from a SplitPane that is showing
 // take their dividers with them, the rest keep their places; a divider keeps the middle of its bar at a whole pixel.
 // CNAUI threw "Index 0, Size 0" here.
+TEST_F(Panes, ItemsComeAndGoInAShownSplitPane)
+{
+    // The bars follow the dividers whatever order the listeners of the items run in: removing or adding an item of a
+    // shown SplitPane lays out without "Index 0, Size 0", with one bar per divider.
+    const auto region = [] { return std::make_shared<Region>(); };
+    auto split = std::make_shared<SplitPane>(region(), region());
+    show(split, 400, 100);
+    const auto check = [&](int items) {
+        frame();
+        EXPECT_EQ(split->getItems().size(), items);
+        EXPECT_EQ(split->getDividers().size(), std::max(0, items - 1));
+        EXPECT_EQ(static_cast<int>(split->lookupAll(".split-pane-divider").size()), std::max(0, items - 1));
+    };
+    check(2);
+    split->getItems().add(region());
+    check(3);
+    split->getItems().add(1, region());
+    check(4);
+    split->getItems().removeAt(2);
+    check(3);
+    split->getItems().removeAt(0);
+    check(2);
+    split->getItems().clear();
+    check(0);
+    split->getItems().add(region());
+    check(1);
+    split->getItems().addAll(region(), region());
+    check(3);
+    split->getItems().setAll(std::vector<NodePtr>{region(), region()});
+    check(2);
+}
+
 TEST_F(Panes, ItemsLeaveASplitPaneLikeJavaFX)
 {
     const auto named = [](const char* name) {

@@ -70,7 +70,11 @@ namespace cnaui::scene::control
         public:
             explicit SplitSkin(SplitPane& pane) : SkinBase(pane)
             {
+                // The bars are built for the dividers, so a change of either rebuilds: whichever of the pane's and the
+                // skin's listeners of the items runs first, the last rebuild sees the dividers as they are.
                 keep(pane.getItems().subscribe([this] { rebuild(); }));
+                // getDividers() cannot be changed from outside, as in JavaFX; listening does not change it.
+                keep(const_cast<collections::ObservableList<std::shared_ptr<SplitPane::Divider>>&>(pane.getDividers()).subscribe([this] { rebuild(); }));
                 registerChangeListener(pane.orientationProperty(), [this] {
                     sizes_.clear();
                     for (const auto& bar : bars_)
@@ -122,7 +126,8 @@ namespace cnaui::scene::control
                 // As measured in JavaFX 21 (SplitRemoveLab): a divider keeps the middle of the bar where it was placed,
                 // at a whole pixel.
                 storing_ = true;
-                for (std::size_t i = 0; i < bars_.size(); ++i)
+                const std::size_t dividers = std::min(barStarts.size(), static_cast<std::size_t>(getSkinnable().getDividers().size()));
+                for (std::size_t i = 0; i < dividers; ++i)
                     if (auto& divider = *getSkinnable().getDividers().get(static_cast<int>(i)); !divider.positionProperty().isBound())
                         divider.setPosition((barStarts[i] + thickness_ / 2) / length);
                 storing_ = false;
