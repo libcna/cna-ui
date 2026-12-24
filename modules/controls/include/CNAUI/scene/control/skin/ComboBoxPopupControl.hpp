@@ -116,7 +116,11 @@ namespace cnaui::scene::control::skin
             this->getChildren().setAll(std::move(children));
             if (getSkinnable().isEditable())
                 editorWatch_ = editor()->focusedProperty().subscribe([this, raw = editor().get()] {
-                    if (!raw->isFocused() && getSkinnable().isEditable())
+                    // As in JavaFX 21 (tools/javafx-probes/ComboCloseCommitLab), a window that hides takes the focus
+                    // away without reading the typed text.
+                    const auto* scene = getSkinnable().getScene();
+                    const bool shows = scene != nullptr && scene->getWindow() != nullptr && scene->getWindow()->isShowing();
+                    if (!raw->isFocused() && getSkinnable().isEditable() && shows)
                         commitEditor();
                 });
             this->control().requestLayout();

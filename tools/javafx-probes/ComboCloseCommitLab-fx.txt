@@ -1,0 +1,4 @@
+typed 'a', hiding the window
+hidden: reads 0 value null
+typed 'b', Platform.exit()
+stop: reads 0
