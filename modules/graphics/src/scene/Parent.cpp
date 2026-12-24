@@ -125,6 +125,8 @@ namespace cnaui::scene
             parent->markBranchForLayout();
         if (parent != nullptr && parent->performingLayout_)
             parent->markBranchForLayout();
+        if (parent == nullptr && subSceneHost_ != nullptr)
+            subSceneHost_->hostedLayoutNeeded();
         if (auto* scene = getScene())
             scene->requestFrame();
     }
@@ -156,8 +158,12 @@ namespace cnaui::scene
         }
         layoutBelow_ = false;
         for (const auto& child : std::vector<NodePtr>(children_.asVector()))
+        {
             if (auto* parent = dynamic_cast<Parent*>(child.get()); parent != nullptr && (parent->needsLayout_.get() || parent->layoutBelow_))
                 parent->layout();
+            else if (parent == nullptr)
+                child->layoutHosted();
+        }
     }
 
     void Parent::layoutChildren()

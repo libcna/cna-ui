@@ -73,7 +73,7 @@ namespace cnaui::scene::control
                 }));
                 keep(track_->addEventHandler(MouseEvent::MOUSE_RELEASED, [this](MouseEvent&) { repeat_ = {}; }));
                 keep(thumb_->addEventHandler(MouseEvent::MOUSE_PRESSED, [this](MouseEvent& event) {
-                    grab_ = along(control().sceneToLocal(Point2D(event.getSceneX(), event.getSceneY())));
+                    grab_ = along(control().sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()), true));
                     grabValue_ = getSkinnable().getValue();
                 }));
                 keep(thumb_->addEventHandler(MouseEvent::MOUSE_DRAGGED, [this](MouseEvent& event) {
@@ -81,7 +81,7 @@ namespace cnaui::scene::control
                     const double free = trackLength() - thumbLength();
                     if (!event.isPrimaryButtonDown() || free <= 0)
                         return;
-                    const double moved = along(b.sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()))) - grab_;
+                    const double moved = along(b.sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()), true)) - grab_;
                     b.setValue(std::clamp(grabValue_ + moved / free * (b.getMax() - b.getMin()), b.getMin(), std::max(b.getMin(), b.getMax())));
                 }));
                 keep(bar.addEventHandler(ScrollEvent::SCROLL, [&bar](ScrollEvent& event) {

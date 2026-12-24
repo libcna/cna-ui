@@ -205,6 +205,31 @@ namespace cnaui::scene
         [[nodiscard]] Point3D parentToLocal(Point3D p) const;
         [[nodiscard]] Point3D localToScene(Point3D p) const { return getLocalToSceneTransform().transform(p); }
         [[nodiscard]] Point3D sceneToLocal(Point3D p) const;
+        /// With rootScene, through every SubScene up to the scene; without, the conversions above stop at the root of a
+        /// SubScene, as in JavaFX.
+        /// @{
+        [[nodiscard]] Point2D localToScene(Point2D p, bool rootScene) const;
+        /// Only for a real bool, so that localToScene(1, 2, 3) means x, y and z, as in Java.
+        template <std::same_as<bool> B>
+        [[nodiscard]] Point2D localToScene(double x, double y, B rootScene) const
+        {
+            return localToScene(Point2D(x, y), rootScene);
+        }
+        [[nodiscard]] Point3D localToScene(Point3D p, bool rootScene) const;
+        template <std::same_as<bool> B>
+        [[nodiscard]] Point3D localToScene(double x, double y, double z, B rootScene) const
+        {
+            return localToScene(Point3D(x, y, z), rootScene);
+        }
+        [[nodiscard]] Bounds localToScene(const Bounds& b, bool rootScene) const;
+        [[nodiscard]] Point2D sceneToLocal(Point2D p, bool rootScene) const;
+        template <std::same_as<bool> B>
+        [[nodiscard]] Point2D sceneToLocal(double x, double y, B rootScene) const
+        {
+            return sceneToLocal(Point2D(x, y), rootScene);
+        }
+        [[nodiscard]] Bounds sceneToLocal(const Bounds& b, bool rootScene) const;
+        /// @}
         [[nodiscard]] Point3D localToParent(double x, double y, double z) const { return localToParent(Point3D(x, y, z)); }
         [[nodiscard]] Point3D parentToLocal(double x, double y, double z) const { return parentToLocal(Point3D(x, y, z)); }
         [[nodiscard]] Point3D localToScene(double x, double y, double z) const { return localToScene(Point3D(x, y, z)); }
@@ -392,6 +417,10 @@ namespace cnaui::scene
         [[nodiscard]] virtual Node* pick(Point2D inParent);
         /// @internal Children in no particular order of ownership; empty for leaves.
         [[nodiscard]] virtual const std::vector<NodePtr>& childNodes() const;
+        /// @internal Lays out a scene graph that the node holds without being its parent (the root of a SubScene).
+        virtual void layoutHosted() {}
+        /// @internal The root of such a graph asks for layout.
+        virtual void hostedLayoutNeeded() {}
         /// @internal Whether the pointer above this node belongs to the user interface even though
         /// something else, such as a game, is behind it. Containers without a background say no.
         [[nodiscard]] virtual bool blocksMouse() const { return true; }
@@ -446,6 +475,7 @@ namespace cnaui::scene
         friend class Parent;
         friend class input::Mnemonic;
         friend class Scene;
+        friend class SubScene;
         friend class detail::StyleEngine;
 
         /// Bounds that are computed when somebody asks and kept until something changes.

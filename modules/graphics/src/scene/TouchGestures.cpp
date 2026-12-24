@@ -7,7 +7,7 @@
 
 namespace cnaui::scene::input
 {
-    geometry::Point2D TouchPoint::local() const { return source_ != nullptr ? source_->sceneToLocal(scene_) : scene_; }
+    geometry::Point2D TouchPoint::local() const { return source_ != nullptr ? source_->sceneToLocal(scene_, true) : scene_; }
     bool TouchPoint::belongsTo(const Node* node) const
     {
         for (const Node* n = target_.get(); n != nullptr; n = n->getParent())
@@ -19,7 +19,7 @@ namespace cnaui::scene::input
     {
         const Scene* scene = target_ ? target_->getScene() : nullptr;
         Node* node = scene != nullptr ? scene->pickNode(scene_) : nullptr;
-        return {node, node != nullptr ? node->sceneToLocal(scene_) : scene_};
+        return {node, node != nullptr ? node->sceneToLocal(scene_, true) : scene_};
     }
     void TouchPoint::grab() const { grab(source_); }
     void TouchPoint::grab(Node* node) const

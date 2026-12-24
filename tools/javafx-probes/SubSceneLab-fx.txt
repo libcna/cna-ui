@@ -1,0 +1,16 @@
+resizable root: 200.0x150.0 button font 20.0
+fixed root: 120.0x100.0 layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:120.0, height:100.0, depth:0.0, maxX:120.0, maxY:100.0, maxZ:0.0]
+second bounds in parent BoundingBox [minX:300.0, minY:0.0, minZ:0.0, width:120.0, height:100.0, depth:0.0, maxX:420.0, maxY:100.0, maxZ:0.0] box localToScene(0,0) Point2D [x = 20.0, y = 20.0] localToScene rootScene Point2D [x = 320.0, y = 20.0]
+click on the box at screen Point2D [x = 760.0, y = 321.0]
+  pressed at Rectangle target Rectangle x 30.0 y 30.0 sceneX 330.0 sceneY 30.0 picked Rectangle[x=20.0, y=20.0, width=50.0, height=40.0, fill=0x000000ff]
+  pressed at Pane target Rectangle x 30.0 y 30.0 sceneX 330.0 sceneY 30.0 picked Rectangle[x=20.0, y=20.0, width=50.0, height=40.0, fill=0x000000ff]
+  pressed at SubScene target Rectangle x 30.0 y 30.0 sceneX 330.0 sceneY 30.0 picked Rectangle[x=20.0, y=20.0, width=50.0, height=40.0, fill=0x000000ff]
+  pressed at HBox target Rectangle x 330.0 y 30.0 sceneX 330.0 sceneY 30.0 picked Rectangle[x=20.0, y=20.0, width=50.0, height=40.0, fill=0x000000ff]
+click on an empty part of the second sub-scene at Point2D [x = 830.0, y = 381.0]
+  pressed at Pane target Pane x 100.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]
+  pressed at SubScene target Pane x 100.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]
+  pressed at HBox target Pane x 400.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]
+(the same without fill)
+  pressed at Pane target Pane x 100.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]
+  pressed at SubScene target Pane x 100.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]
+  pressed at HBox target Pane x 400.0 y 90.0 sceneX 400.0 sceneY 90.0 picked Pane@75fc72ed[styleClass=root]

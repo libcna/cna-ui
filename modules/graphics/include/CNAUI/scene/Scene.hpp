@@ -32,6 +32,7 @@ namespace cnaui::detail
 
 namespace cnaui::scene
 {
+    class Camera;
     enum class Direction { NEXT, PREVIOUS, UP, DOWN, LEFT, RIGHT };
 
     /// The content of a window: a tree of nodes with style sheets, focus and input handling.
@@ -40,6 +41,8 @@ namespace cnaui::scene
     public:
         /// @param width, height negative: as large as the root wants to be.
         explicit Scene(std::shared_ptr<Parent> root, double width = -1, double height = -1, const paint::Paint& fill = paint::Color::WHITE);
+        /// With a depth buffer, so that what is nearer covers what is farther, whatever the order of drawing.
+        Scene(std::shared_ptr<Parent> root, double width, double height, bool depthBuffer, SceneAntialiasing antiAliasing = SceneAntialiasing::DISABLED);
         ~Scene() override;
         Scene(const Scene&) = delete;
         Scene& operator=(const Scene&) = delete;
@@ -66,8 +69,10 @@ namespace cnaui::scene
         [[nodiscard]] collections::ObservableList<std::string>& getStylesheets() { return stylesheets_; }
         /// Replaces the default style sheet of the application for this scene; empty: it does not.
         CNAUI_PROPERTY(std::string, UserAgentStylesheet, userAgentStylesheet)
-        [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return SceneAntialiasing::DISABLED; }
-        [[nodiscard]] bool isDepthBuffer() const { return false; }
+        [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return antiAliasing_; }
+        [[nodiscard]] bool isDepthBuffer() const { return depthBuffer_; }
+        /// The camera that the scene is seen through; none: a ParallelCamera.
+        CNAUI_PROPERTY(std::shared_ptr<Camera>, Camera, camera)
         /// Actions for keys that no node consumed.
         /// What runs for a combination of keys that no node has used: `getAccelerators().put(KeyCodeCombination(KeyCode::S,
         /// KeyCombination::SHORTCUT_DOWN), [save] { save->fire(); })`.
@@ -263,6 +268,9 @@ namespace cnaui::scene
         css::OwnedProperty<std::shared_ptr<Parent>> root_;
         std::shared_ptr<Parent> attachedRoot_;
         css::OwnedProperty<paint::Paint> fill_;
+        css::OwnedProperty<std::shared_ptr<Camera>> camera_{this, "camera", nullptr, [this] { requestFrame(); }};
+        bool depthBuffer_ = false;
+        SceneAntialiasing antiAliasing_ = SceneAntialiasing::DISABLED;
         css::OwnedProperty<Cursor> cursor_;
         Internal<double> x_{this, "x", 0.0}, y_{this, "y", 0.0};
         css::OwnedProperty<std::string> userAgentStylesheet_{this, "userAgentStylesheet", "", [this] { stylesheetsChanged(); }};

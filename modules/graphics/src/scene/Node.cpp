@@ -438,6 +438,46 @@ namespace cnaui::scene
             return inverse(getLocalToSceneTransform(), p);
         return getParent() != nullptr ? parentToLocal(getParent()->sceneToLocal(p)) : parentToLocal(p);
     }
+    namespace
+    {
+        /// The SubScene that holds the top of the graph of @p node, if one does.
+        const Node* hostOf(const Node& node)
+        {
+            const Node* top = &node;
+            while (top->getParent() != nullptr)
+                top = top->getParent();
+            const auto* root = dynamic_cast<const Parent*>(top);
+            return root != nullptr ? root->getSubSceneHost() : nullptr;
+        }
+    }
+    Node::Point2D Node::localToScene(Point2D p, bool rootScene) const
+    {
+        p = localToScene(p);
+        const Node* host = rootScene ? hostOf(*this) : nullptr;
+        return host != nullptr ? host->localToScene(p, true) : p; // the root's scene is the local space of the SubScene
+    }
+    Node::Point3D Node::localToScene(Point3D p, bool rootScene) const
+    {
+        p = localToScene(p);
+        const Node* host = rootScene ? hostOf(*this) : nullptr;
+        return host != nullptr ? host->localToScene(p, true) : p;
+    }
+    Node::Bounds Node::localToScene(const Bounds& b, bool rootScene) const
+    {
+        const Bounds s = localToScene(b);
+        const Node* host = rootScene ? hostOf(*this) : nullptr;
+        return host != nullptr ? host->localToScene(s, true) : s;
+    }
+    Node::Point2D Node::sceneToLocal(Point2D p, bool rootScene) const
+    {
+        const Node* host = rootScene ? hostOf(*this) : nullptr;
+        return sceneToLocal(host != nullptr ? host->sceneToLocal(p, true) : p);
+    }
+    Node::Bounds Node::sceneToLocal(const Bounds& b, bool rootScene) const
+    {
+        const Node* host = rootScene ? hostOf(*this) : nullptr;
+        return sceneToLocal(host != nullptr ? host->sceneToLocal(b, true) : b);
+    }
     Node::Point3D Node::parentToLocal(Point3D p) const { return inverse(getLocalToParentTransform(), p); }
     Node::Point3D Node::sceneToLocal(Point3D p) const { return inverse(getLocalToSceneTransform(), p); }
     Node::Bounds Node::parentToLocal(const Bounds& b) const
@@ -452,12 +492,12 @@ namespace cnaui::scene
     }
     Node::Point2D Node::localToScreen(Point2D p) const
     {
-        const Point2D inScene = localToScene(p);
+        const Point2D inScene = localToScene(p, true);
         return getScene() != nullptr ? getScene()->sceneToScreen(inScene) : inScene;
     }
     Node::Bounds Node::localToScreen(const Bounds& b) const
     {
-        const Bounds s = localToScene(b);
+        const Bounds s = localToScene(b, true);
         const Point2D origin = getScene() != nullptr ? getScene()->sceneToScreen({s.getMinX(), s.getMinY()}) : Point2D(s.getMinX(), s.getMinY());
         return {origin.getX(), origin.getY(), s.getWidth(), s.getHeight()};
     }
@@ -703,8 +743,16 @@ namespace cnaui::scene
 
     void Node::buildEventDispatchChain(event::EventDispatchChain& chain)
     {
-        for (Node* node = this; node != nullptr; node = node->getParent())
+        // Through every SubScene up to the root of the scene, as in JavaFX 21 (tools/javafx-probes/SubSceneLab).
+        for (Node* node = this; node != nullptr;)
+        {
             chain.prepend(*node, node->weak_from_this().lock());
+            Node* up = node->getParent();
+            if (up == nullptr)
+                if (auto* root = dynamic_cast<Parent*>(node))
+                    up = root->getSubSceneHost();
+            node = up;
+        }
         if (auto* scene = getScene())
             scene->buildEventDispatchChain(chain);
     }
@@ -751,7 +799,7 @@ namespace cnaui::scene
             node->mnemonicFired();
     }
 
-    Node::Point2D Node::screenToLocal(Point2D p) const { return getScene() != nullptr ? sceneToLocal(p - getScene()->sceneToScreen({0, 0})) : sceneToLocal(p); }
+    Node::Point2D Node::screenToLocal(Point2D p) const { return getScene() != nullptr ? sceneToLocal(p - getScene()->sceneToScreen({0, 0}), true) : sceneToLocal(p, true); }
 
     input::Dragboard& Node::beginDrag(std::set<input::TransferMode> modes)
     {

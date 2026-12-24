@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 391 |
+| Implemented | 395 |
 | Intentionally omitted | 189 |
 | Partially implemented | 182 |
-| Unsupported | 38 |
+| Unsupported | 34 |
 
-Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6879 of 7531 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -427,7 +427,7 @@ Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (15 of 24)
+## javafx.scene → cnaui::scene (19 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -435,26 +435,26 @@ Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by 
 | AccessibleAttribute | Partially implemented | `getReturnType`: builds on Java reflection; the comment of Node::queryAccessibleAttribute() names the types |
 | AccessibleAttribute.ToggleState | Implemented |  |
 | AccessibleRole | Implemented |  |
-| AmbientLight | Unsupported | 3D scenes; the game draws 3D with CNA |
+| AmbientLight | Unsupported | 3D is being built (decision 18) |
 | CacheHint | Implemented |  |
-| Camera | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Camera | Implemented |  |
 | Cursor | Implemented |  |
-| DepthTest | Implemented | 3D scenes; the game draws 3D with CNA |
-| DirectionalLight | Unsupported | 3D scenes; the game draws 3D with CNA |
+| DepthTest | Implemented |  |
+| DirectionalLight | Unsupported | 3D is being built (decision 18) |
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
-| LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
+| LightBase | Unsupported | 3D is being built (decision 18) |
 | Node | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
-| ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
+| ParallelCamera | Implemented |  |
 | Parent | Partially implemented | `updateBounds`: bounds are computed when somebody asks |
-| PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
-| PointLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Scene | Partially implemented | `cameraProperty`, `getCamera`, `setCamera`: two dimensions only |
+| PerspectiveCamera | Implemented |  |
+| PointLight | Unsupported | 3D is being built (decision 18) |
+| Scene | Implemented |  |
 | SceneAntialiasing | Implemented |  |
 | SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
 | SnapshotResult | Implemented |  |
-| SpotLight | Unsupported | 3D scenes; the game draws 3D with CNA |
-| SubScene | Unsupported | 3D scenes; the game draws 3D with CNA |
+| SpotLight | Unsupported | 3D is being built (decision 18) |
+| SubScene | Partially implemented | missing: `getUserAgentStylesheet`, `setUserAgentStylesheet`, `userAgentStylesheetProperty` |
 
 ## javafx.scene.canvas → cnaui::scene::canvas (2 of 2)
 
@@ -850,9 +850,9 @@ Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by 
 | CycleMethod | Implemented |  |
 | ImagePattern | Implemented |  |
 | LinearGradient | Implemented |  |
-| Material | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Material | Unsupported | 3D is being built (decision 18) |
 | Paint | Implemented |  |
-| PhongMaterial | Unsupported | 3D scenes; the game draws 3D with CNA |
+| PhongMaterial | Unsupported | 3D is being built (decision 18) |
 | RadialGradient | Implemented |  |
 | Stop | Implemented |  |
 
@@ -869,23 +869,23 @@ Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by 
 | Arc | Implemented |  |
 | ArcTo | Implemented |  |
 | ArcType | Implemented |  |
-| Box | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Box | Unsupported | 3D is being built (decision 18) |
 | Circle | Implemented |  |
 | ClosePath | Implemented |  |
 | CubicCurve | Implemented |  |
 | CubicCurveTo | Implemented |  |
-| CullFace | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Cylinder | Unsupported | 3D scenes; the game draws 3D with CNA |
-| DrawMode | Unsupported | 3D scenes; the game draws 3D with CNA |
+| CullFace | Unsupported | 3D is being built (decision 18) |
+| Cylinder | Unsupported | 3D is being built (decision 18) |
+| DrawMode | Unsupported | 3D is being built (decision 18) |
 | Ellipse | Implemented |  |
 | FillRule | Implemented |  |
 | HLineTo | Implemented |  |
 | Line | Implemented |  |
 | LineTo | Implemented |  |
-| Mesh | Unsupported | 3D scenes; the game draws 3D with CNA |
-| MeshView | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Mesh | Unsupported | 3D is being built (decision 18) |
+| MeshView | Unsupported | 3D is being built (decision 18) |
 | MoveTo | Implemented |  |
-| ObservableFaceArray | Unsupported | 3D scenes; the game draws 3D with CNA |
+| ObservableFaceArray | Unsupported | 3D is being built (decision 18) |
 | Path | Implemented |  |
 | PathElement | Implemented |  |
 | Polygon | Implemented |  |
@@ -895,14 +895,14 @@ Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by 
 | Rectangle | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | SVGPath | Implemented |  |
 | Shape | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `union`: C++ keyword, therefore union_ |
-| Shape3D | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Sphere | Unsupported | 3D scenes; the game draws 3D with CNA |
+| Shape3D | Unsupported | 3D is being built (decision 18) |
+| Sphere | Unsupported | 3D is being built (decision 18) |
 | StrokeLineCap | Implemented |  |
 | StrokeLineJoin | Implemented |  |
 | StrokeType | Implemented |  |
-| TriangleMesh | Unsupported | 3D scenes; the game draws 3D with CNA |
+| TriangleMesh | Unsupported | 3D is being built (decision 18) |
 | VLineTo | Implemented |  |
-| VertexFormat | Unsupported | 3D scenes; the game draws 3D with CNA |
+| VertexFormat | Unsupported | 3D is being built (decision 18) |
 
 ## javafx.scene.text → cnaui::scene::text (9 of 9)
 

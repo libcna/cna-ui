@@ -262,7 +262,7 @@ namespace cnaui::scene::control
             }
 
         private:
-            [[nodiscard]] double along(const MouseEvent& event) const { return strip_->sceneToLocal({event.getSceneX(), event.getSceneY()}).getX(); }
+            [[nodiscard]] double along(const MouseEvent& event) const { return strip_->sceneToLocal(geometry::Point2D(event.getSceneX(), event.getSceneY()), true).getX(); }
             /// The tab follows the pointer and changes places with the one whose middle it passes.
             void drag(TabNode& node, const MouseEvent& event)
             {

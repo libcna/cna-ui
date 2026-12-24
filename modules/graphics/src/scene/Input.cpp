@@ -78,7 +78,7 @@ namespace cnaui::scene::input
     geometry::Point2D PointerEvent::local() const
     {
         const auto* node = dynamic_cast<const Node*>(getSource());
-        return node != nullptr ? node->sceneToLocal(scene_) : scene_;
+        return node != nullptr ? node->sceneToLocal(scene_, true) : scene_;
     }
 
     namespace
@@ -297,7 +297,7 @@ namespace cnaui::scene::input
         };
         const Scene* scene = at(getTarget());
         Node* node = scene != nullptr ? scene->pickNode(scene_) : nullptr;
-        return {node, node != nullptr ? node->sceneToLocal(scene_) : scene_};
+        return {node, node != nullptr ? node->sceneToLocal(scene_, true) : scene_};
     }
 
     Clipboard& Clipboard::getSystemClipboard()

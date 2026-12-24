@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "CNAUI/scene/Camera.hpp"
+#include "CNAUI/scene/Parent.hpp"
+#include "CNAUI/scene/SceneAntialiasing.hpp"
+#include "CNAUI/scene/paint/Paint.hpp"
+
+namespace cnaui::scene
+{
+    /// A scene inside a scene, with a root, a size, a fill and a camera of its own, and its own depth buffer. As in
+    /// JavaFX 21 (tools/javafx-probes/SubSceneLab): a resizable root takes the size of the sub-scene and the style class
+    /// "root"; the style sheets of the scene apply inside; the root has no parent, so localToScene() of the nodes inside
+    /// ends at the sub-scene unless rootScene is asked for; events go on through the sub-scene to the scene, with the
+    /// coordinates of the scene.
+    class SubScene : public Node
+    {
+    public:
+        SubScene(std::shared_ptr<Parent> root, double width, double height);
+        SubScene(std::shared_ptr<Parent> root, double width, double height, bool depthBuffer, SceneAntialiasing antiAliasing);
+        ~SubScene() override;
+        SubScene(const SubScene&) = delete;
+        SubScene& operator=(const SubScene&) = delete;
+
+        /// Throws std::invalid_argument for no root and for a root that is somewhere else already.
+        CNAUI_PROPERTY(std::shared_ptr<Parent>, Root, root)
+        CNAUI_PROPERTY(double, Width, width)
+        CNAUI_PROPERTY(double, Height, height)
+        /// What is behind the root; null at first: nothing.
+        CNAUI_PROPERTY(paint::Paint, Fill, fill)
+        /// None: a ParallelCamera.
+        CNAUI_PROPERTY(std::shared_ptr<Camera>, Camera, camera)
+        [[nodiscard]] bool isDepthBuffer() const { return depthBuffer_; }
+        [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return antiAliasing_; }
+        [[nodiscard]] std::string_view getTypeSelector() const override { return "SubScene"; }
+        /// Its size, which only width and height change.
+        [[nodiscard]] double minWidth(double) const override { return getWidth(); }
+        [[nodiscard]] double minHeight(double) const override { return getHeight(); }
+        [[nodiscard]] double prefWidth(double) const override { return getWidth(); }
+        [[nodiscard]] double prefHeight(double) const override { return getHeight(); }
+        [[nodiscard]] double maxWidth(double) const override { return getWidth(); }
+        [[nodiscard]] double maxHeight(double) const override { return getHeight(); }
+
+        [[nodiscard]] Node* pick(Point2D inParent) override;
+        [[nodiscard]] const std::vector<NodePtr>& childNodes() const override { return contents_; }
+        void layoutHosted() override;
+        void hostedLayoutNeeded() override;
+
+    protected:
+        void paint(detail::Painter& painter) const override;
+        [[nodiscard]] Bounds computeLayoutBounds() const override { return {0, 0, getWidth(), getHeight()}; }
+        void setSceneInternal(Scene* scene) override;
+
+    private:
+        void rootChanged();
+        void sizeChanged();
+        css::OwnedProperty<std::shared_ptr<Parent>> root_;
+        css::OwnedProperty<double> width_, height_;
+        css::OwnedProperty<paint::Paint> fill_;
+        css::OwnedProperty<std::shared_ptr<Camera>> camera_;
+        std::shared_ptr<Parent> attachedRoot_;
+        std::vector<NodePtr> contents_; ///< the root, for styles and the scene
+        bool depthBuffer_ = false;
+        SceneAntialiasing antiAliasing_ = SceneAntialiasing::DISABLED;
+    };
+}

@@ -1,0 +1,8 @@
+height 300 depth true: no camera -200.0 .. 200.0
+height 300 depth true: parallel -200.0 .. 200.0
+height 300 depth false: no camera -200.0 .. 200.0
+height 300 depth false: parallel -200.0 .. 200.0
+height 600 depth true: no camera -300.0 .. 300.0
+height 600 depth true: parallel -300.0 .. 300.0
+height 600 depth false: no camera -300.0 .. 300.0
+height 600 depth false: parallel -300.0 .. 300.0

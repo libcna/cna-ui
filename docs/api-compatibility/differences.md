@@ -117,6 +117,11 @@ page describes what is different although the name is the same.
   (`tests/unit/CoordinateTests.cpp`): the bounds of a turned group are as small as its children, a circle stays round, and a
   shadow or a blur reaches as far as there. `Region::contains()` asks for the box of the region itself; JavaFX also says yes
   for a point outside of it that a child contains. An empty box stays empty when it is transformed.
+- **3D is being built** (decision 18, `HANDOFF.md` section 8). Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
+  three dimensions (`tests/unit/Transform3DTests.cpp`, `Node3DTests.cpp`); JavaFX computes bounds in floats, CNAUI in doubles. Cameras,
+  `Scene`'s depth buffer and `SubScene` exist with the values of JavaFX (`tests/unit/SubSceneTests.cpp`), but nothing is drawn through a
+  camera or a depth buffer yet: a scene looks as through a `ParallelCamera` without one. A `SubScene` has no `userAgentStylesheet` of its
+  own, and selectors of descendants do not reach from outside into it.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those

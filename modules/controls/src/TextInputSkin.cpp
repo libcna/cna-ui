@@ -396,7 +396,7 @@ namespace cnaui::scene::control
             menu_->show(c, event.getScreenX(), event.getScreenY());
         }
         std::shared_ptr<ContextMenu> menu_;
-        [[nodiscard]] int positionAt(const MouseEvent& event) const { return view_->positionAt(view_->sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()))); }
+        [[nodiscard]] int positionAt(const MouseEvent& event) const { return view_->positionAt(view_->sceneToLocal(Point2D(event.getSceneX(), event.getSceneY()), true)); }
         void selectWord(int at)
         {
             auto& c = input();

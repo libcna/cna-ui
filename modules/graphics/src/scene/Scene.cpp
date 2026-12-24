@@ -44,6 +44,12 @@ namespace cnaui::scene
         rootChanged();
     }
 
+    Scene::Scene(std::shared_ptr<Parent> root, double width, double height, bool depthBuffer, SceneAntialiasing antiAliasing) : Scene(std::move(root), width, height)
+    {
+        depthBuffer_ = depthBuffer;
+        antiAliasing_ = antiAliasing;
+    }
+
     void Scene::stylesheetsChanged()
     {
         styleEngine_->sheetsChanged();
@@ -602,7 +608,7 @@ namespace cnaui::scene
     void Scene::requestContextMenu()
     {
         Node* node = getFocusOwner();
-        const auto bounds = node != nullptr ? node->localToScene(node->getLayoutBounds()) : geometry::Bounds(0, 0, getWidth(), getHeight());
+        const auto bounds = node != nullptr ? node->localToScene(node->getLayoutBounds(), true) : geometry::Bounds(0, 0, getWidth(), getHeight());
         const Point2D p(bounds.getCenterX(), bounds.getCenterY());
         input::ContextMenuEvent request(p, sceneToScreen(p), true);
         send(node, request);
@@ -812,14 +818,14 @@ namespace cnaui::scene
         if (from == nullptr)
             return false;
         // The nearest node in the direction; overlap across the direction counts more than distance.
-        const auto start = from->localToScene(from->getLayoutBounds());
+        const auto start = from->localToScene(from->getLayoutBounds(), true);
         Node* best = nullptr;
         double bestScore = std::numeric_limits<double>::infinity();
         for (Node* node : nodes)
         {
             if (node == from)
                 continue;
-            const auto b = node->localToScene(node->getLayoutBounds());
+            const auto b = node->localToScene(node->getLayoutBounds(), true);
             const bool horizontal = direction == Direction::LEFT || direction == Direction::RIGHT;
             double ahead = 0;
             switch (direction)

@@ -27,9 +27,9 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 591 of 591 tests pass (562 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 562 of
-  562. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 596 of 596 tests pass (567 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 567 of
+  567. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
   implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
@@ -255,6 +255,7 @@ Decided by the owner after the 2D list, and asked for in full on 2026-12-24 toge
 on the CPU, was replaced the same day). The order of the steps:
 
 1. z coordinates of nodes and depth in bounds and transforms (`translateZ`, `Rotate` about an axis, `Point3D`).
+   Done: 3D transforms and bounds (`3a1cc5b`), nodes with z (`a819fc7`).
 2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`; 3D batches in the
    `DrawList`, drawn by CNA's renderer and by CNAUI's software renderer.
 3. `Shape3D`: `Box`, `Sphere`, `Cylinder`, `MeshView` with `TriangleMesh`; `CullFace`, `DrawMode`.

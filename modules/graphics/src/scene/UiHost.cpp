@@ -375,7 +375,7 @@ namespace cnaui::detail
                 const auto local = owner != nullptr && owner->isFocused() ? owner->textInputArea() : std::nullopt;
                 if (!local)
                     return std::nullopt;
-                const auto b = owner->localToScene(*local);
+                const auto b = owner->localToScene(*local, true);
                 const Point2D o = origin(*window);
                 return geometry::Bounds(b.getMinX() + o.getX(), b.getMinY() + o.getY(), b.getWidth(), b.getHeight());
             };

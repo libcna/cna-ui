@@ -71,6 +71,8 @@ namespace cnaui::scene
     public:
         /// Around the children as they are seen, not around the box of all of them.
         [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
+        /// @internal The SubScene whose root this is; nullptr for any other parent.
+        [[nodiscard]] Node* getSubSceneHost() const { return subSceneHost_; }
 
     protected:
         [[nodiscard]] Bounds childBounds() const;
@@ -89,6 +91,7 @@ namespace cnaui::scene
     private:
         friend class Node;
         friend class Scene;
+        friend class SubScene;
         class ChildList final : public collections::ObservableList<NodePtr>
         {
         public:
@@ -124,6 +127,7 @@ namespace cnaui::scene
         css::OwnedProperty<bool> needsLayout_;
         bool layoutBelow_ = false;
         bool performingLayout_ = false;
+        Node* subSceneHost_ = nullptr;
         mutable Size minWidth_, minHeight_, prefWidth_, prefHeight_;
     };
 }
