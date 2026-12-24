@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <stdexcept>
+
 #include <thread>
 
 #include "CNAUI/application/HostServices.hpp"
@@ -150,20 +153,47 @@ TEST(ApplicationTest, ScenesGoBeforeTheApplication)
     EXPECT_EQ(journal, "init start later stop the application still lives when its toggle goes");
 }
 
-TEST(HostServices, Addresses)
+// JavaFX 21, tools/javafx-probes/HostLab.java (hostlab-fx.txt): the document base is the current directory as Java writes a
+// file's URI ("file:/path/", escaped), and addresses are resolved as Java's URI.resolve() does it.
+TEST(HostServices, AddressesLikeJavaFX)
 {
     const cnaui::application::HostServices services;
-    EXPECT_TRUE(services.getDocumentBase().starts_with("file:///"));
-    EXPECT_TRUE(services.getCodeBase().ends_with("/"));
-    const std::string base = "http://example.com/a/b/c.html?q#f";
-    EXPECT_EQ(services.resolveURI(base, "d.html"), "http://example.com/a/b/d.html");
-    EXPECT_EQ(services.resolveURI(base, "../d.html?x=1"), "http://example.com/a/d.html?x=1");
-    EXPECT_EQ(services.resolveURI(base, "/d/./e/"), "http://example.com/d/e/");
-    EXPECT_EQ(services.resolveURI(base, ".."), "http://example.com/a/");
-    EXPECT_EQ(services.resolveURI(base, "#top"), "http://example.com/a/b/c.html#top");
-    EXPECT_EQ(services.resolveURI(base, "mailto:someone"), "mailto:someone");
+    const auto current = std::filesystem::current_path().generic_string();
+    EXPECT_TRUE(services.getDocumentBase().starts_with("file:/") && !services.getDocumentBase().starts_with("file://")) << services.getDocumentBase();
+    if (current.find_first_of(" %#?") == std::string::npos)
+        EXPECT_EQ(services.getDocumentBase(), "file:" + current + (current.ends_with('/') ? "" : "/"));
+    EXPECT_TRUE(services.getCodeBase().starts_with("file:/") && services.getCodeBase().ends_with("/")); // JavaFX: that of a jar
+    const std::string base = "http://example.com/a/b/c.html";
+    std::string seen;
+    for (const char* r : {"d.html", "../d.html?x=1", "/d/./e/", "..", "#top", "mailto:someone", "", "?q", "//other.org/x", "d e.html"})
+    {
+        seen += std::string("resolve [") + r + "] ";
+        try
+        {
+            seen += services.resolveURI(base, r);
+        }
+        catch (const std::invalid_argument& e)
+        {
+            seen += std::string("!IllegalArgumentException: ") + e.what();
+        }
+        seen += "\n";
+    }
+    EXPECT_EQ(seen, R"(resolve [d.html] http://example.com/a/b/d.html
+resolve [../d.html?x=1] http://example.com/a/d.html?x=1
+resolve [/d/./e/] http://example.com/d/./e/
+resolve [..] http://example.com/a/
+resolve [#top] http://example.com/a/b/c.html#top
+resolve [mailto:someone] mailto:someone
+resolve [] http://example.com/a/b/
+resolve [?q] http://example.com/a/b/?q
+resolve [//other.org/x] http://other.org/x
+resolve [d e.html] !IllegalArgumentException: Illegal character in path at index 1: d e.html
+)");
+    EXPECT_EQ(services.resolveURI("http://example.com/a/b/c.html?q#f", "#top"), "http://example.com/a/b/c.html?q#top");
+    EXPECT_EQ(services.resolveURI("http://example.com/a/b/c.html?q#f", "d.html"), "http://example.com/a/b/d.html");
     EXPECT_EQ(services.resolveURI("http://example.com", "x"), "http://example.com/x");
-    EXPECT_EQ(services.resolveURI("file:/home/x/", "y z"), "file:/home/x/y z");
+    EXPECT_EQ(services.resolveURI(services.getDocumentBase(), "splash.jpg"), services.getDocumentBase() + "splash.jpg");
+    EXPECT_THROW((void)services.resolveURI("file:/tmp/x/", "../y z.txt"), std::invalid_argument);
 }
 
 TEST(PlatformTest, Features)

@@ -1,0 +1,20 @@
+codeBase []
+documentBase [file:<probes>/]
+resolve [d.html] http://example.com/a/b/d.html
+resolve [../d.html?x=1] http://example.com/a/d.html?x=1
+resolve [/d/./e/] http://example.com/d/./e/
+resolve [..] http://example.com/a/
+resolve [#top] http://example.com/a/b/c.html#top
+resolve [mailto:someone] mailto:someone
+resolve [] http://example.com/a/b/
+resolve [?q] http://example.com/a/b/?q
+resolve [//other.org/x] http://other.org/x
+resolve [d e.html] !IllegalArgumentException: Illegal character in path at index 1: d e.html
+resolve [#top] against a base with a query and fragment http://example.com/a/b/c.html?q#top
+resolve [d.html] against a base with a query and fragment http://example.com/a/b/d.html
+resolve [x] against a base without a path http://example.com/x
+resolve against documentBase file:<probes>/splash.jpg
+resolve file: !IllegalArgumentException: Illegal character in path at index 4: ../y z.txt
+from a jar in a directory with a space: codeBase [file:<scratch>/host%20dir/]
+from a jar in a directory with a space: documentBase [file:<scratch>/host%20dir/]
+from a jar in a directory with a space: resolve against documentBase file:<scratch>/host%20dir/splash.jpg

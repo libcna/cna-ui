@@ -58,6 +58,10 @@ page describes what is different although the name is the same.
   because the others throw as `showAndWait()` does.
 - **`showAndWait()`** throws in a scene embedded in a game.
 - **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread.
+- **`HostServices`** writes addresses as JavaFX 21 does (`tools/javafx-probes/HostLab.java`): the document base is the current
+  directory as Java writes a file's URI (`file:/home/a%20b/`), and `resolveURI()` resolves as Java's `URI.resolve()`, refusing
+  what a URI cannot hold with `std::invalid_argument`. Different: `getCodeBase()` is the directory of the program, as JavaFX
+  gives the directory of the jar; for classes outside a jar JavaFX gives an empty text.
 - **CSS.** The default style sheet is CNAUI's own. Colors are derived from the same looked-up names (`-fx-base`, `-fx-accent`, ...), but
   the internal structure of controls, and with it selectors such as `.scroll-bar > .thumb`, is only the same where the table of
   a control says so. A property that the program has bound and unbound again keeps its value until a style sheet has one for it.

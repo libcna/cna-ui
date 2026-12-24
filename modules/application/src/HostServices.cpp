@@ -5,6 +5,9 @@
 #include <cctype>
 #include <cstdint>
 #include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #if defined(_WIN32)
@@ -41,7 +44,8 @@ namespace cnaui::application
         {
             constexpr char digits[] = "0123456789ABCDEF";
             const auto path = directory.generic_u8string();
-            std::string result = path.starts_with(u8"/") ? "file://" : "file:///";
+            // As Java writes the URI of a file: "file:/home/a%20b/", "file:/C:/x/" (JavaFX 21, HostLab).
+            std::string result = path.starts_with(u8"/") ? "file:" : "file:/";
             for (const char8_t c : path)
             {
                 const auto byte = static_cast<unsigned char>(c);
@@ -134,23 +138,30 @@ namespace cnaui::application
         return error ? "" : addressOf(directory);
     }
 
+    // As Java's URI.resolve() does it (JavaFX 21, HostLab): a fragment keeps the query of the base, an empty reference or a
+    // query alone goes with the directory of the base, an absolute path is taken as it is, and characters that a URI cannot
+    // hold are refused.
     std::string HostServices::resolveURI(const std::string& base, const std::string& relative) const
     {
-        if (relative.empty())
-            return base;
+        for (const auto* text : {&base, &relative})
+            for (std::size_t i = 0; i < text->size(); ++i)
+                if (const auto c = static_cast<unsigned char>((*text)[i]); c <= 0x20 || c == 0x7f || std::string_view("\"<>\\^`{|}").find(static_cast<char>(c)) != std::string_view::npos)
+                    throw std::invalid_argument("Illegal character in path at index " + std::to_string(i) + ": " + *text);
         if (schemeOf(relative) > 0)
             return relative;
         const auto scheme = schemeOf(base);
         const bool authority = base.compare(scheme, 2, "//") == 0;
         if (relative.starts_with("//"))
             return base.substr(0, scheme) + relative;
+        if (!relative.empty() && relative.front() == '#')
+            return base.substr(0, base.find('#')) + relative;
         const auto plain = base.substr(0, base.find_first_of("?#"));
-        if (relative.front() == '#' || relative.front() == '?')
-            return plain + relative;
         const auto path = std::min(authority ? plain.find('/', scheme + 2) : scheme, plain.size());
         const auto suffix = std::min(relative.find_first_of("?#"), relative.size());
         const auto directory = plain.substr(path, plain.find_last_of('/') == std::string::npos || plain.find_last_of('/') < path ? 0 : plain.find_last_of('/') + 1 - path);
-        const std::string joined = relative.front() == '/' ? relative.substr(0, suffix) : (directory.empty() && authority ? "/" : directory) + relative.substr(0, suffix);
+        if (!relative.empty() && relative.front() == '/')
+            return plain.substr(0, path) + relative;
+        const std::string joined = (directory.empty() && authority ? "/" : directory) + relative.substr(0, suffix);
         return plain.substr(0, path) + normalized(joined) + relative.substr(suffix);
     }
 }
