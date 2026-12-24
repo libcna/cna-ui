@@ -28,6 +28,18 @@ namespace cnaui::scene::control::cell
         {
             return [callback, converter](TreeTableColumn<S, T>&) { return std::make_shared<CheckBoxTreeTableCell<S, T>>(callback, converter); };
         }
+        /// For a column of bools: the cells show and change the column's values, without a text.
+        [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(const std::shared_ptr<TreeTableColumn<S, bool>>& column)
+            requires std::is_same_v<T, bool>
+        {
+            (void)column; // it is the column that the factory serves, as in JavaFX
+            return forTreeTableColumn(nullptr, nullptr);
+        }
+        /// With showLabel, the value beside the box as text, as the default converter writes it.
+        [[nodiscard]] static typename TreeTableColumn<S, T>::CellFactory forTreeTableColumn(SelectedStateCallback callback, bool showLabel)
+        {
+            return forTreeTableColumn(std::move(callback), showLabel ? detail::defaultConverter<T>() : nullptr);
+        }
         CNAUI_PROPERTY(SelectedStateCallback, SelectedStateCallback, selectedStateCallback)
 
     protected:

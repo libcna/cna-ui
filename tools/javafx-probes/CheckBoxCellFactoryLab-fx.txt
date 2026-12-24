@@ -1,0 +1,8 @@
+Note: CheckBoxCellFactoryLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+column row 0: text 'null' box true disabled false
+labelled row 0: text 'true' box true disabled false
+plain row 0: text 'null' box true disabled false
+column row 1: text 'null' box false disabled false
+labelled row 1: text 'false' box false disabled false
+plain row 1: text 'null' box false disabled false

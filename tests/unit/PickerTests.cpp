@@ -298,6 +298,37 @@ TEST_F(Pickers, CellsWithCheckBoxes)
     EXPECT_FALSE(two->isSelected());
 }
 
+TEST_F(Pickers, CheckBoxCellsOfAColumnOrWithALabelLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/CheckBoxCellFactoryLab): forTableColumn(column) follows the column's values,
+    // forTableColumn(callback, true) writes the value beside the box, and with false nothing.
+    // shared, because the table outlives the body of the test in the fixture's window
+    const auto values = std::make_shared<std::map<std::string, std::shared_ptr<Property<bool>>>>(
+        std::map<std::string, std::shared_ptr<Property<bool>>>{{"a", std::make_shared<Property<bool>>(nullptr, "a", true)}, {"b", std::make_shared<Property<bool>>(nullptr, "b", false)}});
+    auto table = std::make_shared<TableView<std::string>>(FXCollections::observableArrayList<std::string>("a", "b"));
+    table->setEditable(true);
+    auto byColumn = std::make_shared<TableColumn<std::string, bool>>("column"), labelled = std::make_shared<TableColumn<std::string, bool>>("labelled"),
+         plain = std::make_shared<TableColumn<std::string, bool>>("plain");
+    for (const auto& column : {byColumn, labelled, plain})
+        column->setCellValueFactory([values](auto& data) -> cnaui::detail::CellValue<bool> { return *values->at(data.getValue()); });
+    const auto state = [values, items = table->itemsProperty().get()](int i) { return cnaui::detail::CellValue<bool>(*values->at(items->get(i))); };
+    byColumn->setCellFactory(cell::CheckBoxTableCell<std::string, bool>::forTableColumn(byColumn));
+    labelled->setCellFactory(cell::CheckBoxTableCell<std::string, bool>::forTableColumn(state, true));
+    plain->setCellFactory(cell::CheckBoxTableCell<std::string, bool>::forTableColumn(state, false));
+    table->getColumns().addAll(byColumn, labelled, plain);
+    show(std::make_shared<VBox>(table), 400, 300);
+    std::map<std::string, std::vector<std::pair<std::string, bool>>> shown;
+    for (const auto& node : table->lookupAll(".check-box-table-cell"))
+        if (const auto c = std::dynamic_pointer_cast<cell::CheckBoxTableCell<std::string, bool>>(node); c && !c->isEmpty() && c->getIndex() >= 0)
+            shown[c->getTableColumn()->getText()].emplace_back(c->getText(), std::dynamic_pointer_cast<CheckBox>(c->getGraphic())->isSelected());
+    using Shown = std::vector<std::pair<std::string, bool>>;
+    EXPECT_EQ(shown["column"], (Shown{{"", true}, {"", false}}));
+    EXPECT_EQ(shown["labelled"], (Shown{{"true", true}, {"false", false}}));
+    EXPECT_EQ(shown["plain"], (Shown{{"", true}, {"", false}}));
+    (void)cell::CheckBoxTreeTableCell<std::string, bool>::forTreeTableColumn(std::shared_ptr<TreeTableColumn<std::string, bool>>());
+    (void)cell::CheckBoxTreeTableCell<std::string, bool>::forTreeTableColumn(nullptr, true);
+}
+
 TEST_F(Pickers, CellsWithChoices)
 {
     auto list = std::make_shared<ListView<std::string>>(FXCollections::observableArrayList<std::string>("a", "b"));
