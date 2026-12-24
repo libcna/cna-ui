@@ -250,7 +250,8 @@ Behaviour and structure:
 
 ## 8. Then 3D
 
-Decided by the owner after the 2D list. Nothing of it is started. The order that was proposed:
+Decided by the owner after the 2D list, and asked for in full on 2026-12-24 together with chapter 16 of Learn JavaFX
+17. How it is drawn: [decision 17](docs/decisions/0017-3d-on-the-cpu.md). The order of the steps:
 
 1. z coordinates of nodes and depth in bounds and transforms (`translateZ`, `Rotate` about an axis, `Point3D`).
 2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`.
@@ -263,7 +264,9 @@ states and `RenderTarget2D`. `BasicEffect` has ambient light and three direction
 lights and specular or bump maps need an approximation or a shader of their own, and whether CNA offers shaders in
 its public API was not checked. The software pipeline of JavaFX, which the probes use, cannot draw 3D: numbers
 (bounds, picking, transforms) can be compared, pictures only if the OpenGL pipeline of JavaFX runs in the private X
-server, which was not tried. Start with a decision record.
+server, which was not tried. Since tried: JavaFX's ES2 pipeline runs on Mesa in the private X server with
+`-Dprism.order=es2 -Dprism.forceGPU=true` (`PRISM=es2` for learnfx's `tools/fxjava.sh`), so pictures of JavaFX 3D
+can be compared.
 
 ## 9. Traps
 
