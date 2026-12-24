@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 408 |
+| Implemented | 413 |
 | Intentionally omitted | 189 |
 | Partially implemented | 182 |
-| Unsupported | 21 |
+| Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 6956 of 7608 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6991 of 7643 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -427,7 +427,7 @@ Of the members of the classes that exist in CNAUI, 6956 of 7608 (91 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (19 of 24)
+## javafx.scene → cnaui::scene (24 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -435,25 +435,25 @@ Of the members of the classes that exist in CNAUI, 6956 of 7608 (91 %) exist by 
 | AccessibleAttribute | Partially implemented | `getReturnType`: builds on Java reflection; the comment of Node::queryAccessibleAttribute() names the types |
 | AccessibleAttribute.ToggleState | Implemented |  |
 | AccessibleRole | Implemented |  |
-| AmbientLight | Unsupported | 3D is being built (decision 18) |
+| AmbientLight | Implemented |  |
 | CacheHint | Implemented |  |
 | Camera | Implemented |  |
 | Cursor | Implemented |  |
 | DepthTest | Implemented |  |
-| DirectionalLight | Unsupported | 3D is being built (decision 18) |
+| DirectionalLight | Implemented |  |
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
-| LightBase | Unsupported | 3D is being built (decision 18) |
+| LightBase | Implemented |  |
 | Node | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
 | ParallelCamera | Implemented |  |
 | Parent | Partially implemented | `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Implemented |  |
-| PointLight | Unsupported | 3D is being built (decision 18) |
+| PointLight | Implemented |  |
 | Scene | Implemented |  |
 | SceneAntialiasing | Implemented |  |
 | SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
 | SnapshotResult | Implemented |  |
-| SpotLight | Unsupported | 3D is being built (decision 18) |
+| SpotLight | Implemented |  |
 | SubScene | Partially implemented | missing: `getUserAgentStylesheet`, `setUserAgentStylesheet`, `userAgentStylesheetProperty` |
 
 ## javafx.scene.canvas → cnaui::scene::canvas (2 of 2)

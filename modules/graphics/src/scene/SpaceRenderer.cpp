@@ -45,6 +45,7 @@ namespace cnaui::scene
         int view;
         bool depth;
         detail::Eye eye;
+        std::vector<const LightBase*> lights;
     };
 
     bool SpaceRenderer::needed(const Camera* camera, bool depthBuffer) { return depthBuffer || dynamic_cast<const PerspectiveCamera*>(camera) != nullptr; }
@@ -113,6 +114,7 @@ namespace cnaui::scene
             target.eye = context.eye.position;
             target.perspective = context.eye.perspective;
             target.lookDirection = context.eye.look;
+            target.lights = &context.lights;
             shape->drawInSpace(context.painter, target);
             return;
         }
@@ -127,7 +129,7 @@ namespace cnaui::scene
 
     void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer)
     {
-        Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height)};
+        Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height), shape::Shape3D::lightsBelow(root)};
         context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height));
         visit(root, Matrix(), context);
     }

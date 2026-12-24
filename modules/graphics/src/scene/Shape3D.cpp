@@ -4,10 +4,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
+#include <optional>
 #include <numbers>
 
 #include "CNAUI/detail/render/Painter.hpp"
 #include "CNAUI/detail/render/Projection.hpp"
+#include "CNAUI/scene/LightBase.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/SubScene.hpp"
 #include "CNAUI/scene/paint/PhongMaterial.hpp"
@@ -105,6 +108,20 @@ namespace cnaui::scene::shape
     {
     }
 
+    std::vector<const LightBase*> Shape3D::lightsBelow(const Node& root)
+    {
+        std::vector<const LightBase*> lights;
+        const auto walk = [&](const auto& self, const Node& node) -> void {
+            if (const auto* light = dynamic_cast<const LightBase*>(&node))
+                lights.push_back(light);
+            if (const auto* parent = dynamic_cast<const Parent*>(&node))
+                for (const auto& child : parent->getChildrenUnmodifiable())
+                    self(self, *child);
+        };
+        walk(walk, root);
+        return lights;
+    }
+
     void Shape3D::meshChanged()
     {
         geometryChanged();
@@ -138,6 +155,8 @@ namespace cnaui::scene::shape
         target.toScene = getLocalToSceneTransform();
         target.eye = eye.position;
         target.lookDirection = eye.look;
+        const auto lights = lightsBelow(*top);
+        target.lights = &lights;
         drawInSpace(painter, target);
     }
 
@@ -151,56 +170,162 @@ namespace cnaui::scene::shape
         const paint::PhongMaterial& material = phong != nullptr ? *phong : standard;
         // No diffuse colour: nothing is drawn, as in JavaFX (DefaultLightLab).
         const paint::Color diffuse = material.getDiffuseColor().value_or(paint::Color::TRANSPARENT);
-        const auto specular = material.getSpecularColor();
+        const auto textureOf = [](const std::shared_ptr<image::Image>& image) { return image && image->texture() ? image->texture() : detail::TexturePtr(); };
+        const detail::TexturePtr diffuseMap = textureOf(material.getDiffuseMap()), specularMap = textureOf(material.getSpecularMap()),
+                                 glowMap = textureOf(material.getSelfIlluminationMap());
+        const detail::TexturePtr& texture = diffuseMap ? diffuseMap : white();
+        // A highlight needs a specular colour or map; with only a map, the map is the colour.
+        const std::optional<paint::Color> specular = material.getSpecularColor() ? material.getSpecularColor()
+                                                     : specularMap ? std::optional<paint::Color>(paint::Color::WHITE)
+                                                                   : std::nullopt;
         const double power = material.getSpecularPower();
-        const auto& map = material.getDiffuseMap();
-        const detail::TexturePtr& texture = map && map->texture() ? map->texture() : white();
         const NormalMatrix turnNormal(target.toScene);
         const Vec eye = of(target.eye), look = of(target.lookDirection);
         const bool lines = getDrawMode() == shape::DrawMode::LINE;
 
+        // The lights that reach this shape: every ambient one and the first three others (LightCountLab); without any
+        // light in the scene a white point light at the eye (DefaultLightLab).
+        struct Lamp
+        {
+            enum Kind { Ambient, Point, Spot, Directional } kind = Point;
+            Vec color{1, 1, 1}, position, direction;
+            double constant = 1, linear = 0, quadratic = 0, range = std::numeric_limits<double>::infinity(), cosInner = 1, cosOuter = -1, falloff = 1;
+        };
+        std::vector<Lamp> lamps;
+        if (target.lights == nullptr || target.lights->empty())
+            lamps.push_back({Lamp::Point, {1, 1, 1}, eye});
+        else
+        {
+            int others = 0;
+            for (const LightBase* light : *target.lights)
+            {
+                if (!light->isLightOn() || !light->reaches(*this))
+                    continue;
+                Lamp lamp;
+                const paint::Color c = light->getColor();
+                lamp.color = {c.getRed(), c.getGreen(), c.getBlue()};
+                const Matrix where = light->getLocalToSceneTransform();
+                lamp.position = of(where.transform(geometry::Point3D(0, 0, 0)));
+                if (dynamic_cast<const AmbientLight*>(light) != nullptr)
+                    lamp.kind = Lamp::Ambient;
+                else if (others == 3)
+                    continue;
+                else
+                {
+                    ++others;
+                    if (const auto* d = dynamic_cast<const DirectionalLight*>(light))
+                    {
+                        lamp.kind = Lamp::Directional;
+                        lamp.direction = of(where.deltaTransform(d->getDirection())).unit();
+                    }
+                    else if (const auto* p = dynamic_cast<const PointLight*>(light))
+                    {
+                        lamp.constant = p->getConstantAttenuation();
+                        lamp.linear = p->getLinearAttenuation();
+                        lamp.quadratic = p->getQuadraticAttenuation();
+                        lamp.range = p->getMaxRange();
+                        if (const auto* spot = dynamic_cast<const SpotLight*>(light))
+                        {
+                            lamp.kind = Lamp::Spot;
+                            lamp.direction = of(where.deltaTransform(spot->getDirection())).unit();
+                            lamp.cosInner = std::cos(spot->getInnerAngle() * std::numbers::pi / 180);
+                            lamp.cosOuter = std::cos(spot->getOuterAngle() * std::numbers::pi / 180);
+                            lamp.falloff = spot->getFalloff();
+                        }
+                    }
+                }
+                lamps.push_back(lamp);
+            }
+        }
+
         struct Lit
         {
-            detail::Vertex3D base, highlight;
+            detail::Vertex3D base, highlight, glow;
         };
-        // JavaFX's light without lights: a white point light at the eye, Phong's highlight (DefaultLightLab).
         struct Terms
         {
-            double lambert, shine;
+            Vec diffuse, shine;
+        };
+        // JavaFX's formulas (LightLab): Lambert's diffuse light and Phong's (R·V)^power highlight, weaker by the
+        // attenuation of point and spot lights, none beyond their range, and within the cone of a spot light.
+        // A specular map raises the power by the brightness of its texel (SpecularMapLab: power × (0.299 r + 0.587 g
+        // + 0.114 b) of the premultiplied texel); per corner, the texel at the corner. Its colour is applied per pixel.
+        const auto powerAt = [&](const detail::MeshVertex& v) {
+            if (!specularMap || specularMap->width() <= 0 || specularMap->height() <= 0)
+                return power;
+            const auto wrap = [](double t, int size) {
+                const int i = static_cast<int>(std::floor(t * size));
+                return ((i % size) + size) % size;
+            };
+            const detail::Pixel texel = specularMap->pixels()[static_cast<std::size_t>(wrap(v.v, specularMap->height())) * static_cast<std::size_t>(specularMap->width()) +
+                                                               static_cast<std::size_t>(wrap(v.u, specularMap->width()))];
+            return power * (0.299 * (texel & 255) + 0.587 * ((texel >> 8) & 255) + 0.114 * ((texel >> 16) & 255)) / 255;
         };
         const auto terms = [&](const detail::MeshVertex& v) {
             const Vec p = transformed(target.toScene, {v.x, v.y, v.z}), n = turnNormal(Vec{v.nx, v.ny, v.nz});
-            const Vec toLight = (eye - p).unit();
-            const double lambert = std::max(0.0, n.dot(toLight));
-            double shine = 0;
-            if (specular && lambert > 0)
+            const Vec toEye = (eye - p).unit();
+            const double power = powerAt(v);
+            Terms t;
+            for (const Lamp& lamp : lamps)
             {
-                const Vec reflected = n * (2 * n.dot(toLight)) - toLight;
-                shine = std::pow(std::max(0.0, reflected.dot((eye - p).unit())), power);
+                if (lamp.kind == Lamp::Ambient)
+                {
+                    t.diffuse = t.diffuse + lamp.color;
+                    continue;
+                }
+                Vec toLight;
+                double strength = 1;
+                if (lamp.kind == Lamp::Directional)
+                    toLight = lamp.direction * -1;
+                else
+                {
+                    const Vec apart = lamp.position - p;
+                    const double distance = apart.length();
+                    if (distance > lamp.range)
+                        continue;
+                    toLight = apart.unit();
+                    const double weakening = lamp.constant + lamp.linear * distance + lamp.quadratic * distance * distance;
+                    strength = weakening > 0 ? 1 / weakening : 0;
+                    if (lamp.kind == Lamp::Spot)
+                    {
+                        const double cosA = (toLight * -1).dot(lamp.direction);
+                        const double cone = lamp.cosInner > lamp.cosOuter ? std::clamp((cosA - lamp.cosOuter) / (lamp.cosInner - lamp.cosOuter), 0.0, 1.0) : (cosA >= lamp.cosOuter ? 1.0 : 0.0);
+                        strength *= std::pow(cone, lamp.falloff);
+                    }
+                }
+                const double lambert = n.dot(toLight);
+                if (lambert <= 0 || strength <= 0)
+                    continue;
+                t.diffuse = t.diffuse + lamp.color * (lambert * strength);
+                if (specular)
+                {
+                    const Vec reflected = n * (2 * lambert) - toLight;
+                    t.shine = t.shine + lamp.color * (strength * std::pow(std::max(0.0, reflected.dot(toEye)), power));
+                }
             }
-            return Terms{lambert, shine};
+            return t;
         };
         const auto light = [&](const detail::MeshVertex& v) {
             const Vec local{v.x, v.y, v.z};
-            const auto [lambert, shine] = terms(v);
+            const Terms t = terms(v);
             const Vec at = transformed(target.toView, local);
             const double alpha = diffuse.getOpacity();
-            const auto part = [&](double channel) { return byte(std::min(1.0, channel * lambert) * alpha); };
-            Lit lit;
-            lit.base = {static_cast<float>(at.x), static_cast<float>(at.y), static_cast<float>(at.z), v.u, v.v,
-                        detail::packPixel(part(diffuse.getRed()), part(diffuse.getGreen()), part(diffuse.getBlue()), byte(alpha))};
-            lit.highlight = lit.base;
-            lit.highlight.u = lit.highlight.v = 0.5f;
-            lit.highlight.color = specular ? detail::packPixel(byte(specular->getRed() * shine), byte(specular->getGreen() * shine), byte(specular->getBlue() * shine), 255)
-                                           : detail::packPixel(0, 0, 0, 255);
-            if (lines && specular) // lines have no second pass
-            {
-                const auto add = [&](double channel, double highlight) { return byte((std::min(1.0, channel * lambert) + highlight * shine) * alpha); };
-                lit.base.color = detail::packPixel(add(diffuse.getRed(), specular->getRed()), add(diffuse.getGreen(), specular->getGreen()),
-                                                   add(diffuse.getBlue(), specular->getBlue()), byte(alpha));
-            }
-            return lit;
+            const Vec lit{std::min(1.0, diffuse.getRed() * t.diffuse.x), std::min(1.0, diffuse.getGreen() * t.diffuse.y), std::min(1.0, diffuse.getBlue() * t.diffuse.z)};
+            const Vec shine = specular ? Vec{specular->getRed() * t.shine.x, specular->getGreen() * t.shine.y, specular->getBlue() * t.shine.z} : Vec{};
+            Lit result;
+            result.base = {static_cast<float>(at.x), static_cast<float>(at.y), static_cast<float>(at.z), v.u, v.v,
+                           detail::packPixel(byte(lit.x * alpha), byte(lit.y * alpha), byte(lit.z * alpha), byte(alpha))};
+            result.highlight = result.base;
+            result.highlight.color = detail::packPixel(byte(shine.x), byte(shine.y), byte(shine.z), 255);
+            if (!specularMap)
+                result.highlight.u = result.highlight.v = 0.5f;
+            result.glow = result.base;
+            result.glow.color = 0xffffffffU;
+            if (lines) // lines have no further passes
+                result.base.color = detail::packPixel(byte((lit.x + shine.x) * alpha), byte((lit.y + shine.y) * alpha), byte((lit.z + shine.z) * alpha), byte(alpha));
+            return result;
         };
+        const auto highlightOf = [](const Terms& t) { return std::max({t.shine.x, t.shine.y, t.shine.z}); };
 
         const auto& vertices = geometry->vertices;
         const auto& triangles = geometry->triangles;
@@ -230,15 +355,49 @@ namespace cnaui::scene::shape
                 return detail::MeshVertex{mix(a.x, b.x, c.x),    mix(a.y, b.y, c.y),    mix(a.z, b.z, c.z), mix(a.nx, b.nx, c.nx),
                                           mix(a.ny, b.ny, c.ny), mix(a.nz, b.nz, c.nz), mix(a.u, b.u, c.u), mix(a.v, b.v, c.v)};
             };
-            // Divided so that light per corner comes close to JavaFX's light per pixel: about every 10 units, and
-            // every unit where a highlight is, which changes much faster.
+            // Divided so that light per corner comes close to JavaFX's light per pixel: about every 10 units; every
+            // unit where a highlight is, which changes much faster; and as finely as the light between the corners
+            // strays from a straight line (the cone of a spot light), which shrinks with the square of the division.
+            const std::array<Terms, 3> corners{terms(a), terms(b), terms(c)};
+            const auto value = [](const Terms& t, int k) {
+                const double d = k == 0 ? t.diffuse.x : k == 1 ? t.diffuse.y : k == 2 ? t.diffuse.z : 0;
+                const double h = k == 0 ? t.shine.x : k == 1 ? t.shine.y : k == 2 ? t.shine.z : 0;
+                return std::min(1.0, d) + std::min(1.0, h);
+            };
             bool highlighted = false;
-            if (specular)
-                for (const auto& [wb, wc] : {std::pair(0.0, 0.0), std::pair(1.0, 0.0), std::pair(0.0, 1.0), std::pair(0.5, 0.0), std::pair(0.5, 0.5), std::pair(0.0, 0.5),
-                                             std::pair(1.0 / 3, 1.0 / 3)})
-                    highlighted = highlighted || terms(inside(wb, wc)).shine > 0.01;
+            double strays = 0;
+            for (const auto& [wb, wc] : {std::pair(0.5, 0.0), std::pair(0.5, 0.5), std::pair(0.0, 0.5), std::pair(1.0 / 3, 1.0 / 3)})
+            {
+                const Terms middle = terms(inside(wb, wc));
+                highlighted = highlighted || highlightOf(middle) > 0.01;
+                const double wa = 1 - wb - wc;
+                for (int k = 0; k < 3; ++k)
+                    strays = std::max(strays, std::abs(value(middle, k) - (wa * value(corners[0], k) + wb * value(corners[1], k) + wc * value(corners[2], k))));
+            }
+            for (const Terms& t : corners)
+                highlighted = highlighted || highlightOf(t) > 0.01;
             const double longest = std::max({(sb - sa).length(), (sc - sb).length(), (sa - sc).length()});
-            const int parts = highlighted ? std::clamp(static_cast<int>(std::ceil(longest)), 1, 32) : std::clamp(static_cast<int>(std::ceil(longest / 10)), 1, 12);
+            int parts = std::clamp(static_cast<int>(std::ceil(longest / 10)), 1, 12);
+            parts = std::max(parts, std::min(32, static_cast<int>(std::ceil(std::sqrt(strays * 510)))));
+            if (highlighted)
+                parts = std::max(parts, std::clamp(static_cast<int>(std::ceil(longest)), 1, 32));
+            // The range of a point or spot light ends sharply: where it ends within the triangle, the edge is only
+            // as sharp as the division.
+            for (const Lamp& lamp : lamps)
+                if (lamp.kind != Lamp::Ambient && lamp.kind != Lamp::Directional && std::isfinite(lamp.range))
+                {
+                    double nearest = std::numeric_limits<double>::infinity(), farthest = 0;
+                    for (const auto& [wb, wc] : {std::pair(0.0, 0.0), std::pair(1.0, 0.0), std::pair(0.0, 1.0), std::pair(0.5, 0.0), std::pair(0.5, 0.5), std::pair(0.0, 0.5),
+                                                 std::pair(1.0 / 3, 1.0 / 3)})
+                    {
+                        const Vec p = sa * (1 - wb - wc) + sb * wb + sc * wc;
+                        const double d = (lamp.position - p).length();
+                        nearest = std::min(nearest, d);
+                        farthest = std::max(farthest, d);
+                    }
+                    if (nearest <= lamp.range && lamp.range < farthest)
+                        parts = std::max(parts, std::clamp(static_cast<int>(std::ceil(longest / 2)), 1, 128));
+                }
             const auto at = [&](int i, int j) { return static_cast<std::size_t>(i * (parts + 1) + j); };
             grid.assign(static_cast<std::size_t>((parts + 1) * (parts + 1)), Lit{});
             for (int i = 0; i <= parts; ++i)
@@ -250,7 +409,12 @@ namespace cnaui::scene::shape
                 if (specular)
                 {
                     const detail::Vertex3D shine[] = {grid[p].highlight, grid[q].highlight, grid[r].highlight};
-                    painter.drawPolygon3D(white(), shine, 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
+                    painter.drawPolygon3D(specularMap ? specularMap : white(), shine, 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
+                }
+                if (glowMap)
+                {
+                    const detail::Vertex3D glow[] = {grid[p].glow, grid[q].glow, grid[r].glow};
+                    painter.drawPolygon3D(glowMap, glow, 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
                 }
             };
             for (int i = 0; i < parts; ++i)

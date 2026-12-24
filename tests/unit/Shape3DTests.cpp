@@ -9,9 +9,12 @@
 #include <sstream>
 #include <string>
 
+#include "CNAUI/application/Platform.hpp"
 #include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/LightBase.hpp"
 #include "CNAUI/scene/ParallelCamera.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/SubScene.hpp"
 #include "CNAUI/scene/image/WritableImage.hpp"
 #include "CNAUI/scene/paint/PhongMaterial.hpp"
 #include "CNAUI/scene/shape/Box.hpp"
@@ -313,10 +316,7 @@ TEST_F(ShapesDrawn, TexturesLieWhereJavaFXPutsThem)
             shape->getTransforms().add(std::make_shared<transform::Rotate>(-90, transform::Rotate::Y_AXIS));
         if (title.find(" 90 about x") != std::string::npos && title.find("-90 about x") == std::string::npos)
             shape->getTransforms().add(std::make_shared<transform::Rotate>(90, transform::Rotate::X_AXIS));
-        // The lab lights the shape evenly with an AmbientLight; without lights it is lit from the eye, and its edges
-        // are too dark to tell a colour. So only where each colour lies is compared, wherever it can be told: any
-        // brightness of a colour counts as that colour.
-        Scene seen(std::make_shared<Group>(shape), 300, 300, true);
+        Scene seen(std::make_shared<Group>(shape, std::make_shared<AmbientLight>(Color::WHITE)), 300, 300, true);
         seen.setFill(Color::BLACK);
         seen.setCamera(std::make_shared<ParallelCamera>());
         const auto image = seen.snapshot();
@@ -329,16 +329,7 @@ TEST_F(ShapesDrawn, TexturesLieWhereJavaFXPutsThem)
                 const char want = expected[2 + static_cast<std::size_t>(column)];
                 if (want == '?')
                     continue;
-                std::uint32_t rgb = rgbAt(image, 55 + 8 * column, 55 + 15 * row);
-                // brightened to full strength, so that the colour is told apart from the black background
-                const int most = std::max({static_cast<int>(rgb >> 16) & 255, static_cast<int>(rgb >> 8) & 255, static_cast<int>(rgb) & 255});
-                if (most > 40)
-                {
-                    const auto full = [&](int shift) { return static_cast<std::uint32_t>(((static_cast<int>(rgb >> shift) & 255) * 255 + most / 2) / most); };
-                    rgb = full(16) << 16 | full(8) << 8 | full(0);
-                }
-                if (most <= 40)
-                    continue; // too dark to tell: lit from the eye, the edges are; the lab lit evenly
+                const std::uint32_t rgb = rgbAt(image, 55 + 8 * column, 55 + 15 * row);
                 ++cells;
                 if (letter(rgb) != want)
                 {
@@ -349,7 +340,7 @@ TEST_F(ShapesDrawn, TexturesLieWhereJavaFXPutsThem)
         }
     }
     EXPECT_EQ(views, 18);
-    EXPECT_GT(cells, 4000); // of 4,986 cells with a letter
+    EXPECT_GT(cells, 4900); // every cell with a letter
     EXPECT_EQ(wrong, 0);
 }
 
@@ -462,4 +453,267 @@ TEST_F(ShapesDrawn, InAFlatSceneLikeJavaFX)
     EXPECT_LT((rgbAt(image, 151, 150) >> 8) & 255U, 10U);
     EXPECT_EQ(rgbAt(image, 148, 150), 0xffffffU); // the box is 100 wide, seen without perspective
     EXPECT_EQ(rgbAt(image, 50, 50), 0xffffffU);   // the far box is left out
+}
+
+TEST(Lights, ValuesLikeJavaFX)
+{
+    const PointLight point;
+    EXPECT_EQ(point.getColor(), Color::WHITE);
+    EXPECT_TRUE(point.isLightOn());
+    EXPECT_EQ(point.getMaxRange(), std::numeric_limits<double>::infinity());
+    EXPECT_EQ(point.getConstantAttenuation(), 1);
+    EXPECT_EQ(point.getLinearAttenuation(), 0);
+    EXPECT_EQ(point.getQuadraticAttenuation(), 0);
+    EXPECT_TRUE(point.getBoundsInLocal().isEmpty());
+    EXPECT_TRUE(point.getScope().isEmpty());
+    EXPECT_EQ(point.getTypeSelector(), "PointLight");
+    const SpotLight spot;
+    EXPECT_EQ(spot.getDirection(), cnaui::geometry::Point3D(0, 0, 1));
+    EXPECT_EQ(spot.getInnerAngle(), 0);
+    EXPECT_EQ(spot.getOuterAngle(), 30);
+    EXPECT_EQ(spot.getFalloff(), 1);
+    EXPECT_EQ(spot.getTypeSelector(), "SpotLight");
+    EXPECT_EQ(DirectionalLight().getDirection(), cnaui::geometry::Point3D(0, 0, 1));
+    EXPECT_EQ(DirectionalLight().getTypeSelector(), "DirectionalLight");
+    EXPECT_EQ(AmbientLight().getColor(), Color::WHITE);
+    EXPECT_EQ(AmbientLight().getTypeSelector(), "AmbientLight");
+    EXPECT_TRUE(AmbientLight().getStyleClass().isEmpty());
+    EXPECT_TRUE(cnaui::application::Platform::isSupported(cnaui::application::ConditionalFeature::SCENE3D));
+}
+
+namespace
+{
+    /// A white wall whose face is at z 0 and fills a 400x300 scene, seen through a perspective camera.
+    std::shared_ptr<Box> wall(double width = 400, double x = 200)
+    {
+        auto box = std::make_shared<Box>(width, 300, 10);
+        box->setTranslateX(x);
+        box->setTranslateY(150);
+        box->setTranslateZ(5);
+        box->setMaterial(std::make_shared<PhongMaterial>(Color::WHITE));
+        return box;
+    }
+
+    template <typename L>
+    std::shared_ptr<L> placed(std::shared_ptr<L> light, double x, double y, double z)
+    {
+        light->setTranslateX(x);
+        light->setTranslateY(y);
+        light->setTranslateZ(z);
+        return light;
+    }
+
+    /// Compares the samples "x:rrggbb" of a lab line (after its name) and "| x,y:rrggbb" with the picture.
+    void compareRow(const std::shared_ptr<image::WritableImage>& image, const std::string& line, int y, int tolerance, int& compared)
+    {
+        const std::string name = line.substr(0, line.find(':'));
+        const std::string rest = line.substr(line.find(':') + 1);
+        const std::regex sample(R"((\d+)(?:,(\d+))?:([0-9a-f]{6}))");
+        for (std::sregex_iterator it(rest.begin(), rest.end(), sample), end; it != end; ++it)
+        {
+            const int x = std::stoi((*it)[1]), at = (*it)[2].matched ? std::stoi((*it)[2]) : y;
+            const auto want = static_cast<std::uint32_t>(std::stoul((*it)[3], nullptr, 16));
+            EXPECT_LE(channelDifference(rgbAt(image, x, at), want), tolerance) << name << " at " << x << "," << at << ": " << std::hex << rgbAt(image, x, at) << " vs " << want;
+            ++compared;
+        }
+    }
+}
+
+TEST_F(ShapesDrawn, LightsLikeJavaFX)
+{
+    // LightLab: one light, or two, at a time on a white wall, sampled along the middle row and above and below.
+    const auto lines = labLines("LightLab-fx.txt");
+    ASSERT_EQ(lines.size(), 29U); // four lines of defaults, then 25 cases
+    std::map<std::string, std::string> measured;
+    for (const auto& line : lines)
+        measured[line.substr(0, line.find(':'))] = line;
+    const auto point = [](Color c, double x, double z) { return placed(std::make_shared<PointLight>(c), x, 150, z); };
+    struct Case
+    {
+        std::string name;
+        std::optional<Color> specular;
+        std::vector<NodePtr> lights;
+    };
+    std::vector<Case> cases;
+    cases.push_back({"no light", std::nullopt, {}});
+    cases.push_back({"no light, white highlight", Color::WHITE, {}});
+    cases.push_back({"ambient white", std::nullopt, {std::make_shared<AmbientLight>()}});
+    cases.push_back({"ambient 0.3 grey", std::nullopt, {std::make_shared<AmbientLight>(Color::gray(0.3))}});
+    cases.push_back({"point at 200,150,-300", std::nullopt, {point(Color::WHITE, 200, -300)}});
+    cases.push_back({"point at 0,150,-100", std::nullopt, {point(Color::WHITE, 0, -100)}});
+    cases.push_back({"point at 200,150,-300 red", std::nullopt, {point(Color::RED, 200, -300)}});
+    auto linear = point(Color::WHITE, 200, -100);
+    linear->setLinearAttenuation(0.01);
+    cases.push_back({"point linear 0.01", std::nullopt, {linear}});
+    auto quadratic = point(Color::WHITE, 200, -100);
+    quadratic->setQuadraticAttenuation(0.0001);
+    cases.push_back({"point quadratic 0.0001", std::nullopt, {quadratic}});
+    auto constant = point(Color::WHITE, 200, -100);
+    constant->setConstantAttenuation(2);
+    cases.push_back({"point constant 2", std::nullopt, {constant}});
+    auto range = point(Color::WHITE, 200, -100);
+    range->setMaxRange(150);
+    cases.push_back({"point range 150", std::nullopt, {range}});
+    auto off = point(Color::WHITE, 200, -100);
+    off->setLightOn(false);
+    cases.push_back({"point off", std::nullopt, {off}});
+    cases.push_back({"point behind the wall", std::nullopt, {point(Color::WHITE, 200, 100)}});
+    cases.push_back({"directional default", std::nullopt, {std::make_shared<DirectionalLight>()}});
+    auto slanted = std::make_shared<DirectionalLight>();
+    slanted->setDirection({1, 0, 1});
+    cases.push_back({"directional 1,0,1", std::nullopt, {slanted}});
+    auto backwards = std::make_shared<DirectionalLight>();
+    backwards->setDirection({0, 0, -1});
+    cases.push_back({"directional 0,0,-1", std::nullopt, {backwards}});
+    cases.push_back({"spot default at 200,150,-200", std::nullopt, {placed(std::make_shared<SpotLight>(), 200, 150, -200)}});
+    for (const double falloff : {1.0, 2.0})
+    {
+        auto spot = placed(std::make_shared<SpotLight>(), 200, 150, -200);
+        spot->setInnerAngle(10);
+        spot->setOuterAngle(30);
+        spot->setFalloff(falloff);
+        cases.push_back({falloff == 1 ? "spot inner 10 outer 30 falloff 1" : "spot inner 10 outer 30 falloff 2", std::nullopt, {spot}});
+    }
+    cases.push_back({"ambient 0.3 + point at 0,150,-100", std::nullopt, {std::make_shared<AmbientLight>(Color::gray(0.3)), point(Color::WHITE, 0, -100)}});
+    cases.push_back({"two points", std::nullopt, {point(Color::gray(0.5), 0, -100), point(Color::gray(0.5), 400, -100)}});
+    cases.push_back({"point at 0,150,-100 white highlight", Color::WHITE, {point(Color::WHITE, 0, -100)}});
+    cases.push_back({"point at 200,150,-300 white highlight", Color::WHITE, {point(Color::WHITE, 200, -300)}});
+    cases.push_back({"ambient with highlight", Color::WHITE, {std::make_shared<AmbientLight>()}});
+    auto scoped = point(Color::WHITE, 0, -100);
+    scoped->getScope().add(std::make_shared<Group>());
+    cases.push_back({"point scoped to nothing else", std::nullopt, {scoped}});
+    int compared = 0;
+    for (const Case& c : cases)
+    {
+        ASSERT_TRUE(measured.contains(c.name)) << c.name;
+        auto box = wall();
+        if (c.specular)
+            std::static_pointer_cast<PhongMaterial>(box->getMaterial())->setSpecularColor(*c.specular);
+        auto root = std::make_shared<Group>(box);
+        for (const auto& l : c.lights)
+            root->getChildren().add(l);
+        Scene seen(root, 400, 300, true);
+        seen.setFill(Color::BLACK);
+        seen.setCamera(std::make_shared<PerspectiveCamera>());
+        compareRow(seen.snapshot(), measured[c.name], 150, 3, compared);
+    }
+    EXPECT_EQ(compared, 25 * 12);
+}
+
+TEST_F(ShapesDrawn, WhichLightsReachAShapeLikeJavaFX)
+{
+    // LightScopeLab and LightCountLab: invisible lights light, three lights besides ambient ones, scopes, sub-scenes.
+    const auto lines = labLines("LightScopeLab-fx.txt");
+    ASSERT_EQ(lines.size(), 15U);
+    const auto point = [](Color c, double x) { return placed(std::make_shared<PointLight>(c), x, 150, -300); };
+    auto a = wall(80, 40), b = wall(80, 120), c = wall(80, 200), d = wall(80, 280), e = wall(80, 360);
+    auto left = std::make_shared<Group>(a, b), right = std::make_shared<Group>(d, e);
+    auto root = std::make_shared<Group>();
+    Scene seen(root, 400, 300, true);
+    seen.setFill(Color::BLACK);
+    seen.setCamera(std::make_shared<PerspectiveCamera>());
+    int compared = 0;
+    const auto check = [&](std::size_t line) { compareRow(seen.snapshot(), lines[line], 150, 3, compared); };
+    auto invisible = point(Color::WHITE, 200);
+    invisible->setVisible(false);
+    root->getChildren().setAll({left, c, right, invisible});
+    check(0);
+    const std::vector<Color> colours{Color::rgb(64, 0, 0), Color::rgb(0, 64, 0), Color::rgb(0, 0, 64), Color::rgb(64, 64, 0), Color::rgb(0, 64, 64),
+                                     Color::rgb(64, 0, 64), Color::rgb(32, 32, 32), Color::rgb(16, 16, 16), Color::rgb(8, 8, 8), Color::rgb(4, 4, 4)};
+    std::size_t line = 1;
+    for (const int n : {1, 2, 3, 4, 5, 6, 8, 10})
+    {
+        auto lights = std::make_shared<Group>();
+        for (int i = 0; i < n; ++i)
+            lights->getChildren().add(point(colours[static_cast<std::size_t>(i)], 200));
+        root->getChildren().setAll({left, c, right, lights});
+        check(line++);
+    }
+    auto scoped = point(Color::WHITE, 200);
+    scoped->getScope().addAll(left, c);
+    root->getChildren().setAll({left, c, right, scoped});
+    check(line++);
+    scoped->getScope().clear();
+    scoped->getExclusionScope().add(left);
+    check(line++);
+    scoped->getScope().add(a);
+    check(line++);
+    scoped->getExclusionScope().setAll(a);
+    scoped->getScope().setAll(left);
+    check(line++);
+    scoped->getScope().clear();
+    scoped->getExclusionScope().clear();
+    scoped->setTranslateX(40);
+    check(line++);
+    auto sub = std::make_shared<SubScene>(std::make_shared<Group>(wall(80, 40), point(Color::WHITE, 200)), 400, 300, true, SceneAntialiasing::DISABLED);
+    root->getChildren().setAll({sub, point(Color::rgb(0, 0, 255), 360)});
+    check(line++);
+    EXPECT_EQ(compared, 15 * 5);
+
+    const auto counts = labLines("LightCountLab-fx.txt");
+    ASSERT_EQ(counts.size(), 9U);
+    const auto middle = [&](std::vector<NodePtr> lights, const std::string& expected) {
+        auto box = wall();
+        auto group = std::make_shared<Group>(box);
+        for (const auto& l : lights)
+            group->getChildren().add(l);
+        Scene lit(group, 400, 300, true);
+        lit.setFill(Color::BLACK);
+        lit.setCamera(std::make_shared<PerspectiveCamera>());
+        const std::string want = expected.substr(expected.rfind(' ') + 1);
+        EXPECT_LE(channelDifference(rgbAt(lit.snapshot(), 200, 150), static_cast<std::uint32_t>(std::stoul(want, nullptr, 16))), 2) << expected;
+    };
+    middle({std::make_shared<AmbientLight>(Color::rgb(64, 0, 0)), point(Color::rgb(0, 64, 0), 200), point(Color::rgb(0, 0, 64), 200), point(Color::rgb(64, 64, 64), 200)}, counts[4]);
+    middle({point(Color::rgb(0, 64, 0), 200), point(Color::rgb(0, 0, 64), 200), point(Color::rgb(64, 64, 64), 200), std::make_shared<AmbientLight>(Color::rgb(64, 0, 0))}, counts[5]);
+    middle({std::make_shared<AmbientLight>(Color::rgb(64, 0, 0)), std::make_shared<AmbientLight>(Color::rgb(0, 64, 0)), point(Color::rgb(0, 0, 64), 200), point(Color::rgb(64, 64, 64), 200)},
+           counts[6]);
+    auto away = point(Color::rgb(64, 0, 0), 200);
+    away->getScope().add(std::make_shared<Group>());
+    middle({away, point(Color::rgb(0, 64, 0), 200), point(Color::rgb(0, 0, 64), 200), point(Color::rgb(64, 64, 64), 200)}, counts[7]);
+    auto dark = point(Color::rgb(64, 0, 0), 200);
+    dark->setLightOn(false);
+    middle({dark, point(Color::rgb(0, 64, 0), 200), point(Color::rgb(0, 0, 64), 200), point(Color::rgb(64, 64, 64), 200)}, counts[8]);
+}
+
+TEST_F(ShapesDrawn, SpecularAndSelfIlluminationMapsLikeJavaFX)
+{
+    // MapLab: the self-illumination map is added; the specular map is the colour of the highlight, times the
+    // specular colour if there is one, and raises its power by the brightness of the texel (SpecularMapLab).
+    const auto lines = labLines("MapLab-fx.txt");
+    ASSERT_EQ(lines.size(), 6U);
+    const auto plain = [](Color c) {
+        auto image = std::make_shared<image::WritableImage>(8, 8);
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x)
+                image->getPixelWriter()->setColor(x, y, c);
+        return image;
+    };
+    struct Case
+    {
+        Color diffuse;
+        std::optional<Color> specular;
+        std::shared_ptr<image::WritableImage> specularMap, glowMap;
+    };
+    const Case cases[] = {{Color::BLACK, std::nullopt, nullptr, plain(Color::gray(0.25))},
+                          {Color::gray(0.5), std::nullopt, nullptr, plain(Color::rgb(64, 0, 0))},
+                          {Color::BLACK, std::nullopt, plain(Color::RED), nullptr},
+                          {Color::BLACK, Color::WHITE, plain(Color::RED), nullptr},
+                          {Color::BLACK, Color::BLUE, plain(Color::gray(0.5)), nullptr},
+                          {Color::BLACK, Color::WHITE, plain(Color::color(1, 1, 1, 0.5)), nullptr}};
+    int compared = 0;
+    for (std::size_t i = 0; i < std::size(cases); ++i)
+    {
+        auto box = wall();
+        auto material = std::make_shared<PhongMaterial>(cases[i].diffuse);
+        material->setSpecularColor(cases[i].specular);
+        material->setSpecularMap(cases[i].specularMap);
+        material->setSelfIlluminationMap(cases[i].glowMap);
+        material->setSpecularPower(4);
+        box->setMaterial(material);
+        Scene seen(std::make_shared<Group>(box), 400, 300, true);
+        seen.setFill(Color::BLACK);
+        seen.setCamera(std::make_shared<PerspectiveCamera>());
+        compareRow(seen.snapshot(), lines[i], 150, 3, compared);
+    }
+    EXPECT_EQ(compared, 6 * 7);
 }

@@ -1,0 +1,15 @@
+an invisible light: 40:e1e1e1 120:f6f6f6 200:ffffff 280:f6f6f6 360:e1e1e1
+1 lights at the middle: 40:390000 120:3e0000 200:400000 280:3e0000 360:380000
+2 lights at the middle: 40:393900 120:3e3e00 200:404000 280:3e3e00 360:383800
+3 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+4 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+5 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+6 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+8 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+10 lights at the middle: 40:393939 120:3e3e3e 200:404040 280:3e3e3e 360:383838
+scope left group and the middle wall: 40:e1e1e1 120:f6f6f6 200:ffffff 280:000000 360:000000
+exclusion scope left group: 40:000000 120:000000 200:ffffff 280:f6f6f6 360:e1e1e1
+scope wall a and exclusion scope its group: 40:e1e1e1 120:000000 200:000000 280:000000 360:000000
+scope its group and exclusion scope wall a: 40:000000 120:f6f6f6 200:000000 280:000000 360:000000
+moved to x 40: 40:ffffff 120:f6f6f6 200:e1e1e1 280:c7c7c7 360:aeaeae
+a light in a sub-scene and a blue one outside: 40:e1e1e1 120:000000 200:000000 280:000000 360:000000

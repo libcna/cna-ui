@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/LightBase.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
 #include "CNAUI/scene/paint/PhongMaterial.hpp"
 #include "CNAUI/scene/shape/Box.hpp"
@@ -316,4 +317,46 @@ TEST_F(SceneRender, LinesOfAShapeLikeJavaFX)
     EXPECT_GT(picture.red(19, 100), 200);
     EXPECT_LT(picture.red(20, 100), 30);
     EXPECT_LT(picture.red(40, 70), 30);
+}
+
+TEST_F(SceneRender, LightsLikeJavaFX)
+{
+    // tools/javafx-probes/LightLab on the device: a spot light (inner 10, outer 30, falloff 2) and a point light with
+    // linear attenuation 0.01 on a white wall, along the middle row.
+    const auto lit = [&](const NodePtr& light) {
+        auto wall = std::make_shared<shape::Box>(400, 300, 10);
+        wall->setTranslateX(200);
+        wall->setTranslateY(150);
+        wall->setTranslateZ(5);
+        wall->setMaterial(std::make_shared<paint::PhongMaterial>(Color::WHITE));
+        Scene scene(std::make_shared<Group>(wall, light), 400, 300, true);
+        scene.setFill(Color::BLACK);
+        scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        return paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true);
+    };
+    auto spot = std::make_shared<SpotLight>();
+    spot->setTranslateX(200);
+    spot->setTranslateY(150);
+    spot->setTranslateZ(-200);
+    spot->setInnerAngle(10);
+    spot->setOuterAngle(30);
+    spot->setFalloff(2);
+    auto point = std::make_shared<PointLight>();
+    point->setTranslateX(200);
+    point->setTranslateY(150);
+    point->setTranslateZ(-100);
+    point->setLinearAttenuation(0.01);
+    const std::pair<NodePtr, std::vector<int>> rows[] = {{spot, {0x00, 0x00, 0x0e, 0x94, 0xfe, 0xfe, 0x90, 0x0c, 0x00, 0x00}},
+                                                         {point, {0x29, 0x37, 0x4b, 0x65, 0x7c, 0x7c, 0x65, 0x4a, 0x36, 0x28}}};
+    for (const auto& [light, expected] : rows)
+    {
+        const auto picture = lit(light);
+        for (std::size_t i = 0; i < expected.size(); ++i)
+        {
+            const int x = 20 + 40 * static_cast<int>(i);
+            EXPECT_NEAR(picture.red(x, 150), expected[i], 4) << light->getTypeSelector() << " at " << x;
+            EXPECT_NEAR(picture.blue(x, 150), expected[i], 4) << light->getTypeSelector() << " at " << x;
+        }
+    }
 }

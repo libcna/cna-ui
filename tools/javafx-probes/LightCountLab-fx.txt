@@ -1,0 +1,9 @@
+AmbientLight: typeSelector AmbientLight styleClass [] bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] scope 0 pickOnBounds false mouseTransparent false
+PointLight: typeSelector PointLight styleClass [] bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] scope 0 pickOnBounds false mouseTransparent false
+SpotLight: typeSelector SpotLight styleClass [] bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] scope 0 pickOnBounds false mouseTransparent false
+DirectionalLight: typeSelector DirectionalLight styleClass [] bounds BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] layout BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:-1.0, height:-1.0, depth:0.0, maxX:-1.0, maxY:-1.0, maxZ:0.0] scope 0 pickOnBounds false mouseTransparent false
+ambient 64 red first, then green, blue, white points 64: 808080
+green, blue, white points 64, then ambient 64 red: 808080
+two ambients red and green 64, then blue and white points: 808080
+four points, the first scoped away: red(away), green, blue, white: 408080
+four points, the first off: red(off), green, blue, white: 408080

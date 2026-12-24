@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "CNAUI/detail/render/MeshGeometry.hpp"
 #include "CNAUI/scene/Node.hpp"
@@ -9,6 +10,11 @@
 #include "CNAUI/scene/shape/CullFace.hpp"
 #include "CNAUI/scene/shape/DrawMode.hpp"
 #include "CNAUI/util/Subscription.hpp"
+
+namespace cnaui::scene
+{
+    class LightBase;
+}
 
 namespace cnaui::scene::shape
 {
@@ -22,13 +28,16 @@ namespace cnaui::scene::shape
         geometry::Point3D eye;         ///< of the camera, in the scene; also where the light is when there is no light
         bool perspective = false;      ///< faces turn away from the eye; otherwise from the direction of the camera
         geometry::Point3D lookDirection{0, 0, 1};
+        /// The lights of the scene or sub-scene in the order of its graph; none: the light from the eye.
+        const std::vector<const LightBase*>* lights = nullptr;
     };
 
     /// A shape in space with a material, filled or drawn as lines, without the faces that turn away from the camera
     /// or those that turn to it. JavaFX 21's defaults (tools/javafx-probes/Shape3DLab): no material (drawn as a white
     /// PhongMaterial), FILL, BACK. Without lights in its scene a shape is lit from the eye of the camera, with no
-    /// ambient light (DefaultLightLab, ParallelLightLab). The light is computed per corner by JavaFX's formulas, with
-    /// large faces divided, and the highlight is added in a second pass (decision 18).
+    /// ambient light (DefaultLightLab, ParallelLightLab); see LightBase for lights. The light is computed per corner by
+    /// JavaFX's formulas (LightLab), with large faces divided, and the highlight and the self-illumination map are
+    /// added in further passes (decision 18). The bump map is not drawn.
     class Shape3D : public Node
     {
     public:
@@ -40,6 +49,8 @@ namespace cnaui::scene::shape
         [[nodiscard]] virtual const detail::MeshGeometry* meshGeometry() const = 0;
         /// @internal Draws the shape in a view of the painter.
         void drawInSpace(detail::Painter& painter, const SpaceTarget& target) const;
+        /// @internal The lights at and below @p root, in the order of the graph, not into sub-scenes.
+        [[nodiscard]] static std::vector<const LightBase*> lightsBelow(const Node& root);
 
     protected:
         Shape3D();

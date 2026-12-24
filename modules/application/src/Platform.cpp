@@ -66,7 +66,8 @@ namespace cnaui::application
         case ConditionalFeature::EFFECT:
         case ConditionalFeature::SHAPE_CLIP:
         case ConditionalFeature::INPUT_METHOD:
-        case ConditionalFeature::INPUT_POINTER: return true;
+        case ConditionalFeature::INPUT_POINTER:
+        case ConditionalFeature::SCENE3D: return true; // drawn by CNA's graphics device and on the processor (decision 18)
         default: return false;
         }
     }

@@ -1,0 +1,6 @@
+black, self-illumination 25% grey: 20:404040 80:404040 140:404040 200:404040 260:404040 320:404040 380:404040
+white 50% grey, self-illumination 25% red: 20:b97979 80:bd7d7d 140:bf7f7f 200:bf7f7f 260:bf7f7f 320:bd7d7d 380:b97979
+black, specular map red, no specular colour: 20:c70000 80:e50000 140:f80000 200:ff0000 260:f80000 320:e40000 380:c70000
+black, specular map red, specular white: 20:c70000 80:e50000 140:f80000 200:ff0000 260:f80000 320:e40000 380:c70000
+black, specular map 50% grey, specular blue: 20:000055 80:00006b 140:00007a 200:000080 260:00007a 320:00006a 380:000054
+black, specular map white with alpha 0.5, specular white: 20:555555 80:6b6b6b 140:7a7a7a 200:808080 260:7a7a7a 320:6a6a6a 380:545454
