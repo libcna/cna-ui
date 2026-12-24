@@ -161,7 +161,9 @@ TEST(HostServices, AddressesLikeJavaFX)
     const auto current = std::filesystem::current_path().generic_string();
     EXPECT_TRUE(services.getDocumentBase().starts_with("file:/") && !services.getDocumentBase().starts_with("file://")) << services.getDocumentBase();
     if (current.find_first_of(" %#?") == std::string::npos)
+    {
         EXPECT_EQ(services.getDocumentBase(), "file:" + current + (current.ends_with('/') ? "" : "/"));
+    }
     EXPECT_TRUE(services.getCodeBase().starts_with("file:/") && services.getCodeBase().ends_with("/")); // JavaFX: that of a jar
     const std::string base = "http://example.com/a/b/c.html";
     std::string seen;

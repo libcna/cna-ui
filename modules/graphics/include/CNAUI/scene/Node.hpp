@@ -21,6 +21,7 @@
 #include "CNAUI/scene/AccessibleAttribute.hpp"
 #include "CNAUI/scene/AccessibleRole.hpp"
 #include "CNAUI/scene/CacheHint.hpp"
+#include "CNAUI/scene/DepthTest.hpp"
 #include "CNAUI/scene/Cursor.hpp"
 #include "CNAUI/scene/effect/Effect.hpp"
 #include "CNAUI/scene/input/DragEvent.hpp"
@@ -68,6 +69,7 @@ namespace cnaui::scene
     public:
         using Bounds = geometry::Bounds;
         using Point2D = geometry::Point2D;
+        using Point3D = geometry::Point3D;
 
         ~Node() override;
         Node(const Node&) = delete;
@@ -178,6 +180,14 @@ namespace cnaui::scene
         CNAUI_PROPERTY(double, ScaleY, scaleY)
         /// Degrees, clockwise, around the center of the layout bounds.
         CNAUI_PROPERTY(double, Rotate, rotate)
+        /// In the third dimension, as JavaFX has them; not styleable, as in JavaFX 21 (tools/javafx-probes/Node3DLab).
+        CNAUI_PROPERTY(double, TranslateZ, translateZ)
+        CNAUI_PROPERTY(double, ScaleZ, scaleZ)
+        /// The axis that rotate turns about, through the center of the layout bounds: Rotate::Z_AXIS at first. No
+        /// rotation for an axis without length.
+        CNAUI_PROPERTY(geometry::Point3D, RotationAxis, rotationAxis)
+        /// Whether the node is drawn with the depth test, where there is a depth buffer.
+        CNAUI_PROPERTY(DepthTest, DepthTest, depthTest)
         [[nodiscard]] collections::ObservableList<std::shared_ptr<transform::Transform>>& getTransforms() { return transforms_; }
         [[nodiscard]] const transform::Matrix& getLocalToParentTransform() const;
         [[nodiscard]] transform::Matrix getLocalToSceneTransform() const;
@@ -185,10 +195,20 @@ namespace cnaui::scene
         /// Also changes with every ancestor.
         [[nodiscard]] beans::property::ReadOnlyProperty<transform::Matrix>& localToSceneTransformProperty() const;
 
+        /// A point of the plane z = 0. As in JavaFX 21 (Node3DLab), where a transform is not 2D, the conversions to and
+        /// from the scene leave z behind at each parent.
         [[nodiscard]] Point2D localToParent(Point2D p) const { return getLocalToParentTransform().transform(p); }
         [[nodiscard]] Point2D parentToLocal(Point2D p) const;
-        [[nodiscard]] Point2D localToScene(Point2D p) const { return getLocalToSceneTransform().transform(p); }
+        [[nodiscard]] Point2D localToScene(Point2D p) const;
         [[nodiscard]] Point2D sceneToLocal(Point2D p) const;
+        [[nodiscard]] Point3D localToParent(Point3D p) const { return getLocalToParentTransform().transform(p); }
+        [[nodiscard]] Point3D parentToLocal(Point3D p) const;
+        [[nodiscard]] Point3D localToScene(Point3D p) const { return getLocalToSceneTransform().transform(p); }
+        [[nodiscard]] Point3D sceneToLocal(Point3D p) const;
+        [[nodiscard]] Point3D localToParent(double x, double y, double z) const { return localToParent(Point3D(x, y, z)); }
+        [[nodiscard]] Point3D parentToLocal(double x, double y, double z) const { return parentToLocal(Point3D(x, y, z)); }
+        [[nodiscard]] Point3D localToScene(double x, double y, double z) const { return localToScene(Point3D(x, y, z)); }
+        [[nodiscard]] Point3D sceneToLocal(double x, double y, double z) const { return sceneToLocal(Point3D(x, y, z)); }
         [[nodiscard]] Bounds localToParent(const Bounds& b) const { return getLocalToParentTransform().transform(b); }
         [[nodiscard]] Bounds localToScene(const Bounds& b) const { return getLocalToSceneTransform().transform(b); }
         [[nodiscard]] Bounds sceneToLocal(const Bounds& b) const;
@@ -550,6 +570,9 @@ namespace cnaui::scene
         css::StyleableProperty<double> viewOrder_;
         css::OwnedProperty<double> layoutX_, layoutY_;
         css::StyleableProperty<double> translateX_, translateY_, scaleX_, scaleY_, rotate_;
+        css::OwnedProperty<double> translateZ_, scaleZ_;
+        css::OwnedProperty<geometry::Point3D> rotationAxis_;
+        css::OwnedProperty<DepthTest> depthTest_{this, "depthTest", DepthTest::INHERIT};
         collections::ObservableList<std::shared_ptr<transform::Transform>> transforms_;
         std::vector<util::ScopedSubscription> transformListeners_;
         LazyBounds layoutBounds_, boundsInLocal_, boundsInParent_;

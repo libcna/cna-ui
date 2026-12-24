@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 390 |
+| Implemented | 391 |
 | Intentionally omitted | 189 |
 | Partially implemented | 182 |
-| Unsupported | 39 |
+| Unsupported | 38 |
 
-Of the members of the classes that exist in CNAUI, 6831 of 7495 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6846 of 7498 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -427,7 +427,7 @@ Of the members of the classes that exist in CNAUI, 6831 of 7495 (91 %) exist by 
 | PrinterJob | Intentionally omitted | outside the scope of a user interface inside a game library |
 | PrinterJob.JobStatus | Intentionally omitted | outside the scope of a user interface inside a game library |
 
-## javafx.scene → cnaui::scene (14 of 24)
+## javafx.scene → cnaui::scene (15 of 24)
 
 | Class | Status | Details |
 |---|---|---|
@@ -439,12 +439,12 @@ Of the members of the classes that exist in CNAUI, 6831 of 7495 (91 %) exist by 
 | CacheHint | Implemented |  |
 | Camera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Cursor | Implemented |  |
-| DepthTest | Unsupported | 3D scenes; the game draws 3D with CNA |
+| DepthTest | Implemented | 3D scenes; the game draws 3D with CNA |
 | DirectionalLight | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Group | Implemented |  |
 | ImageCursor | Implemented |  |
 | LightBase | Unsupported | 3D scenes; the game draws 3D with CNA |
-| Node | Partially implemented | `depthTestProperty`, `getDepthTest`, `getRotationAxis`, `getScaleZ`, `getTranslateZ`, `rotationAxisProperty`, `scaleZProperty`, `setDepthTest`, `setRotationAxis`, `setScaleZ`, `setTranslateZ`, `translateZProperty`: two dimensions only; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
+| Node | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `getInitialCursor`, `getInitialFocusTraversable`, `getStyleableParent`: the parent is getParent(); constructors set initial values with css::setInitial() |
 | ParallelCamera | Unsupported | 3D scenes; the game draws 3D with CNA |
 | Parent | Partially implemented | `updateBounds`: bounds are computed when somebody asks |
 | PerspectiveCamera | Unsupported | 3D scenes; the game draws 3D with CNA |

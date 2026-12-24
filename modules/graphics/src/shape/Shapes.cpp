@@ -88,7 +88,7 @@ namespace cnaui::scene::shape
     {
         const bool round = dynamic_cast<const Circle*>(this) != nullptr || dynamic_cast<const Ellipse*>(this) != nullptr;
         const bool upright = matrix.getMxy() == 0 && matrix.getMyx() == 0;
-        if (!round || upright || getEffect() || getClip())
+        if (!round || upright || !matrix.is2D() || getEffect() || getClip())
             return Node::transformedBounds(matrix);
         // The figure with its outline is an ellipse again, which is flattened where it will stand.
         const Bounds box = getLayoutBounds();

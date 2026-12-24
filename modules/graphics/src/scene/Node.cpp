@@ -110,7 +110,9 @@ namespace cnaui::scene
           translateX_(this, this, "translateX", "-fx-translate-x", 0.0, [this] { transformChanged(); }),
           translateY_(this, this, "translateY", "-fx-translate-y", 0.0, [this] { transformChanged(); }),
           scaleX_(this, this, "scaleX", "-fx-scale-x", 1.0, [this] { transformChanged(); }), scaleY_(this, this, "scaleY", "-fx-scale-y", 1.0, [this] { transformChanged(); }),
-          rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
+          rotate_(this, this, "rotate", "-fx-rotate", 0.0, [this] { transformChanged(); }), translateZ_(this, "translateZ", 0.0, [this] { transformChanged(); }),
+          scaleZ_(this, "scaleZ", 1.0, [this] { transformChanged(); }), rotationAxis_(this, "rotationAxis", geometry::Point3D(0, 0, 1), [this] { transformChanged(); }),
+          layoutBounds_(*this, "layoutBounds", &Node::computeLayoutBounds),
           boundsInLocal_(*this, "boundsInLocal", &Node::computeBoundsInLocal), boundsInParent_(*this, "boundsInParent", &Node::computeBoundsInParent),
           disable_(this, "disable", false, [this] { updateDisabled(); }), disabled_(this, "disabled", false,
                     [this] {
@@ -378,12 +380,18 @@ namespace cnaui::scene
     {
         if (!localToParent_)
         {
-            Matrix m = Matrix::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY());
-            if (getScaleX() != 1 || getScaleY() != 1 || getRotate() != 0)
+            Matrix m = getTranslateZ() == 0 ? Matrix::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY())
+                                             : Matrix::translation(getLayoutX() + getTranslateX(), getLayoutY() + getTranslateY(), getTranslateZ());
+            if (getScaleX() != 1 || getScaleY() != 1 || getScaleZ() != 1 || getRotate() != 0)
             {
+                // As in JavaFX 21 (Node3DLab): rotation and scale about the center of the layout bounds, also in z.
                 const Bounds& b = getLayoutBounds();
-                const double x = b.isEmpty() ? 0 : b.getCenterX(), y = b.isEmpty() ? 0 : b.getCenterY();
-                m = m * Matrix::translation(x, y) * Matrix::rotation(getRotate()) * Matrix::scaling(getScaleX(), getScaleY()) * Matrix::translation(-x, -y);
+                const double x = b.isEmpty() ? 0 : b.getCenterX(), y = b.isEmpty() ? 0 : b.getCenterY(), z = b.isEmpty() ? 0 : b.getCenterZ();
+                const Matrix turn = Matrix::rotation(getRotate(), getRotationAxis());
+                if (z == 0 && getScaleZ() == 1 && turn.is2D())
+                    m = m * Matrix::translation(x, y) * turn * Matrix::scaling(getScaleX(), getScaleY()) * Matrix::translation(-x, -y);
+                else
+                    m = m * Matrix::translation(x, y, z) * turn * Matrix::scaling(getScaleX(), getScaleY(), getScaleZ()) * Matrix::translation(-x, -y, -z);
             }
             for (const auto& item : transforms_)
                 m = m * item->toMatrix();
@@ -405,9 +413,33 @@ namespace cnaui::scene
     namespace
     {
         geometry::Point2D inverse(const Matrix& m, geometry::Point2D p) { return m.determinant() == 0 ? geometry::Point2D() : m.createInverse().transform(p); }
+        geometry::Point3D inverse(const Matrix& m, geometry::Point3D p) { return m.determinant() == 0 ? geometry::Point3D() : m.createInverse().transform(p); }
+        /// Whether this node and all its ancestors have 2D transforms, so that the 2D conversions may go in one step.
+        bool flatUp(const Node& node)
+        {
+            for (const Node* n = &node; n != nullptr; n = n->getParent())
+                if (!n->getLocalToParentTransform().is2D())
+                    return false;
+            return true;
+        }
     }
     Node::Point2D Node::parentToLocal(Point2D p) const { return inverse(getLocalToParentTransform(), p); }
-    Node::Point2D Node::sceneToLocal(Point2D p) const { return inverse(getLocalToSceneTransform(), p); }
+    Node::Point2D Node::localToScene(Point2D p) const
+    {
+        if (flatUp(*this))
+            return getLocalToSceneTransform().transform(p);
+        for (const Node* n = this; n != nullptr; n = n->getParent())
+            p = n->getLocalToParentTransform().transform(p); // z is left behind at each parent, as in JavaFX
+        return p;
+    }
+    Node::Point2D Node::sceneToLocal(Point2D p) const
+    {
+        if (flatUp(*this))
+            return inverse(getLocalToSceneTransform(), p);
+        return getParent() != nullptr ? parentToLocal(getParent()->sceneToLocal(p)) : parentToLocal(p);
+    }
+    Node::Point3D Node::parentToLocal(Point3D p) const { return inverse(getLocalToParentTransform(), p); }
+    Node::Point3D Node::sceneToLocal(Point3D p) const { return inverse(getLocalToSceneTransform(), p); }
     Node::Bounds Node::parentToLocal(const Bounds& b) const
     {
         const Matrix& m = getLocalToParentTransform();
