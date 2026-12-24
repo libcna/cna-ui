@@ -634,3 +634,80 @@ TEST_F(KeyStates, ScrollingLikeJavaFX)
     EXPECT_EQ(viewport.getWidth(), 184);
     EXPECT_EQ(viewport.getHeight(), 84);
 }
+
+// JavaFX 21 on Linux, tools/javafx-probes/KeyTextLab.java (keytext-fx.txt), found with KeyPressedReleased of Learn JavaFX
+// 17: the text of a key that is pressed or released is the character that it makes, not the name of the key.
+TEST(KeyText, LikeJavaFX)
+{
+    using cnaui::scene::input::KeyCode;
+    using cnaui::scene::input::Modifiers;
+    const auto text = [](KeyCode code, Modifiers modifiers = {}) {
+        std::string out;
+        for (const char c : cnaui::detail::keyText(code, modifiers))
+            out += static_cast<unsigned char>(c) < 32 || c == 127 ? std::format("\\u{:04x}", static_cast<int>(static_cast<unsigned char>(c))) : std::string(1, c);
+        return "\"" + out + "\"";
+    };
+    const Modifiers shift{.shift = true}, control{.control = true}, alt{.alt = true};
+    std::string seen;
+    for (const auto& [name, value] : std::vector<std::pair<std::string, std::string>>{
+             {"A", text(KeyCode::A)},
+             {"Shift", text(KeyCode::SHIFT, shift)},
+             {"Shift+A", text(KeyCode::A, shift)},
+             {"1", text(KeyCode::DIGIT1)},
+             {"Shift+1", text(KeyCode::DIGIT1, shift)},
+             {"Space", text(KeyCode::SPACE)},
+             {"Enter", text(KeyCode::ENTER)},
+             {"Tab", text(KeyCode::TAB)},
+             {"Backspace", text(KeyCode::BACK_SPACE)},
+             {"Esc", text(KeyCode::ESCAPE)},
+             {"Delete", text(KeyCode::DELETE)},
+             {"F1", text(KeyCode::F1)},
+             {"Home", text(KeyCode::HOME)},
+             {"Left", text(KeyCode::LEFT)},
+             {"Ctrl", text(KeyCode::CONTROL, control)},
+             {"Ctrl+A", text(KeyCode::A, control)},
+             {"Alt+A", text(KeyCode::A, alt)},
+             {"Minus", text(KeyCode::MINUS)},
+             {"Shift+Minus", text(KeyCode::MINUS, shift)},
+             {"Slash", text(KeyCode::SLASH)},
+             {"Semicolon", text(KeyCode::SEMICOLON)},
+         })
+        seen += name + " " + value + "\n";
+    // keytext-fx.txt, the text of each KEY_PRESSED
+    EXPECT_EQ(seen, R"(A "a"
+Shift ""
+Shift+A "A"
+1 "1"
+Shift+1 "!"
+Space " "
+Enter ""
+Tab "\u0009"
+Backspace "\u0008"
+Esc "\u001b"
+Delete "\u007f"
+F1 ""
+Home ""
+Left ""
+Ctrl ""
+Ctrl+A "\u0001"
+Alt+A "a"
+Minus "-"
+Shift+Minus "_"
+Slash "/"
+Semicolon ";"
+)");
+}
+
+// The events that the scene makes carry that text.
+TEST_F(Keys, EventsCarryTheTextOfTheKeyLikeJavaFX)
+{
+    auto field = std::make_shared<TextField>();
+    show(field, 200, 40);
+    field->requestFocus();
+    std::string seen;
+    using cnaui::scene::input::KeyEvent;
+    field->addEventFilter(KeyEvent::ANY, [&](KeyEvent& e) { seen += std::string(e.getEventType().getName()) + " " + e.getText() + "|"; });
+    type(KeyCode::A, {.shift = true});
+    type(KeyCode::SHIFT);
+    EXPECT_EQ(seen, "KEY_PRESSED A|KEY_RELEASED A|KEY_PRESSED |KEY_RELEASED |");
+}

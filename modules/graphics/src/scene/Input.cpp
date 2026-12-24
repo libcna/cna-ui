@@ -332,3 +332,43 @@ namespace cnaui::scene::input
         return content_.keySet();
     }
 }
+
+namespace cnaui::detail
+{
+    std::string keyText(scene::input::KeyCode code, const scene::input::Modifiers& modifiers)
+    {
+        using scene::input::KeyCode;
+        const bool shift = modifiers.shift;
+        if (code.isLetterKey())
+        {
+            const char letter = static_cast<char>('a' + (code.ordinal() - KeyCode(KeyCode::A).ordinal()));
+            if (modifiers.control)
+                return std::string(1, static_cast<char>(letter - 'a' + 1));
+            return std::string(1, shift ? static_cast<char>(letter - 'a' + 'A') : letter);
+        }
+        if (code.ordinal() >= KeyCode(KeyCode::DIGIT0).ordinal() && code.ordinal() <= KeyCode(KeyCode::DIGIT9).ordinal())
+        {
+            const int digit = code.ordinal() - KeyCode(KeyCode::DIGIT0).ordinal();
+            return std::string(1, shift ? ")!@#$%^&*("[digit] : static_cast<char>('0' + digit));
+        }
+        if (code.ordinal() >= KeyCode(KeyCode::NUMPAD0).ordinal() && code.ordinal() <= KeyCode(KeyCode::NUMPAD9).ordinal())
+            return std::string(1, static_cast<char>('0' + code.ordinal() - KeyCode(KeyCode::NUMPAD0).ordinal()));
+        struct Punctuation
+        {
+            KeyCode code;
+            char plain, shifted;
+        };
+        static const Punctuation punctuation[] = {
+            {KeyCode::MINUS, '-', '_'},       {KeyCode::EQUALS, '=', '+'},     {KeyCode::OPEN_BRACKET, '[', '{'}, {KeyCode::CLOSE_BRACKET, ']', '}'},
+            {KeyCode::BACK_SLASH, '\\', '|'}, {KeyCode::SEMICOLON, ';', ':'},  {KeyCode::QUOTE, '\'', '"'},      {KeyCode::BACK_QUOTE, '`', '~'},
+            {KeyCode::COMMA, ',', '<'},       {KeyCode::PERIOD, '.', '>'},     {KeyCode::SLASH, '/', '?'},        {KeyCode::SPACE, ' ', ' '},
+            {KeyCode::MULTIPLY, '*', '*'},    {KeyCode::ADD, '+', '+'},        {KeyCode::SUBTRACT, '-', '-'},     {KeyCode::DIVIDE, '/', '/'},
+            {KeyCode::TAB, '\t', '\t'},       {KeyCode::BACK_SPACE, '\b', '\b'}, {KeyCode::ESCAPE, '\x1b', '\x1b'}, {KeyCode::DELETE, '\x7f', '\x7f'},
+        };
+        for (const auto& p : punctuation)
+            if (p.code == code)
+                return std::string(1, shift ? p.shifted : p.plain);
+        return {};
+    }
+}
+

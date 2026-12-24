@@ -57,6 +57,10 @@ page describes what is different although the name is the same.
   `std::filesystem::path`s, and an empty `std::optional` or `std::vector` stands for `null`. Inside a game use the variants with a callback,
   because the others throw as `showAndWait()` does.
 - **`showAndWait()`** throws in a scene embedded in a game.
+- **The text of key events.** A key that is pressed or released has the text that JavaFX 21 gives it on Linux
+  (`tools/javafx-probes/KeyTextLab.java`): the character that the key makes, a control character for Tab, Backspace, Escape,
+  Delete and Ctrl with a letter, and nothing for Enter, modifiers, function and navigation keys. CNAUI knows the key and the
+  modifiers only, so a key with Shift gives the character of the US layout (`Shift+1` is `!`), where JavaFX asks the layout.
 - **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread.
 - **`HostServices`** writes addresses as JavaFX 21 does (`tools/javafx-probes/HostLab.java`): the document base is the current
   directory as Java writes a file's URI (`file:/home/a%20b/`), and `resolveURI()` resolves as Java's `URI.resolve()`, refusing

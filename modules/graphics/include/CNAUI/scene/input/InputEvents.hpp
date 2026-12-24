@@ -341,3 +341,11 @@ namespace cnaui::scene::input
     inline constexpr EventType<InputMethodEvent> InputMethodEvent::ANY{InputEvent::ANY, "INPUT_METHOD"};
     inline constexpr EventType<InputMethodEvent> InputMethodEvent::INPUT_METHOD_TEXT_CHANGED{InputMethodEvent::ANY, "INPUT_METHOD_TEXT_CHANGED"};
 }
+
+namespace cnaui::detail
+{
+    /// The text of a key-pressed or key-released event, as JavaFX 21 gives it on Linux (KeyTextLab): the character that
+    /// the key makes, with Shift too (in the US layout), a control character for Tab, Backspace, Escape, Delete and
+    /// Ctrl with a letter, and nothing for Enter, the modifiers, function, navigation and other keys.
+    [[nodiscard]] std::string keyText(scene::input::KeyCode code, const scene::input::Modifiers& modifiers);
+}

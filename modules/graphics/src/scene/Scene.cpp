@@ -521,7 +521,7 @@ namespace cnaui::scene
 
     bool Scene::keyPressed(KeyCode code, const Modifiers& modifiers)
     {
-        KeyEvent event(KeyEvent::KEY_PRESSED, {}, code, modifiers);
+        KeyEvent event(KeyEvent::KEY_PRESSED, {}, detail::keyText(code, modifiers), code, modifiers.shift, modifiers.control, modifiers.alt, modifiers.meta);
         if (send(getFocusOwner(), event))
             return true;
         // A copy: an action may change the accelerators.
@@ -606,7 +606,7 @@ namespace cnaui::scene
 
     bool Scene::keyReleased(KeyCode code, const Modifiers& modifiers)
     {
-        KeyEvent event(KeyEvent::KEY_RELEASED, {}, code, modifiers);
+        KeyEvent event(KeyEvent::KEY_RELEASED, {}, detail::keyText(code, modifiers), code, modifiers.shift, modifiers.control, modifiers.alt, modifiers.meta);
         return send(getFocusOwner(), event);
     }
 

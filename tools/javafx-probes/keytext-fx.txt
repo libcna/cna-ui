@@ -1,0 +1,85 @@
+A
+Shift+A
+1
+Shift+1
+Space
+Enter
+Tab
+Backspace
+Esc
+Delete
+F1
+Home
+Left
+Ctrl+A
+Alt+A
+Numpad 5
+Minus
+Shift+Minus
+Slash
+Semicolon
+  KEY_PRESSED code A text "a" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "a"
+  KEY_RELEASED code A text "a" character "\u0000"
+  KEY_PRESSED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code A text "A" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "A"
+  KEY_RELEASED code A text "A" character "\u0000"
+  KEY_RELEASED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code DIGIT1 text "1" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "1"
+  KEY_RELEASED code DIGIT1 text "1" character "\u0000"
+  KEY_PRESSED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code DIGIT1 text "!" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "!"
+  KEY_RELEASED code DIGIT1 text "!" character "\u0000"
+  KEY_RELEASED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code SPACE text " " character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character " "
+  KEY_RELEASED code SPACE text " " character "\u0000"
+  KEY_PRESSED code ENTER text "" character "\u0000"
+  KEY_RELEASED code ENTER text "" character "\u0000"
+  KEY_PRESSED code TAB text "\u0009" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "\u0009"
+  KEY_RELEASED code TAB text "\u0009" character "\u0000"
+  KEY_PRESSED code BACK_SPACE text "\u0008" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "\u0008"
+  KEY_RELEASED code BACK_SPACE text "\u0008" character "\u0000"
+  KEY_PRESSED code ESCAPE text "\u001b" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "\u001b"
+  KEY_RELEASED code ESCAPE text "\u001b" character "\u0000"
+  KEY_PRESSED code DELETE text "\u007f" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "\u007f"
+  KEY_RELEASED code DELETE text "\u007f" character "\u0000"
+  KEY_PRESSED code F1 text "" character "\u0000"
+  KEY_RELEASED code F1 text "" character "\u0000"
+  KEY_PRESSED code HOME text "" character "\u0000"
+  KEY_RELEASED code HOME text "" character "\u0000"
+  KEY_PRESSED code LEFT text "" character "\u0000"
+  KEY_RELEASED code LEFT text "" character "\u0000"
+  KEY_PRESSED code CONTROL text "" character "\u0000"
+  KEY_PRESSED code A text "\u0001" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "\u0001"
+  KEY_RELEASED code A text "\u0001" character "\u0000"
+  KEY_RELEASED code CONTROL text "" character "\u0000"
+  KEY_PRESSED code ALT text "" character "\u0000"
+  KEY_PRESSED code A text "a" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "a"
+  KEY_RELEASED code A text "a" character "\u0000"
+  KEY_RELEASED code ALT text "" character "\u0000"
+  KEY_PRESSED code CLEAR text "" character "\u0000"
+  KEY_RELEASED code CLEAR text "" character "\u0000"
+  KEY_PRESSED code MINUS text "-" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "-"
+  KEY_RELEASED code MINUS text "-" character "\u0000"
+  KEY_PRESSED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code MINUS text "_" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "_"
+  KEY_RELEASED code MINUS text "_" character "\u0000"
+  KEY_RELEASED code SHIFT text "" character "\u0000"
+  KEY_PRESSED code SLASH text "/" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character "/"
+  KEY_RELEASED code SLASH text "/" character "\u0000"
+  KEY_PRESSED code SEMICOLON text ";" character "\u0000"
+  KEY_TYPED code UNDEFINED text "" character ";"
+  KEY_RELEASED code SEMICOLON text ";" character "\u0000"
