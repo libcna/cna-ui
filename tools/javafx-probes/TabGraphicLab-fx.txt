@@ -1,0 +1,87 @@
+graphics 19 and 20: pane 221.00x47.00 pref 221.00x47.00 header 31.00 pref 31.00 padding Insets [top=5.4, right=5.0, bottom=0.0, left=5.4]
+  tab y 0.00 105.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 91.00x24.00 pref 75.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 3.00 75.00x19.00 pref 74.23x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 4.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 93.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 19.00x19.00
+    LabeledTexttext y 15.00 51.23x16.00
+  tab y 0.00 91.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 77.00x24.00 pref 77.00x20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 2.00 77.00x20.00 pref 76.29x20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 79.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 20.00x20.00
+    LabeledTexttext y 15.00 52.29x16.00
+no graphics: pane 221.00x47.00 pref 174.00x47.00 header 31.00 pref 31.00 padding Insets [top=5.4, right=5.0, bottom=0.0, left=5.4]
+  tab y 0.00 82.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 68.00x24.00 pref 52.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 4.00 52.00x16.00 pref 51.23x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 4.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 70.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    LabeledTexttext y 13.00 51.23x16.00
+  tab y 0.00 67.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 53.00x24.00 pref 53.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 4.00 53.00x16.00 pref 52.29x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 55.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    LabeledTexttext y 13.00 52.29x16.00
+graphics, not closable: pane 221.00x47.00 pref 205.00x47.00 header 31.00 pref 31.00 padding Insets [top=5.4, right=5.0, bottom=0.0, left=5.4]
+  tab y 0.00 89.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 75.00x24.00 pref 75.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 3.00 75.00x19.00 pref 74.23x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 77.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 19.00x19.00
+    LabeledTexttext y 15.00 51.23x16.00
+  tab y 0.00 91.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 77.00x24.00 pref 77.00x20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 2.00 77.00x20.00 pref 76.29x20.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 79.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 20.00x20.00
+    LabeledTexttext y 15.00 52.29x16.00
+graphics 30 and 22: pane 221.00x47.00 pref 221.00x47.00 header 31.00 pref 31.00 padding Insets [top=5.4, right=5.0, bottom=0.0, left=5.4]
+  tab y 0.00 105.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 91.00x24.00 pref 75.00x30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 0.00 75.00x24.00 pref 74.23x30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 4.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 93.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y -3.00 19.00x30.00
+    LabeledTexttext y 17.00 51.23x16.00
+  tab y 0.00 91.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 77.00x24.00 pref 77.00x22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 1.00 77.00x22.00 pref 76.29x22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 79.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 20.00x22.00
+    LabeledTexttext y 16.00 52.29x16.00
+font 20: pane 221.00x74.00 pref 146.00x74.00 header 49.00 pref 49.00 padding Insets [top=8.3, right=5.0, bottom=0.0, left=8.3]
+  tab y 0.00 115.00x41.00 pref h 41.00 padding Insets [top=1.7, right=10.0, bottom=1.5, left=10.0]
+    tab-container y 2.00 95.00x37.00 pref 79.00x25.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 6.00 79.00x25.00 pref 78.82x25.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 11.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 97.00x31.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    LabeledTexttext y 20.00 78.82x25.00
+font 9: pane 221.00x34.00 pref 85.00x34.00 header 23.00 pref 23.00 padding Insets [top=3.8, right=5.0, bottom=0.0, left=3.8]
+  tab y 0.00 62.00x19.00 pref h 19.00 padding Insets [top=0.7, right=4.5, bottom=0.7, left=4.5]
+    tab-container y 1.00 52.00x17.00 pref 36.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 3.00 36.00x11.00 pref 35.47x11.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 1.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 54.00x11.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    LabeledTexttext y 9.00 35.47x11.00
+graphics 30 and 22, 300 ms later: pane 221.00x47.00 pref 221.00x47.00 header 31.00 pref 31.00 padding Insets [top=5.4, right=5.0, bottom=0.0, left=5.4]
+  tab y 0.00 105.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 91.00x24.00 pref 75.00x30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 0.00 75.00x24.00 pref 74.23x30.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 4.00 16.00x16.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 93.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y -3.00 19.00x30.00
+    LabeledTexttext y 17.00 51.23x16.00
+  tab y 0.00 91.00x26.00 pref h 26.00 padding Insets [top=1.1, right=6.5, bottom=1.0, left=6.5]
+    tab-container y 1.00 77.00x24.00 pref 77.00x22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Labeltab-label y 1.00 77.00x22.00 pref 76.29x22.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    tab-close-button y 0.00 0.00x0.00 pref 16.00x16.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Regionfocus-indicator y 3.00 79.00x18.00 pref 0.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Rectangle y 0.00 20.00x22.00
+    LabeledTexttext y 16.00 52.29x16.00

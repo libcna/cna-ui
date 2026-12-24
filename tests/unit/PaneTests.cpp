@@ -27,6 +27,7 @@
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
@@ -189,6 +190,25 @@ TEST_F(Panes, TabSelection)
     pane->getTabs().clear();
     EXPECT_EQ(model->getSelectedIndex(), -1);
     EXPECT_EQ(model->getSelectedItem(), nullptr);
+}
+
+TEST_F(Panes, TheGraphicOfATabLeavesItsHeightLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/TabGraphicLab): a tab is as high with a graphic of 19, 20 or 30 as with none, 26
+    // at the font of 13 (31 the header); a graphic that is higher sticks out of the middle of the label.
+    const auto header = [](const std::shared_ptr<TabPane>& pane) { return pane->lookup(".tab-header-area")->getLayoutBounds().getHeight(); };
+    auto plain = std::make_shared<TabPane>(std::make_shared<Tab>("General", std::make_shared<Label>("content")), std::make_shared<Tab>("Address", std::make_shared<Label>("content")));
+    auto icons = std::make_shared<TabPane>(std::make_shared<Tab>("General", std::make_shared<Label>("content")), std::make_shared<Tab>("Address", std::make_shared<Label>("content")));
+    icons->getTabs().get(0)->setGraphic(std::make_shared<shape::Rectangle>(19, 30));
+    icons->getTabs().get(1)->setGraphic(std::make_shared<shape::Rectangle>(20, 20));
+    show(std::make_shared<VBox>(plain, icons));
+    EXPECT_EQ(header(plain), 31);
+    EXPECT_EQ(header(icons), 31);
+    for (const auto& tab : icons->lookupAll(".tab"))
+        EXPECT_EQ(tab->getLayoutBounds().getHeight(), 26);
+    const auto& graphic = *icons->getTabs().get(1)->getGraphic();
+    const auto top = graphic.localToScene(0, 0).getY() - icons->lookup(".tab")->localToScene(0, 0).getY();
+    EXPECT_NEAR(top, 3, 1); // JavaFX: the label of 20 at 2 in a container at 1
 }
 
 TEST_F(Panes, TabClosing)

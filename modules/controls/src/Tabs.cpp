@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "CNAUI/detail/Orientation.hpp"
+#include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/Label.hpp"
@@ -135,7 +136,11 @@ namespace cnaui::scene::control
                 }
                 [[nodiscard]] double computePrefHeight(double) const override
                 {
-                    const double height = snappedTopInset() + std::ceil(std::max(label->prefHeight(-1), close->prefHeight(-1))) + snappedBottomInset();
+                    // As in JavaFX 21 (tools/javafx-probes/TabGraphicLab) the graphic does not count: a tab is as high
+                    // with one as with its text alone, and a higher graphic sticks out of the middle of the label.
+                    const double text = tab->getGraphic() ? label->snappedTopInset() + detail::TextLayout::controlLine(label->getFont()).height + label->snappedBottomInset()
+                                                          : label->prefHeight(-1);
+                    const double height = snappedTopInset() + std::ceil(std::max(text, close->prefHeight(-1))) + snappedBottomInset();
                     return std::clamp(height, row.pane_.getTabMinHeight(), std::max(row.pane_.getTabMinHeight(), row.pane_.getTabMaxHeight()));
                 }
                 void layoutChildren() override
