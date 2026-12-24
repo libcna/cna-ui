@@ -1,0 +1,12 @@
+Note: DatePickerEditableLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+editable: pref 181.25 x 15.13 min 50.00 width 182.00 | editor in scene true visible true editable true focusTraversable false width 155.00 text '' prompt 'null' | focused false showing false value null styleClass combo-box-base date-picker pseudo [editable]
+not editable: pref 183.25 x 15.13 min 50.00 width 184.00 | editor in scene true visible true editable false focusTraversable false width 155.00 text '' prompt 'mm/dd/yyyy' | focused false showing false value null styleClass combo-box-base date-picker pseudo []
+not editable, dated: pref 183.25 x 15.13 min 50.00 width 184.00 | editor in scene true visible true editable false focusTraversable false width 155.00 text '12/23/2026' prompt 'null' | focused false showing false value 2026-12-23 styleClass combo-box-base date-picker pseudo []
+not editable, after a click on its field: pref 183.25 x 15.13 min 50.00 width 184.00 | editor in scene true visible true editable false focusTraversable false width 155.00 text '' prompt 'mm/dd/yyyy' | focused true showing false value null styleClass combo-box-base date-picker pseudo [pressed, focused, focus-within]
+not editable, after typing: pref 183.25 x 15.13 min 50.00 width 184.00 | editor in scene true visible true editable false focusTraversable false width 155.00 text '' prompt 'mm/dd/yyyy' | focused true showing false value null styleClass combo-box-base date-picker pseudo [pressed, focused, focus-within]
+made editable: pref 183.25 x 15.13 min 50.00 width 184.00 | editor in scene true visible true editable true focusTraversable false width 155.00 text '' prompt 'mm/dd/yyyy' | focused true showing false value null styleClass combo-box-base date-picker pseudo [pressed, focused, focus-within, editable]
+editor columns 12 font Font[name=System Regular, family=System, style=Regular, size=13.0] pref 154.25 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | picker font style ''
+editor columns 12 font Font[name=System Regular, family=System, style=Regular, size=13.0] pref 154.25 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] | picker font style ''
+plain text field columns 12 font Font[name=System Regular, family=System, style=Regular, size=13.0] pref 170.25 padding Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]
+styled picker pref 181.25 editor font Font[name=System Regular, family=System, style=Regular, size=13.0] pref 154.25

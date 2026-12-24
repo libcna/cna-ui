@@ -71,6 +71,36 @@ TEST(LocalDateConverter, PatternsAndErrors)
         EXPECT_THROW((void)iso.fromString(bad), std::invalid_argument) << bad;
 }
 
+TEST_F(Pickers, ADatePickerThatIsNotEditableShowsItsFieldLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/DatePickerEditableLab): the field stays, shown but not editable, with the prompt
+    // text or the date; the picker is 2 wider than an editable one (the arrow button has more padding at its left).
+    auto editable = std::make_shared<DatePicker>(), fixed = std::make_shared<DatePicker>(), dated = std::make_shared<DatePicker>(2026y / 12 / 23);
+    fixed->setEditable(false);
+    dated->setEditable(false);
+    fixed->setPromptText("mm/dd/yyyy");
+    show(std::make_shared<VBox>(editable, fixed, dated), 500, 400);
+    const auto field = fixed->getEditor();
+    ASSERT_NE(field->getScene(), nullptr);
+    EXPECT_EQ(field->getParent(), fixed.get());
+    EXPECT_TRUE(field->isVisible());
+    EXPECT_FALSE(field->isEditable());
+    EXPECT_EQ(field->getPromptText(), "mm/dd/yyyy");
+    EXPECT_GT(field->getWidth(), 100);
+    EXPECT_NEAR(fixed->prefWidth(-1) - editable->prefWidth(-1), 2, 0.5);
+    EXPECT_EQ(dated->getEditor()->getText(), "2026-12-23");
+    EXPECT_EQ(dated->getEditor()->getParent(), dated.get());
+    fixed->setEditable(true);
+    frame();
+    EXPECT_TRUE(field->isEditable());
+    EXPECT_NEAR(fixed->prefWidth(-1), editable->prefWidth(-1), 0.01);
+    fixed->setEditable(false);
+    frame();
+    EXPECT_FALSE(field->isEditable());
+    click(*field);
+    EXPECT_TRUE(fixed->isFocused());
+}
+
 TEST_F(Pickers, Dates)
 {
     auto picker = std::make_shared<DatePicker>();

@@ -135,6 +135,9 @@ page describes what is different although the name is the same.
   owner appears in the middle of it, and one without in the middle of the screen, a third from its top.
 - **Dates.** `java.time.LocalDate` is `std::chrono::year_month_day`, and a value that is not `ok()` stands for `null`. A
   `DatePicker` writes dates as `2024-02-29`, because CNAUI knows no locales; set a `LocalDateStringConverter` with another pattern.
+  In JavaFX 21 the field of a `DatePicker` has no padding in the pulse that makes its skin (at `show()`, or when it is added to a
+  scene that shows) and gets it in a later one, so a window sized at `show()` is 16 narrower per picker and keeps that size
+  (`tools/javafx-probes/DatePickerFirstPulseLab`); CNAUI gives the field its padding from the start.
   Weeks start on Monday, the names of months and days are English, and there is no `Chronology`.
 - **Colour picker.** The palette and the dialog for custom colours are CNAUI's own. The dialog does not block the caller.
 - **Cells with editors.** A `ComboBoxListCell` and its relatives commit when the popup closes or on Enter. The callback of a

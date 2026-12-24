@@ -202,16 +202,21 @@ namespace cnaui::scene::control
         class DatePickerSkin final : public skin::ComboBoxPopupControl<LocalDate>
         {
         public:
-            explicit DatePickerSkin(DatePicker& picker) : ComboBoxPopupControl(picker), shown_(std::make_shared<Label>())
+            explicit DatePickerSkin(DatePicker& picker) : ComboBoxPopupControl(picker)
             {
-                shown_->getStyleClass().add("date-picker-label");
                 auto icon = std::make_shared<CalendarIcon>();
                 icon->getStyleClass().setAll("arrow");
                 icon->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
                 arrowButton().getChildren().setAll(icon);
-                shown_->textProperty().bind(picker.getEditor()->textProperty());
-                shown_->setMouseTransparent(true);
                 picker.getEditor()->promptTextProperty().bind(picker.promptTextProperty());
+                // As in JavaFX 21 (tools/javafx-probes/DatePickerEditableLab), a picker that is not editable keeps
+                // its field, which shows the date or the prompt text and takes no typing; a click reaches the picker.
+                const auto followEditable = [&picker] {
+                    picker.getEditor()->setEditable(picker.isEditable());
+                    picker.getEditor()->setMouseTransparent(!picker.isEditable());
+                };
+                registerChangeListener(picker.editableProperty(), followEditable);
+                followEditable();
                 calendar_ = std::make_shared<Calendar>(picker, [&picker](LocalDate date) {
                     picker.setValue(date);
                     picker.hide();
@@ -219,7 +224,7 @@ namespace cnaui::scene::control
                 updateDisplayArea();
             }
             [[nodiscard]] std::shared_ptr<layout::Region> getPopupContent() override { return calendar_; }
-            [[nodiscard]] NodePtr getDisplayNode() const override { return shown_; }
+            [[nodiscard]] NodePtr getDisplayNode() const override { return picker().getEditor(); }
             /// As measured in JavaFX 21 (tools/javafx-probes/DatePickerLab.java): the editor as it is, 170.25 and 27 at 13.
             [[nodiscard]] bool roundsDisplay() const override { return false; }
 
@@ -245,7 +250,6 @@ namespace cnaui::scene::control
 
         private:
             [[nodiscard]] DatePicker& picker() const { return static_cast<DatePicker&>(getSkinnable()); }
-            std::shared_ptr<Label> shown_;
             std::shared_ptr<Calendar> calendar_;
         };
     }

@@ -77,6 +77,11 @@ public class AccordionWidthLab extends Application {
             System.out.println("  scene " + d.getScene().getWidth() + "x" + d.getScene().getHeight() + " grid pref " + g.prefWidth(-1) + " grid width " + g.getWidth()
                     + " label pref " + first.prefWidth(-1) + " width " + first.getWidth() + " date pref " + date.prefWidth(-1) + " width " + date.getWidth()
                     + " accordion insets " + a.getInsets() + " min " + a.minWidth(-1) + "x" + a.minHeight(-1) + " max " + a.maxWidth(-1));
+            for (javafx.scene.Node n : g.getChildren())
+                System.out.println("    " + n.getClass().getSimpleName() + " x " + n.getLayoutX() + " w " + ((javafx.scene.layout.Region) n).getWidth()
+                        + " pref " + ((javafx.scene.layout.Region) n).prefWidth(-1) + " min " + ((javafx.scene.layout.Region) n).minWidth(-1));
+            System.out.println("    titled pane padding " + general.getPadding() + " content padding " + ((javafx.scene.layout.Region) g.getParent()).getPadding()
+                    + " content parent " + g.getParent().getClass().getSimpleName() + " grid padding " + g.getPadding() + " grid insets " + g.getInsets());
             d.hide();
         }
         Platform.exit();

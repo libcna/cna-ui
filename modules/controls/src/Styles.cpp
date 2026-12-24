@@ -404,7 +404,6 @@ namespace cnaui::scene::control
 .date-cell:focused { -fx-background-color: -fx-focus-color, -fx-background; -fx-background-insets: 0, 1; }
 .date-cell:selected { -fx-background: -fx-selection-bar; }
 .date-cell:disabled { -fx-opacity: 0.3; }
-.date-picker > .date-picker-label { -fx-padding: 0.333em 0 0.333em 0.667em; -fx-min-width: 7em; }
 .date-picker > .arrow-button > .arrow {
     -fx-padding: 0.416667em 0.416667em 0.333333em 0.333333em;
     -fx-shape: "M0,2 H10 V10 H0 Z M1,4 V9 H9 V4 Z M2,0 H3 V2 H2 Z M7,0 H8 V2 H7 Z";
