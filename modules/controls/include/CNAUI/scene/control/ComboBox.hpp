@@ -170,9 +170,11 @@ namespace cnaui::scene::control
                     const int index = list_->getSelectionModel()->getSelectedIndex();
                     if (event.getButton() != input::MouseButton::PRIMARY || !overCell(event))
                         return;
+                    // As in JavaFX 21 (tools/javafx-probes/ComboClickOrderLab): the value and its action come before
+                    // the list hides.
+                    this->box().getSelectionModel()->select(index);
                     if (isHideOnClick())
                         this->box().hide();
-                    this->box().getSelectionModel()->select(index);
                 }));
                 this->registerChangeListener(box.itemsProperty(), [this] {
                     list_->setItems(this->box().itemsProperty().get());

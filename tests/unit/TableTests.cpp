@@ -225,6 +225,33 @@ TEST_F(Tables, CellSelection)
     EXPECT_EQ(cells(), "0,0 0,1 0,2 ");
 }
 
+TEST_F(Tables, AChoiceInTheComboBoxOfACellCommitsItLikeJavaFX)
+{
+    // JavaFX 21 (Learn JavaFX 17, TableViewEditing; tools/javafx-probes/ComboClickOrderLab): a click on an item of the
+    // open list sets the value before the list hides, so the cell commits that item.
+    std::string log;
+    name->setCellFactory(cell::ComboBoxTableCell<PersonPtr, std::string>::forTableColumn("Male", "Female"));
+    name->setOnEditCommit([&](auto& event) { log += "commit " + event.getNewValue() + " "; });
+    table->setEditable(true);
+    frame();
+    table->edit(0, name);
+    frame();
+    const auto box = std::dynamic_pointer_cast<ComboBox<std::string>>(cell(0, 0)->getGraphic());
+    ASSERT_NE(box, nullptr);
+    click(*box);
+    frame();
+    ASSERT_TRUE(box->isShowing());
+    NodePtr male;
+    for (const auto* window : host.layers())
+        for (const auto& node : window->getScene()->getRoot()->lookupAll(".list-cell"))
+            if (const auto c = std::dynamic_pointer_cast<ListCell<std::string>>(node); c && c->getText() == "Male")
+                male = node;
+    ASSERT_NE(male, nullptr);
+    click(*male);
+    frame();
+    EXPECT_EQ(log, "commit Male "); // the handler replaces the one that would write the value, as in JavaFX
+}
+
 TEST_F(Tables, Editing)
 {
     std::string log;
