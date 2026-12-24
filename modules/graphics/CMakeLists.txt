@@ -8,7 +8,7 @@ cnaui_add_module(graphics
         src/effect/Effects.cpp
         src/css/CssParser.cpp src/css/StyleConverter.cpp src/css/StyleEngine.cpp
         src/layout/Boxes.cpp src/layout/GridPane.cpp src/layout/Panes.cpp src/layout/Region.cpp
-        src/scene/Canvas.cpp src/scene/Cursor.cpp src/scene/DragGesture.cpp src/scene/Image.cpp src/scene/ImageView.cpp src/scene/Input.cpp src/scene/Node.cpp src/scene/Paint.cpp src/scene/Parent.cpp
+        src/scene/Canvas.cpp src/scene/ClipboardExchange.cpp src/scene/Cursor.cpp src/scene/DragGesture.cpp src/scene/Image.cpp src/scene/ImageView.cpp src/scene/Input.cpp src/scene/Node.cpp src/scene/Paint.cpp src/scene/Parent.cpp
         src/scene/Robot.cpp src/scene/Scene.cpp src/scene/Transform.cpp src/scene/ValueTexts.cpp src/scene/TouchGestures.cpp src/scene/UiHost.cpp src/scene/UiThread.cpp src/scene/Window.cpp
         src/text/BundledFonts.cpp src/text/FontDatabase.cpp src/text/FontFace.cpp src/text/TextLayout.cpp
         src/text/TextNodes.cpp src/text/Unicode.cpp

@@ -1,0 +1,26 @@
+# what JavaFX offers
+string: targets [COMPOUND_TEXT, MULTIPLE, STRING, TARGETS, TEXT, TIMESTAMP, UTF8_STRING, text/plain, text/plain;charset=utf-8]; UTF8_STRING h\xc3\xa9llo; text/plain h\u00e9llo
+image: targets [MULTIPLE, TARGETS, TIMESTAMP, application/ico, image/bmp, image/ico, image/icon, image/jpeg, image/png, image/tiff, image/vnd.microsoft.icon, image/x-MS-bmp, image/x-bmp, image/x-ico, image/x-icon, image/x-win-bitmap, text/ico]; image/png PNG image data, 3 x 2, 8-bit/color RGBA, non-interlaced
+files: targets [MULTIPLE, TARGETS, TIMESTAMP, text/uri-list]; text/uri-list file:///D/a%20b.txt\r\nfile:///D/%C3%BC.txt\r\n; UTF8_STRING Error: target STRING not available\n
+html and string: targets [COMPOUND_TEXT, MULTIPLE, STRING, TARGETS, TEXT, TIMESTAMP, UTF8_STRING, text/html, text/plain, text/plain;charset=utf-8]; text/html <b>x</b>
+url: targets [MULTIPLE, TARGETS, TIMESTAMP, text/uri-list]; text/uri-list https://example.org/\r\n; UTF8_STRING Error: target STRING not available\n
+own format and string: targets [COMPOUND_TEXT, MULTIPLE, STRING, TARGETS, TEXT, TIMESTAMP, UTF8_STRING, application/x-own, text/plain, text/plain;charset=utf-8]; application/x-own \xac\xed\x00\x05t\x00\x04mine
+rtf: targets [MULTIPLE, TARGETS, TIMESTAMP, text/rtf]; text/rtf {\rtf1 x}
+odd and missing files: text/uri-list file:///D/x%23%25+(1)%20~,%3B=@&$!'%5Ba%5D:%5C.txt\r\nfile:///nowhere/missing.txt\r\n
+files, url and string: targets [COMPOUND_TEXT, MULTIPLE, STRING, TARGETS, TEXT, TIMESTAMP, UTF8_STRING, text/plain, text/plain;charset=utf-8, text/uri-list]; text/uri-list file:///D/a%20b.txt\r\nhttps://example.org/u\r\n
+# what JavaFX makes of what xclip offers
+plain text: string true \xfcn\xefcode text; html false ; url false ; image none; files false ; types [[TARGETS], [UTF8_STRING], [text/plain]]
+html: string false ; html true <i>h</i>; url false ; image none; files false ; types [[TARGETS], [text/html]]
+uri list of two files: string false ; html false ; url false ; image none; files true [/D/a b.txt, /D/ü.txt]; types [[TARGETS], [application/x-java-file-list, java.file-list]]
+uri list with a comment and a web address: !java.lang.NullPointerException
+uri list with a host: string false ; html false ; url false ; image none; files true [/D/a b.txt]; types [[TARGETS], [application/x-java-file-list, java.file-list]]
+gnome copied files: string false ; html false ; url false ; image none; files false ; types [[TARGETS], [x-special/gnome-copied-files]]
+uri list of a web address: string false ; html false ; url true https://example.org/x; image none; files false ; types [[TARGETS], [text/uri-list]]
+rtf: string false ; html false ; url false ; image none; files false ; types [[TARGETS], [text/rtf]]
+uri list of a file that is not there: string false ; html false ; url false ; image none; files true [/nowhere/missing.txt]; types [[TARGETS], [application/x-java-file-list, java.file-list]]
+a file uri as text: string true file:///D/a%20b.txt; html false ; url false ; image none; files false ; types [[TARGETS], [UTF8_STRING], [text/plain]]
+uri list without a line end: string false ; html false ; url false ; image none; files true [/D/ü.txt]; types [[TARGETS], [application/x-java-file-list, java.file-list]]
+image/png: string false ; html false ; url false ; image 3x2 0xff0000ff 0x0a141eff 8000ff00; files false ; types [[TARGETS], [application/x-java-rawimage], [image/png]]
+image/bmp: string false ; html false ; url false ; image 3x2 0xff0000ff 0x0a141eff 8000ff00; files false ; types [[TARGETS], [application/x-java-rawimage], [image/bmp]]
+image/jpeg: string false ; html false ; url false ; image 3x2 0xfd0000ff 0x06181cff ........; files false ; types [[TARGETS], [application/x-java-rawimage], [image/jpeg]]
+after own content again: string true own again; html false ; url false ; image none; files false ; types [[text/plain]]

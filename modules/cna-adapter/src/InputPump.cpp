@@ -3,9 +3,9 @@
 
 #include <algorithm>
 
-#include "CNA/Input/Clipboard.hpp"
 #include "Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp"
 #include "CNAUI/scene/input/Clipboard.hpp"
+#include "SystemClipboard.hpp"
 
 namespace cnaui::cna
 {
@@ -90,11 +90,7 @@ namespace cnaui::cna
         editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int length) { composed_ = Composition{text, start, length}; });
         keyToken_ = Keyboard::KeyDownEXT.Add([this](Keys key) { pressedSince_.push_back(key); });
         clickToken_ = Mouse::ClickedEXT.Add([this](int button) { clickedSince_.insert(button); });
-        scene::input::Clipboard::getSystemClipboard().setBackend({[] { return CNA::Input::Clipboard::GetTextEXT(); },
-                                                                  [](const std::string& text) {
-                                                                      CNA::Input::Clipboard::SetTextEXT(text);
-                                                                      return true;
-                                                                  }});
+        scene::input::Clipboard::getSystemClipboard().setBackend(systemClipboard());
     }
 
     InputPump::~InputPump()

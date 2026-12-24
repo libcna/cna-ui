@@ -325,8 +325,15 @@ page describes what is different although the name is the same.
   drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer
   mode if the target did not call `setDropCompleted(true)`, as documented; JavaFX on Linux reports the accepted mode. `TransferMode` is a
   class, so a `switch` uses `TransferMode::Copy` and so on. A `Dragboard` lives as long as its gesture.
-- **Clipboard.** Only plain text is exchanged with other applications. Every other format, own ones included, can be read back by the
-  same application. A `DataFormat` may be created twice.
+- **Clipboard.** With the windows of SDL (the CNA adapter), text, HTML, RTF, a URL, files and images are exchanged with other
+  applications in the MIME types in which JavaFX 21 exchanges them on Linux (`tools/javafx-probes/ClipboardExchangeLab.java`,
+  `tests/unit/ClipboardTests.cpp`, `tests/integration/SystemClipboardTests.cpp`): text under the names of text of X11, files and a URL
+  in one `text/uri-list` (escaped as JavaFX escapes paths), RTF offered but not read from others. Different: an image is offered as
+  PNG and BMP alone, where JavaFX offers every type that GTK can write (JPEG, TIFF, icons); a format of the application's own is
+  not offered, where JavaFX offers it as a serialized Java object; a `text/uri-list` with comments and web addresses besides files
+  gives the files and the first web address, where JavaFX fails with an exception inside; `getContentTypes()` of what another
+  application offers lists the formats of `DataFormat` alone, where JavaFX adds one for each MIME type. Without SDL only plain text
+  is exchanged, and the other formats can be read back by the same application. A `DataFormat` may be created twice.
 - **Transforms** are two-dimensional. `Node::getLocalToSceneTransform()` and `getLocalToParentTransform()` return a `Matrix`, an immutable
   value with the same getters as `Transform`; `Affine` is the adjustable transform of JavaFX.
 - **Images** are loaded at once, also with `backgroundLoading`. Snapshots are drawn by the processor at one pixel per unit; the variants

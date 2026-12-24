@@ -195,7 +195,9 @@ TEST(NativeStageWindows, DialogLargerThanItsOwner)
 #if defined(CNAUI_TEST_HAS_SDL3)
     EXPECT_EQ(seen.windowsWithList - seen.windowsBefore, seen.overhangs);
     if (seen.overhangs == 1)
+    {
         EXPECT_NE(seen.keyboardOnPopup, 1);
+    }
     EXPECT_EQ(seen.windows - seen.afterClosing, 1);
     EXPECT_TRUE(seen.dialogFrameless);
     // CNA's renderer for memory, which the tests use by default, has no window that SDL knows. With a real one,

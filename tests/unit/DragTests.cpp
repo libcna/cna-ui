@@ -232,10 +232,17 @@ TEST_F(Drag, DetectionCanBeChanged)
 TEST_F(Drag, ClipboardFormats)
 {
     auto& clipboard = Clipboard::getSystemClipboard();
-    std::string shared;
-    clipboard.setBackend({[&] { return shared; },
-                          [&](const std::string& text) {
-                              shared = text;
+    // A clipboard of the system that holds text alone, as CNA's without SDL: what this application wrote is its own
+    // as long as the text there is the same.
+    std::string shared, written;
+    clipboard.setBackend({[&]() -> std::optional<std::set<DataFormat>> {
+                              if (shared == written)
+                                  return std::nullopt;
+                              return std::set<DataFormat>{DataFormat::PLAIN_TEXT};
+                          },
+                          [&](const DataFormat& format) { return format == DataFormat::PLAIN_TEXT ? std::any(shared) : std::any(); },
+                          [&](const ClipboardContent& content) {
+                              shared = written = content.getString();
                               return true;
                           }});
     const DataFormat own("application/x-own");

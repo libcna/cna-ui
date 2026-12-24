@@ -308,34 +308,27 @@ namespace cnaui::scene::input
         static System clipboard;
         return clipboard;
     }
-    ClipboardContent Clipboard::current() const
-    {
-        if (!backend_.read)
-            return content_;
-        // Another text means that another application has replaced the content.
-        const std::string text = backend_.read();
-        if (text == content_.getString())
-            return content_;
-        return ClipboardContent().putString(text);
-    }
     bool Clipboard::setContent(const ClipboardContent& content)
     {
         content_ = content;
-        const bool written = !backend_.write || backend_.write(content.getString());
+        const bool written = !backend_.write || backend_.write(content);
         return written && !content.isEmpty(); // an empty content clears the clipboard and tells false, as in JavaFX
+    }
+    bool Clipboard::hasContent(const DataFormat& format) const
+    {
+        const auto formats = foreign();
+        return formats ? formats->contains(format) : content_.has(format);
     }
     std::any Clipboard::getContent(const DataFormat& format) const
     {
-        const auto content = current();
-        const auto it = content.data().find(format);
-        return it == content.data().end() ? std::any() : it->second;
+        if (const auto formats = foreign())
+            return formats->contains(format) && backend_.read ? backend_.read(format) : std::any();
+        return content_.get(format);
     }
     std::set<DataFormat> Clipboard::getContentTypes() const
     {
-        std::set<DataFormat> result;
-        const auto content = current();
-        for (const auto& [format, value] : content.data())
-            result.insert(format);
-        return result;
+        if (auto formats = foreign())
+            return std::move(*formats);
+        return content_.keySet();
     }
 }
