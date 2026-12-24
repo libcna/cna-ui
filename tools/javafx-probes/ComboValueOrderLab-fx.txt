@@ -1,0 +1,19 @@
+select b
+  value null -> b
+  item null -> b
+  index -1 -> 1
+value z (not an item)
+  index 1 -> -1
+  item b -> z
+  value b -> z
+value a (an item)
+  item z -> a
+  index -1 -> 0
+  value z -> a
+value y (not an item)
+  index 0 -> -1
+  item a -> y
+  value a -> y
+value null
+  item y -> null
+  value y -> null

@@ -23,7 +23,7 @@ namespace cnaui::scene::control
             for (int i = 0; i < getItemCount(); ++i)
                 if (getModelItem(i) == item)
                     return select(i);
-            this->setSelection(-1, item);
+            this->setForeignSelection(item);
         }
         void clearSelection(int index) override
         {

@@ -52,7 +52,7 @@ namespace cnaui::scene::control
         SelectionModel() : selectedIndex_(this, "selectedIndex", -1), selectedItem_(this, "selectedItem", T()) {}
         void setSelectedIndex(int index) { setSelection(index, T(item_)); }
         void setSelectedItem(const T& item) { setSelection(index_, item); }
-        /// Index and item at once. A listener that selects something else has the last word.
+        /// Index and item at once, the item reported first. A listener that selects something else has the last word.
         void setSelection(int index, const T& item)
         {
             const auto change = ++changes_;
@@ -61,6 +61,17 @@ namespace cnaui::scene::control
             selectedItem_.store(item);
             if (change == changes_)
                 selectedIndex_.store(index);
+        }
+        /// An item that the control does not contain: as in JavaFX 21 (tools/javafx-probes/ComboValueOrderLab) the
+        /// index -1 is reported before the item.
+        void setForeignSelection(const T& item)
+        {
+            const auto change = ++changes_;
+            index_ = -1;
+            item_ = item;
+            selectedIndex_.store(-1);
+            if (change == changes_)
+                selectedItem_.store(item);
         }
 
     private:

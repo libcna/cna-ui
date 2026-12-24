@@ -436,6 +436,54 @@ TEST_F(Lists, KeysOfAnEditableComboBoxLikeJavaFX)
     EXPECT_EQ(actions, 3);
 }
 
+TEST_F(Lists, AComboBoxWhoseWindowClosesKeepsTheTypedTextLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/ComboCloseCommitLab): text typed into the editor without ENTER is not read
+    // through the converter when the window hides.
+    int reads = 0;
+    auto box = std::make_shared<ComboBox<std::string>>();
+    box->setEditable(true);
+    box->setConverter(cnaui::util::StringConverter<std::string>::of([](const std::string& s) { return s; }, [&reads](const std::string& s) {
+        ++reads;
+        return s;
+    }));
+    show(std::make_shared<VBox>(box));
+    box->getEditor()->requestFocus();
+    type("a");
+    EXPECT_EQ(box->getEditor()->getText(), "a");
+    box->getScene()->getWindow()->hide();
+    frame();
+    EXPECT_EQ(reads, 0);
+    EXPECT_EQ(box->getValue(), "");
+}
+
+TEST(ComboBoxes, OrderOfTheReportsOfValueItemAndIndexLikeJavaFX)
+{
+    // JavaFX 21 (tools/javafx-probes/ComboValueOrderLab); "" stands for null.
+    auto box = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b"));
+    std::string log;
+    box->getSelectionModel()->selectedIndexProperty().addListener(
+        cnaui::beans::value::ChangeListener<int>([&](const auto&, int a, int b) { log += std::format("index {} -> {}\n", a, b); }));
+    box->getSelectionModel()->selectedItemProperty().addListener(
+        cnaui::beans::value::ChangeListener<std::string>([&](const auto&, const std::string& a, const std::string& b) { log += "item " + a + " -> " + b + "\n"; }));
+    box->valueProperty().addListener(
+        cnaui::beans::value::ChangeListener<std::string>([&](const auto&, const std::string& a, const std::string& b) { log += "value " + a + " -> " + b + "\n"; }));
+    box->getSelectionModel()->select(1);
+    EXPECT_EQ(log, "value  -> b\nitem  -> b\nindex -1 -> 1\n");
+    log.clear();
+    box->setValue("z");
+    EXPECT_EQ(log, "index 1 -> -1\nitem b -> z\nvalue b -> z\n");
+    log.clear();
+    box->setValue("a");
+    EXPECT_EQ(log, "item z -> a\nindex -1 -> 0\nvalue z -> a\n");
+    log.clear();
+    box->setValue("y");
+    EXPECT_EQ(log, "index 0 -> -1\nitem a -> y\nvalue a -> y\n");
+    log.clear();
+    box->setValue("");
+    EXPECT_EQ(log, "item y -> \nvalue y -> \n");
+}
+
 TEST_F(Lists, EnumeratorsShowTheirNamesLikeJavaFX)
 {
     // JavaFX 21 shows an enum by its toString(), its name (Learn JavaFX 17, TabClosingTest: a ChoiceBox of
