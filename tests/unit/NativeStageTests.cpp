@@ -11,6 +11,7 @@
 #include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/input/DragEvent.hpp"
 #include "CNAUI/scene/image/WritableImage.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/stage/Screen.hpp"
@@ -556,4 +557,20 @@ TEST_F(NativeStages, StagesWithoutASceneLikeJavaFX)
     other.show();
     EXPECT_EQ(other.getWidth(), 320);
     EXPECT_EQ(other.getHeight(), 200);
+}
+
+// JavaFX 21, NodeSizes of Learn JavaFX 17 (Listing 6-6): right after show() and after sizeToScene() the nodes have their
+// sizes; CNAUI laid them out at the next pulse only.
+TEST_F(NativeStages, NodesHaveTheirSizesAfterShowLikeJavaFX)
+{
+    auto button = std::make_shared<scene::control::Button>("Hello JavaFX!");
+    primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::HBox>(button)));
+    primary.show();
+    EXPECT_EQ(button->getWidth(), 105); // prefWidth(-1) 104.1376953125
+    EXPECT_EQ(button->getHeight(), 24);
+    button->setWrapText(true);
+    button->setPrefWidth(80);
+    primary.sizeToScene();
+    EXPECT_EQ(button->getWidth(), 80);
+    EXPECT_EQ(button->getHeight(), 40);
 }

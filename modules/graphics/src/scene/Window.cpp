@@ -171,6 +171,9 @@ namespace cnaui::stage
             sizeRequested();
         else
             attachedScene_->resize(w, h);
+        // The nodes have their sizes when this returns, also when the stage is shown, as in JavaFX 21 (NodeSizes of
+        // Learn JavaFX 17: a button is as wide as it wants to be right after show() and sizeToScene()).
+        attachedScene_->pulse();
     }
 
     void Window::showIn(detail::UiHost& host, bool main)
@@ -245,6 +248,9 @@ namespace cnaui::stage
         setOutputScale(host.scale());
         getWindows().add(this);
         host.add(*this, main);
+        // The nodes have their styles and sizes when the window is shown, as in JavaFX 21 (NodeSizes of Learn JavaFX 17).
+        if (attachedScene_)
+            attachedScene_->pulse();
         fireEvent(WindowEvent(WindowEvent::WINDOW_SHOWN));
     }
 
