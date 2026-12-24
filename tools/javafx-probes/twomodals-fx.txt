@@ -1,0 +1,3 @@
+same owner: [second clicked]; focused first false, second true
+owned by the first: [inner clicked]
+plain stage after a modal one: [plain clicked, outer clicked]

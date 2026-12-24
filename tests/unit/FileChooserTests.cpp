@@ -130,6 +130,7 @@ TEST_F(FileChoosers, Save)
     frame();
     fire("Save"); // b.txt exists
     ASSERT_EQ(host.layers().size(), 2U);
+    EXPECT_EQ(dynamic_cast<cnaui::stage::Stage&>(*host.layers().back()).getOwner(), host.layers().front());
     fire("Cancel");
     EXPECT_EQ(host.layers().size(), 1U);
     fire("Save");
@@ -141,6 +142,10 @@ TEST_F(FileChoosers, Save)
     chooser.showSaveDialog(&stage, done);
     frame();
     fire("New Folder");
+    // The question belongs to the file dialog, not to the window below it: owned by the same window, two modal dialogs
+    // could keep the input from each other (reported with native windows).
+    ASSERT_EQ(host.layers().size(), 2U);
+    EXPECT_EQ(dynamic_cast<cnaui::stage::Stage&>(*host.layers().back()).getOwner(), host.layers().front());
     find<TextField>(".text-field")->setText("Made");
     fire("OK");
     frame();

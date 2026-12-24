@@ -376,7 +376,7 @@ namespace cnaui::detail
         auto question = std::make_unique<Alert>(Alert::AlertType::CONFIRMATION, "“" + textOf(target.filename()) + "” exists already. Replace it?", std::vector<ButtonType>{replace, ButtonType::CANCEL});
         question->setHeaderText("");
         question->setTitle(getTitle());
-        question->initOwner(getOwner());
+        question->initOwner(ownWindow());
         question->setOnHidden([this, target, replace, raw = question.get()] {
             if (raw->getResult() == replace)
                 choose({target});
@@ -387,6 +387,12 @@ namespace cnaui::detail
 
     void FileDialog::choose(std::vector<Path> files) { setResult(std::move(files)); }
 
+    stage::Window* FileDialog::ownWindow() const
+    {
+        const auto& scene = getDialogPane()->getScene();
+        return scene && scene->getWindow() != nullptr ? scene->getWindow() : getOwner();
+    }
+
     void FileDialog::complain(const std::string& text)
     {
         if (!isShowing())
@@ -394,7 +400,7 @@ namespace cnaui::detail
         auto message = std::make_unique<Alert>(Alert::AlertType::ERROR, text);
         message->setHeaderText("");
         message->setTitle(getTitle());
-        message->initOwner(getOwner());
+        message->initOwner(ownWindow());
         question_ = std::move(message);
         question_->show();
     }
@@ -405,7 +411,7 @@ namespace cnaui::detail
         question->setHeaderText("");
         question->setContentText("Name:");
         question->setTitle("New Folder");
-        question->initOwner(getOwner());
+        question->initOwner(ownWindow());
         question->setOnHidden([this, raw = question.get()] {
             if (!raw->getResult() || raw->getResult()->empty())
                 return;

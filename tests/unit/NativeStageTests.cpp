@@ -484,3 +484,42 @@ TEST_F(NativeStages, DragFromOneWindowToAnother)
     ui.mouseReleased({430, 20});
     EXPECT_EQ(log, "over 30,20 dropped hello done COPY");
 }
+
+// JavaFX 21, tools/javafx-probes/TwoModalsLab.java (twomodals-fx.txt): of two modal stages of one owner the later takes
+// the input and the earlier waits; a stage shown after a modal one is not blocked by it. CNAUI let both modal stages
+// block each other, which froze a DirectoryChooser with its "New Folder" question.
+TEST_F(NativeStages, TheLaterOfTwoModalStagesTakesTheInputLikeJavaFX)
+{
+    showPrimary(300, 200);
+    Stage first, second;
+    for (Stage* each : {&first, &second})
+    {
+        each->initOwner(&primary);
+        each->initModality(Modality::APPLICATION_MODAL);
+        each->setScene(content(200, 100));
+    }
+    first.show();
+    second.show();
+    ASSERT_EQ(desk.open.size(), 2U);
+    auto &firstUi = desk.open[0]->ui, &secondUi = desk.open[1]->ui;
+    EXPECT_EQ(firstUi.blocker(), &secondUi);
+    EXPECT_EQ(secondUi.blocker(), nullptr);
+    EXPECT_NE(desk.primary.ui.blocker(), nullptr);
+    second.hide();
+    EXPECT_EQ(firstUi.blocker(), nullptr);
+    first.hide();
+    EXPECT_EQ(desk.primary.ui.blocker(), nullptr);
+
+    Stage modal, plain;
+    modal.initOwner(&primary);
+    modal.initModality(Modality::APPLICATION_MODAL);
+    modal.setScene(content(200, 100));
+    modal.show();
+    auto& modalUi = desk.open.back()->ui;
+    plain.setScene(content(200, 100));
+    plain.show();
+    auto& plainUi = desk.open.back()->ui;
+    EXPECT_EQ(modalUi.blocker(), nullptr);
+    EXPECT_EQ(plainUi.blocker(), nullptr); // shown after the modal one
+    EXPECT_EQ(desk.primary.ui.blocker(), &modalUi);
+}

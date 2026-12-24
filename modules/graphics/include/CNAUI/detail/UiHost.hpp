@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <cstdint>
+
 #include <memory>
 #include <optional>
 #include <string>
@@ -218,7 +220,8 @@ namespace cnaui::detail
         /// Where the content of the native window is on the desktop: the place of the main window. Places of
         /// windows and "screen" coordinates of events count from the same corner as this.
         [[nodiscard]] Point2D screenOrigin() const;
-        /// The host of a modal stage in another native window that keeps input away from this one, or nullptr.
+        /// The host of a modal stage in another native window that keeps input away from this one, or nullptr. Only a
+        /// modal stage shown after this one's window blocks it, as in JavaFX.
         [[nodiscard]] UiHost* blocker() const;
 
         /// Called by the windows. @{
@@ -267,6 +270,7 @@ namespace cnaui::detail
         std::vector<stage::Window*> layers_;
         double width_ = 0, height_ = 0, scale_ = 1;
         bool focused_ = false;
+        std::uint64_t shownOrder_ = 0; ///< when the main window was shown: a later one has a larger number
         bool dirty_ = true;
         std::uint64_t frameNumber_ = 0;
         DrawList list_;

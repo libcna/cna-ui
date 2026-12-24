@@ -143,7 +143,9 @@ namespace cnaui::detail
         {
             UiHost* other = *it;
             const auto* stage = dynamic_cast<const Stage*>(other->main_);
-            if (other == this || stage == nullptr || stage->getModality() == stage::Modality::NONE || ownedBy(main_, stage))
+            // As measured in JavaFX 21 (TwoModalsLab): of two modal stages the later takes the input, and a stage shown
+            // after a modal one is not blocked by it.
+            if (other == this || stage == nullptr || stage->getModality() == stage::Modality::NONE || ownedBy(main_, stage) || other->shownOrder_ < shownOrder_)
                 continue;
             if (stage->getModality() == stage::Modality::APPLICATION_MODAL || ownedBy(stage->getOwner(), main_))
                 return other;
@@ -178,6 +180,8 @@ namespace cnaui::detail
             hosts().push_back(this);
         if (main)
         {
+            static std::uint64_t shown = 0;
+            shownOrder_ = ++shown;
             main_ = &window;
             lastOrigin_ = screenOrigin();
             if (width_ > 0 && height_ > 0)

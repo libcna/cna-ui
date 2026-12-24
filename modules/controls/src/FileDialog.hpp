@@ -60,6 +60,9 @@ namespace cnaui::detail
         void choose(std::vector<Path> files);
         void complain(const std::string& text);
         void createFolder();
+        /// The window of this dialog, which owns its questions: owned by the window below, a question and this dialog
+        /// would keep the input from each other.
+        [[nodiscard]] stage::Window* ownWindow() const;
         [[nodiscard]] std::vector<FileEntry> selection() const;
         FileRequest request_;
         Path directory_;
