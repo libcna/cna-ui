@@ -27,14 +27,18 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 627 of 627 tests pass (594 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 594 of
-  594. The unit suite ran clean under valgrind after the last change of focus handling.
-- API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 384 classes
-  implemented, 188 partially, 39 unsupported, 189 left out on purpose; 6774 of 7495 members, 90 %.
+- `ctest`: 640 of 640 tests pass (607 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 607 of
+  607. The unit suite ran clean under valgrind after the last change of focus handling.
+- API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 414 classes
+  implemented, 181 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 6998 of 7643 members.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
   writable members of FXML. Sizes with the same font: 38 of 39 controls have exactly the preferred and the least size
   of JavaFX; of 28 controls that hold something, those that differ are named in `tests/unit/FilledSizeTests.cpp`.
+- The examples of the book Learn JavaFX 17 are ported in the private repository `libcna/learn-java-fx-17` (branch
+  `claude/learnfx-ports`); its README has a row for each chapter with what was compared and what differs. Chapters 1 to
+  25 are done; what they found was fixed here step by step (slider ticks and axes, chart and pie layout, the UI thread,
+  window sizes, stroked bounds, empty image views).
 - What differs on purpose or is not done is in `docs/api-compatibility/differences.md`. Keep it true.
 
 ## 3. Setting up a new machine
