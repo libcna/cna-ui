@@ -278,8 +278,11 @@ the GPU with CNAUI's GLSL `ShaderEffect` where CNA's device executes GLSL, meshe
 ([decision 19](docs/decisions/0019-light-on-the-device.md), `d7dde66`): `examples/many-shapes` and
 `tools/javafx-probes/ManyShapesBench.java` draw the same scene, on Mesa's llvmpipe CNAUI 20.5 / 6.0 and JavaFX 20.7 / 5.7
 frames per second with 400 / 1600 lit shapes; `SceneAntialiasing.BALANCED` and 3D types in FXML (`550dc43`); the bump map
-as measured (`BumpLab`). Open: shaders for the other dialects of CNA (WGSL, HLSL, SPIR-V), so far only GLSL; lines of
-`DrawMode.LINE` and 3D inside layers stay on the processor; instancing of equal meshes.
+as measured (`BumpLab`); equal shapes share their geometry and are drawn as instances of one draw, with the device's
+state kept between mesh draws (`8ca7666`): `many-shapes 6000 8 boxes` draws 6000 small lit boxes at 41 frames per
+second, JavaFX at 18 (before, CNAUI 9). Open: shaders for the other dialects of CNA (WGSL, HLSL, SPIR-V), so far only
+GLSL; lines of `DrawMode.LINE` and 3D inside layers stay on the processor; equal shapes of different sizes (a box of 8
+and one of 9) are different meshes, where a unit mesh scaled per instance would draw them together.
 
 What is known and what is not: CNA's public API has vertex and index buffers, `BasicEffect`, depth and rasterizer
 states and `RenderTarget2D`. `BasicEffect` has ambient light and three directional lights only, so point and spot
