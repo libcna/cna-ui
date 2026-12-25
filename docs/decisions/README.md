@@ -20,3 +20,4 @@
 | 16 | [Accessibility works inside the program only](0016-accessibility-inside-the-program.md) |
 | 17 | [3D is rasterized on the CPU](0017-3d-on-the-cpu.md) (replaced by 18) |
 | 18 | [3D is drawn by CNA's graphics device](0018-3d-through-cna.md) |
+| 19 | [Light per pixel on the device, with CNAUI's own shaders](0019-light-on-the-device.md) |

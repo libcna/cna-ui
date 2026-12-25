@@ -3,11 +3,14 @@
 
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 #include "CNAUI/detail/render/DrawList.hpp"
 #include "Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
+#include "Microsoft/Xna/Framework/Graphics/RenderTarget2D.hpp"
+#include "Microsoft/Xna/Framework/Graphics/RenderTargetBinding.hpp"
 #include "Microsoft/Xna/Framework/Graphics/Texture2D.hpp"
 #include "Microsoft/Xna/Framework/Graphics/VertexDeclaration.hpp"
 
@@ -37,6 +40,12 @@ namespace cnaui::cna
             std::uint64_t revision = 0;
         };
         Microsoft::Xna::Framework::Graphics::Texture2D& textureFor(const detail::TexturePtr& source);
+        /// Draws one batch with the effect for its kind, its texture and its sampler.
+        void drawBatch(const detail::DrawList& list, const detail::DrawBatch& batch, bool space);
+        /// Draws the batches [first, end) of one view into viewTarget_ and its picture over the bound target.
+        void drawViewApart(const detail::DrawList& list, std::size_t first, std::size_t end,
+                           const std::vector<Microsoft::Xna::Framework::Graphics::RenderTargetBinding>& bound,
+                           const Microsoft::Xna::Framework::Graphics::Viewport& viewport, detail::BlendMode& blend);
 
         Microsoft::Xna::Framework::Graphics::GraphicsDevice& device_;
         Microsoft::Xna::Framework::Graphics::BasicEffect effect_;
@@ -45,5 +54,7 @@ namespace cnaui::cna
         Microsoft::Xna::Framework::Graphics::VertexDeclaration layout_;
         Microsoft::Xna::Framework::Graphics::VertexDeclaration spaceLayout_; ///< of the triangles in space
         std::unordered_map<const detail::TextureSource*, Uploaded> textures_;
+        /// The picture of a 3D view, with a depth buffer of its own (decision 19); grows as views need it.
+        std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> viewTarget_;
     };
 }

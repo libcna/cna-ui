@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include <memory>
 #include <vector>
 
 #include "CNAUI/scene/Group.hpp"
+#include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
+#include "Microsoft/Xna/Framework/Graphics/VertexPositionColor.hpp"
 #include "CNAUI/scene/LightBase.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
 #include "CNAUI/scene/paint/PhongMaterial.hpp"
@@ -359,4 +362,88 @@ TEST_F(SceneRender, LightsLikeJavaFX)
             EXPECT_NEAR(picture.blue(x, 150), expected[i], 4) << light->getTypeSelector() << " at " << x;
         }
     }
+}
+
+namespace
+{
+    namespace xna = Microsoft::Xna::Framework;
+
+    /// A scene with a box in space, painted into a draw list.
+    cnaui::detail::DrawList boxInSpace(int width, int height)
+    {
+        auto box = std::make_shared<shape::Box>(80, 80, 80);
+        box->setTranslateX(width / 2.0);
+        box->setTranslateY(height / 2.0);
+        static std::unique_ptr<Scene> scene; // the textures of the list belong to its nodes
+        scene = std::make_unique<Scene>(std::make_shared<Group>(box), width, height, true);
+        scene->setCamera(std::make_shared<PerspectiveCamera>());
+        scene->setFill(Color::TRANSPARENT); // over a game
+        scene->pulse();
+        cnaui::detail::RenderCache::instance().beginFrame();
+        cnaui::detail::DrawList list;
+        cnaui::detail::Painter painter(list, cnaui::geometry::Bounds(0, 0, width, height), 1.0);
+        scene->paint(painter);
+        return list;
+    }
+
+    /// What the game draws after the user interface: red over everything at the depth 0.5.
+    void drawRedAtHalfDepth(xna::Graphics::GraphicsDevice& device)
+    {
+        using namespace xna::Graphics;
+        BasicEffect effect(device);
+        effect.setVertexColorEnabledProperty(true);
+        effect.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
+        device.setDepthStencilStateProperty(DepthStencilState::Default);
+        device.setRasterizerStateProperty(RasterizerState::CullNone);
+        device.setBlendStateProperty(BlendState::Opaque);
+        const VertexPositionColor quad[] = {{xna::Vector3(-1, -1, 0.5f), xna::Color::Red}, {xna::Vector3(-1, 1, 0.5f), xna::Color::Red},
+                                            {xna::Vector3(1, -1, 0.5f), xna::Color::Red}, {xna::Vector3(1, 1, 0.5f), xna::Color::Red}};
+        device.DrawUserPrimitives(PrimitiveType::TriangleStrip, quad, 0, 2);
+    }
+}
+
+// The audit of 2026-12-25: a 3D view drawn over a game leaves the depth buffer of the game as it was, so what the game
+// draws afterwards is hidden where it drew nearer before, as after a user interface in 2D (decision 19).
+TEST_F(SceneRender, AViewLeavesTheDepthBufferOfTheGameAsItWas)
+{
+    using namespace xna::Graphics;
+    const auto list = boxInSpace(200, 150);
+    ASSERT_FALSE(list.views.empty());
+    auto& gd = device();
+    RenderTarget2D target(gd, 200, 150, false, SurfaceFormat::Color, DepthFormat::Depth24, 0, RenderTargetUsage::PreserveContents);
+    gd.SetRenderTarget(&target);
+    gd.Clear(ClearOptions::Target | ClearOptions::DepthBuffer, xna::Color::Blue, 0.25f, 0);
+    renderer().draw(list);
+    drawRedAtHalfDepth(gd);
+    gd.SetRenderTarget(nullptr);
+    std::vector<xna::Color> pixels(200 * 150);
+    target.GetData(pixels.data(), 200 * 150);
+    int red = 0;
+    for (const auto& p : pixels)
+        red += p.getRProperty() > 200 && p.getGProperty() < 50 && p.getBProperty() < 50 ? 1 : 0;
+    EXPECT_EQ(red, 0); // everywhere behind what the game drew at 0.25
+    const auto& corner = pixels[5 * 200 + 5];
+    EXPECT_EQ(corner.getBProperty(), 255); // the game's picture stays around the view
+    EXPECT_EQ(corner.getRProperty(), 0);
+    const auto& middle = pixels[75 * 200 + 100];
+    EXPECT_GT(middle.getRProperty(), 150); // the box, lit white from the eye, over it
+    EXPECT_GT(middle.getGProperty(), 150);
+}
+
+// A target that discards its content when bound again cannot wait while the view goes elsewhere: the view is drawn into
+// it in place, with its depth buffer, as before.
+TEST_F(SceneRender, AViewIsDrawnInPlaceIntoATargetThatDiscardsItsContent)
+{
+    using namespace xna::Graphics;
+    const auto list = boxInSpace(200, 150);
+    auto& gd = device();
+    RenderTarget2D target(gd, 200, 150, false, SurfaceFormat::Color, DepthFormat::Depth24, 0, RenderTargetUsage::DiscardContents);
+    gd.SetRenderTarget(&target);
+    gd.Clear(ClearOptions::Target | ClearOptions::DepthBuffer, xna::Color::Blue, 1.0f, 0);
+    renderer().draw(list);
+    gd.SetRenderTarget(nullptr);
+    std::vector<xna::Color> pixels(200 * 150);
+    target.GetData(pixels.data(), 200 * 150);
+    EXPECT_EQ(pixels[5 * 200 + 5].getBProperty(), 255);
+    EXPECT_GT(pixels[75 * 200 + 100].getRProperty(), 150);
 }

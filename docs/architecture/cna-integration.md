@@ -7,8 +7,11 @@ Checked against CNA 0.3.0. Only public CNA API is used. CNA itself needs sharp-r
 `UiComponent::attach(game)` creates a `DrawableGameComponent` and adds it to the game.
 
 - **Drawing.** It draws in `Draw()`, over what the game has drawn before `Game::Draw()`. The blend, depth and rasterizer states, the
-  first sampler state, vertex buffers and indices are restored afterwards. Render targets, viewport and scissor rectangle are not
-  touched.
+  first sampler state, vertex buffers, indices, viewport and scissor rectangle are restored afterwards. A 3D scene or `SubScene`
+  is drawn into a render target of CNAUI with a depth buffer of its own and put over the game's picture, so that the game's depth
+  buffer stays as it was ([decision 19](../decisions/0019-light-on-the-device.md)); the game's render targets are bound again
+  afterwards. Where the game draws into a render target with `RenderTargetUsage.DiscardContents`, which would lose its content
+  when bound again, 3D is drawn into it in place and clears its depth buffer: use the back buffer or `PreserveContents` there.
 - **Input.** Nothing is taken away from the game. The game calls `processInput()` at the start of its `Update()` and then asks
   `wantsMouse()` and `wantsKeyboard()`. `wantsMouse()` is true while the pointer is over a node that blocks the mouse, or
   while a button pressed on the user interface is still down. Panes without background or border do not block.

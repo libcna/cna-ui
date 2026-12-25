@@ -70,7 +70,9 @@ namespace cnaui::test
     Picture RenderTest::render(const detail::DrawList& list, int width, int height, const Color& background, bool reach, bool depth)
     {
         GraphicsDevice& device = RenderTest::device(reach);
-        RenderTarget2D target(device, width, height, false, SurfaceFormat::Color, depth ? DepthFormat::Depth24 : DepthFormat::None);
+        // A target that keeps its content, as the back buffer of a game does: the renderer draws 3D views into a target of
+        // its own then (decision 19).
+        RenderTarget2D target(device, width, height, false, SurfaceFormat::Color, depth ? DepthFormat::Depth24 : DepthFormat::None, 0, RenderTargetUsage::PreserveContents);
         device.SetRenderTarget(&target);
         device.Clear(background);
         renderer(reach).draw(list);
