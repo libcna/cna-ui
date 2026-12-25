@@ -2,13 +2,17 @@
 // A real CNA game with a user interface, run frame by frame.
 #include <gtest/gtest.h>
 
+#include <functional>
 #include <optional>
 
 #include "CNAUI/cna/UiComponent.hpp"
 #include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BlendState.hpp"
 #include "Microsoft/Xna/Framework/GraphicsDeviceManager.hpp"
+#include "Microsoft/Xna/Framework/Input/Keyboard.hpp"
+#include "Microsoft/Xna/Framework/Input/TextInputEXT.hpp"
 #include "Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp"
 
 namespace xna = Microsoft::Xna::Framework;
@@ -29,6 +33,7 @@ namespace
         std::vector<xna::Color> pixels;
         int updates = 0;
         std::optional<xna::Vector2> finger; ///< on the touch screen
+        std::function<void()> beforeInput;  ///< what the platform delivers before the next frame takes its input
         bool stateKept = false;
         [[nodiscard]] xna::Color at(int x, int y) const { return pixels.at(static_cast<std::size_t>(y * 200 + x)); }
 
@@ -43,6 +48,8 @@ namespace
             ++updates;
             using xna::Input::Touch::TouchPanel;
             TouchPanel::SetFinger(0, finger ? 5 : TouchPanel::NO_FINGER, finger.value_or(xna::Vector2(0, 0)));
+            if (beforeInput)
+                std::exchange(beforeInput, {})();
             ui->processInput();
             Game::Update(time);
         }
@@ -130,6 +137,48 @@ TEST(UiComponentTest, PassesTouchesOn)
     step(std::nullopt);
     EXPECT_EQ(seen, "TOUCH_PRESSED 20,30; TOUCH_MOVED 60,30; TOUCH_RELEASED 60,30; ");
     EXPECT_EQ(scrolled, 40);
+    game.Exit();
+    game.RunFrameEXT();
+}
+
+// Keys and the characters that they type come in the order in which they were pressed, also when they come in one
+// frame, as a browser delivers what a fast typist or a test types: "ab" and Enter give "ab", and a Backspace between
+// characters takes away the one before it.
+TEST(UiComponentTest, TypedCharactersKeepTheirPlaceAmongTheKeys)
+{
+    TestGame game;
+    game.RunFrameEXT();
+    auto field = std::make_shared<scene::control::TextField>();
+    std::vector<std::string> entered;
+    field->setOnAction([&] { entered.push_back(field->getText()); });
+    game.ui->setScene(std::make_shared<scene::Scene>(std::make_shared<scene::layout::VBox>(field)));
+    const auto step = [&] {
+        const int before = game.updates;
+        for (int i = 0; i < 100 && game.updates == before; ++i)
+            game.RunFrameEXT();
+    };
+    step();
+    if (!game.getIsActiveProperty())
+        GTEST_SKIP() << "the window does not have the focus";
+    field->requestFocus();
+    using xna::Input::Keys;
+    const auto press = [](Keys key, char16_t typed = 0) {
+        xna::Input::Keyboard::KeyDownEXT(key);
+        if (typed != 0)
+            xna::Input::TextInputEXT::TextInput(static_cast<SharpRuntime::charcs>(typed));
+    };
+    game.beforeInput = [&] {
+        press(Keys::A, u'a');
+        press(Keys::B, u'b');
+        press(Keys::Enter);
+        press(Keys::C, u'c');
+        press(Keys::Back);
+        press(Keys::D, u'\u017E'); // a key of another layout: ž
+        press(Keys::Enter);
+    };
+    step();
+    step();
+    EXPECT_EQ(entered, (std::vector<std::string>{"ab", "ab\u017E"}));
     game.Exit();
     game.RunFrameEXT();
 }

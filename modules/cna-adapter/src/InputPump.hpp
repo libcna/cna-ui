@@ -63,6 +63,7 @@ namespace cnaui::cna
         std::vector<std::string> dropped_;
         std::size_t textToken_ = 0, editToken_ = 0, keyToken_ = 0, clickToken_ = 0;
         std::u16string typed_;
+        std::vector<std::size_t> typedAfter_; ///< for each unit of typed_, how many keys were pressed before it came
         struct Composition
         {
             std::string text;

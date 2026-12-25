@@ -2,6 +2,7 @@
 #include "InputPump.hpp"
 
 #include <algorithm>
+#include <limits>
 
 #include "Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp"
 #include "CNAUI/scene/input/Clipboard.hpp"
@@ -46,10 +47,15 @@ namespace cnaui::cna
             return it == others.end() ? KeyCode::UNDEFINED : it->second;
         }
 
-        /// Converts complete characters; a lone first half of a pair stays in @p text.
-        std::vector<std::string> takeCharacters(std::u16string& text)
+        struct Typed
         {
-            std::vector<std::string> result;
+            std::string text;
+            std::size_t first; ///< the index of its first unit
+        };
+        /// Converts complete characters; a lone first half of a pair stays in @p text.
+        std::vector<Typed> takeCharacters(std::u16string& text)
+        {
+            std::vector<Typed> result;
             std::size_t i = 0;
             for (; i < text.size(); ++i)
             {
@@ -62,6 +68,7 @@ namespace cnaui::cna
                 }
                 if (c < 0x20 || c == 0x7F) // keys such as Enter have their own events
                     continue;
+                const std::size_t first = c >= 0x10000 ? i - 1 : i;
                 std::string s;
                 if (c < 0x80)
                     s += static_cast<char>(c);
@@ -73,7 +80,7 @@ namespace cnaui::cna
                     for (int k = extra - 1; k >= 0; --k)
                         s += static_cast<char>(0x80 | ((c >> (6 * k)) & 0x3F));
                 }
-                result.push_back(std::move(s));
+                result.push_back({std::move(s), first});
             }
             text.erase(0, i);
             return result;
@@ -86,7 +93,10 @@ namespace cnaui::cna
             for (const auto& file : e.getFilesProperty())
                 dropped_.push_back(file);
         });
-        textToken_ = TextInputEXT::TextInput.Add([this](SharpRuntime::charcs c) { typed_ += static_cast<char16_t>(c); });
+        textToken_ = TextInputEXT::TextInput.Add([this](SharpRuntime::charcs c) {
+            typed_ += static_cast<char16_t>(c);
+            typedAfter_.push_back(pressedSince_.size());
+        });
         editToken_ = TextInputEXT::TextEditing.Add([this](const std::string& text, int start, int length) { composed_ = Composition{text, start, length}; });
         keyToken_ = Keyboard::KeyDownEXT.Add([this](Keys key) { pressedSince_.push_back(key); });
         clickToken_ = Mouse::ClickedEXT.Add([this](int button) { clickedSince_.insert(button); });
@@ -269,19 +279,54 @@ namespace cnaui::cna
         const auto pressed = std::exchange(pressedSince_, {});
         const auto before = std::exchange(down_, down);
         const auto release = [&](Keys key) { keys_->keyReleased(toKeyCode(key), modifiers); };
-        // The events keep the order of the keys; the state has those that the events missed.
-        std::vector<Keys> fresh;
-        for (const Keys key : pressed)
-            if (active_ && !before.contains(key) && std::ranges::find(fresh, key) == fresh.end())
-                fresh.push_back(key);
+        // The events keep the order of the keys; the state has those that the events missed. Each has the number of
+        // keys pressed before it, so that the characters typed in the same frame come between them as they came.
+        // A key pressed twice in one frame was released in between.
+        std::vector<std::pair<Keys, std::size_t>> fresh;
+        for (std::size_t i = 0; i < pressed.size(); ++i)
+            if (active_ && !before.contains(pressed[i]))
+                fresh.emplace_back(pressed[i], i);
         for (const Keys key : down)
-            if (!before.contains(key) && std::ranges::find(fresh, key) == fresh.end())
-                fresh.push_back(key);
+            if (!before.contains(key) && std::ranges::find(fresh, key, &std::pair<Keys, std::size_t>::first) == fresh.end())
+                fresh.emplace_back(key, pressed.size());
+        auto after = std::exchange(typedAfter_, {});
+        const auto typedNow = takeCharacters(typed_);
+        // a lone first half of a pair stays for the next frame, before its keys
+        typedAfter_.assign(typed_.size(), 0);
+        Modifiers typing = modifiers;
+        std::size_t next = 0;
+        const auto compose = [&] {
+            if (!composed_)
+                return;
+            const auto composed = *std::exchange(composed_, std::nullopt);
+            const auto bytes = [&](int characters) {
+                std::size_t at = 0;
+                while (characters-- > 0 && at < composed.text.size())
+                    do
+                        ++at;
+                    while (at < composed.text.size() && (static_cast<unsigned char>(composed.text[at]) & 0xC0) == 0x80);
+                return static_cast<int>(at);
+            };
+            // No start means the end.
+            const int start = composed.start < 0 ? static_cast<int>(composed.text.size()) : bytes(composed.start);
+            keys_->textComposed(composed.text, start, composed.start < 0 || composed.length <= 0 ? 0 : bytes(composed.start + composed.length) - start);
+        };
+        // The text being composed comes before the characters, as it did before them.
+        const auto typeUpTo = [&](std::size_t keys) {
+            for (; next < typedNow.size() && after.at(typedNow[next].first) <= keys; ++next)
+            {
+                compose();
+                if (active_ && (!typing.control || typing.alt) && !typing.meta)
+                    keys_->keyTyped(typedNow[next].text, typing);
+            }
+        };
         // A modifier may already be up again, so each key gets those that were down when it was pressed.
         auto held = before;
-        Modifiers typing = modifiers;
-        for (const Keys key : fresh)
+        for (const auto& [key, index] : fresh)
         {
+            typeUpTo(index);
+            if (held.contains(key))
+                release(key);
             held.insert(key);
             const Modifiers then = modifiersOf(held);
             keys_->keyPressed(toKeyCode(key), then);
@@ -299,29 +344,13 @@ namespace cnaui::cna
             repeatAt_ = now + repeatInterval;
             keys_->keyPressed(toKeyCode(*repeating_), modifiers);
         }
-        if (composed_)
-        {
-            const auto composed = *std::exchange(composed_, std::nullopt);
-            const auto bytes = [&](int characters) {
-                std::size_t at = 0;
-                while (characters-- > 0 && at < composed.text.size())
-                    do
-                        ++at;
-                    while (at < composed.text.size() && (static_cast<unsigned char>(composed.text[at]) & 0xC0) == 0x80);
-                return static_cast<int>(at);
-            };
-            // No start means the end.
-            const int start = composed.start < 0 ? static_cast<int>(composed.text.size()) : bytes(composed.start);
-            keys_->textComposed(composed.text, start, composed.start < 0 || composed.length <= 0 ? 0 : bytes(composed.start + composed.length) - start);
-        }
-        for (const auto& character : takeCharacters(typed_))
-            if (active_ && (!typing.control || typing.alt) && !typing.meta)
-                keys_->keyTyped(character, typing);
+        compose();
+        typeUpTo(std::numeric_limits<std::size_t>::max());
         for (const Keys key : before)
             if (!down.contains(key))
                 release(key);
-        for (const Keys key : fresh)
-            if (!down.contains(key))
+        for (const Keys key : held)
+            if (!before.contains(key) && !down.contains(key))
                 release(key);
     }
 }
