@@ -11,6 +11,7 @@
 #include "CNAUI/scene/shape/CubicCurve.hpp"
 #include "CNAUI/scene/shape/Ellipse.hpp"
 #include "CNAUI/scene/shape/Line.hpp"
+#include "CNAUI/scene/text/Text.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
 #include "CNAUI/scene/shape/Polygon.hpp"
 #include "CNAUI/scene/shape/Polyline.hpp"
@@ -88,8 +89,26 @@ namespace cnaui::scene::shape
     {
         const bool round = dynamic_cast<const Circle*>(this) != nullptr || dynamic_cast<const Ellipse*>(this) != nullptr;
         const bool upright = matrix.getMxy() == 0 && matrix.getMyx() == 0;
-        if (!round || upright || !matrix.is2D() || getEffect() || getClip())
+        // A text and a rectangle with square corners are their boxes turned (TurnedOutlineLab, CoordinateTests), the latter's
+        // with its stroke and nothing more.
+        if (upright || !matrix.is2D() || getEffect() || getClip() || dynamic_cast<const text::Text*>(this) != nullptr || path().empty() || path().isRect() ||
+            getLayoutBounds().isEmpty())
             return Node::transformedBounds(matrix);
+        if (!round)
+        {
+            // As measured in JavaFX 21 (tools/javafx-probes/TurnedOutlineLab): turned or sheared, the outline itself is
+            // turned, not the box around it; a stroke, lines' too, is turned with it and reaches half a unit farther there.
+            Path2D turned;
+            turned.append(path(), matrix);
+            Bounds bounds = turned.bounds();
+            if (strokeReach() > 0)
+            {
+                const auto style = strokeStyle();
+                const double width = style.type == StrokeType::OUTSIDE ? style.width * 2 : style.width;
+                bounds = bounds.united(path().strokeBounds(width, style.cap, style.join, style.miterLimit, matrix)).expanded(0.5);
+            }
+            return bounds;
+        }
         // The figure with its outline is an ellipse again, which is flattened where it will stand.
         const Bounds box = getLayoutBounds();
         if (box.isEmpty())
@@ -107,6 +126,9 @@ namespace cnaui::scene::shape
     {
         const Bounds box = path().bounds();
         const double reach = strokeReach();
+        // A line has no inside: without a stroke it draws nothing and has no bounds, as in JavaFX 21 (TurnedOutlineLab).
+        if (!hasStroke() && dynamic_cast<const Line*>(this) != nullptr)
+            return {};
         if (reach <= 0)
             return box;
         if (const auto* line = dynamic_cast<const Line*>(this))

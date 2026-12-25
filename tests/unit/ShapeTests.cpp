@@ -434,12 +434,11 @@ TEST(ShapesLikeJavaFX, Transforms)
     EXPECT_EQ(both(sheared), "layout 0,0 100x50 | parent 0,0 125x50");
     pivot.getTransforms().add(std::make_shared<Rotate>(45, 100, 50));
     EXPECT_EQ(both(pivot), "layout 0,0 100x50 | parent 29.29,-56.07 106.07x106.07");
-    // Not the same: JavaFX turns the outline itself and gets 1.11,-23.89 97.78x97.78 for this rounded rectangle; here
-    // the box around the shape is turned, which is larger for whatever is round.
+    // JavaFX turns the outline itself, not the box around it.
     rounded.setArcWidth(20);
     rounded.setArcHeight(20);
     rounded.setRotate(45);
-    EXPECT_EQ(both(rounded), "layout 0,0 100x50 | parent -3.03,-28.03 106.07x106.07");
+    EXPECT_EQ(both(rounded), "layout 0,0 100x50 | parent 1.11,-23.89 97.78x97.78");
 
     auto circle = std::make_shared<Circle>(100, 50, 10);
     stroked(*circle, 2, StrokeType::OUTSIDE);
@@ -477,4 +476,94 @@ TEST(Shapes, StrokedBoundsOfArcsAndLinesLikeJavaFX)
     near(Line().getLayoutBounds(), -0.7071067690849304, -0.7071067690849304, 1.4142135381698608, 1.4142135381698608, "a line of no length");
     Line level(0, 0, 50, 0);
     near(level.getLayoutBounds(), -0.5, -0.5, 51, 1, "a level line");
+}
+
+#include "CNAUI/scene/shape/CubicCurveTo.hpp"
+#include "CNAUI/scene/shape/LineTo.hpp"
+#include "CNAUI/scene/shape/MoveTo.hpp"
+#include "CNAUI/scene/text/Text.hpp"
+
+// Turned or sheared, a shape's bounds in its parent are those of its turned outline, as JavaFX 21 gives them
+// (tools/javafx-probes/TurnedOutlineLab): not of its turned box. A stroke is turned with it and reaches half a unit
+// farther; along curves JavaFX's stroke reaches up to a fifth of a unit farther still. A text is its box turned.
+TEST(ShapeBounds, TurnedShapesHaveTheBoundsOfTheirTurnedOutlineLikeJavaFX)
+{
+    const auto arc = [](ArcType type) {
+        auto a = std::make_shared<Arc>(50, 50, 60, 30, 20, 120);
+        a->setType(type);
+        return a;
+    };
+    const auto rounded = [] {
+        auto r = std::make_shared<Rectangle>(10, 20, 100, 60);
+        r->setArcWidth(40);
+        r->setArcHeight(30);
+        return r;
+    };
+    const auto svg = [] {
+        auto s = std::make_shared<SVGPath>();
+        s->setContent("M 0 0 Q 50 -60 100 0 L 50 50 Z");
+        return s;
+    };
+    const auto path = [] { return std::make_shared<Path>(std::make_shared<MoveTo>(0, 0), std::make_shared<CubicCurveTo>(40, -60, 80, 60, 120, 0), std::make_shared<LineTo>(60, 40)); };
+    struct Case
+    {
+        const char* name;
+        std::shared_ptr<Shape> shape;
+        bool stroked;
+        std::array<double, 4> turned, sheared, rotated; // setRotate(30), a Shear(0.4, 0.2), a Rotate(-50, 10, 20)
+    };
+    const std::vector<Case> cases{
+        {"open arc", arc(ArcType::OPEN), false, {10.469594, 5.011994, 84.121178, 58.991119}, {16.323883, 27.688992, 105.953430, 33.326714}, {14.376489, -41.202354, 72.697632, 72.658371}},
+        {"round arc", arc(ArcType::ROUND), false, {13.034745, 5.699324, 84.121185, 58.991119}, {16.323883, 27.688992, 105.953430, 33.326714}, {14.376489, -41.202354, 72.697632, 72.658371}},
+        {"quad curve", std::make_shared<QuadCurve>(0, 0, 60, -80, 120, 0), false, {-1.961524, -43.815701, 103.923050, 71.136208}, {0, -28.9, 120, 52.900002}, {-15.958949, -77.410545, 81.344696, 92.215240}},
+        {"path", path(), false, {13.708349, -33.797264, 103.923050, 70.633003}, {0, -12.691879, 120, 64.691879}, {-14.102806, -77.120644, 81.842598, 91.925339}},
+        {"polygon", std::make_shared<Polygon>(0, 0, 100, 20, 40, 70), false, {23.839746, -20.310888, 76.961525, 80.621780}, {0, 0, 108, 78}, {-11.748765, -48.944000, 79.599648, 78.102051}},
+        {"rounded rectangle", rounded(), false, {7.639846, 5.615211, 104.720299, 88.769577}, {23.113890, 25.471983, 113.772217, 73.056030}, {17.103693, -49.746433, 96.034042, 101.455681}},
+        {"svg path", svg(), false, {11.698730, -30.655083, 86.602539, 75.296097}, {0, -20.833334, 100, 80.833336}, {-13.827445, -61.800663, 72.520279, 76.605354}},
+        {"text", std::make_shared<cnaui::scene::text::Text>(10, 30, "Hello"), false, {8.424074, 10.709141, 36.102531, 29.580742}, {17.173243, 19.933105, 39.003807, 21.722950}, {8.416667, -6.570262, 32.772697, 34.968872}},
+        {"open arc, stroke 6", arc(ArcType::OPEN), true, {7.231521, 1.572234, 91.461838, 66.290710}, {11.294465, 24.129515, 115.937805, 41.445229}, {10.434991, -44.702457, 80.338547, 80.099976}},
+        {"chord arc, stroke 6", arc(ArcType::CHORD), true, {0.576293, 2.350084, 98.120872, 69.234779}, {7.185225, 24.129515, 123.326965, 42.215500}, {9.429762, -44.702457, 84.931984, 85.339050}},
+        {"round arc, stroke 6", arc(ArcType::ROUND), true, {6.482091, 2.558371, 94.594299, 67.424873}, {9.367296, 24.129515, 119.485168, 40.529800}, {9.963555, -44.702457, 82.582458, 82.047058}},
+        {"polygon, stroke 6", std::make_shared<Polygon>(0, 0, 100, 20, 40, 70), true, {20.472170, -27.607454, 87.670059, 91.792038}, {-8.068664, -5.909374, 122.623962, 88.839523}, {-19.268816, -55.707134, 90.640968, 88.954453}},
+        {"polyline, stroke 6", std::make_shared<Polyline>(0, 0, 100, 20, 40, 70), true, {19.853682, -25.800613, 88.529007, 89.322716}, {-4.265429, -4.500769, 118.820724, 87.149170}, {-16.465702, -55.707134, 87.837860, 88.375351}},
+        {"line, stroke 6", std::make_shared<Line>(0, 0, 100, 40), true, {11.985947, -27.033291, 76.028107, 94.066589}, {-3.731099, -4.733854, 123.462204, 69.467712}, {-16.310297, -40.649780, 104.043602, 60.016006}},
+        {"quad curve, stroke 6", std::make_shared<QuadCurve>(0, 0, 60, -80, 120, 0), true, {-6.098830, -47.331680, 112.197662, 78.569878}, {-4.46, -32.622017, 129.399994, 61.202019}, {-19.501465, -80.910324, 88.546547, 99.818077}},
+        {"path, stroke 6", path(), true, {9.925398, -38.894344, 123.717773, 77.654411}, {-4.327432, -16.262108, 131.317429, 72.755951}, {-17.605669, -92.859489, 88.848320, 111.885948}},
+        {"rounded rectangle, stroke 6", rounded(), true, {4.109341, 2.128439, 111.781311, 95.743126}, {19.355295, 21.927582, 121.289436, 80.144836}, {13.596702, -53.270969, 103.048027, 108.504753}},
+        {"svg path, stroke 6", svg(), true, {7.902541, -34.160805, 94.632141, 83.059296}, {-4.484901, -24.563774, 109.117081, 89.306419}, {-17.358932, -65.300659, 79.801819, 83.832710}},
+    };
+    const auto check = [](const Case& c, const char* how, const Bounds& b, const std::array<double, 4>& expected) {
+        // Within float precision; along curves with a stroke JavaFX's outline reaches up to a fifth of a unit farther.
+        const bool curved = c.stroked && (std::string_view(c.name).find("curve") != std::string_view::npos || std::string_view(c.name).find("path") != std::string_view::npos ||
+                                          std::string_view(c.name).find("rounded") != std::string_view::npos);
+        const double within = curved ? 0.2 : 1e-3;
+        const double got[] = {b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight()};
+        for (int k = 0; k < 4; ++k)
+            EXPECT_NEAR(got[k], expected[static_cast<std::size_t>(k)], within) << c.name << ", " << how << ", value " << k;
+    };
+    for (const Case& c : cases)
+    {
+        Shape& s = *c.shape;
+        s.setFill(Color::GRAY);
+        if (c.stroked)
+        {
+            s.setStroke(Color::BLACK);
+            s.setStrokeWidth(6);
+        }
+        else
+            s.setStroke(cnaui::scene::paint::Paint());
+        s.setRotate(30);
+        check(c, "turned", s.getBoundsInParent(), c.turned);
+        s.setRotate(0);
+        s.getTransforms().setAll(transform::Transform::shear(0.4, 0.2));
+        check(c, "sheared", s.getBoundsInParent(), c.sheared);
+        s.getTransforms().setAll(transform::Transform::rotate(-50, 10, 20));
+        check(c, "rotated", s.getBoundsInParent(), c.rotated);
+    }
+    // A line without a stroke draws nothing and has no bounds.
+    Line line(0, 0, 100, 40);
+    line.setStroke(cnaui::scene::paint::Paint());
+    EXPECT_TRUE(line.getLayoutBounds().isEmpty());
+    line.setRotate(30);
+    EXPECT_TRUE(line.getBoundsInParent().isEmpty());
 }

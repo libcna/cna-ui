@@ -237,7 +237,6 @@ Behaviour and structure:
 - CSS properties that are not read yet: those of `Pagination`, the label and the rectangle of `ColorPicker`, the
   animations of progress bars and tabs, `-fx-opaque-insets`.
 - `Node::toString()` of shapes and texts lacks the geometry that JavaFX writes.
-- The bounds in the parent of a rotated arc, curve or path are those of the turned box; JavaFX turns the outline.
 - The lines of `GridPane.setGridLinesVisible(true)` lie as in JavaFX but are blue; JavaFX draws them grey (136 on a
   background of 244), seen in the GridPane sample of Ensemble8.
 - A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run

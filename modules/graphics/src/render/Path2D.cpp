@@ -206,15 +206,29 @@ namespace cnaui::detail
 
     Bounds Path2D::strokeBounds(double width, scene::shape::StrokeLineCap cap, scene::shape::StrokeLineJoin join, double miterLimit) const
     {
+        return strokeBounds(width, cap, join, miterLimit, Matrix());
+    }
+
+    Bounds Path2D::strokeBounds(double width, scene::shape::StrokeLineCap cap, scene::shape::StrokeLineJoin join, double miterLimit, const Matrix& transform) const
+    {
         using scene::shape::StrokeLineCap;
         using scene::shape::StrokeLineJoin;
         const double half = width / 2;
         double minX = std::numeric_limits<double>::infinity(), minY = minX, maxX = -minX, maxY = -minX;
-        const auto add = [&](Point2D q) {
+        const auto put = [&](Point2D q) {
             minX = std::min(minX, q.getX());
             minY = std::min(minY, q.getY());
             maxX = std::max(maxX, q.getX());
             maxY = std::max(maxY, q.getY());
+        };
+        const auto add = [&](Point2D q) { put(transform.transform(q)); };
+        // A round end or corner: a circle of half the width, which the transform makes an ellipse reaching as far as the
+        // lengths of the rows of its linear part.
+        const double reachX = half * std::hypot(transform.getMxx(), transform.getMxy()), reachY = half * std::hypot(transform.getMyx(), transform.getMyy());
+        const auto addRound = [&](Point2D centre) {
+            const Point2D there = transform.transform(centre);
+            put(there + Point2D(reachX, reachY));
+            put(there - Point2D(reachX, reachY));
         };
         const auto normal = [](Point2D d) { return Point2D(-d.getY(), d.getX()); };
         const auto subpath = [&](const std::vector<Piece>& pieces, bool closed) {
@@ -244,8 +258,7 @@ namespace cnaui::detail
                     return;
                 if (join == StrokeLineJoin::ROUND)
                 {
-                    add(vertex + Point2D(half, half));
-                    add(vertex - Point2D(half, half));
+                    addRound(vertex);
                     return;
                 }
                 if (join != StrokeLineJoin::MITER)
@@ -269,10 +282,7 @@ namespace cnaui::detail
             // the ends
             const auto end = [&](Point2D point, Point2D outward) {
                 if (cap == StrokeLineCap::ROUND)
-                {
-                    add(point + Point2D(half, half));
-                    add(point - Point2D(half, half));
-                }
+                    addRound(point);
                 else if (cap == StrokeLineCap::SQUARE)
                 {
                     const Point2D n = normal(outward) * half, ahead = point + outward * half;

@@ -172,8 +172,10 @@ page describes what is different although the name is the same.
   unit beyond the stroke for all but rectangles, circles, ellipses and lines, worked out from the curves (`ShapeBoundsLab2`: within
   float precision). Shapes made by `Shape.union`, `intersect` and `subtract` are outlines of straight pieces in CNAUI, where JavaFX
   keeps curves: their stroked bounds differ by up to half a unit at sharp corners, where their miters point otherwise.
-  The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those
-  of an arc, a curve or a path are still those of the turned box, which is larger where the shape is round.
+  The bounds in the parent of a shape that is rotated or sheared are those of its turned outline with its stroke, as in JavaFX
+  (`TurnedOutlineLab`, `TurnedShapesHaveTheBoundsOfTheirTurnedOutlineLikeJavaFX`): within float precision for arcs, polygons,
+  lines and outlines without a stroke; where a stroke follows a curve, JavaFX's reaches up to a fifth of a unit farther. A
+  text and a rectangle with square corners are their boxes turned, also as in JavaFX; a line without a stroke has no bounds.
 - **Sliders and axes.** The marks and numbers of a `Slider` are a `NumberAxis`, its first child while they are shown, and
   the slider's parts stand where JavaFX 21 puts them (`SliderTickLab`, `SliderPlaceLab`). An axis shows its tick labels by the
   rule JavaFX follows (`SliderLabelsLab`, `SliderLabels2Lab`, `SliderLabels3Lab`): where all labels together are longer than

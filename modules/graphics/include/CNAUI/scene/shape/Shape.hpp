@@ -57,7 +57,7 @@ namespace cnaui::scene::shape
         [[nodiscard]] Bounds computeLayoutBounds() const override;
 
     public:
-        /// A circle and an ellipse stay round when they are turned; other shapes are their boxes.
+        /// Turned or sheared, the outline is turned with its stroke, as in JavaFX; a text is its box turned.
         [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
 
     protected:

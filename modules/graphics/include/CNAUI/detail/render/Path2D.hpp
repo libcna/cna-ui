@@ -48,6 +48,10 @@ namespace cnaui::detail
         /// The box around all that a centred stroke of @p width reaches, with its caps, joins and miter limit, worked out
         /// from the curves themselves (their exact directions at ends and corners), without dashes.
         [[nodiscard]] Bounds strokeBounds(double width, scene::shape::StrokeLineCap cap, scene::shape::StrokeLineJoin join, double miterLimit) const;
+        /// The same for the stroke drawn here and then taken elsewhere by the 2D transform @p transform: the box there around
+        /// what it reaches.
+        [[nodiscard]] Bounds strokeBounds(double width, scene::shape::StrokeLineCap cap, scene::shape::StrokeLineJoin join, double miterLimit,
+                                          const Matrix& transform) const;
         [[nodiscard]] bool contains(double x, double y, bool evenOdd = false) const;
 
         /// Transforms and approximates the curves within @p tolerance units of the target space.
