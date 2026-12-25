@@ -162,8 +162,14 @@ namespace cnaui::stage
         const auto fit = [](double pref, double low, double high) { return std::ceil(std::max(low, std::min(pref, high)) - 1e-6); };
         // A root that cannot be resized reaches to the far edges of its bounds in its parent (JavaFX 21, GroupRootSizeLab).
         const auto reach = root.getBoundsInParent();
-        const double w = root.isResizable() ? fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1)) : std::max(0.0, std::ceil(reach.getMaxX() - 1e-6));
-        const double h = root.isResizable() ? fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1)) : std::max(0.0, std::ceil(reach.getMaxY() - 1e-6));
+        // A size the scene was made with stays, as in JavaFX 21 (the book's TextCentering: a scene of 200 x 50 around a
+        // smaller group keeps its size).
+        const double w = attachedScene_->getUserWidth() >= 0 ? attachedScene_->getUserWidth()
+                         : root.isResizable() ? fit(root.prefWidth(-1), root.minWidth(-1), root.maxWidth(-1))
+                                              : std::max(0.0, std::ceil(reach.getMaxX() - 1e-6));
+        const double h = attachedScene_->getUserHeight() >= 0 ? attachedScene_->getUserHeight()
+                         : root.isResizable() ? fit(root.prefHeight(root.getContentBias() ? w : -1), root.minHeight(-1), root.maxHeight(-1))
+                                              : std::max(0.0, std::ceil(reach.getMaxY() - 1e-6));
         const auto frame = detail::UiHost::frameInsets(*this);
         resizing_ = true;
         width_.store(w + frame.getLeft() + frame.getRight());

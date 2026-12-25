@@ -8,6 +8,7 @@
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
 #include "CNAUI/scene/image/ImageView.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
 #include "CNAUI/scene/shape/Line.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
@@ -430,4 +431,32 @@ TEST(ShapesLikeJavaFX, Transforms)
     Rectangle clipped(0, 0, 100, 50);
     clipped.setClip(std::make_shared<Circle>(0, 0, 30));
     EXPECT_EQ(both(clipped), "layout 0,0 100x50 | parent 0,0 30x30");
+}
+
+TEST(Shapes, StrokedBoundsOfArcsAndLinesLikeJavaFX)
+{
+    // tools/javafx-probes/ShapeBoundsLab2, the shapes of the book's ArcTest and LineTest (JavaFX computes in floats).
+    using cnaui::scene::shape::Arc;
+    using cnaui::scene::shape::ArcType;
+    using cnaui::scene::shape::Line;
+    const auto near = [](const cnaui::geometry::Bounds& b, double x, double y, double w, double h, const char* what) {
+        EXPECT_NEAR(b.getMinX(), x, 1e-5) << what;
+        EXPECT_NEAR(b.getMinY(), y, 1e-5) << what;
+        EXPECT_NEAR(b.getWidth(), w, 1e-5) << what;
+        EXPECT_NEAR(b.getHeight(), h, 1e-5) << what;
+    };
+    for (const auto type : {ArcType::OPEN, ArcType::CHORD, ArcType::ROUND})
+    {
+        Arc arc(0, 0, 50, 100, 0, 90);
+        arc.setType(type);
+        near(arc.getLayoutBounds(), type == ArcType::ROUND ? 0 : 3.0616168932349032E-15, -100, 50, 100, "without a stroke");
+        arc.setStroke(cnaui::scene::paint::Color::BLACK);
+        if (type == ArcType::CHORD)
+            near(arc.getLayoutBounds(), -1.30902099609375, -101, 52.30902099609375, 103.61803436279297, "CHORD");
+        else
+            near(arc.getLayoutBounds(), -1, -101, 52, 102, type == ArcType::OPEN ? "OPEN" : "ROUND");
+    }
+    near(Line().getLayoutBounds(), -0.7071067690849304, -0.7071067690849304, 1.4142135381698608, 1.4142135381698608, "a line of no length");
+    Line level(0, 0, 50, 0);
+    near(level.getLayoutBounds(), -0.5, -0.5, 51, 1, "a level line");
 }

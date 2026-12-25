@@ -203,6 +203,9 @@ namespace cnaui::scene
         [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
         /// @internal The innermost node at a point that is not disabled.
         [[nodiscard]] Node* pickNode(geometry::Point2D p) const { return pick(p); }
+        /// @internal The width and height the scene was made with; negative where they follow the root.
+        [[nodiscard]] double getUserWidth() const { return userWidth_; }
+        [[nodiscard]] double getUserHeight() const { return userHeight_; }
         /// @internal What a pointer at @p p has below it.
         [[nodiscard]] input::PickResult pickResult(geometry::Point2D p) const;
         /// @internal Where in the scene a ray through @p p meets what is below it, when the scene is picked along rays.
@@ -295,6 +298,7 @@ namespace cnaui::scene
         std::map<std::string, std::any> properties_;
         cnaui::detail::ListenerList<> preLayout_, postLayout_;
         double requestedWidth_, requestedHeight_;
+        const double userWidth_, userHeight_; ///< as made: negative for a size that follows the root
 
         bool frameNeeded_ = true;
         bool focusCheckNeeded_ = false;

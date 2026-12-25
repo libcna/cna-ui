@@ -116,9 +116,11 @@ namespace cnaui::scene::shape
             const double x1 = std::min(line->getStartX(), line->getEndX()), x2 = std::max(line->getStartX(), line->getEndX());
             const double y1 = std::min(line->getStartY(), line->getEndY()), y2 = std::max(line->getStartY(), line->getEndY());
             const double half = getStrokeWidth() / 2, ends = getStrokeLineCap() == StrokeLineCap::BUTT ? 0 : half;
-            if (y1 == y2)
+            // A line of no length counts as slanted, as in JavaFX 21 (tools/javafx-probes/ShapeBoundsLab2).
+            const bool point = x1 == x2 && y1 == y2;
+            if (y1 == y2 && !point)
                 return {x1 - ends, y1 - half, x2 - x1 + 2 * ends, 2 * half};
-            if (x1 == x2)
+            if (x1 == x2 && !point)
                 return {x1 - half, y1 - ends, 2 * half, y2 - y1 + 2 * ends};
             const double room = getStrokeLineCap() == StrokeLineCap::SQUARE ? half * std::numbers::sqrt2 : half;
             return {x1 - room, y1 - room, x2 - x1 + 2 * room, y2 - y1 + 2 * room};
@@ -127,16 +129,11 @@ namespace cnaui::scene::shape
             return box;
         if (path().isRect() || dynamic_cast<const Rectangle*>(this) != nullptr || dynamic_cast<const Circle*>(this) != nullptr || dynamic_cast<const Ellipse*>(this) != nullptr)
             return box.expanded(reach);
-        // Another outline: as far as its stroke really reaches with its caps and corners, and half a unit more.
-        auto style = strokeStyle();
-        style.dashes.clear();
-        if (style.type == StrokeType::OUTSIDE)
-            style.width *= 2;
-        Bounds result = box;
-        for (const auto& outline : detail::strokeOutline(path().flatten(transform::Matrix(), 0.0005), style))
-            for (const auto& p : outline.points)
-                result = result.united(Bounds(p.getX(), p.getY(), 0, 0));
-        return result.expanded(0.5);
+        // Another outline: as far as its stroke really reaches with its caps and corners, and half a unit more, worked
+        // out from the curves (tools/javafx-probes/ShapeBoundsLab2: arcs with a stroke within float precision).
+        const auto style = strokeStyle();
+        const double width = style.type == StrokeType::OUTSIDE ? style.width * 2 : style.width;
+        return box.united(path().strokeBounds(width, style.cap, style.join, style.miterLimit)).expanded(0.5);
     }
 
     struct Shape::Combination

@@ -1,0 +1,10 @@
+default: Font[name=System Regular, family=System, style=Regular, size=13.0]
+new Text(): Font[name=System Regular, family=System, style=Regular, size=13.0]
+Arial 12: Font[name=System Regular, family=System, style=Regular, size=12.0]
+Arial BLACK 12: Font[name=System Bold, family=System, style=Bold, size=12.0]
+Arial THIN ITALIC 12: Font[name=System Italic, family=System, style=Italic, size=12.0]
+DejaVu Sans BOLD 14.5: Font[name=DejaVu Sans Bold, family=DejaVu Sans, style=Bold, size=14.5]
+System BOLD ITALIC 13: Font[name=System Bold Italic, family=System, style=Bold Italic, size=13.0]
+no such family 20: Font[name=System Regular, family=System, style=Regular, size=20.0]
+loadFont(no such file): null
+loadFont(dejavu): Font[name=DejaVu Sans, family=DejaVu Sans, style=Book, size=16.0]

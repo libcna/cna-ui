@@ -39,7 +39,7 @@ namespace cnaui::scene
         : styleEngine_(std::make_unique<detail::StyleEngine>(*this)), root_(this, "root", std::move(root), [this] { rootChanged(); }),
           fill_(this, "fill", fill, [this] { requestFrame(); }), cursor_(this, "cursor", Cursor()), width_(this, "width", std::max(0.0, width)),
           height_(this, "height", std::max(0.0, height)), window_(this, "window", nullptr), focusOwner_(this, "focusOwner", nullptr), requestedWidth_(width),
-          requestedHeight_(height)
+          requestedHeight_(height), userWidth_(width), userHeight_(height)
     {
         if (!getRoot())
             throw std::invalid_argument("Root cannot be null"); // NullPointerException in JavaFX

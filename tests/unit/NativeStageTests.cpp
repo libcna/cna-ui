@@ -6,7 +6,9 @@
 
 #include "CNAUI/detail/UiHost.hpp"
 #include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/input/Clipboard.hpp"
 #include "CNAUI/scene/input/DragEvent.hpp"
@@ -573,4 +575,26 @@ TEST_F(NativeStages, NodesHaveTheirSizesAfterShowLikeJavaFX)
     primary.sizeToScene();
     EXPECT_EQ(button->getWidth(), 80);
     EXPECT_EQ(button->getHeight(), 40);
+}
+
+// JavaFX 21 (tools/javafx-probes/SizeToSceneLab, the book's TextCentering): sizeToScene() keeps the size a scene was
+// made with and follows the root only where none was given.
+TEST_F(NativeStages, SizeToSceneKeepsTheSizeOfTheSceneLikeJavaFX)
+{
+    const std::pair<double, double> made[] = {{200, 50}, {200, -1}, {-1, -1}};
+    const std::pair<double, double> expected[] = {{200, 50}, {200, 40}, {100, 40}};
+    primary.setScene(std::make_shared<scene::Scene>(std::make_shared<scene::Group>()));
+    primary.show();
+    for (std::size_t i = 0; i < std::size(made); ++i)
+    {
+        auto scene = std::make_shared<scene::Scene>(std::make_shared<scene::Group>(std::make_shared<scene::shape::Rectangle>(100, 40)), made[i].first, made[i].second);
+        Stage window; // a new one each time, as in the lab
+        window.setScene(scene);
+        window.show();
+        EXPECT_EQ(scene->getWidth(), expected[i].first) << i;
+        EXPECT_EQ(scene->getHeight(), expected[i].second) << i;
+        window.sizeToScene();
+        EXPECT_EQ(scene->getWidth(), expected[i].first) << i;
+        EXPECT_EQ(scene->getHeight(), expected[i].second) << i;
+    }
 }

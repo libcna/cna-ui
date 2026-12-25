@@ -87,6 +87,9 @@ namespace cnaui::scene::text
         [[nodiscard]] std::string getName() const;
         [[nodiscard]] std::string getStyle() const;
         [[nodiscard]] double getSize() const { return size_; }
+        /// As JavaFX 21 writes it (tools/javafx-probes/FontTextLab): Font[name=System Regular, family=System, style=Regular,
+        /// size=13.0].
+        [[nodiscard]] std::string toString() const;
         [[nodiscard]] FontWeight getWeight() const { return weight_; }
         [[nodiscard]] FontPosture getPosture() const { return posture_; }
         friend bool operator==(const Font& a, const Font& b) = default;

@@ -11,6 +11,8 @@
 #include "BundledFonts.hpp"
 #include "CNAUI/scene/text/Font.hpp"
 
+#include "CNAUI/detail/JavaFormat.hpp"
+
 namespace cnaui::detail
 {
     namespace
@@ -278,6 +280,11 @@ namespace cnaui::scene::text
     std::vector<std::string> Font::getFontNames() { return detail::FontDatabase::instance().names({}); }
     std::vector<std::string> Font::getFontNames(const std::string& family) { return detail::FontDatabase::instance().names(family); }
     /// A logical family has the name and the styles of JavaFX: "System Regular", "Serif Bold Italic".
+    std::string Font::toString() const
+    {
+        return "Font[name=" + getName() + ", family=" + getFamily() + ", style=" + getStyle() + ", size=" + detail::javaText(getSize()) + "]";
+    }
+
     std::string Font::getName() const { return logical(family_) ? family_ + " " + getStyle() : detail::fullName(*face_); }
     std::optional<FontWeight> FontWeight::findByName(std::string_view name)
     {

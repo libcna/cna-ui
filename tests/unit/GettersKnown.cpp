@@ -12,8 +12,9 @@ const std::map<std::string, std::string>& cnaui::test::GettersLikeJavaFX::known(
         {"ListView baselineOffset", "-Infinity"},
         // The font of the tests is another one than that of JavaFX.
         {"Text baselineOffset", "12.06689453125"},
-        // A line without a length is as high as its stroke is wide; JavaFX tells the diagonal of that square.
-        {"Line baselineOffset", "1.0"},
+        // A line without a length is as high as the diagonal of the square of its stroke, as in JavaFX, which computes
+        // it in floats (1.4142135381698608).
+        {"Line baselineOffset", "1.4142135623730951"},
         // The text field inside has the focus, not the control around it.
         {"DatePicker focusTraversable", "false"},
         {"Spinner focusTraversable", "false"},

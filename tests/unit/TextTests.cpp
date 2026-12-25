@@ -184,6 +184,11 @@ TEST(Fonts, NamesOfFonts)
     EXPECT_EQ(names3(Font::font("No Such Family", 13)), "System | System Regular | Regular");
     EXPECT_EQ(names3(Font("DejaVu Sans Bold", 13)), "DejaVu Sans | DejaVu Sans Bold | Bold");
     EXPECT_EQ(names3(Font("Nothing", 13)), "System | System Regular | Regular");
+    // FontTextLab: as JavaFX 21 writes a font (Arial is not on the machine there or here)
+    EXPECT_EQ(Font().toString(), "Font[name=System Regular, family=System, style=Regular, size=13.0]");
+    EXPECT_EQ(Font::font("Arial", 12).toString(), "Font[name=System Regular, family=System, style=Regular, size=12.0]");
+    EXPECT_EQ(Font::font("DejaVu Sans", FontWeight::BOLD, 14.5).toString(), "Font[name=DejaVu Sans Bold, family=DejaVu Sans, style=Bold, size=14.5]");
+    EXPECT_EQ(Font::font("System", FontWeight::BOLD, FontPosture::ITALIC, 13).toString(), "Font[name=System Bold Italic, family=System, style=Bold Italic, size=13.0]");
     const auto names = Font::getFontNames("DejaVu Sans");
     EXPECT_NE(std::ranges::find(names, "DejaVu Sans Bold"), names.end());
     EXPECT_NE(std::ranges::find(names, "DejaVu Sans"), names.end());

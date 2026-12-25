@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/render/Path2D.hpp"
+#include <limits>
 
 #include <algorithm>
 #include <cmath>
@@ -156,6 +157,171 @@ namespace cnaui::detail
         for (const auto& p : other.points_)
             points_.push_back(transform.transform(p));
         start_ = transform.transform(other.start_);
+    }
+
+    namespace
+    {
+        /// One piece of an outline: a line (two points), a quadratic (three) or a cubic curve (four).
+        struct Piece
+        {
+            std::vector<Point2D> p;
+            [[nodiscard]] Point2D at(double t) const
+            {
+                const double u = 1 - t;
+                if (p.size() == 2)
+                    return p[0] * u + p[1] * t;
+                if (p.size() == 3)
+                    return p[0] * (u * u) + p[1] * (2 * u * t) + p[2] * (t * t);
+                return p[0] * (u * u * u) + p[1] * (3 * u * u * t) + p[2] * (3 * u * t * t) + p[3] * (t * t * t);
+            }
+            /// The direction at t, of length 1; where the derivative vanishes, towards the next point that differs.
+            [[nodiscard]] Point2D direction(double t) const
+            {
+                const double u = 1 - t;
+                Point2D d;
+                if (p.size() == 2)
+                    d = p[1] - p[0];
+                else if (p.size() == 3)
+                    d = (p[1] - p[0]) * (2 * u) + (p[2] - p[1]) * (2 * t);
+                else
+                    d = (p[1] - p[0]) * (3 * u * u) + (p[2] - p[1]) * (6 * u * t) + (p[3] - p[2]) * (3 * t * t);
+                if (d.magnitude() < 1e-12)
+                {
+                    if (t < 0.5)
+                        for (std::size_t i = 1; i < p.size() && d.magnitude() < 1e-12; ++i)
+                            d = p[i] - p[0];
+                    else
+                        for (std::size_t i = p.size() - 1; i-- > 0 && d.magnitude() < 1e-12;)
+                            d = p.back() - p[i];
+                }
+                const double length = d.magnitude();
+                return length > 0 ? d * (1 / length) : Point2D();
+            }
+            [[nodiscard]] bool degenerate() const
+            {
+                return std::ranges::all_of(p, [&](const Point2D& q) { return (q - p[0]).magnitude() < 1e-12; });
+            }
+        };
+    }
+
+    Bounds Path2D::strokeBounds(double width, scene::shape::StrokeLineCap cap, scene::shape::StrokeLineJoin join, double miterLimit) const
+    {
+        using scene::shape::StrokeLineCap;
+        using scene::shape::StrokeLineJoin;
+        const double half = width / 2;
+        double minX = std::numeric_limits<double>::infinity(), minY = minX, maxX = -minX, maxY = -minX;
+        const auto add = [&](Point2D q) {
+            minX = std::min(minX, q.getX());
+            minY = std::min(minY, q.getY());
+            maxX = std::max(maxX, q.getX());
+            maxY = std::max(maxY, q.getY());
+        };
+        const auto normal = [](Point2D d) { return Point2D(-d.getY(), d.getX()); };
+        const auto subpath = [&](const std::vector<Piece>& pieces, bool closed) {
+            std::vector<const Piece*> real;
+            for (const auto& piece : pieces)
+                if (!piece.degenerate())
+                    real.push_back(&piece);
+            if (real.empty())
+                return;
+            // the body: the curve moved by half the width to both sides, finely sampled
+            for (const Piece* piece : real)
+            {
+                const int samples = piece->p.size() == 2 ? 1 : 256;
+                for (int i = 0; i <= samples; ++i)
+                {
+                    const double t = static_cast<double>(i) / samples;
+                    const Point2D q = piece->at(t), n = normal(piece->direction(t)) * half;
+                    add(q + n);
+                    add(q - n);
+                }
+            }
+            // the corners
+            const auto corner = [&](const Piece& in, const Piece& out) {
+                const Point2D vertex = out.p.front(), a = in.direction(1), b = out.direction(0);
+                const double turn = a.getX() * b.getY() - a.getY() * b.getX(), along = a.getX() * b.getX() + a.getY() * b.getY();
+                if (std::abs(turn) < 1e-12 && along > 0)
+                    return;
+                if (join == StrokeLineJoin::ROUND)
+                {
+                    add(vertex + Point2D(half, half));
+                    add(vertex - Point2D(half, half));
+                    return;
+                }
+                if (join != StrokeLineJoin::MITER)
+                    return; // a bevel reaches no farther than the body
+                // the outer side of the turn
+                const double side = turn > 0 ? -1 : 1;
+                const Point2D na = normal(a) * side, nb = normal(b) * side;
+                const Point2D sum = na + nb;
+                const double cosHalf = sum.magnitude() / 2; // cos of half the angle between the normals = sin of half the inner angle
+                if (cosHalf <= 1e-12 || 1 / cosHalf > miterLimit)
+                    return;
+                add(vertex + sum * (1 / sum.magnitude()) * (half / cosHalf));
+            };
+            for (std::size_t i = 1; i < real.size(); ++i)
+                corner(*real[i - 1], *real[i]);
+            if (closed)
+            {
+                corner(*real.back(), *real.front());
+                return;
+            }
+            // the ends
+            const auto end = [&](Point2D point, Point2D outward) {
+                if (cap == StrokeLineCap::ROUND)
+                {
+                    add(point + Point2D(half, half));
+                    add(point - Point2D(half, half));
+                }
+                else if (cap == StrokeLineCap::SQUARE)
+                {
+                    const Point2D n = normal(outward) * half, ahead = point + outward * half;
+                    add(ahead + n);
+                    add(ahead - n);
+                }
+            };
+            end(real.front()->p.front(), real.front()->direction(0) * -1);
+            end(real.back()->p.back(), real.back()->direction(1));
+        };
+        std::vector<Piece> pieces;
+        Point2D current, start;
+        std::size_t k = 0;
+        for (const Command command : commands_)
+        {
+            switch (command)
+            {
+            case Command::Move:
+                subpath(pieces, false);
+                pieces.clear();
+                current = start = points_[k++];
+                break;
+            case Command::Line:
+                pieces.push_back({{current, points_[k]}});
+                current = points_[k++];
+                break;
+            case Command::Quad:
+                pieces.push_back({{current, points_[k], points_[k + 1]}});
+                current = points_[k + 1];
+                k += 2;
+                break;
+            case Command::Cubic:
+                pieces.push_back({{current, points_[k], points_[k + 1], points_[k + 2]}});
+                current = points_[k + 2];
+                k += 3;
+                break;
+            case Command::Close:
+                if ((current - start).magnitude() > 1e-12)
+                    pieces.push_back({{current, start}});
+                subpath(pieces, true);
+                pieces.clear();
+                current = start;
+                break;
+            }
+        }
+        subpath(pieces, false);
+        if (minX > maxX)
+            return {};
+        return {minX, minY, maxX - minX, maxY - minY};
     }
 
     std::vector<Path2D::Polyline> Path2D::flatten(const Matrix& transform, double tolerance) const

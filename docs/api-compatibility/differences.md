@@ -146,7 +146,9 @@ page describes what is different although the name is the same.
   (`tools/javafx-probes/ScaledNormalLab`), and the book's Tetrahedron, scaled (10, 20, 10) under a point light, is lighter
   in JavaFX (`TetraLab`). Shapes scaled evenly or not at all are lit as in JavaFX.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
-  unit beyond the stroke for all but rectangles, circles, ellipses and lines; for a curve with a stroke a tenth of a unit may differ.
+  unit beyond the stroke for all but rectangles, circles, ellipses and lines, worked out from the curves (`ShapeBoundsLab2`: within
+  float precision). Shapes made by `Shape.union`, `intersect` and `subtract` are outlines of straight pieces in CNAUI, where JavaFX
+  keeps curves: their stroked bounds differ by up to half a unit at sharp corners, where their miters point otherwise.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those
   of an arc, a curve or a path are still those of the turned box, which is larger where the shape is round.
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
