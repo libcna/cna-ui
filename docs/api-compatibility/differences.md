@@ -162,8 +162,12 @@ page describes what is different although the name is the same.
   by the shape's transform M. The vectors to the eye and to a point or spot light are taken into the frame by Mᵀ and
   made unit there; the direction of a directional light is taken in by Mᵀ and not made unit again, so that under it a
   shape scaled by 2 is twice as bright, also when scaled evenly. The book's Tetrahedron, scaled (10, 20, 10) under a point
-  light, has JavaFX's colours within 1 (`TetraLab`). Where faces share their normals (one smoothing group), the colours
-  between the corners differ from JavaFX's by up to 21 of 255 at places, as JavaFX interpolates its frames otherwise.
+  light, has JavaFX's colours within 1 (`TetraLab`).
+- **Normals shared by faces at a wide angle** (one smoothing group) light the faces otherwise between their corners: the
+  Tetrahedron with its front faces only differs from JavaFX by up to 39 of 255 at places, also with its scale put into
+  its points (`TetraBakedLab`), and none of averaging the faces' normals by area, unweighted or by angle, nor smoothing
+  only faces with the same texture coordinate at a point, gives JavaFX's colours; what JavaFX does was not found out.
+  Where neighbouring normals are close, as on spheres and cylinders, the pictures are alike.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines, worked out from the curves (`ShapeBoundsLab2`: within
   float precision). Shapes made by `Shape.union`, `intersect` and `subtract` are outlines of straight pieces in CNAUI, where JavaFX
