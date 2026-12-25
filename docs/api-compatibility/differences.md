@@ -400,8 +400,9 @@ page describes what is different although the name is the same.
   `location` (a `std::string`, described with `.field("location", &Controller::location)`) and `resources` before
   `initialize()`. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
   follows later in the file; JavaFX fails there. A property that `${...}` sets is kept equal to the expression, but `isBound()` is
-  false and it can still be set. Not supported: `fx:script`,
-  `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.
+  false and it can still be set. Not supported: `fx:copy` and factories other than those of `FXCollections`. No script runs,
+  as in JavaFX 21 by default (`FxmlScriptLab`): `<?language javascript?>` fails with "JavaScript script engine is disabled.",
+  `fx:script` and a script as an event handler fail with the words of JavaFX.
 - **Drag and drop** works between all windows of the application. Where two of its native windows overlap, the one that was
   used last counts as the upper one. Of other applications only files are received: they arrive as one
   drop at the last known place of the pointer, without `DRAG_OVER` on the way, and nothing can be dragged out. `DRAG_DONE` has no transfer

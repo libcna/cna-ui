@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/fxml/FXMLLoader.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -106,6 +108,17 @@ namespace cnaui::fxml
             for (const auto& instruction : document_.instructions)
                 if (instruction.target == "import")
                     imports_.push_back(instruction.data.substr(0, instruction.data.find_last_not_of(" \t\n\r;") + 1));
+                else if (instruction.target == "language")
+                {
+                    // No script runs, as in JavaFX 21 by default, which refuses a document in JavaScript and lets another
+                    // language pass until a script is met (tools/javafx-probes/FxmlScriptLab).
+                    const auto from = instruction.data.find_first_not_of(" \t\n\r"), to = instruction.data.find_last_not_of(" \t\n\r;");
+                    language_ = from == std::string::npos ? std::string() : instruction.data.substr(from, to - from + 1);
+                    std::string lower = language_;
+                    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                    if (lower == "javascript")
+                        throw LoadException((loader_.location_.empty() ? "FXML" : loader_.location_) + ": JavaScript script engine is disabled.");
+                }
             auto& root = document_.root;
             if (const auto* name = root.attribute("fx:controller"))
                 at(root, [&] { makeController(*name); });
@@ -218,7 +231,7 @@ namespace cnaui::fxml
         {
             const auto& controller = loader_.controller_;
             if (!controller)
-                throw std::invalid_argument("There is no controller for #" + name);
+                throw std::invalid_argument("No controller specified."); // as JavaFX 21 says (FxmlScriptLab)
             const auto method = controller.type().method(name, controller.get());
             if (!method)
                 throw std::invalid_argument("The controller has no method " + name);
@@ -313,8 +326,8 @@ namespace cnaui::fxml
                     found.member->set(found.self, handler(text.substr(1)));
                 else if (text.starts_with('$'))
                     found.member->set(found.self, textValue(text));
-                else
-                    throw std::invalid_argument("Scripts are not supported; use " + name + "=\"#method\"");
+                else // the words of JavaFX 21 (FxmlScriptLab), which runs no scripts either
+                    throw std::invalid_argument("Error resolving " + name + "='" + text + "', either the event handler is not in the Namespace or there is an error in the script.");
             }
             else if (found.member->isList())
             {
@@ -370,6 +383,8 @@ namespace cnaui::fxml
                     fill(e, object, parents);
                     return object;
                 }
+                if (e.name == "fx:script") // JavaFX 21 (FxmlScriptLab)
+                    throw std::invalid_argument(language_.empty() ? "Page language not specified." : "Scripts are not supported (" + language_ + ")");
                 if (e.name.starts_with("fx:"))
                     throw std::invalid_argument("This element is not supported");
                 const auto& type = typeOf(e, e.name, parents);
@@ -585,6 +600,7 @@ namespace cnaui::fxml
         std::vector<std::pair<std::string, const void*>> owning_; ///< fields of the controller that own their object
         XmlDocument document_;
         std::vector<std::string> imports_;
+        std::string language_; ///< of <?language ...?>
         std::vector<std::pair<const XmlElement*, std::function<void()>>> later_;
     };
 

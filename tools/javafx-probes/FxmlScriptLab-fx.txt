@@ -1,0 +1,5 @@
+language javascript: javafx.fxml.LoadException: JavaScript script engine is disabled.|unknown path|
+language groovy: loaded VBox
+fx:script without a language: javafx.fxml.LoadException: Page language not specified.|unknown path:1|
+script handler without a language: javafx.fxml.LoadException: Error resolving onAction='go()', either the event handler is not in the Namespace or there is an error in the script.|unknown path:1|
+handler of a missing controller: javafx.fxml.LoadException: No controller specified.|unknown path:1|

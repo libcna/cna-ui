@@ -355,8 +355,8 @@ TEST_F(Fxml, Errors)
     EXPECT_EQ(has(errorOf("<VBox txt=\"1\"/>"), "no property \"txt\""), "ok");
     EXPECT_EQ(has(errorOf("<VBox spacing=\"wide\"/>"), "not a number"), "ok");
     EXPECT_EQ(has(errorOf("<VBox alignment=\"MIDDLE\"/>"), "not an enumerator"), "ok");
-    EXPECT_EQ(has(errorOf("<Button onAction=\"#go\"/>"), "no controller"), "ok");
-    EXPECT_EQ(has(errorOf("<Button onAction=\"alert(1)\"/>"), "Scripts"), "ok");
+    EXPECT_EQ(has(errorOf("<Button onAction=\"#go\"/>"), "No controller specified."), "ok");
+    EXPECT_EQ(has(errorOf("<Button onAction=\"alert(1)\"/>"), "Error resolving onAction='alert(1)'"), "ok");
     EXPECT_EQ(has(errorOf("<VBox><Insets/></VBox>"), "Cannot convert"), "ok");
     EXPECT_EQ(has(errorOf("<VBox><Label></VBox>"), "</Label> is expected"), "ok");
     EXPECT_EQ(has(errorOf("<Label text=\"$nobody\"/>"), "no \"nobody\""), "ok");
@@ -818,4 +818,30 @@ TEST_F(Fxml, LocationAndResourcesGoIntoFieldsOfTheirNamesLikeJavaFX)
     std::istringstream wrong(IMPORTS + R"(<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="app.SayingHello"><Label fx:id="location"/></VBox>)");
     FXMLLoader failing;
     EXPECT_THROW((void)failing.load<VBox>(wrong), cnaui::fxml::LoadException);
+}
+
+// tools/javafx-probes/FxmlScriptLab: JavaFX 21 runs no scripts, as CNAUI.
+TEST_F(Fxml, ScriptsAreRefusedLikeJavaFX)
+{
+    const std::string imports = "<?import javafx.scene.control.Button?><?import javafx.scene.layout.VBox?>";
+    const auto failure = [](const std::string& document) -> std::string {
+        std::istringstream in(document);
+        FXMLLoader scripted;
+        try
+        {
+            (void)scripted.load<VBox>(in);
+            return "loaded";
+        }
+        catch (const cnaui::fxml::LoadException& e)
+        {
+            return e.what();
+        }
+    };
+    EXPECT_NE(failure("<?language javascript?>" + imports + "<VBox/>").find("JavaScript script engine is disabled."), std::string::npos);
+    EXPECT_EQ(failure("<?language groovy?>" + imports + "<VBox/>"), "loaded");
+    EXPECT_NE(failure(imports + R"(<VBox xmlns:fx="http://javafx.com/fxml"><fx:script>var x = 1;</fx:script></VBox>)").find("Page language not specified."), std::string::npos);
+    EXPECT_NE(failure(imports + R"x(<VBox xmlns:fx="http://javafx.com/fxml"><Button onAction="go()"/></VBox>)x")
+                  .find("Error resolving onAction='go()', either the event handler is not in the Namespace or there is an error in the script."),
+              std::string::npos);
+    EXPECT_NE(failure(imports + R"(<VBox xmlns:fx="http://javafx.com/fxml"><Button onAction="#go"/></VBox>)").find("No controller specified."), std::string::npos);
 }
