@@ -415,8 +415,11 @@ namespace cnaui::scene
         void render(detail::Painter& painter) const;
         /// @internal The same in the coordinates of the node, without its own transforms.
         void renderInPlace(detail::Painter& painter) const;
-        /// @internal The innermost node at a point in the coordinates of the parent.
-        [[nodiscard]] virtual Node* pick(Point2D inParent);
+        /// @internal The innermost node at a point in the coordinates of the parent: pickLocal() of the point in
+        /// this node's coordinates, if the node is visible and not mouse transparent.
+        [[nodiscard]] Node* pick(Point2D inParent);
+        /// @internal The innermost node at a point in the coordinates of this node.
+        [[nodiscard]] virtual Node* pickLocal(Point2D local);
         /// @internal Children in no particular order of ownership; empty for leaves.
         [[nodiscard]] virtual const std::vector<NodePtr>& childNodes() const;
         /// @internal Lays out a scene graph that the node holds without being its parent (the root of a SubScene).

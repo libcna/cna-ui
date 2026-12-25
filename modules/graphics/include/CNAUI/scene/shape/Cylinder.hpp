@@ -22,6 +22,8 @@ namespace cnaui::scene::shape
         [[nodiscard]] int getDivisions() const { return divisions_; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Cylinder"; }
         [[nodiscard]] const detail::MeshGeometry* meshGeometry() const override;
+        /// @internal A cylinder is picked as a cylinder: v grows evenly along the side, the ends are flat (PickLab).
+        [[nodiscard]] std::optional<Intersection> intersect(geometry::Point3D origin, geometry::Point3D direction) const override;
 
     protected:
         [[nodiscard]] Bounds computeLayoutBounds() const override;

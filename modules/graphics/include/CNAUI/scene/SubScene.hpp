@@ -44,7 +44,8 @@ namespace cnaui::scene
         [[nodiscard]] double maxWidth(double) const override { return getWidth(); }
         [[nodiscard]] double maxHeight(double) const override { return getHeight(); }
 
-        [[nodiscard]] Node* pick(Point2D inParent) override;
+        /// @internal Through its camera when it is drawn through it, otherwise flat.
+        [[nodiscard]] Node* pickLocal(Point2D local) override;
         [[nodiscard]] const std::vector<NodePtr>& childNodes() const override { return contents_; }
         void layoutHosted() override;
         void hostedLayoutNeeded() override;

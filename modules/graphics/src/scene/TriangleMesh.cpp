@@ -74,6 +74,7 @@ namespace cnaui::scene::shape
             std::array<int, 3> point, normal, texCoord;
             Vec weighted; // (b - a) × (c - a): its length is twice the area
             int group;
+            int index; // in the faces of the mesh
         };
         std::vector<Face> valid;
         const std::size_t faceCount = faces.size() / static_cast<std::size_t>(faceSize);
@@ -98,6 +99,7 @@ namespace cnaui::scene::shape
             const Vec a = pointAt(face.point[0]), b = pointAt(face.point[1]), c = pointAt(face.point[2]);
             face.weighted = (b - a).cross(c - a);
             face.group = grouped ? groups[f] : -1; // -1: smooth with every face
+            face.index = static_cast<int>(f);
             valid.push_back(face);
         }
         // The faces at each point, for smoothing.
@@ -109,6 +111,7 @@ namespace cnaui::scene::shape
         for (std::size_t f = 0; f < valid.size(); ++f)
         {
             const Face& face = valid[f];
+            geometry_.faceOf.push_back(face.index);
             for (std::size_t c = 0; c < 3; ++c)
             {
                 Vec normal;

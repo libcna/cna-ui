@@ -125,7 +125,10 @@ page describes what is different although the name is the same.
   clip, is painted into a picture by the processor and drawn in space by the device; what is transparent in it hides nothing, as in
   JavaFX. Blend modes of the parents that are gone through are left out. Without a perspective camera or a depth buffer a scene is drawn
   flat, also what JavaFX leaves out for being farther than half the larger side of the scene. A turned `SubScene` cuts its content to
-  the box around it. Picking does not yet go through a perspective camera. A `SubScene` has no `userAgentStylesheet` of its own, and
+  the box around it. A scene drawn through a camera or with anything out of its plane is picked along rays as JavaFX's
+  is (`tests/unit/Pick3DTests.cpp`): the nearest node, its point, distance, face and texture coordinates, and the event at the point
+  it meets; inside such a `SubScene` the node is picked through its camera, but the coordinates of the event are those of a flat
+  pick, and touch points are flat everywhere. A `SubScene` has no `userAgentStylesheet` of its own, and
   selectors of descendants do not reach from outside into it.
 - **3D shapes** (`Box`, `Sphere`, `Cylinder`, `MeshView` with a `TriangleMesh`) have the values, bounds, divisions, texture coordinates,
   culling and lines of JavaFX 21 (`tests/unit/Shape3DTests.cpp`). They are lit per corner by JavaFX's formulas, with large faces divided

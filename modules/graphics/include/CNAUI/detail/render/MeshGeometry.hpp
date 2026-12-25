@@ -20,5 +20,6 @@ namespace cnaui::detail
     {
         std::vector<MeshVertex> vertices;
         std::vector<std::uint32_t> triangles;
+        std::vector<int> faceOf; ///< for each triangle the face of a TriangleMesh it is; empty for the other shapes
     };
 }

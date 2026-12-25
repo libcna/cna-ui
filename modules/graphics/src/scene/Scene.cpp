@@ -263,10 +263,38 @@ namespace cnaui::scene
 
     Node* Scene::pick(Point2D p) const
     {
-        Node* node = attachedRoot_->pick(p);
+        Node* node = SpaceRenderer::picksInSpace(*attachedRoot_, getCamera().get(), depthBuffer_)
+                         ? SpaceRenderer::pick(*attachedRoot_, getCamera().get(), getWidth(), getHeight(), p).node
+                         : attachedRoot_->pick(p);
         while (node != nullptr && node->isDisabled())
             node = node->getParent();
         return node;
+    }
+
+    input::PickResult Scene::pickResult(Point2D p) const
+    {
+        if (!SpaceRenderer::picksInSpace(*attachedRoot_, getCamera().get(), depthBuffer_))
+        {
+            Node* node = pick(p);
+            return {node, node != nullptr ? node->sceneToLocal(p, true) : p};
+        }
+        const auto hit = SpaceRenderer::pick(*attachedRoot_, getCamera().get(), getWidth(), getHeight(), p);
+        Node* node = hit.node;
+        while (node != nullptr && node->isDisabled())
+            node = node->getParent();
+        if (node != hit.node && node != nullptr) // a disabled node gives its point to the parent that takes the event
+        {
+            const auto where = node->getLocalToSceneTransform();
+            return {node, where.determinant() != 0 ? where.createInverse().transform(hit.inScene) : hit.inScene, hit.distance, input::PickResult::FACE_UNDEFINED, std::nullopt};
+        }
+        return {node, hit.local, hit.distance, hit.face, hit.texCoord};
+    }
+
+    std::optional<geometry::Point3D> Scene::pointInSpace(Point2D p) const
+    {
+        if (!SpaceRenderer::picksInSpace(*attachedRoot_, getCamera().get(), depthBuffer_))
+            return std::nullopt;
+        return SpaceRenderer::pick(*attachedRoot_, getCamera().get(), getWidth(), getHeight(), p).inScene;
     }
 
     bool Scene::isOverNode(Point2D p) const

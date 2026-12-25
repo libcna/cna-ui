@@ -117,14 +117,16 @@ namespace cnaui::scene
             attachedRoot_->render(painter);
     }
 
-    Node* SubScene::pick(Point2D inParent)
+    Node* SubScene::pickLocal(Point2D local)
     {
-        if (!isVisible() || isMouseTransparent())
-            return nullptr;
-        const Point2D local = parentToLocal(inParent);
         if (!Bounds(0, 0, getWidth(), getHeight()).contains(local))
             return nullptr;
-        if (attachedRoot_)
+        if (attachedRoot_ && SpaceRenderer::picksInSpace(*attachedRoot_, getCamera().get(), depthBuffer_))
+        {
+            if (Node* hit = SpaceRenderer::pick(*attachedRoot_, getCamera().get(), getWidth(), getHeight(), local).node)
+                return hit;
+        }
+        else if (attachedRoot_)
             if (Node* hit = attachedRoot_->pick(local))
                 return hit;
         return getFill().isNull() ? nullptr : this;

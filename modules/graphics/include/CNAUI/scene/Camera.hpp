@@ -16,7 +16,7 @@ namespace cnaui::scene
     public:
         CNAUI_PROPERTY(double, NearClip, nearClip)
         CNAUI_PROPERTY(double, FarClip, farClip)
-        [[nodiscard]] Node* pick(Point2D) override { return nullptr; }
+        [[nodiscard]] Node* pickLocal(Point2D) override { return nullptr; }
         /// @internal What the scene or sub-scene that looks through this camera does when the view through it
         /// changes; a camera outside any scene graph has no scene of its own to draw again.
         void setViewer(std::function<void()> viewer) const { viewer_ = std::move(viewer); }

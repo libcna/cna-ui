@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 181 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 6994 of 7643 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 6998 of 7643 (91 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -756,11 +756,11 @@ Of the members of the classes that exist in CNAUI, 6994 of 7643 (91 %) exist by 
 |---|---|---|
 | Clipboard | Implemented |  |
 | ClipboardContent | Implemented |  |
-| ContextMenuEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| ContextMenuEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | DataFormat | Implemented |  |
-| DragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| DragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | Dragboard | Implemented |  |
-| GestureEvent | Partially implemented | `copyFor`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| GestureEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | InputEvent | Implemented |  |
 | InputMethodEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | InputMethodHighlight | Implemented |  |
@@ -776,7 +776,7 @@ Of the members of the classes that exist in CNAUI, 6994 of 7643 (91 %) exist by 
 | Mnemonic | Implemented |  |
 | MouseButton | Implemented |  |
 | MouseDragEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
-| MouseEvent | Partially implemented | `copyFor`, `copyForMouseDragEvent`: one event object travels along the whole chain; `getZ`: two dimensions only |
+| MouseEvent | Partially implemented | `copyFor`, `copyForMouseDragEvent`: one event object travels along the whole chain |
 | PickResult | Implemented |  |
 | RotateEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |
 | ScrollEvent | Partially implemented | `copyFor`: one event object travels along the whole chain |

@@ -254,11 +254,8 @@ namespace cnaui::scene
             child->render(painter);
     }
 
-    Node* Parent::pick(Point2D inParent)
+    Node* Parent::pickLocal(Point2D local)
     {
-        if (!isVisible() || isMouseTransparent())
-            return nullptr;
-        const Point2D local = parentToLocal(inParent);
         if (!getBoundsInLocal().contains(local))
             return nullptr;
         if (const auto& clip = getClip(); clip && !clip->contains(clip->parentToLocal(local)))
@@ -267,7 +264,7 @@ namespace cnaui::scene
         for (auto it = order.rbegin(); it != order.rend(); ++it)
             if (Node* found = (*it)->pick(local))
                 return found;
-        return Node::pick(inParent);
+        return Node::pickLocal(local);
     }
 
     bool Parent::paintsOverlapping() const

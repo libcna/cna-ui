@@ -11,6 +11,7 @@
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/detail/TouchInput.hpp"
 #include "CNAUI/scene/SceneAntialiasing.hpp"
+#include "CNAUI/scene/input/PickResult.hpp"
 #include "CNAUI/scene/Parent.hpp"
 #include "CNAUI/scene/input/KeyCombination.hpp"
 #include "CNAUI/scene/input/Mnemonic.hpp"
@@ -202,6 +203,10 @@ namespace cnaui::scene
         [[nodiscard]] bool isOverNode(geometry::Point2D p) const;
         /// @internal The innermost node at a point that is not disabled.
         [[nodiscard]] Node* pickNode(geometry::Point2D p) const { return pick(p); }
+        /// @internal What a pointer at @p p has below it.
+        [[nodiscard]] input::PickResult pickResult(geometry::Point2D p) const;
+        /// @internal Where in the scene a ray through @p p meets what is below it, when the scene is picked along rays.
+        [[nodiscard]] std::optional<geometry::Point3D> pointInSpace(geometry::Point2D p) const;
         /// The same as isOverNode() including containers without a background.
         [[nodiscard]] bool isOverAnyNode(geometry::Point2D p) const { return pick(p) != nullptr; }
         [[nodiscard]] bool isMouseButtonDown() const { return buttons_.any(); }

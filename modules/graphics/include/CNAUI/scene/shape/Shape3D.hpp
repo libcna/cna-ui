@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "CNAUI/detail/render/MeshGeometry.hpp"
@@ -49,6 +50,17 @@ namespace cnaui::scene::shape
         [[nodiscard]] virtual const detail::MeshGeometry* meshGeometry() const = 0;
         /// @internal Draws the shape in a view of the painter.
         void drawInSpace(detail::Painter& painter, const SpaceTarget& target) const;
+        /// @internal Where a ray first meets the shape, in its coordinates: how far along the direction, the point, the
+        /// face of a TriangleMesh (FACE_UNDEFINED for the others) and the texture coordinates.
+        struct Intersection
+        {
+            double t;
+            geometry::Point3D point;
+            int face = -1;
+            std::optional<geometry::Point2D> texCoord;
+        };
+        /// @internal As JavaFX 21 picks (tools/javafx-probes/PickLab): a mesh by its triangles that are not culled.
+        [[nodiscard]] virtual std::optional<Intersection> intersect(geometry::Point3D origin, geometry::Point3D direction) const;
         /// @internal The lights at and below @p root, in the order of the graph, not into sub-scenes.
         [[nodiscard]] static std::vector<const LightBase*> lightsBelow(const Node& root);
 

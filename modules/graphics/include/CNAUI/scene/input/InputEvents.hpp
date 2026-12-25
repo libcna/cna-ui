@@ -60,8 +60,11 @@ namespace cnaui::scene::input
     class PointerEvent : public InputEvent
     {
     public:
+        /// Where the event is in the coordinates of its source: in a scene picked along rays, where the ray meets what
+        /// is below it, z too (PickLab).
         [[nodiscard]] double getX() const { return local().getX(); }
         [[nodiscard]] double getY() const { return local().getY(); }
+        [[nodiscard]] double getZ() const { return local().getZ(); }
         [[nodiscard]] double getSceneX() const { return scene_.getX(); }
         [[nodiscard]] double getSceneY() const { return scene_.getY(); }
         [[nodiscard]] double getScreenX() const { return screen_.getX(); }
@@ -76,8 +79,9 @@ namespace cnaui::scene::input
         }
 
     private:
-        [[nodiscard]] geometry::Point2D local() const;
+        [[nodiscard]] geometry::Point3D local() const;
         geometry::Point2D scene_, screen_;
+        mutable std::optional<std::optional<geometry::Point3D>> inSpace_; ///< the scene's pointInSpace(), once asked
     };
 
     class MouseEvent : public PointerEvent

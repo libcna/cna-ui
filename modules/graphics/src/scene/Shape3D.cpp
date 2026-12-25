@@ -449,6 +449,45 @@ namespace cnaui::scene::shape
         }
     }
 
+    std::optional<Shape3D::Intersection> Shape3D::intersect(geometry::Point3D origin, geometry::Point3D direction) const
+    {
+        const detail::MeshGeometry* geometry = meshGeometry();
+        if (geometry == nullptr)
+            return std::nullopt;
+        const Vec o = of(origin), d = of(direction);
+        std::optional<Intersection> best;
+        const auto& v = geometry->vertices;
+        for (std::size_t i = 0; i + 2 < geometry->triangles.size(); i += 3)
+        {
+            const detail::MeshVertex &a = v[geometry->triangles[i]], &b = v[geometry->triangles[i + 1]], &c = v[geometry->triangles[i + 2]];
+            const Vec pa{a.x, a.y, a.z}, e1 = Vec{b.x, b.y, b.z} - pa, e2 = Vec{c.x, c.y, c.z} - pa;
+            const bool front = e1.cross(e2).dot(d) < 0;
+            if ((getCullFace() == shape::CullFace::BACK && !front) || (getCullFace() == shape::CullFace::FRONT && front))
+                continue;
+            // Möller and Trumbore
+            const Vec h = d.cross(e2);
+            const double det = e1.dot(h);
+            if (std::abs(det) < 1e-12)
+                continue;
+            const Vec s = o - pa;
+            const double u = s.dot(h) / det;
+            if (u < 0 || u > 1)
+                continue;
+            const Vec q = s.cross(e1);
+            const double w = d.dot(q) / det;
+            if (w < 0 || u + w > 1)
+                continue;
+            const double t = e2.dot(q) / det;
+            if (t <= 0 || (best && t >= best->t))
+                continue;
+            const Vec at = o + d * t;
+            const auto i3 = i / 3;
+            best = Intersection{t, geometry::Point3D(at.x, at.y, at.z), geometry->faceOf.empty() ? -1 : geometry->faceOf[i3],
+                                geometry::Point2D((1 - u - w) * a.u + u * b.u + w * c.u, (1 - u - w) * a.v + u * b.v + w * c.v)};
+        }
+        return best;
+    }
+
     // ---- Box ------------------------------------------------------------------------------------
 
     Box::Box(double width, double height, double depth)
@@ -532,6 +571,29 @@ namespace cnaui::scene::shape
         return &geometry_;
     }
 
+    std::optional<Shape3D::Intersection> Sphere::intersect(geometry::Point3D origin, geometry::Point3D direction) const
+    {
+        const double r = getRadius();
+        if (r <= 0)
+            return std::nullopt;
+        const Vec o = of(origin), d = of(direction);
+        const double a = d.dot(d), b = 2 * o.dot(d), c = o.dot(o) - r * r, disc = b * b - 4 * a * c;
+        if (a == 0 || disc < 0)
+            return std::nullopt;
+        const double near = (-b - std::sqrt(disc)) / (2 * a), far = (-b + std::sqrt(disc)) / (2 * a);
+        // The side that is drawn: the near one, unless the front is culled; from inside, the far one.
+        double t = getCullFace() == shape::CullFace::FRONT ? far : near;
+        if (t <= 0)
+            t = getCullFace() == shape::CullFace::BACK ? -1 : far;
+        if (t <= 0)
+            return std::nullopt;
+        const Vec p = o + d * t;
+        double u = 0.5 + std::atan2(p.x, -p.z) / (2 * std::numbers::pi);
+        if (u >= 1)
+            u -= 1;
+        return Intersection{t, geometry::Point3D(p.x, p.y, p.z), -1, geometry::Point2D(u, (p.y + r) / (2 * r))};
+    }
+
     // ---- Cylinder -------------------------------------------------------------------------------
 
     Cylinder::Cylinder(double radius, double height, int divisions)
@@ -577,6 +639,48 @@ namespace cnaui::scene::shape
                         vertex(s1 * r + Vec{0, -h, 0}, up, 0.5 + s1.x / 2, 0.5 - s1.z / 2), up);
         }
         return &geometry_;
+    }
+
+    std::optional<Shape3D::Intersection> Cylinder::intersect(geometry::Point3D origin, geometry::Point3D direction) const
+    {
+        const double r = getRadius(), h = getHeight() / 2;
+        if (r <= 0 || h < 0)
+            return std::nullopt;
+        const Vec o = of(origin), d = of(direction);
+        std::optional<Intersection> best;
+        const auto offer = [&](double t, const Vec& normal, double u, double v) {
+            if (t <= 0 || (best && t >= best->t))
+                return;
+            const bool front = normal.dot(d) < 0;
+            if ((getCullFace() == shape::CullFace::BACK && !front) || (getCullFace() == shape::CullFace::FRONT && front))
+                return;
+            const Vec p = o + d * t;
+            best = Intersection{t, geometry::Point3D(p.x, p.y, p.z), -1, geometry::Point2D(u, v)};
+        };
+        // the side: x² + z² = r², |y| <= h
+        const double a = d.x * d.x + d.z * d.z, b = 2 * (o.x * d.x + o.z * d.z), c = o.x * o.x + o.z * o.z - r * r, disc = b * b - 4 * a * c;
+        if (a > 0 && disc >= 0)
+            for (const double t : {(-b - std::sqrt(disc)) / (2 * a), (-b + std::sqrt(disc)) / (2 * a)})
+            {
+                const Vec p = o + d * t;
+                if (std::abs(p.y) > h)
+                    continue;
+                double u = 0.5 + std::atan2(p.x, -p.z) / (2 * std::numbers::pi);
+                if (u >= 1)
+                    u -= 1;
+                offer(t, Vec{p.x, 0, p.z}, u, (p.y + h) / (2 * h));
+            }
+        // the ends: flat, as they are drawn
+        if (d.y != 0)
+            for (const double y : {-h, h})
+            {
+                const double t = (y - o.y) / d.y;
+                const Vec p = o + d * t;
+                if (p.x * p.x + p.z * p.z > r * r)
+                    continue;
+                offer(t, Vec{0, y < 0 ? -1.0 : 1.0, 0}, 0.5 + p.x / (2 * r), y < 0 ? 0.5 - p.z / (2 * r) : 0.5 + p.z / (2 * r));
+            }
+        return best;
     }
 
     // ---- MeshView -------------------------------------------------------------------------------

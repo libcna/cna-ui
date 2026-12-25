@@ -75,10 +75,27 @@ namespace cnaui::scene::input
         return KeyCode::UNDEFINED;
     }
 
-    geometry::Point2D PointerEvent::local() const
+    geometry::Point3D PointerEvent::local() const
     {
         const auto* node = dynamic_cast<const Node*>(getSource());
-        return node != nullptr ? node->sceneToLocal(scene_, true) : scene_;
+        const Scene* scene = node != nullptr ? node->getScene() : dynamic_cast<const Scene*>(getSource());
+        if (scene != nullptr && !inSpace_)
+            inSpace_ = scene->pointInSpace(scene_);
+        if (inSpace_ && *inSpace_)
+        {
+            const geometry::Point3D at = **inSpace_;
+            if (node == nullptr)
+                return at;
+            const Node* top = node;
+            while (top->getParent() != nullptr)
+                top = top->getParent();
+            const auto* root = dynamic_cast<const Parent*>(top);
+            const auto where = node->getLocalToSceneTransform();
+            if ((root == nullptr || root->getSubSceneHost() == nullptr) && where.determinant() != 0)
+                return where.createInverse().transform(at);
+        }
+        const geometry::Point2D flat = node != nullptr ? node->sceneToLocal(scene_, true) : scene_;
+        return {flat.getX(), flat.getY(), 0};
     }
 
     namespace
@@ -296,8 +313,9 @@ namespace cnaui::scene::input
             return dynamic_cast<Scene*>(target);
         };
         const Scene* scene = at(getTarget());
-        Node* node = scene != nullptr ? scene->pickNode(scene_) : nullptr;
-        return {node, node != nullptr ? node->sceneToLocal(scene_, true) : scene_};
+        if (scene == nullptr)
+            return {nullptr, scene_};
+        return scene->pickResult(scene_);
     }
 
     Clipboard& Clipboard::getSystemClipboard()

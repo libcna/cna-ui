@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/render/DrawList.hpp"
 
+#include <cmath>
+#include <utility>
+
 #include <algorithm>
 #include <stdexcept>
 
@@ -43,6 +46,52 @@ namespace cnaui::detail
         std::array<double, 4> r{};
         for (std::size_t row = 0; row < 4; ++row)
             r[row] = m[row * 4] * x + m[row * 4 + 1] * y + m[row * 4 + 2] * z + m[row * 4 + 3];
+        return r;
+    }
+
+    std::array<double, 4> Matrix4::transform(double x, double y, double z, double w) const
+    {
+        std::array<double, 4> r{};
+        for (std::size_t row = 0; row < 4; ++row)
+            r[row] = m[row * 4] * x + m[row * 4 + 1] * y + m[row * 4 + 2] * z + m[row * 4 + 3] * w;
+        return r;
+    }
+
+    std::optional<Matrix4> Matrix4::inverse() const
+    {
+        // Gauss-Jordan elimination with the largest pivot of each column.
+        std::array<double, 16> a = m;
+        Matrix4 r;
+        for (std::size_t column = 0; column < 4; ++column)
+        {
+            std::size_t pivot = column;
+            for (std::size_t row = column + 1; row < 4; ++row)
+                if (std::abs(a[row * 4 + column]) > std::abs(a[pivot * 4 + column]))
+                    pivot = row;
+            if (a[pivot * 4 + column] == 0)
+                return std::nullopt;
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                std::swap(a[column * 4 + k], a[pivot * 4 + k]);
+                std::swap(r.m[column * 4 + k], r.m[pivot * 4 + k]);
+            }
+            const double scale = 1 / a[column * 4 + column];
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                a[column * 4 + k] *= scale;
+                r.m[column * 4 + k] *= scale;
+            }
+            for (std::size_t row = 0; row < 4; ++row)
+                if (row != column)
+                {
+                    const double f = a[row * 4 + column];
+                    for (std::size_t k = 0; k < 4; ++k)
+                    {
+                        a[row * 4 + k] -= f * a[column * 4 + k];
+                        r.m[row * 4 + k] -= f * r.m[column * 4 + k];
+                    }
+                }
+        }
         return r;
     }
 

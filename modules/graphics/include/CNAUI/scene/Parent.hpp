@@ -42,7 +42,7 @@ namespace cnaui::scene
         using Node::contains;
         /// True on any child.
         [[nodiscard]] bool contains(double x, double y) const override;
-        [[nodiscard]] Node* pick(Point2D inParent) override;
+        [[nodiscard]] Node* pickLocal(Point2D local) override;
         [[nodiscard]] const std::vector<NodePtr>& childNodes() const override { return children_.asVector(); }
 
     protected:

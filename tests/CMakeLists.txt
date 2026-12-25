@@ -24,6 +24,7 @@ add_executable(cnaui_unit_tests
     unit/SubSceneTests.cpp
     unit/ProjectionTests.cpp
     unit/Shape3DTests.cpp
+    unit/Pick3DTests.cpp
     unit/PublicSkinTests.cpp
     unit/CursorTests.cpp
     unit/ButtonTests.cpp

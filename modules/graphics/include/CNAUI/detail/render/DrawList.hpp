@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -75,6 +76,9 @@ namespace cnaui::detail
         /// This matrix applied after @p inner.
         [[nodiscard]] Matrix4 operator*(const Matrix4& inner) const;
         [[nodiscard]] std::array<double, 4> transform(double x, double y, double z) const;
+        [[nodiscard]] std::array<double, 4> transform(double x, double y, double z, double w) const;
+        /// The inverse; nothing when there is none.
+        [[nodiscard]] std::optional<Matrix4> inverse() const;
         friend bool operator==(const Matrix4&, const Matrix4&) = default;
     };
 

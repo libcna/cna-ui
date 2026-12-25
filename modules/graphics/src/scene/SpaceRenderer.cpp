@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <optional>
 
 #include "CNAUI/detail/render/Painter.hpp"
@@ -136,5 +137,91 @@ namespace cnaui::scene
         Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height), shape::Shape3D::lightsBelow(root)};
         context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height));
         visit(root, Matrix(), context, true);
+    }
+
+    struct SpaceRenderer::Ray
+    {
+        geometry::Point3D origin, direction, eye;
+    };
+
+    bool SpaceRenderer::picksInSpace(const Node& root, const Camera* camera, bool depthBuffer) { return needed(camera, depthBuffer) || !flat(root); }
+
+    void SpaceRenderer::pickVisit(Node& node, const Matrix& toParentScene, const Ray& ray, Hit& best, const Node& root)
+    {
+        if (!node.isVisible() || node.isMouseTransparent())
+            return;
+        const Matrix toScene = toParentScene * node.getLocalToParentTransform();
+        auto* parent = dynamic_cast<Parent*>(&node);
+        auto* shape = dynamic_cast<shape::Shape3D*>(&node);
+        if (parent != nullptr && shape == nullptr && !flat(node))
+        {
+            for (Node* child : parent->paintOrder())
+                pickVisit(*child, toScene, ray, best, root);
+            return;
+        }
+        if (toScene.determinant() == 0)
+            return;
+        const Matrix toLocal = toScene.createInverse();
+        const geometry::Point3D o = toLocal.transform(ray.origin), d = toLocal.deltaTransform(ray.direction);
+        // Later in the order of painting wins where two are as near, as the one in front of the other in a plane.
+        const auto offer = [&](Node* found, geometry::Point3D local, geometry::Point3D inScene, int face, std::optional<geometry::Point2D> texCoord) {
+            const double distance = inScene.distance(ray.eye);
+            if (distance <= best.distance)
+                best = {found, local, inScene, distance, face, texCoord};
+        };
+        if (shape != nullptr)
+        {
+            if (const auto hit = shape->intersect(o, d))
+                offer(shape, hit->point, toScene.transform(hit->point), hit->face, hit->texCoord);
+            return;
+        }
+        // What lies in one plane: where the ray meets the plane, picked as in 2D.
+        if (std::abs(d.getZ()) < 1e-12)
+            return;
+        const double t = -o.getZ() / d.getZ();
+        if (t < 0)
+            return;
+        const geometry::Point2D q(o.getX() + d.getX() * t, o.getY() + d.getY() * t);
+        Node* found = node.pickLocal(q);
+        if (found == nullptr)
+            return;
+        const geometry::Point3D inScene = toScene.transform(geometry::Point3D(q.getX(), q.getY(), 0));
+        geometry::Point3D local(q.getX(), q.getY(), 0);
+        if (found != &node)
+        {
+            const Node* top = found;
+            while (top->getParent() != nullptr)
+                top = top->getParent();
+            const Matrix where = found->getLocalToSceneTransform(); // up to the root of its scene or sub-scene
+            if (top == &root && where.determinant() != 0)
+                local = where.createInverse().transform(inScene);
+        }
+        offer(found, local, inScene, -1, std::nullopt);
+    }
+
+    SpaceRenderer::Hit SpaceRenderer::pick(Node& root, const Camera* camera, double width, double height, geometry::Point2D at)
+    {
+        Hit best;
+        const auto projection = detail::projectionFor(camera, width, height);
+        const auto inverse = projection.matrix.inverse();
+        if (!inverse)
+            return best;
+        const auto unproject = [&](double depth) {
+            const auto h = inverse->transform(at.getX(), at.getY(), depth, 1);
+            return geometry::Point3D(h[0] / h[3], h[1] / h[3], h[2] / h[3]);
+        };
+        const geometry::Point3D nearest = unproject(0), farthest = unproject(1);
+        const Ray ray{nearest, farthest.subtract(nearest), detail::eyeOf(camera, width, height).position};
+        best.distance = std::numeric_limits<double>::infinity();
+        pickVisit(root, Matrix(), ray, best, root);
+        if (best.node == nullptr)
+        {
+            // Nothing: the point where the ray meets the plane z = 0 of the scene (PickLab).
+            const double dz = ray.direction.getZ();
+            best.inScene = dz != 0 ? ray.origin.add(ray.direction.multiply(-ray.origin.getZ() / dz)) : ray.origin;
+            best.local = best.inScene;
+            best.distance = best.inScene.distance(ray.eye);
+        }
+        return best;
     }
 }

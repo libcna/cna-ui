@@ -21,6 +21,8 @@ namespace cnaui::scene::shape
         [[nodiscard]] int getDivisions() const { return divisions_; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Sphere"; }
         [[nodiscard]] const detail::MeshGeometry* meshGeometry() const override;
+        /// @internal A sphere is picked as a sphere, its v growing evenly from -y to +y (PickLab).
+        [[nodiscard]] std::optional<Intersection> intersect(geometry::Point3D origin, geometry::Point3D direction) const override;
 
     protected:
         [[nodiscard]] Bounds computeLayoutBounds() const override;

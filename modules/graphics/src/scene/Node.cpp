@@ -913,7 +913,11 @@ namespace cnaui::scene
     {
         if (!isVisible() || isMouseTransparent())
             return nullptr;
-        const Point2D local = parentToLocal(inParent);
+        return pickLocal(parentToLocal(inParent));
+    }
+
+    Node* Node::pickLocal(Point2D local)
+    {
         if (!getBoundsInLocal().contains(local))
             return nullptr;
         if (const auto& clip = getClip(); clip && !clip->contains(clip->parentToLocal(local)))
