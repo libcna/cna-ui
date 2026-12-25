@@ -524,6 +524,12 @@ TEST_F(Lists, NumbersAreWrittenLikeJava)
     EXPECT_EQ(texts(doubles), (std::vector<std::string>{"50.0", "0.1", "1.0E7", "1.5E-4", "-0.0"}));
     EXPECT_EQ(texts(floats), (std::vector<std::string>{"50.0", "0.1", "1.0E7"}));
     EXPECT_EQ(cnaui::detail::itemText(42), "42");
+    // Java has no long double: such items are written as other numbers, and a list of them still compiles.
+    auto longs = std::make_shared<ListView<long double>>(FXCollections::observableArrayList<long double>(2.5L));
+    show(std::make_shared<VBox>(longs));
+    EXPECT_EQ(texts(longs), (std::vector<std::string>{"2.5"}));
+    EXPECT_EQ(cnaui::beans::binding::Bindings::textOf(2.5L), "2.5");
+    EXPECT_EQ(cnaui::detail::valueText(2.5L), "2.5");
 }
 
 TEST(ChoiceBoxes, ShowingEvents)

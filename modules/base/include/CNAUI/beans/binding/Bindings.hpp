@@ -402,8 +402,8 @@ namespace cnaui::beans::binding
                 return value;
             else if constexpr (std::is_same_v<T, bool>)
                 return value ? "true" : "false";
-            else if constexpr (std::is_floating_point_v<T>)
-                return cnaui::detail::javaText(value); // "3.0", as in Java
+            else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float>)
+                return cnaui::detail::javaText(value); // "3.0", as in Java; Java has no long double
             else if constexpr (std::is_arithmetic_v<T>)
                 return std::format("{}", value);
             else

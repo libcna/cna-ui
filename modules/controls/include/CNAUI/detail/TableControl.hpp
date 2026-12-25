@@ -158,8 +158,9 @@ namespace cnaui::detail
         void scrollToColumn(int leaf);
         /// The visible cell at this place, or nothing.
         [[nodiscard]] TableControl::CellPtr cellAt(int row, const scene::control::TableColumnBase* column) const;
-        /// Gives the columns the width of their header and their first cells.
-        void fit(const std::vector<TableColumnPtr>& columns);
+        /// Gives the columns the width of their header and their first cells. At the first layout (@p first) of a table
+        /// whose columns fill it, the others keep their widths: the space left is shared afterwards.
+        void fit(const std::vector<TableColumnPtr>& columns, bool first = false);
         /// Shows where a column would go or end, in coordinates of the header.
         void showDrag(std::optional<double> line, double from = 0, double to = 0);
 
@@ -177,6 +178,9 @@ namespace cnaui::detail
         std::shared_ptr<scene::layout::StackPane> empty_;
         std::shared_ptr<scene::layout::Region> probe_, line_, overlay_;
         std::unique_ptr<RowBehavior> behavior_;
+        /// The width of the content and the sum of the widths of the columns when the space left beside fitted columns was
+        /// last shared: while both stay, the widths stay as they are.
+        double sharedWidth_ = -1, sharedSum_ = -1;
     };
 
     /// Puts the cells of the visible columns into a row.

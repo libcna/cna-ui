@@ -886,7 +886,7 @@ namespace cnaui::detail
             overlay_->resizeRelocate(x + from, flow_->getLayoutY(), to - from, flow_->getHeight());
     }
 
-    void TableSkin::fit(const std::vector<TableColumnPtr>& columns)
+    void TableSkin::fit(const std::vector<TableColumnPtr>& columns, bool first)
     {
         auto& table = getSkinnable();
         if (table.isEditingCell())
@@ -923,12 +923,19 @@ namespace cnaui::detail
                     widths[c] = std::max(widths[c], cell->prefWidth(-1) + 10);
         }
         static_cast<StackPane&>(*probe_).getChildren().clear();
+        const bool spread = first && table.getColumnResizePolicy().isConstrained();
         for (std::size_t c = 0; c < columns.size(); ++c)
         {
             columns[c]->setFitted();
-            if (columns[c]->isResizable())
+            if (!columns[c]->isResizable())
+                continue;
+            if (spread)
+                columns[c]->storeWidth(columns[c]->limitWidth(widths[c]));
+            else
                 (void)table.resizeBy(columns[c], widths[c] - columns[c]->getWidth());
         }
+        if (spread)
+            sharedWidth_ = -2; // to be shared at this layout
     }
 
     // As measured in JavaFX 21 (TablePrefWidthLab): the preferred widths of the visible columns and the insets, but at
@@ -963,13 +970,44 @@ namespace cnaui::detail
                 if (column->wantsFit())
                     open.push_back(column);
             if (!open.empty())
-                fit(open);
+                fit(open, true);
         }
         table.setContentWidth(std::max(0.0, w - (flow_->lengthBar().isVisible() ? flow_->lengthBar().prefWidth(-1) : 0)));
         const bool constrained = table.getColumnResizePolicy().isConstrained();
         flow_->setFitBreadth(constrained);
         if (constrained)
-            (void)table.resizeBy(nullptr, 0);
+        {
+            const auto& leaves = table.leaves();
+            const auto sum = [&leaves] {
+                double result = 0;
+                for (const auto& column : leaves)
+                    result += column->getWidth();
+                return result;
+            };
+            if (sharedWidth_ == -2)
+            {
+                // As measured in JavaFX 21 (TableConstrainedLab, TableConstrained2Lab): when a table whose columns fill it is
+                // first shown, its columns fit their content, then share the space left evenly, each rounded to a whole
+                // pixel, though the sum may then miss the width by a pixel or two.
+                std::vector<TableColumnPtr> resizable;
+                for (const auto& column : leaves)
+                    if (column->isResizable())
+                        resizable.push_back(column);
+                if (!resizable.empty())
+                {
+                    const double each = (table.contentWidth() - sum()) / static_cast<double>(resizable.size());
+                    for (const auto& column : resizable)
+                        column->storeWidth(column->limitWidth(std::round(column->getWidth() + each)));
+                }
+                sharedWidth_ = table.contentWidth();
+                sharedSum_ = sum();
+            }
+            else if (sharedWidth_ != table.contentWidth() || sharedSum_ != sum())
+            {
+                sharedWidth_ = sharedSum_ = -1;
+                (void)table.resizeBy(nullptr, 0);
+            }
+        }
         const double top = std::min(h, std::ceil(header_->prefHeight(-1)));
         header_->resizeRelocate(x, y, w, top);
         flow_->resizeRelocate(x, y + top, w, h - top);

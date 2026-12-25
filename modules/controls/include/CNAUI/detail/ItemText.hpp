@@ -21,8 +21,8 @@ namespace cnaui::detail
             return item;
         else if constexpr (std::is_same_v<T, bool>)
             return item ? "true" : "false";
-        else if constexpr (std::is_floating_point_v<T>)
-            return javaText(item); // as Java's Double.toString(): "50.0", "1.0E7"
+        else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float>)
+            return javaText(item); // as Java's Double.toString() and Float.toString(): "50.0", "1.0E7"
         else if constexpr (std::is_arithmetic_v<T>)
             return std::format("{}", item);
         else if constexpr (std::is_enum_v<T>)

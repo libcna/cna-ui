@@ -95,7 +95,11 @@ page describes what is different although the name is the same.
   just a value; a lambda that returns a property needs the return type `auto&`. `TableColumnBase` has no type parameters. Columns
   belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a
   rectangle; JavaFX adds single cells. Header cells are not nested, so there is no `.nested-column-header`. `PropertyValueFactory`
-  finds properties in the `TypeRegistry`, see FXML.
+  finds properties in the `TypeRegistry`, see FXML. As in JavaFX 21, `CONSTRAINED_RESIZE_POLICY` is
+  `CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN`, and when such a table is first shown its columns fit their content and then share
+  the space left evenly, each rounded to a whole pixel (`TableConstrainedLab`, `TableConstrained2Lab`). Different: when the table
+  later changes its width, the columns share the change evenly and keep fractions; JavaFX keeps whole pixels and gives a change
+  of a few pixels to single columns (`TableConstrained3Lab`).
 - **Reports of a selection.** As in JavaFX, a listener of the selected index or item finds the other one changed already, the lists
   of selected indices and items tell what left and what came, `clearSelection()` takes the focus away, and the value of a
   `ComboBox` stays when its items are replaced by others. The steps of `tests/unit/SelectionTests.cpp` are those of JavaFX 21, but

@@ -602,3 +602,50 @@ tree table font 13: .tree-table-row-cell 24.00 .tree-table-cell 24.00
 tree table font 20: .tree-table-row-cell 34.00 .tree-table-cell 34.00
 )");
 }
+
+// tools/javafx-probes/TableConstrainedLab, TableConstrained2Lab: CONSTRAINED_RESIZE_POLICY is FLEX_LAST_COLUMN, and when
+// such a table is first shown its columns fit their content, then share the space left evenly in whole pixels (the table
+// of Learn JavaFX 17's NodeBoundsApp).
+TEST_F(Tables, ConstrainedColumnsFirstFitTheirContentLikeJavaFX)
+{
+    EXPECT_EQ(Table::CONSTRAINED_RESIZE_POLICY, Table::CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+    using Row = std::shared_ptr<std::vector<std::string>>;
+    const auto make = [](double width) {
+        const auto row = [](std::string type) { return std::make_shared<std::vector<std::string>>(std::vector<std::string>{std::move(type), "0.0", "0.0", "50.0", "20.0"}); };
+        auto t = std::make_shared<TableView<Row>>(FXCollections::observableArrayList<Row>(row("layoutBounds"), row("boundsInLocal"), row("boundsInParent")));
+        const char* names[] = {"Bounds Type", "MinX", "MinY", "Width", "Height"};
+        for (std::size_t i = 0; i < 5; ++i)
+        {
+            auto column = std::make_shared<TableColumn<Row, std::string>>(names[i]);
+            column->setCellValueFactory([i](auto& data) { return (*data.getValue())[i]; });
+            t->getColumns().add(column);
+        }
+        t->setColumnResizePolicy(TableView<Row>::CONSTRAINED_RESIZE_POLICY);
+        t->setPrefSize(200, 100);
+        t->setMinWidth(width);
+        t->setMaxWidth(width);
+        return t;
+    };
+    const auto widths = [](const auto& t) {
+        std::string result;
+        for (const auto& column : t->getColumns())
+            result += std::format("{} ", column->getWidth());
+        return result;
+    };
+    const double sizes[] = {952, 951, 700, 400, 301};
+    std::vector<std::shared_ptr<TableView<Row>>> tables;
+    auto box = std::make_shared<VBox>();
+    for (const double size : sizes)
+    {
+        tables.push_back(make(size));
+        box->getChildren().add(tables.back());
+    }
+    show(box, 1200, 900);
+    frame();
+    frame();
+    EXPECT_EQ(widths(tables[0]), "240 174 173 180 185 ");
+    EXPECT_EQ(widths(tables[1]), "240 173 172 179 184 ");
+    EXPECT_EQ(widths(tables[2]), "189 123 122 129 134 ");
+    EXPECT_EQ(widths(tables[3]), "129 63 62 69 74 ");
+    EXPECT_EQ(widths(tables[4]), "110 43 42 49 54 ");
+}

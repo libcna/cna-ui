@@ -60,8 +60,8 @@ namespace cnaui::detail
             return std::string(std::string_view(value));
         else if constexpr (std::is_same_v<T, bool>)
             return value ? "true" : "false";
-        else if constexpr (std::is_floating_point_v<T>)
-            return javaText(value);
+        else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float>)
+            return javaText(value); // Java has no long double: it is written as other numbers
         else if constexpr (std::is_arithmetic_v<T>)
             return std::format("{}", value);
         else if constexpr (requires { { value.toString() } -> std::convertible_to<std::string>; })

@@ -680,7 +680,8 @@ namespace cnaui::detail
         static inline const ResizePolicy UNCONSTRAINED_RESIZE_POLICY = ResizePolicy::Kind::UNCONSTRAINED;
         /// The columns always fill the width of the table. These differ in which columns change
         /// when the user changes the width of one.
-        static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY = ResizePolicy::Kind::SUBSEQUENT;
+        /// As in JavaFX 21, the same policy as CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN (TableConstrainedLab).
+        static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY = ResizePolicy::Kind::FLEX_LAST;
         static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS = ResizePolicy::Kind::ALL;
         static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY_LAST_COLUMN = ResizePolicy::Kind::LAST;
         static inline const ResizePolicy CONSTRAINED_RESIZE_POLICY_NEXT_COLUMN = ResizePolicy::Kind::NEXT;
