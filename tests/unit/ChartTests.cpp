@@ -9,6 +9,7 @@
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/chart/CategoryAxis.hpp"
 #include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/transform/Translate.hpp"
@@ -754,4 +755,30 @@ TEST_F(ChartTest, MarksCountFromTheLowerBoundLikeJavaFX)
             EXPECT_EQ(minorMarks(a), c.minors) << c.lower << ".." << c.upper;
         }
     }
+}
+
+// Bars and bubbles take their colours from -fx-bar-fill and -fx-bubble-fill, which a style sheet can set for a series, as
+// Ensemble8's Bubble Chart does in JavaFX (red and blue at 70 %).
+TEST_F(ChartTest, BarsAndBubblesTakeTheFillsAStyleSheetGivesThem)
+{
+    using Bars = BarChart<std::string, double>;
+    using Bubbles = BubbleChart<double, double>;
+    auto bars = std::make_shared<Bars>(std::make_shared<CategoryAxis>(), std::make_shared<NumberAxis>());
+    auto barSeries = std::make_shared<Bars::Series>();
+    barSeries->getData().add(std::make_shared<Bars::Data>("a", 3.0));
+    bars->getData().add(barSeries);
+    auto bubbles = std::make_shared<Bubbles>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>());
+    auto bubbleSeries = std::make_shared<Bubbles::Series>();
+    bubbleSeries->getData().add(std::make_shared<Bubbles::Data>(1.0, 2.0, std::any(3.0)));
+    bubbles->getData().add(bubbleSeries);
+    auto box = std::make_shared<scene::layout::HBox>(bars, bubbles);
+    box->getStylesheets().add("data:text/css,.default-color0.chart-bar { -fx-bar-fill: #00ff00; } .default-color0.chart-bubble { -fx-bubble-fill: #ff0000b3; }");
+    show(box, 800, 400);
+    frame();
+    const auto fill = [](const scene::NodePtr& node) {
+        const auto& background = static_cast<scene::layout::Region&>(*node).getBackground();
+        return background.getFills().size() == 2 ? background.getFills()[1].getFill().toString() : std::string("none");
+    };
+    EXPECT_EQ(fill(barSeries->getData().get(0)->getNode()), "0x00ff00ff");
+    EXPECT_EQ(fill(bubbleSeries->getData().get(0)->getNode()), "0xff0000b3");
 }

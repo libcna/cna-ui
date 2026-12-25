@@ -428,10 +428,13 @@ namespace cnaui::scene::control
 .mnemonic-underline { visibility: hidden; -fx-stroke-width: 1; }
 :show-mnemonics .mnemonic-underline { visibility: visible; }
 
-/* Charts. Applications change the colors through CHART_COLOR_1 to CHART_COLOR_8 or the classes of a series. */
+/* Charts. Applications change the colors through CHART_COLOR_1 to CHART_COLOR_8 (bubbles: the translucent CHART_BUBBLE_1 to
+   CHART_BUBBLE_8), the classes of a series, or -fx-bar-fill, -fx-bubble-fill and -fx-pie-color of its nodes, as in JavaFX. */
 .chart {
     CHART_COLOR_1: #2f7dd1; CHART_COLOR_2: #e0762f; CHART_COLOR_3: #3a9d5d; CHART_COLOR_4: #c94f4f;
     CHART_COLOR_5: #8a63c7; CHART_COLOR_6: #c9a227; CHART_COLOR_7: #3aa6a6; CHART_COLOR_8: #7a8794;
+    CHART_BUBBLE_1: #2f7dd1a6; CHART_BUBBLE_2: #e0762fa6; CHART_BUBBLE_3: #3a9d5da6; CHART_BUBBLE_4: #c94f4fa6;
+    CHART_BUBBLE_5: #8a63c7a6; CHART_BUBBLE_6: #c9a227a6; CHART_BUBBLE_7: #3aa6a6a6; CHART_BUBBLE_8: #7a8794a6;
     -fx-padding: 5;
 }
 .default-color0 { -fx-chart-color: CHART_COLOR_1; }
@@ -442,6 +445,14 @@ namespace cnaui::scene::control
 .default-color5 { -fx-chart-color: CHART_COLOR_6; }
 .default-color6 { -fx-chart-color: CHART_COLOR_7; }
 .default-color7 { -fx-chart-color: CHART_COLOR_8; }
+.default-color0.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_1; }
+.default-color1.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_2; }
+.default-color2.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_3; }
+.default-color3.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_4; }
+.default-color4.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_5; }
+.default-color5.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_6; }
+.default-color6.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_7; }
+.default-color7.chart-bubble { -fx-bubble-fill: CHART_BUBBLE_8; }
 .chart-title { -fx-font-size: 1.4em; -fx-alignment: center; }
 .chart-content { -fx-padding: 10; }
 .chart-legend { -fx-padding: 6; -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
@@ -463,8 +474,8 @@ namespace cnaui::scene::control
 .chart-symbol { -fx-background-color: -fx-chart-color; -fx-background-radius: 5; -fx-padding: 5; }
 .chart-line-symbol, .chart-area-symbol { -fx-background-color: -fx-chart-color, -fx-control-inner-background; -fx-background-insets: 0, 2; -fx-background-radius: 5, 3; -fx-padding: 5; }
 .chart-area-symbol { -fx-padding: 3; -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; }
-.chart-bar { -fx-background-color: derive(-fx-chart-color, -20%), -fx-chart-color; -fx-background-insets: 0, 1; }
-.chart-bubble { -fx-background-color: derive(-fx-chart-color, -20%), -fx-chart-color; -fx-background-insets: 0, 1; -fx-background-radius: 50%; -fx-opacity: 0.65; }
+.chart-bar { -fx-bar-fill: -fx-chart-color; -fx-background-color: derive(-fx-bar-fill, -20%), -fx-bar-fill; -fx-background-insets: 0, 1; }
+.chart-bubble { -fx-background-color: derive(-fx-bubble-fill, -20%), -fx-bubble-fill; -fx-background-insets: 0, 1; -fx-background-radius: 50%; }
 .chart-pie { -fx-pie-color: -fx-chart-color; -fx-background-color: -fx-pie-color; -fx-border-color: -fx-background; }
 .chart-pie-label { -fx-fill: -fx-text-background-color; }
 .chart-pie-label-line { -fx-stroke: derive(-fx-background, -45%); -fx-fill: null; }
