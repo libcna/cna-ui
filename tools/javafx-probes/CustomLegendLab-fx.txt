@@ -1,0 +1,9 @@
+data of a new XYChart: null
+own: legend Legend chart-legend visible true 12.0x28.0
+  item Label label chart-legend-item text '' symbol chart-legend-item-symbol 0.0x16.0 background null
+own named: legend Legend chart-legend visible true 55.0x28.0
+  item Label label chart-legend-item text 'Prices' symbol chart-legend-item-symbol 0.0x0.0 background null
+line: legend Legend chart-legend visible true 22.0x28.0
+  item Label label chart-legend-item text '' symbol chart-legend-item-symbol chart-line-symbol series0 default-color0 10.0x16.0 background 2 fills
+scatter: legend Legend chart-legend visible true 22.0x28.0
+  item Label label chart-legend-item text '' symbol chart-legend-item-symbol chart-symbol series0 data0 default-color0 10.0x16.0 background 1 fills

@@ -53,8 +53,8 @@ namespace cnaui::scene::chart
         for (auto& [text, classes] : items)
         {
             auto symbol = std::make_shared<Region>();
+            classes.insert(classes.begin(), "chart-legend-item-symbol"); // first, as in JavaFX
             symbol->getStyleClass().setAll(classes);
-            symbol->getStyleClass().add("chart-legend-item-symbol");
             auto label = std::make_shared<control::Label>(text, symbol);
             label->getStyleClass().add("chart-legend-item");
             labels.push_back(label);
@@ -329,7 +329,8 @@ namespace cnaui::scene::chart
                 }
             }
             auto classes = legendClasses();
-            classes.insert(classes.end(), common.begin(), common.end());
+            if (!classes.empty())
+                classes.insert(classes.end(), common.begin(), common.end());
             legend.push_back({series->getName(), std::move(classes)});
         }
         // The nodes of the series and data become the plot's children in their order, unless someone else has changed the
@@ -403,12 +404,12 @@ namespace cnaui::scene::chart
         }
         plot_->resizeRelocate(x, y, w, h);
         auto& clip = static_cast<shape::Rectangle&>(*plot_->getClip());
-        // Symbols at the edges are shown as a whole; what is outside the range is not.
-        constexpr double margin = 8;
-        clip.setX(-margin);
-        clip.setY(-margin);
-        clip.setWidth(w + 2 * margin);
-        clip.setHeight(h + 2 * margin);
+        // As in JavaFX 21 (tools/javafx-probes/PlotClipLab): what the plot draws ends at the plot background, a unit larger
+        // to the right and below; symbols at the edges are cut.
+        clip.setX(0);
+        clip.setY(0);
+        clip.setWidth(w + 1);
+        clip.setHeight(h + 1);
 
         using Elements = std::vector<std::shared_ptr<shape::PathElement>>;
         const auto xs = xAxis_->tickPositions(), ys = yAxis_->tickPositions();

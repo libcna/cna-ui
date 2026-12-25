@@ -489,7 +489,8 @@ page describes what is different although the name is the same.
   next lays out or is asked for a node, not while the list is changed; a removed node leaves the plot when its hook returns, so that
   a fading out must keep the node itself; `getDisplayedSeriesIterator()` and `getDisplayedDataIterator()` give lists to go through;
   `getCurrentDisplayedXValue()` and its kin give the values, and their setters and `removeDataItemFromDisplay()` are not there, as
-  nothing moves over time.
+  nothing moves over time. A new chart of its own has an empty list of data, JavaFX's `XYChart` has none until `setData()`
+  (`CustomLegendLab`). The legend symbol of a scatter chart lacks the class `data0` that JavaFX gives it.
 - **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
   one origin the parts always win; JavaFX also compares the specificity of the rules.
 - **Skins.** The skins of the package `skin` can be derived from: `slider->setSkin(std::make_shared<MySliderSkin>(*slider))`, where `MySliderSkin`

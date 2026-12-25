@@ -828,3 +828,38 @@ TEST_F(SceneRender, SphereTexturesFollowTheHeightLikeJavaFX)
         }
     }
 }
+
+// A fill from white to transparent white blended with OVERLAY, as the area of Ensemble8's curve-fitted chart: where the
+// fill is transparent the background stays, where it is opaque the overlay is complete, in between the overlay is mixed
+// in by the alpha of the fill; also in a group inside a clipped region (tools/javafx-probes/OverlayGradientLab-fx.txt).
+TEST_F(SceneRender, OverlayOfATransparentFillMixesByItsAlphaLikeJavaFX)
+{
+    const auto fill = [] {
+        auto r = std::make_shared<shape::Rectangle>(0, 0, 200, 40);
+        r->setFill(paint::LinearGradient(0, 0, 1, 0, true, paint::CycleMethod::NO_CYCLE, std::vector<paint::Stop>{{0, Color::WHITE}, {1, Color::rgb(255, 255, 255, 0)}}));
+        r->setBlendMode(effect::BlendMode::OVERLAY);
+        return r;
+    };
+    const auto background = [] {
+        auto r = std::make_shared<shape::Rectangle>(0, 0, 200, 40);
+        r->setFill(Color::rgb(120, 80, 60));
+        return r;
+    };
+    // JavaFX 21: 2:239,159,119 50:210,140,105 100:180,120,90 150:150,100,75 198:121,80,60
+    const std::vector<std::tuple<int, int, int, int>> expected{{2, 239, 159, 119}, {50, 210, 140, 105}, {100, 180, 120, 90}, {150, 150, 100, 75}, {198, 121, 80, 60}};
+    auto plot = std::make_shared<layout::Pane>(std::make_shared<Group>(fill()));
+    plot->setClip(std::make_shared<shape::Rectangle>(0, 0, 201, 41));
+    for (const auto& [name, root] : std::vector<std::pair<std::string, std::shared_ptr<Parent>>>{
+             {"direct", std::make_shared<layout::Pane>(background(), fill())},
+             {"group", std::make_shared<layout::Pane>(background(), std::make_shared<Group>(fill()))},
+             {"clipped", std::make_shared<layout::Pane>(background(), plot)}})
+    {
+        const auto picture = show(root, 200, 40);
+        for (const auto& [x, r, g, b] : expected)
+        {
+            EXPECT_NEAR(picture.red(x, 20), r, 3) << name << " at " << x;
+            EXPECT_NEAR(picture.green(x, 20), g, 3) << name << " at " << x;
+            EXPECT_NEAR(picture.blue(x, 20), b, 3) << name << " at " << x;
+        }
+    }
+}

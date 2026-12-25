@@ -23,6 +23,7 @@
 #include "CNAUI/scene/chart/StackedAreaChart.hpp"
 #include "CNAUI/scene/chart/StackedBarChart.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/text/Text.hpp"
 #include "UiFixture.hpp"
 
@@ -966,4 +967,91 @@ TEST_F(ChartTest, AChartShouldAnimateWhenAnimatedAndShown)
     chart->setAnimated(true);
     stage.hide();
     EXPECT_FALSE(chart->shouldAnimate());
+}
+
+// What the plot draws ends at the plot background, a unit larger to the right and below, as in JavaFX
+// (tools/javafx-probes/PlotClipLab-fx.txt): symbols at the edges are cut in half, a curve does not reach beyond.
+TEST_F(ChartTest, ThePlotIsCutOffAtItsBackgroundLikeJavaFX)
+{
+    auto chart = std::make_shared<LineChart<double, double>>(std::make_shared<NumberAxis>(0, 10, 1), std::make_shared<NumberAxis>(0, 100, 10));
+    auto series = std::make_shared<LineChart<double, double>::Series>();
+    series->getData().addAll(std::make_shared<LineChart<double, double>::Data>(0, 100), std::make_shared<LineChart<double, double>::Data>(10, 0));
+    chart->getData().add(series);
+    show(chart, 400, 300);
+    frame();
+    const auto background = chart->lookup(".chart-plot-background");
+    const auto content = chart->lookup(".plot-content");
+    ASSERT_TRUE(background && content && content->getClip());
+    const auto& clip = static_cast<scene::shape::Rectangle&>(*content->getClip());
+    EXPECT_DOUBLE_EQ(content->getLayoutX(), background->getLayoutX());
+    EXPECT_DOUBLE_EQ(content->getLayoutY(), background->getLayoutY());
+    EXPECT_DOUBLE_EQ(clip.getX(), 0);
+    EXPECT_DOUBLE_EQ(clip.getY(), 0);
+    EXPECT_DOUBLE_EQ(clip.getWidth(), background->getLayoutBounds().getWidth() + 1);
+    EXPECT_DOUBLE_EQ(clip.getHeight(), background->getLayoutBounds().getHeight() + 1);
+}
+
+// The fill of an area is translucent by its colour and has the opacity 1, as in JavaFX (tools/javafx-probes/AreaFillLab-fx.txt),
+// so that a style sheet that gives it a fill of its own gets that fill whole (Ensemble8's curve-fitted chart); its line is 1 wide.
+TEST_F(ChartTest, AreaFillsAreTranslucentByTheirColourLikeJavaFX)
+{
+    const auto make = [] {
+        auto chart = std::make_shared<AreaChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>());
+        for (int i = 0; i < 2; ++i)
+        {
+            auto series = std::make_shared<AreaChart<double, double>::Series>();
+            series->getData().addAll(std::make_shared<AreaChart<double, double>::Data>(1, 10 + i), std::make_shared<AreaChart<double, double>::Data>(2, 20 + i));
+            chart->getData().add(series);
+        }
+        return chart;
+    };
+    const auto parts = [](const AreaChart<double, double>& chart, int i) {
+        const auto& group = static_cast<scene::Group&>(*chart.getData().get(i)->getNode());
+        return std::pair{std::static_pointer_cast<scene::shape::Path>(group.getChildrenUnmodifiable().get(0)),
+                         std::static_pointer_cast<scene::shape::Path>(group.getChildrenUnmodifiable().get(1))};
+    };
+    auto chart = make();
+    show(chart, 400, 300);
+    frame();
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto [fill, line] = parts(*chart, i);
+        EXPECT_EQ(fill->getOpacity(), 1);
+        ASSERT_NE(fill->getFill().asColor(), nullptr);
+        EXPECT_NEAR(fill->getFill().asColor()->getOpacity(), 0.3, 0.01);
+        EXPECT_TRUE(fill->getStroke().isNull());
+        EXPECT_EQ(line->getStrokeWidth(), 1);
+    }
+    auto styled = make();
+    styled->getStylesheets().add("data:text/css,.chart-series-area-fill { -fx-fill: white; }");
+    show(styled, 400, 300);
+    frame();
+    const auto [fill, line] = parts(*styled, 0);
+    EXPECT_EQ(fill->getOpacity(), 1);
+    ASSERT_NE(fill->getFill().asColor(), nullptr);
+    EXPECT_EQ(*fill->getFill().asColor(), scene::paint::Color::WHITE);
+}
+
+// The symbol of a series in the legend: bare for a chart of its own, with the classes of the series for a line or scatter
+// chart, as in JavaFX (tools/javafx-probes/CustomLegendLab-fx.txt).
+TEST_F(ChartTest, TheLegendSymbolOfAChartOfItsOwnIsBareLikeJavaFX)
+{
+    const auto symbolOf = [this](const std::shared_ptr<XYChart<double, double>>& chart) {
+        auto series = std::make_shared<XYChart<double, double>::Series>();
+        series->getData().add(std::make_shared<XYChart<double, double>::Data>(1, 2));
+        chart->getData().add(series);
+        show(chart, 400, 300);
+        frame();
+        const auto item = std::dynamic_pointer_cast<scene::control::Label>(chart->lookup(".chart-legend-item"));
+        std::string classes;
+        if (item && item->getGraphic())
+            for (const auto& name : item->getGraphic()->getStyleClass())
+                classes += name + " ";
+        return classes;
+    };
+    EXPECT_EQ(symbolOf(std::make_shared<OwnChart>()), "chart-legend-item-symbol ");
+    EXPECT_EQ(symbolOf(std::make_shared<LineChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>())),
+              "chart-legend-item-symbol chart-line-symbol series0 default-color0 ");
+    EXPECT_EQ(symbolOf(std::make_shared<ScatterChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>())),
+              "chart-legend-item-symbol chart-symbol series0 default-color0 ");
 }

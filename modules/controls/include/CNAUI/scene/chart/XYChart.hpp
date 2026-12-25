@@ -142,7 +142,9 @@ namespace cnaui::scene::chart
         /// Whether the chart makes and styles the nodes of its data; a chart of its own makes them itself, as in JavaFX.
         [[nodiscard]] virtual bool hasSymbols() const { return false; }
         [[nodiscard]] virtual std::string symbolClass() const { return "chart-symbol"; }
-        [[nodiscard]] virtual std::vector<std::string> legendClasses() const { return {symbolClass()}; }
+        /// The style classes of the symbol of a series in the legend, before those of the series. A chart of its own has a bare
+        /// symbol, without those of the series either, as in JavaFX (tools/javafx-probes/CustomLegendLab).
+        [[nodiscard]] virtual std::vector<std::string> legendClasses() const { return {}; }
         /// Places the nodes of the data; the axes are ready.
         virtual void layoutPlotChildren() = 0;
         /// Gives the axes that find their ranges themselves the values of the data, before they are laid out.

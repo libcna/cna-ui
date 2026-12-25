@@ -1,0 +1,5 @@
+background in chart: 47.00,15.00 339.00x219.00
+Group plot-content clip none
+  clip Rectangle 47.00,15.00 340.00x220.00
+ chart-content clip none
+LineChart root chart clip none

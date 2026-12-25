@@ -18,6 +18,7 @@ namespace cnaui::scene::chart
 
     protected:
         [[nodiscard]] bool hasSymbols() const override { return true; }
+        [[nodiscard]] std::vector<std::string> legendClasses() const override { return {"chart-symbol"}; }
         void layoutPlotChildren() override
         {
             for (const auto& series : this->shown())

@@ -32,6 +32,7 @@ namespace cnaui::scene::chart
         }
         [[nodiscard]] bool hasSymbols() const override { return getCreateSymbols(); }
         [[nodiscard]] std::string symbolClass() const override { return "chart-line-symbol"; }
+        [[nodiscard]] std::vector<std::string> legendClasses() const override { return {"chart-line-symbol"}; }
         void layoutPlotChildren() override
         {
             for (const auto& series : this->shown())
