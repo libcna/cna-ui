@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/UiThread.hpp"
+#include <string>
+#include <stdexcept>
+#include <sstream>
 
 #include <exception>
 
 namespace cnaui::detail
 {
+    void UiThread::check(std::string_view refusal) const
+    {
+        if (!attached_ || isCurrent())
+            return;
+        // JavaFX names the thread; a C++ thread has no name, so its id stands for it.
+        std::ostringstream thread;
+        thread << std::this_thread::get_id();
+        throw std::logic_error(std::string(refusal) + "; currentThread = " + thread.str());
+    }
+
     UiThread& UiThread::instance()
     {
         // Never destroyed, for threads of the application may still use it while the program ends.

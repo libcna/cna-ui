@@ -52,31 +52,31 @@ protected:
         button = std::make_shared<Button>("button");
         const auto say = [log = log](std::string text) { *log += text + ";"; }; // the scene tells of the focus when it goes, after the test
         const auto flag = [](bool value) { return value ? "true" : "false"; };
-        combo->valueProperty().addListener([=](const auto&, const std::string&, const std::string& now) { say("combo value " + now); });
-        combo->showingProperty().addListener([=](const auto&, bool, bool now) { say(std::string("combo showing ") + flag(now)); });
-        choice->valueProperty().addListener([=](const auto&, const std::string&, const std::string& now) { say("choice value " + now); });
-        choice->showingProperty().addListener([=](const auto&, bool, bool now) { say(std::string("choice showing ") + flag(now)); });
-        spinner->getEditor()->textProperty().addListener([=](const auto&, const std::string&, const std::string& now) { say("spinner text " + now); });
-        spinner->valueProperty().addListener([=](const auto&, int, int now) { say("spinner value " + std::to_string(now)); });
-        date->valueProperty().addListener([=](const auto&, const auto&, const std::chrono::year_month_day& now) { say(std::format("date value {:%F}", now)); });
+        combo->valueProperty().addListener([=](const auto&, const std::string&, const std::string& next) { say("combo value " + next); });
+        combo->showingProperty().addListener([=](const auto&, bool, bool next) { say(std::string("combo showing ") + flag(next)); });
+        choice->valueProperty().addListener([=](const auto&, const std::string&, const std::string& next) { say("choice value " + next); });
+        choice->showingProperty().addListener([=](const auto&, bool, bool next) { say(std::string("choice showing ") + flag(next)); });
+        spinner->getEditor()->textProperty().addListener([=](const auto&, const std::string&, const std::string& next) { say("spinner text " + next); });
+        spinner->valueProperty().addListener([=](const auto&, int, int next) { say("spinner value " + std::to_string(next)); });
+        date->valueProperty().addListener([=](const auto&, const auto&, const std::chrono::year_month_day& next) { say(std::format("date value {:%F}", next)); });
         date->getEditor()->textProperty().addListener([=](const auto&, const std::string&, const std::string&) { say("date text"); });
-        date->showingProperty().addListener([=](const auto&, bool, bool now) { say(std::string("date showing ") + flag(now)); });
-        check->selectedProperty().addListener([=](const auto&, bool, bool now) { say(std::string("check selected ") + flag(now)); });
-        check->indeterminateProperty().addListener([=](const auto&, bool, bool now) { say(std::string("check indeterminate ") + flag(now)); });
-        group->selectedToggleProperty().addListener([=](const auto&, Toggle*, Toggle* now) { say("radio " + (now == nullptr ? std::string("none") : dynamic_cast<RadioButton*>(now)->getText())); });
-        slider->valueProperty().addListener([=](const auto&, double, double now) { say(std::format("slider value {:.1f}", now)); });
-        toggle->selectedProperty().addListener([=](const auto&, bool, bool now) { say(std::string("toggle selected ") + flag(now)); });
-        link->visitedProperty().addListener([=](const auto&, bool, bool now) { say(std::string("link visited ") + flag(now)); });
+        date->showingProperty().addListener([=](const auto&, bool, bool next) { say(std::string("date showing ") + flag(next)); });
+        check->selectedProperty().addListener([=](const auto&, bool, bool next) { say(std::string("check selected ") + flag(next)); });
+        check->indeterminateProperty().addListener([=](const auto&, bool, bool next) { say(std::string("check indeterminate ") + flag(next)); });
+        group->selectedToggleProperty().addListener([=](const auto&, Toggle*, Toggle* next) { say("radio " + (next == nullptr ? std::string("none") : dynamic_cast<RadioButton*>(next)->getText())); });
+        slider->valueProperty().addListener([=](const auto&, double, double next) { say(std::format("slider value {:.1f}", next)); });
+        toggle->selectedProperty().addListener([=](const auto&, bool, bool next) { say(std::string("toggle selected ") + flag(next)); });
+        link->visitedProperty().addListener([=](const auto&, bool, bool next) { say(std::string("link visited ") + flag(next)); });
         link->setOnAction([=] { say("link fired"); });
-        titled->expandedProperty().addListener([=](const auto&, bool, bool now) { say(std::string("titled expanded ") + flag(now)); });
+        titled->expandedProperty().addListener([=](const auto&, bool, bool next) { say(std::string("titled expanded ") + flag(next)); });
         button->setOnAction([=] { say("button fired"); });
         auto box = std::make_shared<VBox>(4, combo, choice, spinner, date, check, r1, r2, r3, slider, toggle, link, titled, button);
         show(box, 300, 520);
         frame();
-        scene->focusOwnerProperty().addListener([=, this, alive = std::weak_ptr<int>(life)](const auto&, Node*, Node* now) {
+        scene->focusOwnerProperty().addListener([=, this, alive = std::weak_ptr<int>(life)](const auto&, Node*, Node* next) {
             if (alive.expired()) // the scene goes after the members of the test
                 return;
-            say("focus " + name(now));
+            say("focus " + name(next));
         });
     }
     /// The text of a labeled control, else the name of the class, as the probe writes it; a part of a control

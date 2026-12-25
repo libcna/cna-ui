@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
 #include "UiFixture.hpp"
 
+#include <functional>
 #include <future>
 #include <thread>
 
 #include "CNAUI/concurrent/ScheduledService.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/Group.hpp"
 
 using namespace cnaui::concurrent;
 using cnaui::util::Duration;
@@ -228,4 +232,44 @@ TEST_F(Concurrent, ScheduledServices)
         pass(20);
     EXPECT_EQ(f.made, 3);
     EXPECT_EQ(f.getState(), State::FAILED);
+}
+
+// tools/javafx-probes/FxThreadLab: what another thread may not do while a UI thread runs (JavaFX's IllegalStateException).
+TEST_F(Concurrent, OtherThreadsKeepOffShownScenesLikeJavaFX)
+{
+    using namespace cnaui::scene;
+    auto inScene = std::make_shared<Group>(std::make_shared<shape::Rectangle>(10, 10));
+    auto detached = std::make_shared<Group>();
+    auto rect = std::make_shared<shape::Rectangle>(10, 10);
+    show(std::make_shared<layout::VBox>(inScene, rect));
+    auto notShown = std::make_shared<Scene>(std::make_shared<Group>());
+    std::vector<std::string> said;
+    const auto attempt = [&said](const std::string& name, const std::function<void()>& action) {
+        try
+        {
+            action();
+            said.push_back(name + ": ok");
+        }
+        catch (const std::logic_error& e)
+        {
+            const std::string what = e.what();
+            said.push_back(name + ": " + what.substr(0, what.find("; currentThread = ")) + (what.find("; currentThread = ") != std::string::npos ? " (thread named)" : ""));
+        }
+    };
+    std::thread([&] {
+        attempt("children in a shown scene", [&] { inScene->getChildren().add(std::make_shared<shape::Rectangle>(5, 5)); });
+        attempt("children in no scene", [&] { detached->getChildren().add(std::make_shared<shape::Rectangle>(5, 5)); });
+        attempt("children in a scene not shown", [&] { std::dynamic_pointer_cast<Group>(notShown->getRoot())->getChildren().add(std::make_shared<shape::Rectangle>(5, 5)); });
+        attempt("fill of a shape", [&] { rect->setFill(paint::Color::RED); });
+        attempt("new Stage", [] { cnaui::stage::Stage another; });
+        attempt("new Scene", [] { Scene another(std::make_shared<Group>()); });
+        attempt("setTitle", [this] { stage.setTitle("t"); });
+        attempt("show", [this] { stage.show(); });
+    }).join();
+    EXPECT_EQ(said, (std::vector<std::string>{"children in a shown scene: Not on FX application thread (thread named)", "children in no scene: ok", "children in a scene not shown: ok",
+                                              "fill of a shape: ok", "new Stage: Not on FX application thread (thread named)", "new Scene: ok",
+                                              "setTitle: This operation is permitted on the event thread only (thread named)", "show: Not on FX application thread (thread named)"}));
+    // On the UI thread all of it is allowed.
+    EXPECT_NO_THROW(inScene->getChildren().add(std::make_shared<shape::Rectangle>(5, 5)));
+    EXPECT_NO_THROW(stage.setTitle("t"));
 }

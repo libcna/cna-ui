@@ -169,6 +169,12 @@ page describes what is different although the name is the same.
   ends in a ring of 2 (`PieLayoutLab`, `PieRadiusLab`). The colours are CNAUI's own (decision 10).
 - **An `ImageView` without a picture** is as large as its fit width and height, or 0 where they are not set, with or
   without `preserveRatio`, as in JavaFX 21 (`EmptyImageViewLab`).
+- **The UI thread.** As in JavaFX 21 (`FxThreadLab`), another thread may not change the children of a parent in a shown
+  scene, make or show a `Stage` or set its title while a UI thread runs: that throws `std::logic_error` (JavaFX's
+  `IllegalStateException`) saying "Not on FX application thread" or "This operation is permitted on the event thread
+  only", and the id of the thread where JavaFX names it. Parents outside a shown scene, the properties of shapes and new
+  scenes are not checked, as in JavaFX. Different: JavaFX reports an exception that a listener throws, such as the skin of a
+  label whose text another thread changes, and goes on; CNAUI lets it through to the caller.
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
   at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
   the first, where JavaFX leaves it among the children of both.

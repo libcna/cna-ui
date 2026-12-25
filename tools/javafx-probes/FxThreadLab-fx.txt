@@ -1,0 +1,32 @@
+children of a parent in a shown scene: java.lang.IllegalStateException: Not on FX application thread; currentThread = Worker-7
+children of a parent in no scene: ok
+children of a parent in a scene not shown: ok
+Exception in thread "Worker-7" java.lang.IllegalStateException: Not on FX application thread; currentThread = Worker-7
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.Toolkit.checkFxUserThread(Toolkit.java:294)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.quantum.QuantumToolkit.checkFxUserThread(QuantumToolkit.java:475)
+	at javafx.graphics@21.0.5/javafx.scene.Parent$3.onProposedChange(Parent.java:475)
+	at javafx.base@21.0.5/com.sun.javafx.collections.VetoableListDecorator.setAll(VetoableListDecorator.java:116)
+	at javafx.base@21.0.5/com.sun.javafx.collections.VetoableListDecorator.setAll(VetoableListDecorator.java:110)
+	at javafx.controls@21.0.5/javafx.scene.control.skin.LabeledSkinBase.updateChildren(LabeledSkinBase.java:282)
+	at javafx.controls@21.0.5/javafx.scene.control.skin.LabeledSkinBase.lambda$new$11(LabeledSkinBase.java:219)
+	at javafx.controls@21.0.5/com.sun.javafx.scene.control.LambdaMultiplePropertyChangeListenerHandler.lambda$new$1(LambdaMultiplePropertyChangeListenerHandler.java:88)
+	at javafx.base@21.0.5/javafx.beans.value.WeakChangeListener.changed(WeakChangeListener.java:86)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper$SingleChange.fireValueChangedEvent(ExpressionHelper.java:192)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.fireValueChangedEvent(StringPropertyBase.java:104)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.markInvalid(StringPropertyBase.java:111)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:145)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:50)
+	at javafx.base@21.0.5/javafx.beans.property.StringProperty.setValue(StringProperty.java:71)
+	at javafx.controls@21.0.5/javafx.scene.control.Labeled.setText(Labeled.java:147)
+	at FxThreadLab.lambda$start$3(FxThreadLab.java:40)
+	at FxThreadLab.attempt(FxThreadLab.java:18)
+	at FxThreadLab.lambda$start$10(FxThreadLab.java:40)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+text of a label in a shown scene: ok
+text of a label in a scene not shown: ok
+fill of a shape in a shown scene: ok
+new Stage(): java.lang.IllegalStateException: Not on FX application thread; currentThread = Worker-7
+new Scene(): ok
+stage.setTitle: java.lang.IllegalStateException: This operation is permitted on the event thread only; currentThread = Worker-7
+stage.show (shown): java.lang.IllegalStateException: Not on FX application thread; currentThread = Worker-7

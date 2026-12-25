@@ -290,6 +290,8 @@ namespace cnaui::stage
     Stage::Stage(StageStyle style)
         : title_(this, "title", "",
                  [this] {
+                     // JavaFX 21 (tools/javafx-probes/FxThreadLab)
+                     detail::UiThread::instance().check("This operation is permitted on the event thread only");
                      if (host() == nullptr)
                          return;
                      if (host()->mainWindow() == this)
@@ -330,6 +332,7 @@ namespace cnaui::stage
                        }),
           style_(style)
     {
+        detail::UiThread::instance().check("Not on FX application thread"); // JavaFX 21 (tools/javafx-probes/FxThreadLab)
         icons_.subscribe([this] {
             if (host() == nullptr)
                 return;
@@ -472,6 +475,7 @@ namespace cnaui::stage
 
     void Stage::show()
     {
+        detail::UiThread::instance().check("Not on FX application thread"); // JavaFX 21 (FxThreadLab), shown or not
         if (isShowing())
             return;
         shownSelf_ = weak_from_this().lock();

@@ -7,6 +7,7 @@
 #include <functional>
 #include <mutex>
 #include <thread>
+#include <string_view>
 #include <vector>
 
 #include "CNAUI/detail/ListenerList.hpp"
@@ -26,6 +27,9 @@ namespace cnaui::detail
         void detach();
         [[nodiscard]] bool isAttached() const { return attached_; }
         [[nodiscard]] bool isCurrent() const { return attached_ && id_.load() == std::this_thread::get_id(); }
+        /// Throws std::logic_error, JavaFX's IllegalStateException, saying @p refusal and naming the calling thread,
+        /// when a UI thread is declared and the caller is another one.
+        void check(std::string_view refusal) const;
 
         /// Runs @p action on the UI thread later, in the order of the calls. Any thread may call it.
         void post(std::function<void()> action);

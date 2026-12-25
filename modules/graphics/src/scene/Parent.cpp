@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::scene
 {
@@ -29,6 +31,10 @@ namespace cnaui::scene
 
     void Parent::ChildList::onProposedChange(const std::vector<NodePtr>& items, int from, int to)
     {
+        // JavaFX 21 (tools/javafx-probes/FxThreadLab): the children of a parent in a shown scene change on the UI thread
+        // only; elsewhere any thread may change them.
+        if (const Scene* scene = owner_.getScene(); scene != nullptr && scene->getWindow() != nullptr && scene->getWindow()->isShowing())
+            detail::UiThread::instance().check("Not on FX application thread");
         for (std::size_t i = 0; i < items.size(); ++i)
         {
             const auto& item = items[i];

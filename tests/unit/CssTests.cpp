@@ -431,8 +431,8 @@ TEST_F(Css, RelativeUrlsOfStyleSheetsLikeJavaFX)
     two->getStyleClass().add("two");
     four->setStyle("-fx-background-image: url(\"c.png\");");
     const auto root = std::make_shared<Pane>(one, two, four);
-    const auto scene = std::make_shared<Scene>(root, 100, 100);
-    scene->getStylesheets().add((dir / "sheets" / "a.css").string());
+    const auto sheetScene = std::make_shared<Scene>(root, 100, 100);
+    sheetScene->getStylesheets().add((dir / "sheets" / "a.css").string());
     root->applyCss();
     const std::string base = dir.generic_string() + "/";
     const auto named = [&base](const std::string& url) { return url.starts_with(base) ? "<dir>/" + url.substr(base.size()) : url; };

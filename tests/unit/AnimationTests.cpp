@@ -370,7 +370,7 @@ TEST_F(Animations, OrderOfReportsLikeJavaFX)
         auto t = std::make_shared<Timeline>(KeyFrame(Duration::ZERO, [&] { say("frame0 p=" + shown(p.get())); }, KeyValue(p, 0.0)),
                                             KeyFrame(ms(60), [&] { say("frame60 p=" + shown(p.get())); }, KeyValue(p, 10.0)),
                                             KeyFrame(ms(120), [&] { say("frame120 p=" + shown(p.get())); }, KeyValue(p, 4.0)));
-        t->statusProperty().addListener([&](const auto&, const Status&, const Status& now) { say(std::string("status ") + named(now)); });
+        t->statusProperty().addListener([&](const auto&, const Status&, const Status& next) { say(std::string("status ") + named(next)); });
         t->setOnFinished([&, raw = t.get()] { say("finished p=" + shown(p.get()) + " time=" + shown(raw->getCurrentTime().toMillis())); });
         say(std::string("before play status ") + named(t->getStatus()) + " total " + shown(t->getTotalDuration().toMillis()) + " cycle " + shown(t->getCycleDuration().toMillis()));
         t->play();
@@ -391,7 +391,7 @@ TEST_F(Animations, OrderOfReportsLikeJavaFX)
     {
         p.set(0);
         auto t = std::make_shared<Timeline>(KeyFrame(ms(100), KeyValue(p, 10.0)));
-        t->statusProperty().addListener([&](const auto&, const Status&, const Status& now) { say(std::string("status ") + named(now)); });
+        t->statusProperty().addListener([&](const auto&, const Status&, const Status& next) { say(std::string("status ") + named(next)); });
         t->play();
         t->jumpTo(ms(50));
         say("jumpTo 50 p=" + shown(p.get()) + " time=" + shown(t->getCurrentTime().toMillis()));
