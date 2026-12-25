@@ -76,6 +76,8 @@ namespace cnaui::cna
         std::unordered_map<const detail::TextureSource*, Uploaded> textures_;
         /// The picture of a 3D view, with a depth buffer of its own (decision 19); grows as views need it.
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> viewTarget_;
+        /// The same for views with SceneAntialiasing.BALANCED, with four samples a pixel where the device has them.
+        std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> smoothViewTarget_;
         std::unordered_map<const detail::MeshGeometry*, UploadedMesh> meshes_;
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::ShaderEffect> meshEffect_;
         std::optional<bool> lightsMeshes_;

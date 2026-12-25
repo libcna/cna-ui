@@ -99,6 +99,7 @@ namespace cnaui::detail
     {
         Matrix4 toDevice;
         geometry::Bounds scissor;
+        bool smooth = false; ///< SceneAntialiasing.BALANCED: several samples a pixel where the device has them
     };
 
     /// How triangles are drawn, besides their texture.

@@ -170,7 +170,7 @@ namespace cnaui::detail
                        const Bounds& paintBounds);
         /// A view into space whose points @p toLocal takes to homogeneous coordinates of the local space, shown in @p area
         /// of it: the index to draw in it with drawPolygon3D().
-        [[nodiscard]] int addView(const Matrix4& toLocal, const Bounds& area);
+        [[nodiscard]] int addView(const Matrix4& toLocal, const Bounds& area, bool smooth = false);
         /// A view of the local space as the painter places it on the device, with the depth from -halfDepth to
         /// +halfDepth in z of the device; for a Shape3D in a scene that is drawn flat.
         [[nodiscard]] int addFlatView(double halfDepth);

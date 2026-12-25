@@ -377,13 +377,15 @@ namespace cnaui::cna
         if (right <= left || bottom <= top)
             return;
         const int w = right - left, h = bottom - top;
-        if (!viewTarget_ || viewTarget_->getWidthProperty() < w || viewTarget_->getHeightProperty() < h)
+        // A view with SceneAntialiasing.BALANCED gets four samples a pixel where the device has them.
+        auto& target = v.smooth ? smoothViewTarget_ : viewTarget_;
+        if (!target || target->getWidthProperty() < w || target->getHeightProperty() < h)
         {
-            const int targetWidth = std::max(w, viewTarget_ ? viewTarget_->getWidthProperty() : 0);
-            const int targetHeight = std::max(h, viewTarget_ ? viewTarget_->getHeightProperty() : 0);
-            viewTarget_.reset();
-            viewTarget_ = std::make_unique<RenderTarget2D>(device_, targetWidth, targetHeight, false, SurfaceFormat::Color, DepthFormat::Depth24, 0,
-                                                           RenderTargetUsage::PreserveContents);
+            const int targetWidth = std::max(w, target ? target->getWidthProperty() : 0);
+            const int targetHeight = std::max(h, target ? target->getHeightProperty() : 0);
+            target.reset();
+            target = std::make_unique<RenderTarget2D>(device_, targetWidth, targetHeight, false, SurfaceFormat::Color, DepthFormat::Depth24, v.smooth ? 4 : 0,
+                                                      RenderTargetUsage::PreserveContents);
         }
         {
             // Whatever happens, the game gets its target and viewport back.
@@ -401,7 +403,7 @@ namespace cnaui::cna
                     device.setViewportProperty(viewport);
                 }
             } const rebind{device_, bound, viewport};
-            device_.SetRenderTarget(viewTarget_.get());
+            device_.SetRenderTarget(target.get());
             device_.setViewportProperty(Viewport(0, 0, w, h));
             device_.Clear(ClearOptions::Target | ClearOptions::DepthBuffer, Color::Transparent, 1.0f, 0);
             device_.setRasterizerStateProperty(RasterizerState::CullNone);
@@ -430,11 +432,11 @@ namespace cnaui::cna
         blend = detail::BlendMode::SRC_OVER;
         device_.setDepthStencilStateProperty(DepthStencilState::None);
         device_.setRasterizerStateProperty(RasterizerState::CullNone);
-        effect_.setTextureProperty(viewTarget_.get());
+        effect_.setTextureProperty(target.get());
         effect_.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
         device_.getSamplerStatesProperty()(0, SamplerState::PointClamp);
-        const float u = static_cast<float>(w) / static_cast<float>(viewTarget_->getWidthProperty());
-        const float t = static_cast<float>(h) / static_cast<float>(viewTarget_->getHeightProperty());
+        const float u = static_cast<float>(w) / static_cast<float>(target->getWidthProperty());
+        const float t = static_cast<float>(h) / static_cast<float>(target->getHeightProperty());
         const auto l = static_cast<float>(left), r = static_cast<float>(right), tp = static_cast<float>(top), b = static_cast<float>(bottom);
         const detail::Vertex quad[] = {{l, tp, 0, 0, 0xffffffffU}, {r, tp, u, 0, 0xffffffffU}, {r, b, u, t, 0xffffffffU}, {l, b, 0, t, 0xffffffffU}};
         const std::uint16_t corners[] = {0, 1, 2, 0, 2, 3};

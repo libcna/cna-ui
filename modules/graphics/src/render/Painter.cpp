@@ -872,7 +872,7 @@ namespace cnaui::detail
         }
     }
 
-    int Painter::addView(const Matrix4& toLocal, const Bounds& area)
+    int Painter::addView(const Matrix4& toLocal, const Bounds& area, bool smooth)
     {
         const Matrix& m = state_.transform;
         // The plane of the device: x and y as the painter places them, z and w as they are.
@@ -880,7 +880,7 @@ namespace cnaui::detail
         Bounds scissor = onDevice(m, area).intersected(state_.clipBounds);
         if (scissor.isEmpty())
             scissor = Bounds(0, 0, 0, 0);
-        target_.views.push_back({toDevice * toLocal, scissor});
+        target_.views.push_back({toDevice * toLocal, scissor, smooth});
         return static_cast<int>(target_.views.size()) - 1;
     }
 

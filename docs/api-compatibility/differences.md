@@ -123,7 +123,8 @@ page describes what is different although the name is the same.
   (`tests/unit/CoordinateTests.cpp`): the bounds of a turned group are as small as its children, a circle stays round, and a
   shadow or a blur reaches as far as there. `Region::contains()` asks for the box of the region itself; JavaFX also says yes
   for a point outside of it that a child contains. An empty box stays empty when it is transformed.
-- **3D** (decisions [18](../decisions/0018-3d-through-cna.md) and [19](../decisions/0019-light-on-the-device.md)). Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
+- **3D** (decisions [18](../decisions/0018-3d-through-cna.md) and [19](../decisions/0019-light-on-the-device.md)). A scene or sub-scene
+  with `SceneAntialiasing.BALANCED` is drawn with four samples a pixel where CNA's device has them (`BalancedAntialiasingSmoothsTheEdgesWhereTheDeviceCan`); on the processor, in layers and snapshots, its edges are hard. Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
   three dimensions (`tests/unit/Transform3DTests.cpp`, `Node3DTests.cpp`); JavaFX computes bounds in floats, CNAUI in doubles. Cameras,
   `Scene`'s depth buffer and `SubScene` have the values of JavaFX (`tests/unit/SubSceneTests.cpp`). A scene or sub-scene with a
   `PerspectiveCamera` or a depth buffer is drawn through them where JavaFX draws (`tests/unit/ProjectionTests.cpp`: within a pixel, two
@@ -401,6 +402,10 @@ page describes what is different although the name is the same.
   is no rate, balance, start or stop time, marker event, spectrum or equalizer, and no video: `MediaView` does not exist, see
   [decision 12](../decisions/0012-media-and-web.md). A player is made with `std::make_shared` or as a member and stops with its object,
   as a player of JavaFX stops when it is collected.
+- **3D in FXML.** Shapes, `PhongMaterial`, the four lights, both cameras, `SubScene` (with its arguments `root`, `width`,
+  `height`, `depthBuffer` and `antiAliasing`), `Point3D` and the axes of `Rotate` are known to FXML, as are the z values, the axis of
+  rotation and the depth test of nodes and the camera of a scene (`Fxml.ThreeDimensionalTypes`). Not known: `TriangleMesh`, whose
+  arrays are not lists.
 - **Charts in FXML.** The axes decide about the types: a `CategoryAxis` has `std::string`, a `NumberAxis` has `double`, so that a chart is for
   example a `LineChart<std::string, double>`; axes of an application cannot be used there. Values of `XYChart.Data` are converted to that
   type, while JavaFX leaves them texts. `PieChart.Data` can be used, which JavaFX's FXML cannot make.

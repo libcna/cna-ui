@@ -34,7 +34,16 @@
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/TilePane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/LightBase.hpp"
+#include "CNAUI/scene/ParallelCamera.hpp"
+#include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/SubScene.hpp"
 #include "CNAUI/scene/paint/ImagePattern.hpp"
+#include "CNAUI/scene/paint/PhongMaterial.hpp"
+#include "CNAUI/scene/shape/Box.hpp"
+#include "CNAUI/scene/shape/Cylinder.hpp"
+#include "CNAUI/scene/shape/MeshView.hpp"
+#include "CNAUI/scene/shape/Sphere.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
 #include "CNAUI/scene/shape/CubicCurve.hpp"
@@ -88,6 +97,9 @@ namespace cnaui::fxml
                 return Insets(a.get("top", all), a.get("right", all), a.get("bottom", all), a.get("left", all));
             });
             TypeRegistry::add<geometry::Point2D>("javafx.geometry.Point2D").constructor({"x", "y"}, [](const Arguments& a) { return geometry::Point2D(a.get<double>("x"), a.get<double>("y")); });
+            TypeRegistry::add<geometry::Point3D>("javafx.geometry.Point3D").constant("ZERO", geometry::Point3D(0, 0, 0)).constructor({"x", "y", "z"}, [](const Arguments& a) {
+                return geometry::Point3D(a.get<double>("x"), a.get<double>("y"), a.get<double>("z"));
+            });
             TypeRegistry::add<geometry::Rectangle2D>("javafx.geometry.Rectangle2D").constructor({"minX", "minY", "width", "height"}, [](const Arguments& a) {
                 return geometry::Rectangle2D(a.get<double>("minX"), a.get<double>("minY"), a.get<double>("width"), a.get<double>("height"));
             });
@@ -173,9 +185,14 @@ namespace cnaui::fxml
             using namespace scene::transform;
             TypeRegistry::add<Transform>("javafx.scene.transform.Transform") P(onTransformChanged);
             TypeRegistry::add<Translate>("javafx.scene.transform.Translate").base<Transform>().constructor({"x", "y", "z"}, [](const Arguments& a) { return std::make_shared<Translate>(a.get<double>("x"), a.get<double>("y")); });
-            TypeRegistry::add<Rotate>("javafx.scene.transform.Rotate").base<Transform>().constructor({"angle", "pivotX", "pivotY", "pivotZ"}, [](const Arguments& a) {
-                return std::make_shared<Rotate>(a.get<double>("angle"), a.get<double>("pivotX"), a.get<double>("pivotY"));
-            });
+            TypeRegistry::add<Rotate>("javafx.scene.transform.Rotate").base<Transform>()
+                .property("axis", [](Rotate& o) -> auto& { return o.axisProperty(); })
+                .constant("X_AXIS", Rotate::X_AXIS)
+                .constant("Y_AXIS", Rotate::Y_AXIS)
+                .constant("Z_AXIS", Rotate::Z_AXIS)
+                .constructor({"angle", "pivotX", "pivotY", "pivotZ"}, [](const Arguments& a) {
+                    return std::make_shared<Rotate>(a.get<double>("angle"), a.get<double>("pivotX"), a.get<double>("pivotY"), a.get<double>("pivotZ"));
+                });
             TypeRegistry::add<Scale>("javafx.scene.transform.Scale").base<Transform>().constructor({"x", "y", "z", "pivotX", "pivotY", "pivotZ"}, [](const Arguments& a) {
                 return std::make_shared<Scale>(a.get("x", 1.0), a.get("y", 1.0), a.get<double>("pivotX"), a.get<double>("pivotY"));
             });
@@ -205,14 +222,14 @@ namespace cnaui::fxml
             P(onZoomStarted) P(onZoom) P(onZoomFinished) P(onRotationStarted) P(onRotate) P(onRotationFinished) P(onSwipeLeft) P(onSwipeRight)
             P(onSwipeUp) P(onSwipeDown) P(nodeOrientation)
             P(onContextMenuRequested) P(onKeyPressed) P(onKeyReleased) P(onKeyTyped)
-            P(onInputMethodTextChanged) L(styleClass, StyleClass) L(transforms, Transforms);
+            P(onInputMethodTextChanged) P(translateZ) P(scaleZ) P(rotationAxis) P(depthTest) L(styleClass, StyleClass) L(transforms, Transforms);
         TypeRegistry::add<scene::Parent>("javafx.scene.Parent").base<scene::Node>()
             L(stylesheets, Stylesheets);
         TypeRegistry::add<scene::Group>("javafx.scene.Group").base<scene::Parent>().defaultProperty("children")
             P(autoSizeChildren)
             L(children, Children);
         TypeRegistry::add<scene::Scene>("javafx.scene.Scene") P(userAgentStylesheet) P(userData).defaultProperty("root")
-            P(root) P(fill) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered)
+            P(root) P(fill) P(camera) P(cursor) P(onMouseClicked) P(onMousePressed) P(onMouseReleased) P(onMouseMoved) P(onMouseDragged) P(onMouseEntered)
             P(onMouseExited) P(onDragDetected) P(onDragEntered) P(onDragExited) P(onDragOver) P(onDragDropped) P(onDragDone) P(onMouseDragEntered)
             P(onMouseDragExited) P(onMouseDragOver) P(onMouseDragReleased) P(onScroll) P(onScrollStarted) P(onScrollFinished) P(onTouchPressed) P(onTouchMoved) P(onTouchReleased) P(onTouchStationary)
             P(onZoomStarted) P(onZoom) P(onZoomFinished) P(onRotationStarted) P(onRotate) P(onRotationFinished) P(onSwipeLeft) P(onSwipeRight)
@@ -300,6 +317,47 @@ namespace cnaui::fxml
             P(x) P(y) P(width) P(height) P(arcWidth) P(arcHeight);
         TypeRegistry::add<scene::shape::SVGPath>("javafx.scene.shape.SVGPath").base<scene::shape::Shape>()
             P(content) P(fillRule);
+        // 3D (the audit of 2026-12-25: the main types were missing here).
+        TypeRegistry::add<scene::paint::Material>("javafx.scene.paint.Material");
+        TypeRegistry::add<scene::paint::PhongMaterial>("javafx.scene.paint.PhongMaterial").base<scene::paint::Material>()
+            P(diffuseColor) P(specularColor) P(specularPower) P(diffuseMap) P(specularMap) P(bumpMap) P(selfIlluminationMap);
+        TypeRegistry::add<scene::shape::Shape3D>("javafx.scene.shape.Shape3D").base<scene::Node>()
+            P(material) P(drawMode) P(cullFace);
+        TypeRegistry::add<scene::shape::Box>("javafx.scene.shape.Box").base<scene::shape::Shape3D>()
+            P(width) P(height) P(depth);
+        TypeRegistry::add<scene::shape::Sphere>("javafx.scene.shape.Sphere").base<scene::shape::Shape3D>()
+            P(radius)
+            .constructor({"radius", "divisions"}, [](const Arguments& a) {
+                return std::make_shared<scene::shape::Sphere>(a.get("radius", 1.0), a.get("divisions", scene::shape::Sphere::DEFAULT_DIVISIONS));
+            });
+        TypeRegistry::add<scene::shape::Cylinder>("javafx.scene.shape.Cylinder").base<scene::shape::Shape3D>()
+            P(radius) P(height)
+            .constructor({"radius", "height", "divisions"}, [](const Arguments& a) {
+                return std::make_shared<scene::shape::Cylinder>(a.get("radius", 1.0), a.get("height", 2.0), a.get("divisions", scene::shape::Cylinder::DEFAULT_DIVISIONS));
+            });
+        TypeRegistry::add<scene::shape::MeshView>("javafx.scene.shape.MeshView").base<scene::shape::Shape3D>()
+            P(mesh);
+        TypeRegistry::add<scene::LightBase>("javafx.scene.LightBase").base<scene::Node>()
+            P(color) P(lightOn) L(scope, Scope) L(exclusionScope, ExclusionScope);
+        TypeRegistry::add<scene::AmbientLight>("javafx.scene.AmbientLight").base<scene::LightBase>();
+        TypeRegistry::add<scene::PointLight>("javafx.scene.PointLight").base<scene::LightBase>()
+            P(maxRange) P(constantAttenuation) P(linearAttenuation) P(quadraticAttenuation);
+        TypeRegistry::add<scene::SpotLight>("javafx.scene.SpotLight").base<scene::PointLight>()
+            P(direction) P(innerAngle) P(outerAngle) P(falloff);
+        TypeRegistry::add<scene::DirectionalLight>("javafx.scene.DirectionalLight").base<scene::LightBase>()
+            P(direction);
+        TypeRegistry::add<scene::Camera>("javafx.scene.Camera").base<scene::Node>()
+            P(nearClip) P(farClip);
+        TypeRegistry::add<scene::PerspectiveCamera>("javafx.scene.PerspectiveCamera").base<scene::Camera>()
+            P(fieldOfView) P(verticalFieldOfView)
+            .constructor({"fixedEyeAtCameraZero"}, [](const Arguments& a) { return std::make_shared<scene::PerspectiveCamera>(a.get("fixedEyeAtCameraZero", false)); });
+        TypeRegistry::add<scene::ParallelCamera>("javafx.scene.ParallelCamera").base<scene::Camera>();
+        TypeRegistry::add<scene::SubScene>("javafx.scene.SubScene").base<scene::Node>().defaultProperty("root")
+            P(root) P(width) P(height) P(fill) P(camera)
+            .constructor({"root", "width", "height", "depthBuffer", "antiAliasing"}, [](const Arguments& a) {
+                return std::make_shared<scene::SubScene>(a.get<std::shared_ptr<scene::Parent>>("root"), a.get("width", 0.0), a.get("height", 0.0), a.get("depthBuffer", false),
+                                                         a.get("antiAliasing", scene::SceneAntialiasing::DISABLED));
+            });
         TypeRegistry::add<scene::shape::PathElement>("javafx.scene.shape.PathElement")
             P(absolute);
         TypeRegistry::add<scene::shape::MoveTo>("javafx.scene.shape.MoveTo").base<scene::shape::PathElement>()

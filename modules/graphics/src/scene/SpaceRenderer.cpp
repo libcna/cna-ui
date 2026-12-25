@@ -138,10 +138,10 @@ namespace cnaui::scene
             drawFlat(parent->getLayoutBounds(), toScene, context, depth, [parent](detail::Painter& p) { parent->paintOver(p); });
     }
 
-    void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer)
+    void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer, bool smooth)
     {
         Context context{painter, detail::projectionFor(camera, width, height), 0, depthBuffer, detail::eyeOf(camera, width, height), shape::Shape3D::lightsBelow(root)};
-        context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height));
+        context.view = painter.addView(context.projection.matrix, Bounds(0, 0, width, height), smooth);
         visit(root, Matrix(), context, true);
     }
 

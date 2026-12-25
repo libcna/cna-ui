@@ -248,7 +248,7 @@ namespace cnaui::scene
             if (!overlay_)
                 p.fillRect({0, 0, getWidth(), getHeight()}, getFill());
             if (SpaceRenderer::needed(getCamera().get(), depthBuffer_))
-                SpaceRenderer::render(p, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_);
+                SpaceRenderer::render(p, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_, antiAliasing_ == SceneAntialiasing::BALANCED);
             else
                 attachedRoot_->render(p);
         };

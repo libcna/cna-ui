@@ -112,7 +112,7 @@ namespace cnaui::scene
         if (!attachedRoot_ || !attachedRoot_->isVisible())
             return;
         if (SpaceRenderer::needed(getCamera().get(), depthBuffer_))
-            SpaceRenderer::render(painter, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_);
+            SpaceRenderer::render(painter, *attachedRoot_, getCamera().get(), getWidth(), getHeight(), depthBuffer_, antiAliasing_ == SceneAntialiasing::BALANCED);
         else
             attachedRoot_->render(painter);
     }

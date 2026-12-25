@@ -28,7 +28,16 @@
 #include "CNAUI/scene/chart/PieChart.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/LightBase.hpp"
+#include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/SubScene.hpp"
+#include "CNAUI/scene/paint/PhongMaterial.hpp"
+#include "CNAUI/scene/shape/Box.hpp"
+#include "CNAUI/scene/shape/Cylinder.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
+#include "CNAUI/scene/shape/Sphere.hpp"
+#include "CNAUI/scene/transform/Rotate.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
@@ -844,4 +853,65 @@ TEST_F(Fxml, ScriptsAreRefusedLikeJavaFX)
                   .find("Error resolving onAction='go()', either the event handler is not in the Namespace or there is an error in the script."),
               std::string::npos);
     EXPECT_NE(failure(imports + R"(<VBox xmlns:fx="http://javafx.com/fxml"><Button onAction="#go"/></VBox>)").find("No controller specified."), std::string::npos);
+}
+
+// The audit of 2026-12-25: the main 3D types were missing from the types FXML knows.
+TEST_F(Fxml, ThreeDimensionalTypes)
+{
+    std::istringstream in(R"(<?import javafx.scene.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.paint.*?>
+<?import javafx.geometry.Point3D?>
+<?import javafx.scene.transform.Rotate?>
+<Group xmlns:fx="http://javafx.com/fxml">
+  <SubScene fx:id="space" width="300" height="200" depthBuffer="true" antiAliasing="BALANCED">
+    <root>
+      <Group>
+        <Box fx:id="box" width="50" height="60" depth="70" translateZ="100" cullFace="FRONT">
+          <material><PhongMaterial fx:id="shiny" diffuseColor="red" specularColor="white" specularPower="16"/></material>
+          <transforms><Rotate angle="30"><axis><Rotate fx:constant="Y_AXIS"/></axis></Rotate></transforms>
+        </Box>
+        <Sphere fx:id="ball" radius="20" divisions="12" drawMode="LINE"/>
+        <Cylinder fx:id="can" radius="5" height="30"/>
+        <PointLight fx:id="lamp" color="yellow" translateZ="-200" maxRange="500" constantAttenuation="1.5"/>
+        <SpotLight fx:id="spot" innerAngle="10" outerAngle="30" falloff="2">
+          <direction><Point3D x="0" y="1" z="0"/></direction>
+        </SpotLight>
+        <AmbientLight fx:id="ambient" color="gray"/>
+      </Group>
+    </root>
+    <camera><PerspectiveCamera fx:id="eye" fixedEyeAtCameraZero="true" fieldOfView="45" farClip="500"/></camera>
+  </SubScene>
+</Group>)");
+    FXMLLoader threeD;
+    (void)threeD.load<Group>(in);
+    const auto named = [&]<typename T>(const char* id) { return std::any_cast<cnaui::reflect::Object>(*threeD.getNamespace().get(id)).as<T>(); };
+    const auto space = named.operator()<SubScene>("space");
+    ASSERT_NE(space, nullptr);
+    EXPECT_EQ(space->getWidth(), 300);
+    EXPECT_TRUE(space->isDepthBuffer());
+    EXPECT_EQ(space->getAntiAliasing(), SceneAntialiasing::BALANCED);
+    const auto box = named.operator()<shape::Box>("box");
+    ASSERT_NE(box, nullptr);
+    EXPECT_EQ(box->getDepth(), 70);
+    EXPECT_EQ(box->getTranslateZ(), 100);
+    EXPECT_EQ(box->getCullFace(), shape::CullFace::FRONT);
+    EXPECT_EQ(box->getMaterial(), named.operator()<paint::PhongMaterial>("shiny"));
+    EXPECT_EQ(named.operator()<paint::PhongMaterial>("shiny")->getSpecularPower(), 16);
+    const auto turn = std::dynamic_pointer_cast<transform::Rotate>(box->getTransforms().get(0));
+    ASSERT_NE(turn, nullptr);
+    EXPECT_EQ(turn->getAxis(), transform::Rotate::Y_AXIS);
+    EXPECT_EQ(named.operator()<shape::Sphere>("ball")->getDivisions(), 12);
+    EXPECT_EQ(named.operator()<shape::Sphere>("ball")->getDrawMode(), shape::DrawMode::LINE);
+    EXPECT_EQ(named.operator()<shape::Cylinder>("can")->getHeight(), 30);
+    EXPECT_EQ(named.operator()<PointLight>("lamp")->getMaxRange(), 500);
+    EXPECT_EQ(named.operator()<PointLight>("lamp")->getColor(), paint::Color::YELLOW);
+    EXPECT_EQ(named.operator()<SpotLight>("spot")->getDirection(), cnaui::geometry::Point3D(0, 1, 0));
+    EXPECT_EQ(named.operator()<SpotLight>("spot")->getOuterAngle(), 30);
+    const auto eye = named.operator()<PerspectiveCamera>("eye");
+    ASSERT_NE(eye, nullptr);
+    EXPECT_TRUE(eye->isFixedEyeAtCameraZero());
+    EXPECT_EQ(eye->getFieldOfView(), 45);
+    EXPECT_EQ(space->getCamera(), eye);
+    EXPECT_EQ(space->getRoot()->getChildrenUnmodifiable().size(), 6);
 }

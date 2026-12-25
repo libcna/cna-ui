@@ -11,6 +11,7 @@
 #include "CNAUI/animation/PathTransition.hpp"
 #include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/fxml/FXMLLoader.hpp"
+#include "CNAUI/scene/shape/Shape3D.hpp"
 #include "CNAUI/reflect/TypeRegistry.hpp"
 #include "CNAUI/scene/control/Labeled.hpp"
 #include "CNAUI/scene/control/ScrollPane.hpp"
@@ -85,11 +86,14 @@ namespace
             return *v ? "\"" + **v + "\"" : "null";
         if (const auto* v = std::any_cast<scene::paint::Paint>(&value))
             return v->toString();
+        if (const auto* v = std::any_cast<geometry::Point3D>(&value))
+            return v->toString();
         return enumeratorOfAny<geometry::Pos, geometry::HPos, geometry::VPos, geometry::Orientation, geometry::NodeOrientation, geometry::Side, scene::control::ContentDisplay,
                                scene::control::OverrunStyle, scene::control::ScrollPane::ScrollBarPolicy, scene::control::TabPane::TabClosingPolicy, scene::effect::BlendMode,
                                scene::effect::BlurType, scene::shape::ArcType, scene::shape::FillRule, scene::shape::StrokeLineCap, scene::shape::StrokeLineJoin, scene::shape::StrokeType,
                                scene::text::TextAlignment, scene::layout::Priority, animation::PathTransition::OrientationType, scene::AccessibleRole, scene::CacheHint,
-                               scene::text::FontSmoothingType, scene::text::TextBoundsType, scene::control::TabPane::TabDragPolicy, stage::PopupWindow::AnchorLocation>(value);
+                               scene::text::FontSmoothingType, scene::text::TextBoundsType, scene::control::TabPane::TabDragPolicy, stage::PopupWindow::AnchorLocation,
+                               scene::shape::CullFace, scene::shape::DrawMode, scene::DepthTest>(value);
     }
 }
 

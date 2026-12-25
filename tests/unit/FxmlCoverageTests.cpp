@@ -23,8 +23,7 @@ namespace
 {
     // Classes that FXML cannot make here.
     const std::set<std::string> NOT_DESCRIBED{
-        // the third dimension, which is not there
-        "Box", "Camera", "Cylinder", "DirectionalLight", "LightBase", "MeshView", "PerspectiveCamera", "PhongMaterial", "PointLight", "Shape3D", "Sphere", "SpotLight", "SubScene",
+        // whose arrays are not lists
         "TriangleMesh",
         // effects that are not there
         "DisplacementMap", "FloatMap",
@@ -39,10 +38,9 @@ namespace
         "SnapshotParameters", "SpinnerValueFactory", "TableSelectionModel", "TextFormatter", "Timeline"};
     // Members that FXML cannot set here.
     const std::set<std::string> NOT_SET{
-        // the third dimension, which is not there
-        "Affine mxz", "Affine myz", "Affine mzx", "Affine mzy", "Affine mzz", "Affine tz", "Node depthTest", "Node rotationAxis", "Node scaleZ", "Node translateZ", "Rotate axis",
-        "RotateTransition axis", "ScaleTransition byZ", "ScaleTransition fromZ", "ScaleTransition toZ", "Scene camera", "TranslateTransition byZ", "TranslateTransition fromZ",
-        "TranslateTransition toZ",
+        // the third dimension of transforms and transitions, not described yet
+        "Affine mxz", "Affine myz", "Affine mzx", "Affine mzy", "Affine mzz", "Affine tz", "RotateTransition axis", "ScaleTransition byZ", "ScaleTransition fromZ",
+        "ScaleTransition toZ", "TranslateTransition byZ", "TranslateTransition fromZ", "TranslateTransition toZ",
         // objects that a program makes: factories, models, converters, skins and the like
         "Affine toTransform", "ChoiceBox converter", "ChoiceBox selectionModel", "ComboBox buttonCell", "ComboBox cellFactory", "ComboBox converter", "ComboBox selectionModel",
         "Control skin", "DatePicker converter", "DatePicker dayCellFactory", "ListView cellFactory", "ListView focusModel", "ListView selectionModel", "Node eventDispatcher",
@@ -56,7 +54,7 @@ namespace
         // the map of a node is filled by <properties>, which the loader reads itself; the other maps are not
         "MenuItem properties", "Node properties", "Scene properties", "Tab properties", "TableColumnBase properties", "ToggleGroup properties", "Window properties",
         // not in the API, see docs/api-compatibility/differences.md
-        "DatePicker chronology", "MenuBar useSystemMenuBar", "Stage fullScreenExitKeyCombination", "Window forceIntegerRenderScale", "Window renderScaleX", "Window renderScaleY",
+        "DatePicker chronology", "MenuBar useSystemMenuBar", "SubScene userAgentStylesheet", "Stage fullScreenExitKeyCombination", "Window forceIntegerRenderScale", "Window renderScaleX", "Window renderScaleY",
         // the bounds of a viewport have no text
         "ScrollPane viewportBounds"};
 }

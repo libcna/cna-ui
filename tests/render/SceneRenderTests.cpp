@@ -17,6 +17,7 @@
 #include "CNAUI/scene/shape/TriangleMesh.hpp"
 #include "CNAUI/scene/transform/Rotate.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/SubScene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
 #include "CNAUI/scene/effect/Effects.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
@@ -557,4 +558,46 @@ TEST_F(SceneRender, ShapesLitOnTheDeviceLikeOnTheProcessor)
     EXPECT_LT(far, 20) << "away from edges";
     EXPECT_GT(device.red(110, 150), 100); // the ball is lit
     EXPECT_GT(device.blue(290, 150), 60); // and the box
+}
+
+// The audit of 2026-12-25: SceneAntialiasing.BALANCED was kept but not drawn. A view with it gets four samples a pixel
+// where the device has them, so the edges of a shape have colours between the shape's and the fill's.
+TEST_F(SceneRender, BalancedAntialiasingSmoothsTheEdgesWhereTheDeviceCan)
+{
+    const auto picture = [&](SceneAntialiasing smoothing) {
+        auto box = std::make_shared<shape::Box>(120, 120, 120);
+        box->setTranslateX(150);
+        box->setTranslateY(100);
+        box->getTransforms().addAll(std::make_shared<transform::Rotate>(25, transform::Rotate::Y_AXIS), std::make_shared<transform::Rotate>(15, transform::Rotate::X_AXIS));
+        box->setMaterial(std::make_shared<paint::PhongMaterial>(Color::WHITE));
+        auto space = std::make_shared<SubScene>(std::make_shared<Group>(box), 300, 200, true, smoothing);
+        space->setFill(Color::BLACK);
+        space->setCamera(std::make_shared<PerspectiveCamera>());
+        Scene scene(std::make_shared<Group>(space), 300, 200);
+        scene.pulse();
+        return paint(300, 200, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, false, true);
+    };
+    // Pixels on a sharp step of brightness that lie between its two sides: there are hardly any on hard edges.
+    const auto between = [](const cnaui::test::Picture& p) {
+        int count = 0;
+        for (int y = 1; y + 1 < p.height; ++y)
+            for (int x = 1; x + 1 < p.width; ++x)
+            {
+                const int c = p.red(x, y);
+                for (const auto& [a, b] : {std::pair(p.red(x - 1, y), p.red(x + 1, y)), std::pair(p.red(x, y - 1), p.red(x, y + 1))})
+                    if (std::abs(a - b) > 60 && c > std::min(a, b) + 15 && c < std::max(a, b) - 15)
+                    {
+                        ++count;
+                        break;
+                    }
+            }
+        return count;
+    };
+    const int hard = between(picture(SceneAntialiasing::DISABLED)), smooth = between(picture(SceneAntialiasing::BALANCED));
+    using namespace Microsoft::Xna::Framework::Graphics;
+    RenderTarget2D probe(device(), 4, 4, false, SurfaceFormat::Color, DepthFormat::Depth24, 4, RenderTargetUsage::PreserveContents);
+    if (probe.getMultiSampleCountProperty() > 0)
+        EXPECT_GT(smooth, 3 * hard + 100) << hard;
+    else
+        EXPECT_EQ(smooth, hard); // a device without samples draws both alike
 }

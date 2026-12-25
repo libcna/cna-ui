@@ -19,7 +19,7 @@ namespace cnaui::scene
         /// is the same for a parallel camera without a depth buffer (but for what is too near or too far).
         [[nodiscard]] static bool needed(const Camera* camera, bool depthBuffer);
         /// Draws @p root, seen through @p camera, in the area of width × height at the origin of the painter.
-        static void render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer);
+        static void render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer, bool smooth = false);
 
         /// What is under a point of the view, as JavaFX 21 picks (tools/javafx-probes/PickLab): along the ray through
         /// the point, the nearest of all, whatever their order and the depth buffer.
