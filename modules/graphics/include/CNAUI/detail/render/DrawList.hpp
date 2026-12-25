@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+#include "CNAUI/detail/render/MeshGeometry.hpp"
 #include "CNAUI/geometry/Bounds.hpp"
 #include "CNAUI/scene/effect/BlendMode.hpp"
 
@@ -108,6 +109,7 @@ namespace cnaui::detail
         std::int32_t view = -1; ///< a View3D of the list: the triangles are in space, their corners in vertices3D
         bool depthTest = false; ///< hidden by what is nearer in the depth buffer, and hides what is farther
         bool lines = false;     ///< in a view: lines a pixel wide, two indices each, instead of triangles
+        std::int32_t mesh = -1; ///< a MeshDraw of the list, lit by the renderer; the batch has no vertices then
         friend bool operator==(const DrawMode&, const DrawMode&) = default;
     };
 
@@ -122,6 +124,36 @@ namespace cnaui::detail
         DrawMode mode;
     };
 
+    /// A light that reaches a mesh, in the coordinates of the scene, with what JavaFX's formulas need of it.
+    struct MeshLamp
+    {
+        enum class Kind : std::uint8_t { Point = 1, Spot = 2, Directional = 3 };
+        Kind kind = Kind::Point;
+        std::array<float, 3> color{1, 1, 1}, position{}, direction{};
+        float constant = 1, linear = 0, quadratic = 0;
+        float range = 0; ///< negative: no end
+        float cosInner = 1, cosOuter = -1, falloff = 1;
+    };
+
+    /// A shape in space that the renderer lights itself, per pixel, by JavaFX's formulas (decision 19): Lambert's diffuse
+    /// light, Phong's (R·V)^power highlight, attenuation, range and cone of the lamps, the specular map raising the power by
+    /// the brightness of its texel and colouring the highlight, the self-illumination map added.
+    struct MeshDraw
+    {
+        std::shared_ptr<const MeshGeometry> mesh; ///< kept alive with what owns it
+        Matrix4 toView;                           ///< the shape's coordinates to those that its view's toDevice takes
+        Matrix4 toScene;                          ///< the shape's coordinates to the scene's, where the lamps and the eye are
+        std::array<float, 4> diffuse{};           ///< straight colour and opacity of the material
+        std::array<float, 3> specular{};          ///< zero without a highlight
+        float power = 32;
+        TexturePtr diffuseMap, specularMap, glowMap;
+        std::array<float, 3> ambient{};
+        std::vector<MeshLamp> lamps; ///< at most three
+        std::array<float, 3> eye{};
+        float opacity = 1;
+        enum class Cull : std::uint8_t { None, Back, Front } cull = Cull::Back; ///< front faces are counter-clockwise on the screen
+    };
+
     /// Everything a backend needs to draw one scene: painter's order, premultiplied
     /// colors, clipping already applied. Lists for a graphics device have only the blend modes of isSimpleBlend(). This is the whole contract between CNAUI and a renderer.
     struct DrawList
@@ -131,6 +163,10 @@ namespace cnaui::detail
         std::vector<std::uint16_t> indices;
         std::vector<DrawBatch> batches;
         std::vector<View3D> views;
+        std::vector<MeshDraw> meshes;
+        /// Set by a renderer that lights meshes itself: shapes in space then become MeshDraws instead of lit triangles.
+        /// clear() keeps it.
+        bool litMeshes = false;
 
         void clear();
         /// The batch to append @p vertexCount vertices to; starts a new one when needed.

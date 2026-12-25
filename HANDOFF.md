@@ -249,7 +249,7 @@ Behaviour and structure:
   leaves stage and scene larger than the window when the window manager gave less.
 - Left as they are on purpose (in `differences.md`): where the focused row of a tree goes when items change later, a
   cell edited with a combo box, `BLOCK_DECREMENT` of a scroll bar.
-- Not there at all: 3D, `MediaView` and video, `Preloader`, printing, `WebView`.
+- Not there at all: `MediaView` and video, `Preloader`, printing, `WebView`. 3D is there (decisions 18 and 19).
 
 ## 8. Then 3D
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/render/DrawList.hpp"
 
+#include <atomic>
+
 #include <cmath>
 #include <utility>
 
@@ -95,6 +97,12 @@ namespace cnaui::detail
         return r;
     }
 
+    std::uint64_t nextMeshRevision()
+    {
+        static std::atomic<std::uint64_t> next{1};
+        return next++;
+    }
+
     void DrawList::clear()
     {
         vertices.clear();
@@ -102,6 +110,7 @@ namespace cnaui::detail
         indices.clear();
         batches.clear();
         views.clear();
+        meshes.clear();
     }
 
     DrawBatch& DrawList::batchFor(const TexturePtr& texture, std::size_t vertexCount, DrawMode mode)

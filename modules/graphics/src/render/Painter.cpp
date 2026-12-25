@@ -920,6 +920,19 @@ namespace cnaui::detail
         target_.addPolygon(texture, tinted.data(), count, mode);
     }
 
+    void Painter::drawMesh(MeshDraw draw, int view, bool depthTest)
+    {
+        if (state_.opacity <= 0 || !draw.mesh || draw.mesh->triangles.empty())
+            return;
+        draw.opacity *= static_cast<float>(state_.opacity);
+        DrawBatch batch;
+        batch.mode.view = view;
+        batch.mode.depthTest = depthTest;
+        batch.mode.mesh = static_cast<std::int32_t>(target_.meshes.size());
+        target_.meshes.push_back(std::move(draw));
+        target_.batches.push_back(std::move(batch));
+    }
+
     void Painter::drawLine3D(const TexturePtr& texture, const Vertex3D& from, const Vertex3D& to, int view, bool depthTest)
     {
         if (!texture || state_.opacity <= 0)

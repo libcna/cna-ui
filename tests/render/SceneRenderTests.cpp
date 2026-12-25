@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "RenderFixture.hpp"
 
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -489,4 +490,71 @@ TEST_F(SceneRender, AHighlightCostsABatchPerShape)
     for (const auto& batch : list.batches)
         inSpace += batch.mode.view >= 0 ? 1 : 0;
     EXPECT_LE(inSpace, 2U); // the faces, and their highlight
+}
+
+// Decision 19: where the device runs CNAUI's shader, a shape in space is one mesh draw, lit per pixel by the same formulas
+// as the processor's light per corner of divided faces; the pictures agree but for the small errors of those divisions.
+TEST_F(SceneRender, ShapesLitOnTheDeviceLikeOnTheProcessor)
+{
+    const auto picture = [&](bool lit) {
+        auto ball = std::make_shared<shape::Sphere>(60);
+        ball->setTranslateX(110);
+        ball->setTranslateY(150);
+        auto shiny = std::make_shared<paint::PhongMaterial>(Color::RED);
+        shiny->setSpecularColor(Color::WHITE);
+        shiny->setSpecularPower(20);
+        ball->setMaterial(shiny);
+        auto box = std::make_shared<shape::Box>(90, 90, 90);
+        box->setTranslateX(290);
+        box->setTranslateY(150);
+        box->getTransforms().addAll(std::make_shared<transform::Rotate>(30, transform::Rotate::Y_AXIS), std::make_shared<transform::Rotate>(20, transform::Rotate::X_AXIS));
+        box->setMaterial(std::make_shared<paint::PhongMaterial>(Color::CORNFLOWERBLUE));
+        auto lamp = std::make_shared<PointLight>(Color::WHITE);
+        lamp->setTranslateX(150);
+        lamp->setTranslateY(40);
+        lamp->setTranslateZ(-300);
+        auto spot = std::make_shared<SpotLight>(Color::web("#ffcc66"));
+        spot->setTranslateX(350);
+        spot->setTranslateY(300);
+        spot->setTranslateZ(-200);
+        spot->setDirection(cnaui::geometry::Point3D(-0.3, -0.6, 1));
+        spot->setOuterAngle(40);
+        spot->setInnerAngle(20);
+        auto ambient = std::make_shared<AmbientLight>(Color::gray(0.15));
+        Scene scene(std::make_shared<Group>(ball, box, lamp, spot, ambient), 400, 300, true);
+        scene.setFill(Color::BLACK);
+        scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        return paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true, lit);
+    };
+    const auto processor = picture(false), device = picture(true);
+    if (const char* dump = std::getenv("CNAUI_DUMP"))
+    {
+        processor.save(std::string(dump) + "/processor.ppm");
+        device.save(std::string(dump) + "/device.ppm");
+    }
+    const auto difference = [](const auto& a, const auto& b) {
+        return std::max({std::abs(a.getRProperty() - b.getRProperty()), std::abs(a.getGProperty() - b.getGProperty()), std::abs(a.getBProperty() - b.getBProperty())});
+    };
+    int apart = 0, far = 0;
+    for (int y = 1; y + 1 < 300; ++y)
+        for (int x = 1; x + 1 < 400; ++x)
+        {
+            const int d = difference(processor.at(x, y), device.at(x, y));
+            apart += d > 8 ? 1 : 0;
+            // Where the processor's picture changes sharply, at an edge, the device's may be a pixel off.
+            const bool edge = std::max({difference(processor.at(x, y), processor.at(x - 1, y)), difference(processor.at(x, y), processor.at(x + 1, y)),
+                                        difference(processor.at(x, y), processor.at(x, y - 1)), difference(processor.at(x, y), processor.at(x, y + 1))}) > 24;
+            far += d > 24 && !edge ? 1 : 0;
+        }
+    if (!renderer().lightsMeshes())
+    {
+        EXPECT_EQ(apart, 0); // the processor lights everything here, so both are its pictures
+        return;
+    }
+    // The edges of the shapes may be a pixel off, where the processor divides faces and the device does not.
+    EXPECT_LT(apart, 1200) << "of 120000 pixels";
+    EXPECT_LT(far, 20) << "away from edges";
+    EXPECT_GT(device.red(110, 150), 100); // the ball is lit
+    EXPECT_GT(device.blue(290, 150), 60); // and the box
 }

@@ -19,6 +19,7 @@ namespace cnaui::scene::shape
 
     protected:
         [[nodiscard]] Bounds computeLayoutBounds() const override;
+        [[nodiscard]] std::shared_ptr<const void> geometryOwner() const override { return getMesh(); }
 
     private:
         css::OwnedProperty<std::shared_ptr<Mesh>> mesh_;

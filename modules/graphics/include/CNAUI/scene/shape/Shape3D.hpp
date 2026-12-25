@@ -70,6 +70,8 @@ namespace cnaui::scene::shape
         void paint(detail::Painter& painter) const override;
         /// The mesh changed: new bounds and a new picture.
         void meshChanged();
+        /// What owns the geometry of meshGeometry(), kept alive by a draw list that refers to the geometry.
+        [[nodiscard]] virtual std::shared_ptr<const void> geometryOwner() const { return weak_from_this().lock(); }
 
     private:
         css::OwnedProperty<std::shared_ptr<paint::Material>> material_;

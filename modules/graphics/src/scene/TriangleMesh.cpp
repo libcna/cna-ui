@@ -63,6 +63,7 @@ namespace cnaui::scene::shape
             return geometry_;
         dirty_ = false;
         geometry_ = {};
+        geometry_.revision = detail::nextMeshRevision();
         const VertexFormat format = getVertexFormat();
         const int corner = format.getVertexIndexSize(), faceSize = 3 * corner;
         const auto points = points_.asSpan(), normals = normals_.asSpan(), texCoords = texCoords_.asSpan();
@@ -128,8 +129,8 @@ namespace cnaui::scene::shape
                     for (const std::size_t other : atPoint[face.point[c]])
                     {
                         const int g = valid[other].group;
-                        const bool grouped = (face.group == -1 && g == -1) || (face.group != -1 && g != -1 && (face.group & g) != 0);
-                        if (other == f || (grouped && valid[other].weighted.unit().dot(facing) > -0.99))
+                        const bool together = (face.group == -1 && g == -1) || (face.group != -1 && g != -1 && (face.group & g) != 0);
+                        if (other == f || (together && valid[other].weighted.unit().dot(facing) > -0.99))
                             normal = normal + valid[other].weighted;
                     }
                     normal = normal.unit();

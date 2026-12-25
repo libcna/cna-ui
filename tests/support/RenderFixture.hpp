@@ -37,6 +37,8 @@ namespace cnaui::test
         /// @param depth a target with a depth buffer
         static Picture render(const detail::DrawList& list, int width, int height,
                               const Microsoft::Xna::Framework::Color& background = Microsoft::Xna::Framework::Color::Black, bool reach = false, bool depth = false);
-        static Picture paint(int width, int height, const std::function<void(detail::Painter&)>& painter, double scale = 1.0, bool reach = false, bool depth = false);
+        /// @param lit shapes in space lit by the renderer where it can (decision 19), as a game's frame is
+        static Picture paint(int width, int height, const std::function<void(detail::Painter&)>& painter, double scale = 1.0, bool reach = false, bool depth = false,
+                             bool lit = false);
     };
 }

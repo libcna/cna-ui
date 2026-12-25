@@ -174,6 +174,10 @@ namespace cnaui::detail
         /// A view of the local space as the painter places it on the device, with the depth from -halfDepth to
         /// +halfDepth in z of the device; for a Shape3D in a scene that is drawn flat.
         [[nodiscard]] int addFlatView(double halfDepth);
+        /// Whether shapes in space become MeshDraws, lit by the renderer (DrawList::litMeshes).
+        [[nodiscard]] bool litMeshes() const { return target_.litMeshes; }
+        /// A shape in space in a view of addView(), lit by the renderer, with the opacity of the painter.
+        void drawMesh(MeshDraw draw, int view, bool depthTest);
         /// A polygon in space in a view of addView(), with the opacity of the painter.
         void drawPolygon3D(const TexturePtr& texture, const Vertex3D* corners, std::size_t count, int view, bool depthTest, bool smooth = true,
                            BlendMode blend = BlendMode::SRC_OVER);

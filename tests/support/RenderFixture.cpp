@@ -82,10 +82,11 @@ namespace cnaui::test
         return picture;
     }
 
-    Picture RenderTest::paint(int width, int height, const std::function<void(detail::Painter&)>& paint, double scale, bool reach, bool depth)
+    Picture RenderTest::paint(int width, int height, const std::function<void(detail::Painter&)>& paint, double scale, bool reach, bool depth, bool lit)
     {
         detail::RenderCache::instance().beginFrame();
         detail::DrawList list;
+        list.litMeshes = lit && renderer(reach).lightsMeshes();
         detail::Painter painter(list, geometry::Bounds(0, 0, width, height), scale);
         paint(painter);
         return render(list, width, height, Color::Black, reach, depth);

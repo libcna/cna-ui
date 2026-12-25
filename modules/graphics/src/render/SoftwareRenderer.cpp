@@ -315,7 +315,8 @@ namespace cnaui::detail
 
         void drawSpaceBatch(const DrawList& list, const DrawBatch& batch, std::vector<float>& depth, std::vector<Pixel>& pixels, int width, int height)
         {
-            if (batch.mode.view < 0 || static_cast<std::size_t>(batch.mode.view) >= list.views.size())
+            // Lists for this renderer have no MeshDraws: their shapes come lit (DrawList::litMeshes is false).
+            if (batch.mode.view < 0 || static_cast<std::size_t>(batch.mode.view) >= list.views.size() || batch.mode.mesh >= 0)
                 return;
             const View3D& view = list.views[static_cast<std::size_t>(batch.mode.view)];
             const Space space{&depth, batch.mode.depthTest, std::max(0, static_cast<int>(std::floor(view.scissor.getMinX()))), std::max(0, static_cast<int>(std::floor(view.scissor.getMinY()))),

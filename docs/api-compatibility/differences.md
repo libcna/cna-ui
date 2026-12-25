@@ -123,7 +123,7 @@ page describes what is different although the name is the same.
   (`tests/unit/CoordinateTests.cpp`): the bounds of a turned group are as small as its children, a circle stays round, and a
   shadow or a blur reaches as far as there. `Region::contains()` asks for the box of the region itself; JavaFX also says yes
   for a point outside of it that a child contains. An empty box stays empty when it is transformed.
-- **3D is being built** (decision 18, `HANDOFF.md` section 8). Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
+- **3D** (decisions [18](../decisions/0018-3d-through-cna.md) and [19](../decisions/0019-light-on-the-device.md)). Transforms, bounds and the coordinates of nodes are those of JavaFX 21 in
   three dimensions (`tests/unit/Transform3DTests.cpp`, `Node3DTests.cpp`); JavaFX computes bounds in floats, CNAUI in doubles. Cameras,
   `Scene`'s depth buffer and `SubScene` have the values of JavaFX (`tests/unit/SubSceneTests.cpp`). A scene or sub-scene with a
   `PerspectiveCamera` or a depth buffer is drawn through them where JavaFX draws (`tests/unit/ProjectionTests.cpp`: within a pixel, two
@@ -139,8 +139,11 @@ page describes what is different although the name is the same.
   pick, and touch points are flat everywhere. A `SubScene` has no `userAgentStylesheet` of its own, and
   selectors of descendants do not reach from outside into it.
 - **3D shapes** (`Box`, `Sphere`, `Cylinder`, `MeshView` with a `TriangleMesh`) have the values, bounds, divisions, texture coordinates,
-  culling and lines of JavaFX 21 (`tests/unit/Shape3DTests.cpp`). They are lit per corner by JavaFX's formulas, with large faces divided
-  and finer where a highlight is: without lights, the colours of JavaFX's light from the eye come out within 1 of 255. Between smoothed
+  culling and lines of JavaFX 21 (`tests/unit/Shape3DTests.cpp`). Where CNA's device executes GLSL (`OPENGLES3`, `OPENGL33`,
+  `WEBGL2`), a filled shape is one draw of its mesh, uploaded once, lit per pixel on the GPU by JavaFX's formulas in CNAUI's shader
+  ([decision 19](../decisions/0019-light-on-the-device.md); `ShapesLitOnTheDeviceLikeOnTheProcessor` compares it with the
+  processor's picture). Elsewhere, and in layers and snapshots, they are lit per corner by the same formulas on the processor, with
+  large faces divided and finer where a highlight is: without lights, the colours of JavaFX's light from the eye come out within 1 of 255. Between smoothed
   corners JavaFX shades up to 8 darker than interpolated normals give. The bounds of a `MeshView` follow its mesh at once, JavaFX's at
   the next pulse. The edge of a light's `maxRange` is as sharp as the division of the faces it crosses (2 units). The specular map
   raises the power of the highlight by the brightness of its texel, as JavaFX's does; CNAUI takes the texel at each divided corner,
@@ -486,7 +489,6 @@ page describes what is different although the name is the same.
   `cursor.value()`.
 - **Combined shapes.** `Shape.union()` is `Shape::union_()`, because `union` is a C++ keyword. The results of the three operations have
   many short lines where JavaFX keeps the curves.
-- **Two dimensions.** There are no z coordinates, cameras or 3D shapes.
 - **Texts of values.** `toString()` of points, insets, boxes, colors, gradients, durations, key combinations and transforms gives what
   JavaFX writes, and `valueOf()` reads what it reads, with these differences. `Rectangle2D` is the same class as `BoundingBox`: it
   writes itself as one, rectangles that only touch intersect, and a negative size is an empty box, not an error.

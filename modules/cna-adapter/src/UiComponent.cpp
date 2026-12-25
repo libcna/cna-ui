@@ -116,6 +116,7 @@ namespace cnaui::cna
         {
             implementation_->graphicsDevice = &getGraphicsDeviceProperty();
             implementation_->renderer = std::make_unique<CnaRenderer>(getGraphicsDeviceProperty());
+            implementation_->host.setMeshesLitByRenderer(implementation_->renderer->lightsMeshes()); // decision 19
         }
         implementation_->renderer->draw(implementation_->host.frame());
     }

@@ -7,7 +7,9 @@ Checked against CNA 0.3.0. Only public CNA API is used. CNA itself needs sharp-r
 `UiComponent::attach(game)` creates a `DrawableGameComponent` and adds it to the game.
 
 - **Drawing.** It draws in `Draw()`, over what the game has drawn before `Game::Draw()`. The blend, depth and rasterizer states, the
-  first sampler state, vertex buffers, indices, viewport and scissor rectangle are restored afterwards. A 3D scene or `SubScene`
+  first three sampler states and textures, vertex buffers, indices, viewport and scissor rectangle are restored afterwards. Where the
+  device executes GLSL, shapes in space are drawn with a `ShaderEffect` of CNAUI from vertex and index buffers it keeps per mesh
+  ([decision 19](../decisions/0019-light-on-the-device.md)). A 3D scene or `SubScene`
   is drawn into a render target of CNAUI with a depth buffer of its own and put over the game's picture, so that the game's depth
   buffer stays as it was ([decision 19](../decisions/0019-light-on-the-device.md)); the game's render targets are bound again
   afterwards. Where the game draws into a render target with `RenderTargetUsage.DiscardContents`, which would lose its content

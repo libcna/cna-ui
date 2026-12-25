@@ -167,7 +167,10 @@ namespace cnaui::cna
                 const auto* main = host_.mainWindow();
                 device.Clear(main != nullptr && main->getScene() == nullptr ? Color::Black : Color::White);
                 if (!renderer_)
+                {
                     renderer_ = std::make_unique<CnaRenderer>(device);
+                    host_.setMeshesLitByRenderer(renderer_->lightsMeshes()); // decision 19
+                }
                 renderer_->draw(host_.frame());
                 drawnFrame_ = host_.frameNumber();
                 Game::Draw(time);

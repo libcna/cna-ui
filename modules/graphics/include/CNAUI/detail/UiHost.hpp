@@ -168,6 +168,8 @@ namespace cnaui::detail
         void pulse();
         /// The picture; painted again only when something changed.
         [[nodiscard]] const DrawList& frame();
+        /// Whether the renderer of frame() lights shapes in space itself (DrawList::litMeshes, decision 19).
+        void setMeshesLitByRenderer(bool lit) { list_.litMeshes = lit; }
         [[nodiscard]] std::uint64_t frameNumber() const { return frameNumber_; }
         /// Whether frame() will paint again.
         [[nodiscard]] bool isFrameNeeded() const { return dirty_; }

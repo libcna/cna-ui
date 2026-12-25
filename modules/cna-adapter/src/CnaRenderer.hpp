@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -9,9 +10,12 @@
 #include "Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
+#include "Microsoft/Xna/Framework/Graphics/IndexBuffer.hpp"
 #include "Microsoft/Xna/Framework/Graphics/RenderTarget2D.hpp"
 #include "Microsoft/Xna/Framework/Graphics/RenderTargetBinding.hpp"
+#include "Microsoft/Xna/Framework/Graphics/ShaderEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/Texture2D.hpp"
+#include "Microsoft/Xna/Framework/Graphics/VertexBuffer.hpp"
 #include "Microsoft/Xna/Framework/Graphics/VertexDeclaration.hpp"
 
 namespace cnaui::cna
@@ -31,6 +35,10 @@ namespace cnaui::cna
         /// Draws into the current viewport; one draw list unit is one pixel of it.
         void draw(const detail::DrawList& list);
         [[nodiscard]] std::size_t textureCount() const { return textures_.size(); }
+        /// Whether this renderer lights shapes in space itself, per pixel (decision 19): the device executes GLSL and
+        /// CNAUI's shader compiled for it. Asked once; give the answer to DrawList::litMeshes.
+        [[nodiscard]] bool lightsMeshes();
+        [[nodiscard]] std::size_t meshCount() const { return meshes_.size(); }
 
     private:
         struct Uploaded
@@ -40,6 +48,18 @@ namespace cnaui::cna
             std::uint64_t revision = 0;
         };
         Microsoft::Xna::Framework::Graphics::Texture2D& textureFor(const detail::TexturePtr& source);
+        struct UploadedMesh
+        {
+            std::weak_ptr<const detail::MeshGeometry> source;
+            std::uint64_t revision = 0;
+            std::unique_ptr<Microsoft::Xna::Framework::Graphics::VertexBuffer> vertices;
+            std::unique_ptr<Microsoft::Xna::Framework::Graphics::IndexBuffer> indices;
+            int vertexCount = 0, triangleCount = 0;
+        };
+        /// The mesh in buffers of the device, uploaded when it is new or has another revision.
+        UploadedMesh& meshFor(const std::shared_ptr<const detail::MeshGeometry>& mesh);
+        /// Draws a MeshDraw with CNAUI's shader; @p toClip takes the coordinates of its view to the clip space of the target.
+        void drawMesh(const detail::DrawList& list, const detail::DrawBatch& batch, const Microsoft::Xna::Framework::Matrix& toClip);
         /// Draws one batch with the effect for its kind, its texture and its sampler.
         void drawBatch(const detail::DrawList& list, const detail::DrawBatch& batch, bool space);
         /// Draws the batches [first, end) of one view into viewTarget_ and its picture over the bound target.
@@ -56,5 +76,9 @@ namespace cnaui::cna
         std::unordered_map<const detail::TextureSource*, Uploaded> textures_;
         /// The picture of a 3D view, with a depth buffer of its own (decision 19); grows as views need it.
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> viewTarget_;
+        std::unordered_map<const detail::MeshGeometry*, UploadedMesh> meshes_;
+        std::unique_ptr<Microsoft::Xna::Framework::Graphics::ShaderEffect> meshEffect_;
+        std::optional<bool> lightsMeshes_;
+        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> white_; ///< for the samplers of maps a mesh has not
     };
 }

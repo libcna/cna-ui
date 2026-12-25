@@ -238,6 +238,62 @@ namespace cnaui::scene::shape
             }
         }
 
+        // Where the renderer lights shapes itself, per pixel by the same formulas, the shape goes to it whole (decision 19).
+        if (painter.litMeshes() && !lines)
+        {
+            detail::MeshDraw draw;
+            if (auto owner = geometryOwner())
+                draw.mesh = std::shared_ptr<const detail::MeshGeometry>(std::move(owner), geometry);
+            else
+                draw.mesh = std::make_shared<const detail::MeshGeometry>(*geometry);
+            const auto matrix4 = [](const Matrix& m) {
+                return detail::Matrix4{{m.getMxx(), m.getMxy(), m.getMxz(), m.getTx(), m.getMyx(), m.getMyy(), m.getMyz(), m.getTy(), m.getMzx(), m.getMzy(), m.getMzz(),
+                                        m.getTz(), 0, 0, 0, 1}};
+            };
+            const auto floats = [](const Vec& v) { return std::array<float, 3>{static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)}; };
+            draw.toView = matrix4(target.toView);
+            draw.toScene = matrix4(target.toScene);
+            draw.diffuse = {static_cast<float>(diffuse.getRed()), static_cast<float>(diffuse.getGreen()), static_cast<float>(diffuse.getBlue()),
+                            static_cast<float>(diffuse.getOpacity())};
+            if (specular)
+                draw.specular = {static_cast<float>(specular->getRed()), static_cast<float>(specular->getGreen()), static_cast<float>(specular->getBlue())};
+            draw.power = static_cast<float>(power);
+            draw.diffuseMap = diffuseMap;
+            draw.specularMap = specularMap;
+            draw.glowMap = glowMap;
+            Vec ambient;
+            for (const Lamp& lamp : lamps)
+            {
+                if (lamp.kind == Lamp::Ambient)
+                {
+                    ambient = ambient + lamp.color;
+                    continue;
+                }
+                detail::MeshLamp m;
+                m.kind = lamp.kind == Lamp::Directional ? detail::MeshLamp::Kind::Directional
+                         : lamp.kind == Lamp::Spot      ? detail::MeshLamp::Kind::Spot
+                                                        : detail::MeshLamp::Kind::Point;
+                m.color = floats(lamp.color);
+                m.position = floats(lamp.position);
+                m.direction = floats(lamp.direction);
+                m.constant = static_cast<float>(lamp.constant);
+                m.linear = static_cast<float>(lamp.linear);
+                m.quadratic = static_cast<float>(lamp.quadratic);
+                m.range = std::isfinite(lamp.range) ? static_cast<float>(lamp.range) : -1.0f;
+                m.cosInner = static_cast<float>(lamp.cosInner);
+                m.cosOuter = static_cast<float>(lamp.cosOuter);
+                m.falloff = static_cast<float>(lamp.falloff);
+                draw.lamps.push_back(m);
+            }
+            draw.ambient = floats(ambient);
+            draw.eye = floats(eye);
+            draw.cull = getCullFace() == shape::CullFace::NONE    ? detail::MeshDraw::Cull::None
+                        : getCullFace() == shape::CullFace::FRONT ? detail::MeshDraw::Cull::Front
+                                                                  : detail::MeshDraw::Cull::Back;
+            painter.drawMesh(std::move(draw), target.view, target.depthTest);
+            return;
+        }
+
         struct Lit
         {
             detail::Vertex3D base, highlight, glow;
@@ -512,6 +568,7 @@ namespace cnaui::scene::shape
             return &geometry_;
         dirty_ = false;
         geometry_ = {};
+        geometry_.revision = detail::nextMeshRevision();
         const double w = getWidth() / 2, h = getHeight() / 2, d = getDepth() / 2;
         if (w < 0 || h < 0 || d < 0)
             return &geometry_;
@@ -551,6 +608,7 @@ namespace cnaui::scene::shape
             return &geometry_;
         dirty_ = false;
         geometry_ = {};
+        geometry_.revision = detail::nextMeshRevision();
         const double r = getRadius();
         if (r <= 0)
             return &geometry_;
@@ -616,6 +674,7 @@ namespace cnaui::scene::shape
             return &geometry_;
         dirty_ = false;
         geometry_ = {};
+        geometry_.revision = detail::nextMeshRevision();
         const double r = getRadius(), h = getHeight() / 2;
         if (r <= 0 || h < 0)
             return &geometry_;

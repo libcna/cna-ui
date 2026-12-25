@@ -117,4 +117,12 @@ if(CNAUI_BUILD_CNA)
     # because a list of variables does not survive gtest_discover_tests(). Set CNA_GRAPHICS_RENDERER=OPENGLES3 and
     # the drivers of SDL yourself, under xvfb-run, to try a real GPU.
     gtest_discover_tests(cnaui_render_tests DISCOVERY_MODE PRE_TEST)
+    # The same pictures from a GPU driver without a display, where xvfb-run is there: CNAUI's shader that lights shapes
+    # in space (decision 19) runs only on such a device.
+    find_program(CNAUI_XVFB_RUN xvfb-run)
+    if(CNAUI_XVFB_RUN AND "OPENGLES3" IN_LIST CNA_GRAPHICS_RENDERERS)
+        add_test(NAME RenderTestsOnOpenGLES3 COMMAND ${CNAUI_XVFB_RUN} -a env CNA_GRAPHICS_RENDERER=OPENGLES3 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
+                                                  $<TARGET_FILE:cnaui_render_tests> --gtest_filter=SceneRender.*:Painter*)
+        set_tests_properties(RenderTestsOnOpenGLES3 PROPERTIES TIMEOUT 300)
+    endif()
 endif()

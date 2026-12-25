@@ -21,5 +21,11 @@ namespace cnaui::detail
         std::vector<MeshVertex> vertices;
         std::vector<std::uint32_t> triangles;
         std::vector<int> faceOf; ///< for each triangle the face of a TriangleMesh it is; empty for the other shapes
+        /// Different for every content the geometry has had, in any shape: a renderer that keeps the geometry uploaded
+        /// uploads it again when this moves on (decision 19).
+        std::uint64_t revision = 0;
     };
+
+    /// A revision no geometry has had before.
+    [[nodiscard]] std::uint64_t nextMeshRevision();
 }

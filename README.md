@@ -8,7 +8,7 @@ CNAUI is an independent project. It is not affiliated with or endorsed by Oracle
 their code.
 
 **Status: early development.** Scene graph, layout, CSS, text, shapes, windows, most controls including lists, trees and tables,
-charts, dialogs, animation, tasks, short sounds, music and FXML work. Video, web views, 3D and printing do not exist. The exact state, class by class, is in
+charts, dialogs, animation, tasks, short sounds, music and FXML work. 3D (shapes, meshes, materials, lights, cameras, sub-scenes, picking) is drawn by CNA's graphics device, lit per pixel by CNAUI's shader where the device executes GLSL. Video, web views and printing do not exist. The exact state, class by class, is in
 [docs/api-compatibility/javafx-compatibility.md](docs/api-compatibility/javafx-compatibility.md).
 
 ## An application
