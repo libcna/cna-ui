@@ -14,6 +14,18 @@ namespace cnaui::cna
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aTexCoord;
+// Drawn as instances: each instance's transforms (columns) and opacity, in a stream of its own.
+layout(location = 3) in vec4 iWorld0;
+layout(location = 4) in vec4 iWorld1;
+layout(location = 5) in vec4 iWorld2;
+layout(location = 6) in vec4 iWorld3;
+layout(location = 7) in vec4 iScene0;
+layout(location = 8) in vec4 iScene1;
+layout(location = 9) in vec4 iScene2;
+layout(location = 10) in vec4 iScene3;
+layout(location = 11) in vec4 iMore;
+uniform int instanced;
+uniform float opacity;   // of the node and the parents it is drawn through
 uniform mat4 World;      // the shape's coordinates to those of its view
 uniform mat4 View;
 uniform mat4 Projection; // the view's coordinates to the clip space of the target, depth 0 .. 1 as in XNA
@@ -22,13 +34,25 @@ uniform mat4 turnNormal; // the inverse transpose of toScene, for normals
 out vec3 vScene;
 out vec3 vNormal;
 out vec2 vTexCoord;
+out float vOpacity;
 void main()
 {
-    vec4 scene = toScene * vec4(aPosition, 1.0);
+    mat4 world = World;
+    mat4 toWorldScene = toScene;
+    mat3 turn = mat3(turnNormal);
+    vOpacity = opacity;
+    if (instanced != 0)
+    {
+        world = mat4(iWorld0, iWorld1, iWorld2, iWorld3);
+        toWorldScene = mat4(iScene0, iScene1, iScene2, iScene3);
+        turn = transpose(inverse(mat3(toWorldScene)));
+        vOpacity = iMore.x;
+    }
+    vec4 scene = toWorldScene * vec4(aPosition, 1.0);
     vScene = scene.xyz / scene.w;
-    vNormal = mat3(turnNormal) * aNormal;
+    vNormal = turn * aNormal;
     vTexCoord = aTexCoord;
-    gl_Position = Projection * View * World * vec4(aPosition, 1.0);
+    gl_Position = Projection * View * world * vec4(aPosition, 1.0);
     gl_Position.z = 2.0 * gl_Position.z - gl_Position.w; // OpenGL clips depth at -1 .. 1
 }
 )";
@@ -40,11 +64,11 @@ void main()
 in vec3 vScene;
 in vec3 vNormal;
 in vec2 vTexCoord;
+in float vOpacity;
 out vec4 fragColor;
 uniform vec4 diffuseColor; // straight colour and opacity of the material
 uniform vec3 specularColor; // zero without a highlight
 uniform float specularPower;
-uniform float opacity;     // of the node and the parents it is drawn through
 uniform int maps;          // 1 diffuse, 2 specular, 4 self-illumination, 8 bump
 uniform sampler2D diffuseMap;
 uniform sampler2D specularMap;
@@ -130,7 +154,7 @@ void main()
     color.rgb += min(vec3(1.0), specularColor * shine) * shineTexel.rgb;
     if ((maps & 4) != 0)
         color.rgb += texture(glowMap, vTexCoord).rgb;
-    color *= opacity;
+    color *= vOpacity;
     if (color.a <= 0.0)
         discard; // what is transparent hides nothing, as in JavaFX
     fragColor = color;

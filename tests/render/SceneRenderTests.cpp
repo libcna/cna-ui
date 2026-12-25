@@ -641,3 +641,57 @@ TEST_F(SceneRender, BumpMapsLikeJavaFX)
         EXPECT_NEAR(centre(Color::rgb(192, 128, 222), {-1, 0, 0}, lit), 0x90, 3) << where << ": half +r from +x";
     }
 }
+
+// Equal shapes with one material and light are drawn by the device as instances of one draw, each with its own
+// transform and opacity; the picture is the processor's (decision 19).
+TEST_F(SceneRender, EqualShapesAreDrawnTogetherLikeOneByOne)
+{
+    const auto picture = [&](bool lit) {
+        auto group = std::make_shared<Group>();
+        auto material = std::make_shared<paint::PhongMaterial>(Color::CORAL);
+        material->setSpecularColor(Color::WHITE);
+        for (int i = 0; i < 24; ++i)
+        {
+            auto box = std::make_shared<shape::Box>(30, 30, 30);
+            box->setMaterial(material);
+            box->setTranslateX(40 + (i % 6) * 64);
+            box->setTranslateY(50 + (i / 6) * 64);
+            box->setRotationAxis(transform::Rotate::Y_AXIS);
+            box->setRotate(10.0 * i);
+            box->setOpacity(i % 3 == 0 ? 0.5 : 1.0);
+            group->getChildren().add(box);
+        }
+        auto lamp = std::make_shared<PointLight>(Color::WHITE);
+        lamp->setTranslateX(200);
+        lamp->setTranslateY(-100);
+        lamp->setTranslateZ(-400);
+        group->getChildren().add(lamp);
+        Scene scene(group, 400, 300, true);
+        scene.setFill(Color::BLACK);
+        scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        return paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true, lit);
+    };
+    const auto processor = picture(false), device = picture(true);
+    if (const char* dump = std::getenv("CNAUI_DUMP"))
+    {
+        processor.save(std::string(dump) + "/inst-processor.ppm");
+        device.save(std::string(dump) + "/inst-device.ppm");
+    }
+    const auto difference = [](const auto& a, const auto& b) {
+        return std::max({std::abs(a.getRProperty() - b.getRProperty()), std::abs(a.getGProperty() - b.getGProperty()), std::abs(a.getBProperty() - b.getBProperty())});
+    };
+    int far = 0;
+    for (int y = 1; y + 1 < 300; ++y)
+        for (int x = 1; x + 1 < 400; ++x)
+        {
+            const bool edge = std::max({difference(processor.at(x, y), processor.at(x - 1, y)), difference(processor.at(x, y), processor.at(x + 1, y)),
+                                        difference(processor.at(x, y), processor.at(x, y - 1)), difference(processor.at(x, y), processor.at(x, y + 1))}) > 24;
+            far += difference(processor.at(x, y), device.at(x, y)) > 24 && !edge ? 1 : 0;
+        }
+    EXPECT_LT(far, 40) << "away from edges";
+    if (renderer().lightsMeshes())
+    {
+        EXPECT_EQ(renderer().meshCount(), 1U); // one geometry for the 24 boxes
+    }
+}

@@ -912,3 +912,21 @@ TEST(Lights, ALightTakesABoxOfOneInItsParentLikeJavaFX)
     EXPECT_NEAR(m.getTx(), -192.1947865687971, 1e-9);
     EXPECT_NEAR(m.getTz(), 295.0007396482075, 1e-9);
 }
+
+// Equal shapes share one geometry, which a renderer uploads once and can draw as instances (decision 19).
+TEST(Shapes3D, EqualShapesShareTheirGeometry)
+{
+    shape::Box a(10, 20, 30), b(10, 20, 30), c(10, 20, 31);
+    EXPECT_EQ(a.meshGeometry(), b.meshGeometry());
+    EXPECT_NE(a.meshGeometry(), c.meshGeometry());
+    const auto* shared = a.meshGeometry();
+    b.setDepth(31);
+    EXPECT_EQ(b.meshGeometry(), c.meshGeometry());
+    EXPECT_EQ(a.meshGeometry(), shared); // a keeps its own
+    EXPECT_EQ(a.meshGeometry()->triangles.size(), 36U);
+    shape::Sphere s(5, 12), t(5, 12), u(5, 16);
+    EXPECT_EQ(s.meshGeometry(), t.meshGeometry());
+    EXPECT_NE(s.meshGeometry(), u.meshGeometry());
+    shape::Cylinder p(3, 7), q(3, 7);
+    EXPECT_EQ(p.meshGeometry(), q.meshGeometry());
+}

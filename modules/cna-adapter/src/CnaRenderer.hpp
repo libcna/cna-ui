@@ -9,6 +9,7 @@
 #include "CNAUI/detail/render/DrawList.hpp"
 #include "Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
+#include "Microsoft/Xna/Framework/Graphics/DynamicVertexBuffer.hpp"
 #include "Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp"
 #include "Microsoft/Xna/Framework/Graphics/IndexBuffer.hpp"
 #include "Microsoft/Xna/Framework/Graphics/RenderTarget2D.hpp"
@@ -58,8 +59,16 @@ namespace cnaui::cna
         };
         /// The mesh in buffers of the device, uploaded when it is new or has another revision.
         UploadedMesh& meshFor(const std::shared_ptr<const detail::MeshGeometry>& mesh);
+        /// Sets on the device what a mesh draw needs, but what the last one left set.
+        void prepareMesh(const detail::DrawList& list, const detail::MeshDraw& draw, const Microsoft::Xna::Framework::Matrix& toClip, bool scissored, bool instanced);
+        /// The lights, eye, material and culling of a mesh draw, where they differ from the last one's.
+        void prepareShared(const detail::MeshDraw& draw, bool fresh, bool scissored);
+        /// Whether two mesh batches can be instances of one draw: one mesh, material, light, culling and depth test.
+        [[nodiscard]] static bool drawsTogether(const detail::DrawList& list, const detail::DrawBatch& a, const detail::DrawBatch& b);
+        /// Draws mesh batches that draw together as instances of one draw.
+        void drawMeshes(const detail::DrawList& list, const std::vector<std::size_t>& batches, const Microsoft::Xna::Framework::Matrix& toClip);
         /// Draws a MeshDraw with CNAUI's shader; @p toClip takes the coordinates of its view to the clip space of the target.
-        void drawMesh(const detail::DrawList& list, const detail::DrawBatch& batch, const Microsoft::Xna::Framework::Matrix& toClip);
+        void drawMesh(const detail::DrawList& list, const detail::DrawBatch& batch, const Microsoft::Xna::Framework::Matrix& toClip, bool scissored);
         /// Draws one batch with the effect for its kind, its texture and its sampler.
         void drawBatch(const detail::DrawList& list, const detail::DrawBatch& batch, bool space);
         /// Draws the batches [first, end) of one view into viewTarget_ and its picture over the bound target.
@@ -82,5 +91,21 @@ namespace cnaui::cna
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::ShaderEffect> meshEffect_;
         std::optional<bool> lightsMeshes_;
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> white_; ///< for the samplers of maps a mesh has not
+        /// What the last mesh draw left set on the device, while nothing else is drawn in between.
+        struct MeshRun
+        {
+            const detail::DrawList* list = nullptr;
+            Microsoft::Xna::Framework::Matrix toClip;
+            const detail::MeshDraw* previous = nullptr;
+            float opacity = -1;
+            bool instanced = false;
+        } meshRun_;
+        /// What each instance of an instanced mesh draw gets: its transforms, column by column, and its opacity.
+        struct Instance
+        {
+            float world[16], scene[16], more[4];
+        };
+        std::vector<Instance> instances_;
+        std::unique_ptr<Microsoft::Xna::Framework::Graphics::DynamicVertexBuffer> instanceBuffer_;
     };
 }

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -395,7 +396,9 @@ namespace cnaui::scene::shape
         // uncovered. Each triangle is therefore also drawn whole beneath its parts, a little farther from the eye, so
         // that its parts win the depth test and it shows only in such a pixel. Not under transparent faces, where it
         // would be seen through them.
-        const bool underlay = diffuse.getOpacity() >= 1;
+        // Nor under a shape that is drawn see-through by its opacity or its parents' (the device draws it once: two layers
+        // of half opacity were three quarters).
+        const bool underlay = diffuse.getOpacity() >= 1 && painter.opacity() >= 1;
         const std::optional<Matrix> sceneToView = target.toScene.determinant() != 0 ? std::optional<Matrix>(target.toView * target.toScene.createInverse()) : std::nullopt;
         const auto behind = [&](detail::Vertex3D corner, const detail::MeshVertex& v) {
             if (!sceneToView)
@@ -597,34 +600,54 @@ namespace cnaui::scene::shape
         return {-w / 2, -h / 2, -d / 2, w, h, d};
     }
 
+    namespace
+    {
+        /// The geometry of a key, built once while some shape keeps it.
+        template <typename Build>
+        std::shared_ptr<const detail::MeshGeometry> sharedGeometry(const std::array<double, 4>& key, Build build)
+        {
+            static std::map<std::array<double, 4>, std::weak_ptr<const detail::MeshGeometry>> cache;
+            if (auto found = cache[key].lock())
+                return found;
+            auto made = std::make_shared<detail::MeshGeometry>();
+            build(*made);
+            made->revision = detail::nextMeshRevision();
+            cache[key] = made;
+            if (cache.size() > 64 && cache.size() % 64 == 0)
+                std::erase_if(cache, [](const auto& entry) { return entry.second.expired(); });
+            return made;
+        }
+    }
+
     const detail::MeshGeometry* Box::meshGeometry() const
     {
         if (!dirty_)
-            return &geometry_;
+            return geometry_.get();
         dirty_ = false;
-        geometry_ = {};
-        geometry_.revision = detail::nextMeshRevision();
-        const double w = getWidth() / 2, h = getHeight() / 2, d = getDepth() / 2;
-        if (w < 0 || h < 0 || d < 0)
-            return &geometry_;
-        // Each face shows the whole texture, upright as seen from outside (TexCoordLab): its outward normal, the
-        // directions in which u and v grow, and half of its extent along them.
-        struct Face
-        {
-            Vec normal, u, v;
-            double alongU, alongV;
-        };
-        const Face faces[] = {{{0, 0, -1}, {1, 0, 0}, {0, 1, 0}, w, h},  {{1, 0, 0}, {0, 0, 1}, {0, 1, 0}, d, h},  {{0, 0, 1}, {-1, 0, 0}, {0, 1, 0}, w, h},
-                              {{-1, 0, 0}, {0, 0, -1}, {0, 1, 0}, d, h}, {{0, 1, 0}, {1, 0, 0}, {0, 0, 1}, w, d},  {{0, -1, 0}, {1, 0, 0}, {0, 0, -1}, w, d}};
-        for (const Face& f : faces)
-        {
-            const double reach = f.normal.x != 0 ? w : f.normal.y != 0 ? h : d;
-            const Vec centre = f.normal * reach;
-            const auto corner = [&](double u, double v) { return vertex(centre + f.u * ((2 * u - 1) * f.alongU) + f.v * ((2 * v - 1) * f.alongV), f.normal, u, v); };
-            addTriangle(geometry_, corner(0, 0), corner(1, 0), corner(1, 1), f.normal);
-            addTriangle(geometry_, corner(0, 0), corner(1, 1), corner(0, 1), f.normal);
-        }
-        return &geometry_;
+        // Equal shapes share one geometry (by their width, height and depth), uploaded once by a renderer that keeps it.
+        geometry_ = sharedGeometry(std::array<double, 4>{0, getWidth(), getHeight(), getDepth()}, [&](detail::MeshGeometry& geometry) {
+            const double w = getWidth() / 2, h = getHeight() / 2, d = getDepth() / 2;
+            if (w < 0 || h < 0 || d < 0)
+                return;
+            // Each face shows the whole texture, upright as seen from outside (TexCoordLab): its outward normal, the
+            // directions in which u and v grow, and half of its extent along them.
+            struct Face
+            {
+                Vec normal, u, v;
+                double alongU, alongV;
+            };
+            const Face faces[] = {{{0, 0, -1}, {1, 0, 0}, {0, 1, 0}, w, h},  {{1, 0, 0}, {0, 0, 1}, {0, 1, 0}, d, h},  {{0, 0, 1}, {-1, 0, 0}, {0, 1, 0}, w, h},
+                                  {{-1, 0, 0}, {0, 0, -1}, {0, 1, 0}, d, h}, {{0, 1, 0}, {1, 0, 0}, {0, 0, 1}, w, d},  {{0, -1, 0}, {1, 0, 0}, {0, 0, -1}, w, d}};
+            for (const Face& f : faces)
+            {
+                const double reach = f.normal.x != 0 ? w : f.normal.y != 0 ? h : d;
+                const Vec centre = f.normal * reach;
+                const auto corner = [&](double u, double v) { return vertex(centre + f.u * ((2 * u - 1) * f.alongU) + f.v * ((2 * v - 1) * f.alongV), f.normal, u, v); };
+                addTriangle(geometry, corner(0, 0), corner(1, 0), corner(1, 1), f.normal);
+                addTriangle(geometry, corner(0, 0), corner(1, 1), corner(0, 1), f.normal);
+            }
+        });
+        return geometry_.get();
     }
 
     // ---- Sphere ---------------------------------------------------------------------------------
@@ -640,30 +663,31 @@ namespace cnaui::scene::shape
     const detail::MeshGeometry* Sphere::meshGeometry() const
     {
         if (!dirty_)
-            return &geometry_;
+            return geometry_.get();
         dirty_ = false;
-        geometry_ = {};
-        geometry_.revision = detail::nextMeshRevision();
-        const double r = getRadius();
-        if (r <= 0)
-            return &geometry_;
-        // As many meridians as divisions, the first at the back (+z), and half as many bands from -y to +y
-        // (MeshShapeLab); u grows from the back through -x, the front and +x (TexCoordLab).
-        const int meridians = std::max(3, divisions_), bands = std::max(2, divisions_ / 2);
-        const auto at = [&](int band, int meridian) {
-            const double phi = std::numbers::pi * band / bands, theta = std::numbers::pi + 2 * std::numbers::pi * meridian / meridians;
-            const Vec n{std::sin(phi) * std::sin(theta), -std::cos(phi), -std::sin(phi) * std::cos(theta)};
-            return vertex(n * r, n, static_cast<double>(meridian) / meridians, static_cast<double>(band) / bands);
-        };
-        for (int band = 0; band < bands; ++band)
-            for (int meridian = 0; meridian < meridians; ++meridian)
-            {
-                const auto a = at(band, meridian), b = at(band, meridian + 1), c = at(band + 1, meridian + 1), d = at(band + 1, meridian);
-                const Vec out = Vec{a.nx + b.nx + c.nx + d.nx, a.ny + b.ny + c.ny + d.ny, a.nz + b.nz + c.nz + d.nz};
-                addTriangle(geometry_, a, b, c, out);
-                addTriangle(geometry_, a, c, d, out);
-            }
-        return &geometry_;
+        // Equal shapes share one geometry (by their radius and divisions), uploaded once by a renderer that keeps it.
+        geometry_ = sharedGeometry(std::array<double, 4>{1, getRadius(), static_cast<double>(divisions_), 0}, [&](detail::MeshGeometry& geometry) {
+            const double r = getRadius();
+            if (r <= 0)
+                return;
+            // As many meridians as divisions, the first at the back (+z), and half as many bands from -y to +y
+            // (MeshShapeLab); u grows from the back through -x, the front and +x (TexCoordLab).
+            const int meridians = std::max(3, divisions_), bands = std::max(2, divisions_ / 2);
+            const auto at = [&](int band, int meridian) {
+                const double phi = std::numbers::pi * band / bands, theta = std::numbers::pi + 2 * std::numbers::pi * meridian / meridians;
+                const Vec n{std::sin(phi) * std::sin(theta), -std::cos(phi), -std::sin(phi) * std::cos(theta)};
+                return vertex(n * r, n, static_cast<double>(meridian) / meridians, static_cast<double>(band) / bands);
+            };
+            for (int band = 0; band < bands; ++band)
+                for (int meridian = 0; meridian < meridians; ++meridian)
+                {
+                    const auto a = at(band, meridian), b = at(band, meridian + 1), c = at(band + 1, meridian + 1), d = at(band + 1, meridian);
+                    const Vec out = Vec{a.nx + b.nx + c.nx + d.nx, a.ny + b.ny + c.ny + d.ny, a.nz + b.nz + c.nz + d.nz};
+                    addTriangle(geometry, a, b, c, out);
+                    addTriangle(geometry, a, c, d, out);
+                }
+        });
+        return geometry_.get();
     }
 
     std::optional<Shape3D::Intersection> Sphere::intersect(geometry::Point3D origin, geometry::Point3D direction) const
@@ -706,35 +730,36 @@ namespace cnaui::scene::shape
     const detail::MeshGeometry* Cylinder::meshGeometry() const
     {
         if (!dirty_)
-            return &geometry_;
+            return geometry_.get();
         dirty_ = false;
-        geometry_ = {};
-        geometry_.revision = detail::nextMeshRevision();
-        const double r = getRadius(), h = getHeight() / 2;
-        if (r <= 0 || h < 0)
-            return &geometry_;
-        const int n = divisions_;
-        const auto around = [&](int k) {
-            const double theta = std::numbers::pi + 2 * std::numbers::pi * k / n;
-            return Vec{std::sin(theta), 0, -std::cos(theta)};
-        };
-        for (int k = 0; k < n; ++k)
-        {
-            const Vec s0 = around(k), s1 = around(k + 1);
-            const double u0 = static_cast<double>(k) / n, u1 = static_cast<double>(k + 1) / n;
-            const auto top0 = vertex(s0 * r + Vec{0, -h, 0}, s0, u0, 0), top1 = vertex(s1 * r + Vec{0, -h, 0}, s1, u1, 0);
-            const auto bottom0 = vertex(s0 * r + Vec{0, h, 0}, s0, u0, 1), bottom1 = vertex(s1 * r + Vec{0, h, 0}, s1, u1, 1);
-            const Vec out = s0 + s1;
-            addTriangle(geometry_, top0, top1, bottom1, out);
-            addTriangle(geometry_, top0, bottom1, bottom0, out);
-            // The ends: flat, the texture seen from outside with its top towards -z at +y and towards +z at -y.
-            const Vec down{0, 1, 0}, up{0, -1, 0};
-            addTriangle(geometry_, vertex({0, h, 0}, down, 0.5, 0.5), vertex(s0 * r + Vec{0, h, 0}, down, 0.5 + s0.x / 2, 0.5 + s0.z / 2),
-                        vertex(s1 * r + Vec{0, h, 0}, down, 0.5 + s1.x / 2, 0.5 + s1.z / 2), down);
-            addTriangle(geometry_, vertex({0, -h, 0}, up, 0.5, 0.5), vertex(s0 * r + Vec{0, -h, 0}, up, 0.5 + s0.x / 2, 0.5 - s0.z / 2),
-                        vertex(s1 * r + Vec{0, -h, 0}, up, 0.5 + s1.x / 2, 0.5 - s1.z / 2), up);
-        }
-        return &geometry_;
+        // Equal shapes share one geometry (by their radius, height and divisions), uploaded once by a renderer that keeps it.
+        geometry_ = sharedGeometry(std::array<double, 4>{2, getRadius(), getHeight(), static_cast<double>(divisions_)}, [&](detail::MeshGeometry& geometry) {
+            const double r = getRadius(), h = getHeight() / 2;
+            if (r <= 0 || h < 0)
+                return;
+            const int n = divisions_;
+            const auto around = [&](int k) {
+                const double theta = std::numbers::pi + 2 * std::numbers::pi * k / n;
+                return Vec{std::sin(theta), 0, -std::cos(theta)};
+            };
+            for (int k = 0; k < n; ++k)
+            {
+                const Vec s0 = around(k), s1 = around(k + 1);
+                const double u0 = static_cast<double>(k) / n, u1 = static_cast<double>(k + 1) / n;
+                const auto top0 = vertex(s0 * r + Vec{0, -h, 0}, s0, u0, 0), top1 = vertex(s1 * r + Vec{0, -h, 0}, s1, u1, 0);
+                const auto bottom0 = vertex(s0 * r + Vec{0, h, 0}, s0, u0, 1), bottom1 = vertex(s1 * r + Vec{0, h, 0}, s1, u1, 1);
+                const Vec out = s0 + s1;
+                addTriangle(geometry, top0, top1, bottom1, out);
+                addTriangle(geometry, top0, bottom1, bottom0, out);
+                // The ends: flat, the texture seen from outside with its top towards -z at +y and towards +z at -y.
+                const Vec down{0, 1, 0}, up{0, -1, 0};
+                addTriangle(geometry, vertex({0, h, 0}, down, 0.5, 0.5), vertex(s0 * r + Vec{0, h, 0}, down, 0.5 + s0.x / 2, 0.5 + s0.z / 2),
+                            vertex(s1 * r + Vec{0, h, 0}, down, 0.5 + s1.x / 2, 0.5 + s1.z / 2), down);
+                addTriangle(geometry, vertex({0, -h, 0}, up, 0.5, 0.5), vertex(s0 * r + Vec{0, -h, 0}, up, 0.5 + s0.x / 2, 0.5 - s0.z / 2),
+                            vertex(s1 * r + Vec{0, -h, 0}, up, 0.5 + s1.x / 2, 0.5 - s1.z / 2), up);
+            }
+        });
+        return geometry_.get();
     }
 
     std::optional<Shape3D::Intersection> Cylinder::intersect(geometry::Point3D origin, geometry::Point3D direction) const

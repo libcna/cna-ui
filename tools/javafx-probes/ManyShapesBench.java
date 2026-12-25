@@ -26,6 +26,7 @@ import javafx.stage.Stage;
 public class ManyShapesBench extends Application {
     static int count = 400;
     static double seconds = 0;
+    static boolean boxesOnly = false;
 
     @Override
     public void start(Stage stage) {
@@ -36,7 +37,7 @@ public class ManyShapesBench extends Application {
         shiny.setSpecularPower(24);
         PhongMaterial plain = new PhongMaterial(Color.CORNFLOWERBLUE);
         for (int i = 0; i < count; i++) {
-            Shape3D s = i % 2 == 0 ? new Sphere(12) : new Box(18, 18, 18);
+            Shape3D s = i % 2 == 0 && !boxesOnly ? new Sphere(12) : boxesOnly ? new Box(8, 8, 8) : new Box(18, 18, 18);
             s.setMaterial(i % 2 == 0 ? shiny : plain);
             s.setTranslateX((i % side - side / 2.0) * 40);
             s.setTranslateY((i / side % side - side / 2.0) * 40);
@@ -94,6 +95,8 @@ public class ManyShapesBench extends Application {
             count = Math.max(1, Integer.parseInt(args[0]));
         if (args.length > 1)
             seconds = Double.parseDouble(args[1]);
+        if (args.length > 2)
+            boxesOnly = args[2].equals("boxes");
         launch(args);
     }
 }

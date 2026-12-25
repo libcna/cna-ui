@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "MeshShader.hpp"
+#include "Microsoft/Xna/Framework/Graphics/DynamicVertexBuffer.hpp"
+#include "Microsoft/Xna/Framework/Graphics/SetDataOptions.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BlendState.hpp"
 #include "Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp"
 #include "Microsoft/Xna/Framework/Graphics/RasterizerState.hpp"
@@ -265,19 +267,58 @@ namespace cnaui::cna
         return entry;
     }
 
-    void CnaRenderer::drawMesh(const detail::DrawList& list, const detail::DrawBatch& batch, const Matrix& toClip)
+    namespace
     {
-        if (!meshEffect_ || batch.mode.mesh < 0 || static_cast<std::size_t>(batch.mode.mesh) >= list.meshes.size())
-            return;
-        const detail::MeshDraw& draw = list.meshes[static_cast<std::size_t>(batch.mode.mesh)];
-        if (!draw.mesh || draw.mesh->vertices.empty() || draw.mesh->triangles.empty())
-            return;
-        UploadedMesh& mesh = meshFor(draw.mesh);
+        bool sameLamps(const detail::MeshDraw& a, const detail::MeshDraw& b)
+        {
+            if (a.eye != b.eye || a.ambient != b.ambient || a.lamps.size() != b.lamps.size())
+                return false;
+            for (std::size_t i = 0; i < a.lamps.size(); ++i)
+            {
+                const detail::MeshLamp &x = a.lamps[i], &y = b.lamps[i];
+                if (x.kind != y.kind || x.color != y.color || x.position != y.position || x.direction != y.direction || x.constant != y.constant ||
+                    x.linear != y.linear || x.quadratic != y.quadratic || x.range != y.range || x.cosInner != y.cosInner || x.cosOuter != y.cosOuter ||
+                    x.falloff != y.falloff)
+                    return false;
+            }
+            return true;
+        }
+
+        bool sameMaterial(const detail::MeshDraw& a, const detail::MeshDraw& b)
+        {
+            return a.diffuse == b.diffuse && a.specular == b.specular && a.power == b.power && a.diffuseMap == b.diffuseMap && a.specularMap == b.specularMap &&
+                   a.glowMap == b.glowMap && a.bumpMap == b.bumpMap;
+        }
+    }
+
+    void CnaRenderer::prepareMesh(const detail::DrawList& list, const detail::MeshDraw& draw, const Matrix& toClip, bool scissored, bool instanced)
+    {
         ShaderEffect& effect = *meshEffect_;
-        effect.setWorldProperty(rowMajor(draw.toView));
-        effect.setViewProperty(Matrix::getIdentityProperty());
-        effect.setProjectionProperty(toClip);
-        effect.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
+        // Shapes after one another mostly share their lights, eye and material: what the previous one set stays, as long as
+        // nothing else has been drawn in between (meshRun_ is reset then).
+        const bool fresh = meshRun_.list != &list || meshRun_.toClip != toClip;
+        if (fresh)
+        {
+            meshRun_ = {};
+            meshRun_.list = &list;
+            meshRun_.toClip = toClip;
+            effect.setViewProperty(Matrix::getIdentityProperty());
+            effect.setProjectionProperty(toClip);
+        }
+        if (!instanced)
+            effect.setWorldProperty(rowMajor(draw.toView));
+        if (fresh)
+        {
+            effect.getCurrentTechniqueProperty()->getPassesProperty()[0]->Apply();
+            const char* samplers[] = {"diffuseMap", "specularMap", "glowMap", "bumpMap"};
+            for (int unit = 0; unit < 4; ++unit)
+                effect.SetUniformInt(samplers[unit], unit);
+        }
+        if (fresh || meshRun_.instanced != instanced)
+            effect.SetUniformInt("instanced", instanced ? 1 : 0);
+        meshRun_.instanced = instanced;
+        if (instanced)
+            return prepareShared(draw, fresh, scissored);
         float columns[16];
         rowMajor(draw.toScene).ToColumnMajor(columns);
         effect.SetUniformMat4("toScene", columns);
@@ -293,57 +334,135 @@ namespace cnaui::cna
             rowMajor(turn).ToColumnMajor(columns);
             effect.SetUniformMat4("turnNormal", columns);
         }
-        effect.SetUniformVec4("diffuseColor", draw.diffuse[0], draw.diffuse[1], draw.diffuse[2], draw.diffuse[3]);
-        effect.SetUniformVec3("specularColor", draw.specular[0], draw.specular[1], draw.specular[2]);
-        effect.SetUniformFloat("specularPower", draw.power);
-        effect.SetUniformFloat("opacity", draw.opacity);
-        effect.SetUniformVec3("eye", draw.eye[0], draw.eye[1], draw.eye[2]);
-        effect.SetUniformVec3("ambient", draw.ambient[0], draw.ambient[1], draw.ambient[2]);
-        const int lamps = static_cast<int>(std::min<std::size_t>(3, draw.lamps.size()));
-        effect.SetUniformInt("lampCount", lamps);
-        for (int l = 0; l < lamps; ++l)
+        if (fresh || meshRun_.opacity != draw.opacity)
+            effect.SetUniformFloat("opacity", draw.opacity);
+        meshRun_.opacity = draw.opacity;
+        prepareShared(draw, fresh, scissored);
+    }
+
+    void CnaRenderer::prepareShared(const detail::MeshDraw& draw, bool fresh, bool scissored)
+    {
+        ShaderEffect& effect = *meshEffect_;
+        if (fresh || !sameLamps(*meshRun_.previous, draw))
         {
-            const detail::MeshLamp& lamp = draw.lamps[static_cast<std::size_t>(l)];
-            const auto name = [l](const char* what) { return std::string(what) + "[" + std::to_string(l) + "]"; };
-            effect.SetUniformVec4(name("lampColor").c_str(), lamp.color[0], lamp.color[1], lamp.color[2], static_cast<float>(static_cast<int>(lamp.kind)));
-            effect.SetUniformVec4(name("lampPosition").c_str(), lamp.position[0], lamp.position[1], lamp.position[2], lamp.range);
-            effect.SetUniformVec4(name("lampDirection").c_str(), lamp.direction[0], lamp.direction[1], lamp.direction[2], lamp.falloff);
-            effect.SetUniformVec4(name("lampWeakening").c_str(), lamp.constant, lamp.linear, lamp.quadratic, lamp.cosOuter);
-            effect.SetUniformVec4(name("lampInner").c_str(), lamp.cosInner, 0, 0, 0);
-        }
-        int maps = 0;
-        const detail::TexturePtr* sources[] = {&draw.diffuseMap, &draw.specularMap, &draw.glowMap, &draw.bumpMap};
-        const char* samplers[] = {"diffuseMap", "specularMap", "glowMap", "bumpMap"};
-        for (int unit = 0; unit < 4; ++unit)
-        {
-            const detail::TexturePtr& source = *sources[unit];
-            effect.SetUniformInt(samplers[unit], unit);
-            if (source && source->width() > 0 && source->height() > 0)
+            static const char* const colors[] = {"lampColor[0]", "lampColor[1]", "lampColor[2]"};
+            static const char* const positions[] = {"lampPosition[0]", "lampPosition[1]", "lampPosition[2]"};
+            static const char* const directions[] = {"lampDirection[0]", "lampDirection[1]", "lampDirection[2]"};
+            static const char* const weakenings[] = {"lampWeakening[0]", "lampWeakening[1]", "lampWeakening[2]"};
+            static const char* const inners[] = {"lampInner[0]", "lampInner[1]", "lampInner[2]"};
+            effect.SetUniformVec3("eye", draw.eye[0], draw.eye[1], draw.eye[2]);
+            effect.SetUniformVec3("ambient", draw.ambient[0], draw.ambient[1], draw.ambient[2]);
+            const int lamps = static_cast<int>(std::min<std::size_t>(3, draw.lamps.size()));
+            effect.SetUniformInt("lampCount", lamps);
+            for (int l = 0; l < lamps; ++l)
             {
-                maps |= 1 << unit;
-                effect.SetTexture(unit, textureFor(source));
-                device_.getSamplerStatesProperty()(unit, samplerFor(*source, true));
+                const detail::MeshLamp& lamp = draw.lamps[static_cast<std::size_t>(l)];
+                effect.SetUniformVec4(colors[l], lamp.color[0], lamp.color[1], lamp.color[2], static_cast<float>(static_cast<int>(lamp.kind)));
+                effect.SetUniformVec4(positions[l], lamp.position[0], lamp.position[1], lamp.position[2], lamp.range);
+                effect.SetUniformVec4(directions[l], lamp.direction[0], lamp.direction[1], lamp.direction[2], lamp.falloff);
+                effect.SetUniformVec4(weakenings[l], lamp.constant, lamp.linear, lamp.quadratic, lamp.cosOuter);
+                effect.SetUniformVec4(inners[l], lamp.cosInner, 0, 0, 0);
             }
-            else
-                effect.SetTexture(unit, *white_);
         }
-        effect.SetUniformInt("maps", maps);
-        RasterizerState rasterizer;
-        // Front faces are counter-clockwise on the screen, where XNA's front faces are clockwise.
-        rasterizer.setCullModeProperty(draw.cull == detail::MeshDraw::Cull::None    ? CullMode::None
-                                       : draw.cull == detail::MeshDraw::Cull::Back ? CullMode::CullClockwiseFace
-                                                                                   : CullMode::CullCounterClockwiseFace);
-        device_.setRasterizerStateProperty(rasterizer);
+        if (fresh || !sameMaterial(*meshRun_.previous, draw))
+        {
+            effect.SetUniformVec4("diffuseColor", draw.diffuse[0], draw.diffuse[1], draw.diffuse[2], draw.diffuse[3]);
+            effect.SetUniformVec3("specularColor", draw.specular[0], draw.specular[1], draw.specular[2]);
+            effect.SetUniformFloat("specularPower", draw.power);
+            int maps = 0;
+            const detail::TexturePtr* sources[] = {&draw.diffuseMap, &draw.specularMap, &draw.glowMap, &draw.bumpMap};
+            for (int unit = 0; unit < 4; ++unit)
+            {
+                const detail::TexturePtr& source = *sources[unit];
+                if (source && source->width() > 0 && source->height() > 0)
+                {
+                    maps |= 1 << unit;
+                    effect.SetTexture(unit, textureFor(source));
+                    device_.getSamplerStatesProperty()(unit, samplerFor(*source, true));
+                }
+                else
+                    effect.SetTexture(unit, *white_);
+            }
+            effect.SetUniformInt("maps", maps);
+        }
+        if (fresh || meshRun_.previous->cull != draw.cull)
+        {
+            RasterizerState rasterizer;
+            // Front faces are counter-clockwise on the screen, where XNA's front faces are clockwise.
+            rasterizer.setCullModeProperty(draw.cull == detail::MeshDraw::Cull::None    ? CullMode::None
+                                           : draw.cull == detail::MeshDraw::Cull::Back ? CullMode::CullClockwiseFace
+                                                                                       : CullMode::CullCounterClockwiseFace);
+            rasterizer.setScissorTestEnableProperty(scissored); // drawn in place, within the box of its view
+            device_.setRasterizerStateProperty(rasterizer);
+        }
+        meshRun_.previous = &draw;
+    }
+
+    void CnaRenderer::drawMesh(const detail::DrawList& list, const detail::DrawBatch& batch, const Matrix& toClip, bool scissored)
+    {
+        if (!meshEffect_ || batch.mode.mesh < 0 || static_cast<std::size_t>(batch.mode.mesh) >= list.meshes.size())
+            return;
+        const detail::MeshDraw& draw = list.meshes[static_cast<std::size_t>(batch.mode.mesh)];
+        if (!draw.mesh || draw.mesh->vertices.empty() || draw.mesh->triangles.empty())
+            return;
+        UploadedMesh& mesh = meshFor(draw.mesh);
+        prepareMesh(list, draw, toClip, scissored, false);
         device_.SetVertexBuffer(mesh.vertices.get());
         device_.setIndicesProperty(mesh.indices.get());
         device_.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, mesh.vertexCount, 0, mesh.triangleCount);
-        device_.setRasterizerStateProperty(RasterizerState::CullNone);
-        for (int unit = 1; unit < 4; ++unit)
-            device_.getTexturesProperty()(unit, nullptr);
+    }
+
+    bool CnaRenderer::drawsTogether(const detail::DrawList& list, const detail::DrawBatch& a, const detail::DrawBatch& b)
+    {
+        if (a.mode.mesh < 0 || b.mode.mesh < 0 || a.mode.view != b.mode.view || a.mode.depthTest != b.mode.depthTest)
+            return false;
+        const detail::MeshDraw &x = list.meshes[static_cast<std::size_t>(a.mode.mesh)], &y = list.meshes[static_cast<std::size_t>(b.mode.mesh)];
+        return x.mesh == y.mesh && x.cull == y.cull && sameMaterial(x, y) && sameLamps(x, y);
+    }
+
+    void CnaRenderer::drawMeshes(const detail::DrawList& list, const std::vector<std::size_t>& batches, const Matrix& toClip)
+    {
+        const detail::MeshDraw& draw = list.meshes[static_cast<std::size_t>(list.batches[batches.front()].mode.mesh)];
+        if (!meshEffect_ || !draw.mesh || draw.mesh->vertices.empty() || draw.mesh->triangles.empty())
+            return;
+        UploadedMesh& mesh = meshFor(draw.mesh);
+        // The transforms and opacity of each instance: columns of the matrices, as the shader takes them.
+        instances_.clear();
+        for (const std::size_t i : batches)
+        {
+            const detail::MeshDraw& one = list.meshes[static_cast<std::size_t>(list.batches[i].mode.mesh)];
+            Instance instance{};
+            for (int c = 0; c < 4; ++c)
+                for (int r = 0; r < 4; ++r)
+                {
+                    instance.world[c * 4 + r] = static_cast<float>(one.toView.m[static_cast<std::size_t>(r * 4 + c)]);
+                    instance.scene[c * 4 + r] = static_cast<float>(one.toScene.m[static_cast<std::size_t>(r * 4 + c)]);
+                }
+            instance.more[0] = one.opacity;
+            instances_.push_back(instance);
+        }
+        const int count = static_cast<int>(instances_.size());
+        if (!instanceBuffer_ || instanceBuffer_->getVertexCountProperty() < count)
+        {
+            std::vector<VertexElement> elements;
+            for (int k = 0; k < 9; ++k)
+                elements.emplace_back(k * 16, VertexElementFormat::Vector4, VertexElementUsage::TextureCoordinate, k + 1);
+            const VertexDeclaration layout(static_cast<int>(sizeof(Instance)), elements);
+            const int room = std::max({count, 256, instanceBuffer_ ? 2 * instanceBuffer_->getVertexCountProperty() : 0});
+            instanceBuffer_.reset();
+            instanceBuffer_ = std::make_unique<DynamicVertexBuffer>(device_, layout, room, BufferUsage::WriteOnly);
+        }
+        instanceBuffer_->SetData(instances_.data(), 0, count, SetDataOptions::Discard);
+        prepareMesh(list, draw, toClip, false, true);
+        device_.SetVertexBuffers({VertexBufferBinding(mesh.vertices.get(), 0, 0), VertexBufferBinding(instanceBuffer_.get(), 0, 1)});
+        device_.setIndicesProperty(mesh.indices.get());
+        device_.DrawInstancedPrimitives(PrimitiveType::TriangleList, 0, 0, mesh.vertexCount, 0, mesh.triangleCount, count);
+        device_.SetVertexBuffers({}); // an instance stream left bound would refuse the next plain draw
     }
 
     void CnaRenderer::drawBatch(const detail::DrawList& list, const detail::DrawBatch& batch, bool space)
     {
+        meshRun_ = {}; // another effect: the next mesh sets everything again
         Texture2D& texture = textureFor(batch.texture);
         if (space)
         {
@@ -419,7 +538,39 @@ namespace cnaui::cna
                     if (std::exchange(blend, detail::BlendMode::SRC_OVER) != detail::BlendMode::SRC_OVER)
                         device_.setBlendStateProperty(BlendState::AlphaBlend);
                     device_.setDepthStencilStateProperty(batch.mode.depthTest ? DepthStencilState::Default : DepthStencilState::None);
-                    drawMesh(list, batch, toClip);
+                    // Shapes with one mesh, material and light go to the device as instances of one draw. Where all shapes of a
+                    // run are opaque and depth-tested, their order does not change the picture, so equal ones are gathered
+                    // from the whole run; otherwise only those after one another.
+                    std::size_t last = i;
+                    bool opaque = true;
+                    while (last + 1 < end && list.batches[last + 1].mode.mesh >= 0)
+                        ++last;
+                    for (std::size_t k = i; k <= last && opaque; ++k)
+                    {
+                        const detail::MeshDraw& m = list.meshes[static_cast<std::size_t>(list.batches[k].mode.mesh)];
+                        opaque = list.batches[k].mode.depthTest && m.opacity >= 1 && m.diffuse[3] >= 1 && !m.diffuseMap;
+                    }
+                    std::vector<std::vector<std::size_t>> groups;
+                    for (std::size_t k = i; k <= last; ++k)
+                    {
+                        if (!groups.empty() && drawsTogether(list, list.batches[k], list.batches[groups.back().front()]))
+                            groups.back().push_back(k);
+                        else if (const auto same = opaque ? std::ranges::find_if(groups, [&](const auto& g) { return drawsTogether(list, list.batches[k], list.batches[g.front()]); })
+                                                          : groups.end();
+                                 same != groups.end())
+                            same->push_back(k);
+                        else
+                            groups.push_back({k});
+                    }
+                    for (const auto& group : groups)
+                    {
+                        device_.setDepthStencilStateProperty(list.batches[group.front()].mode.depthTest ? DepthStencilState::Default : DepthStencilState::None);
+                        if (group.size() > 1)
+                            drawMeshes(list, group, toClip);
+                        else
+                            drawMesh(list, list.batches[group.front()], toClip, false);
+                    }
+                    i = last;
                     continue;
                 }
                 if (std::exchange(blend, batch.mode.blend) != batch.mode.blend)
@@ -429,6 +580,7 @@ namespace cnaui::cna
             }
         }
         // The picture, of premultiplied colours, over the target of the game.
+        meshRun_ = {};
         device_.setBlendStateProperty(BlendState::AlphaBlend);
         blend = detail::BlendMode::SRC_OVER;
         device_.setDepthStencilStateProperty(DepthStencilState::None);
@@ -449,6 +601,7 @@ namespace cnaui::cna
     {
         std::erase_if(textures_, [](const auto& item) { return item.second.source.expired(); });
         std::erase_if(meshes_, [](const auto& item) { return item.second.source.expired(); });
+        meshRun_ = {};
         if (list.batches.empty())
             return;
         const SavedState saved(device_);
@@ -508,8 +661,9 @@ namespace cnaui::cna
             {
                 if (space)
                 {
-                    drawMesh(list, batch, rowMajor(list.views[static_cast<std::size_t>(batch.mode.view)].toDevice) * toTarget);
+                    drawMesh(list, batch, rowMajor(list.views[static_cast<std::size_t>(batch.mode.view)].toDevice) * toTarget, true);
                     device_.setRasterizerStateProperty(scissored);
+                    meshRun_ = {}; // the rasterizer is not the mesh's any more
                 }
             }
             else

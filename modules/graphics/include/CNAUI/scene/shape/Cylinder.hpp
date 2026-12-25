@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <memory>
+
 #include "CNAUI/scene/shape/Shape3D.hpp"
 
 namespace cnaui::scene::shape
@@ -26,12 +28,13 @@ namespace cnaui::scene::shape
         [[nodiscard]] std::optional<Intersection> intersect(geometry::Point3D origin, geometry::Point3D direction) const override;
 
     protected:
+        [[nodiscard]] std::shared_ptr<const void> geometryOwner() const override { return geometry_; }
         [[nodiscard]] Bounds computeLayoutBounds() const override;
 
     private:
         css::OwnedProperty<double> radius_, height_;
         int divisions_;
-        mutable detail::MeshGeometry geometry_;
+        mutable std::shared_ptr<const detail::MeshGeometry> geometry_; ///< shared by equal shapes
         mutable bool dirty_ = true;
     };
 }

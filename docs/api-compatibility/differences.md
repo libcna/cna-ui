@@ -143,7 +143,9 @@ page describes what is different although the name is the same.
   culling and lines of JavaFX 21 (`tests/unit/Shape3DTests.cpp`). Where CNA's device executes GLSL (`OPENGLES3`, `OPENGL33`,
   `WEBGL2`), a filled shape is one draw of its mesh, uploaded once, lit per pixel on the GPU by JavaFX's formulas in CNAUI's shader
   ([decision 19](../decisions/0019-light-on-the-device.md); `ShapesLitOnTheDeviceLikeOnTheProcessor` compares it with the
-  processor's picture). Elsewhere, and in layers and snapshots, they are lit per corner by the same formulas on the processor, with
+  processor's picture). Equal shapes share their geometry and are drawn as instances of one draw
+  (`EqualShapesAreDrawnTogetherLikeOneByOne`): `examples/many-shapes 6000 8 boxes` draws 6000 small lit boxes at 41 frames per
+  second on Mesa's llvmpipe, where JavaFX 21 draws the same scene (`ManyShapesBench`) at 18. Elsewhere, and in layers and snapshots, they are lit per corner by the same formulas on the processor, with
   large faces divided and finer where a highlight is: without lights, the colours of JavaFX's light from the eye come out within 1 of 255. Between smoothed
   corners JavaFX shades up to 8 darker than interpolated normals give. The bounds of a `MeshView` follow its mesh at once, JavaFX's at
   the next pulse. The edge of a light's `maxRange` is as sharp as the division of the faces it crosses (2 units). The specular map

@@ -2,10 +2,11 @@
 // Many lit shapes in space, turning: how much 3D a machine carries. The same scene as
 // tools/javafx-probes/ManyShapesBench.java, so that CNAUI and JavaFX can be compared on one machine.
 //
-//   many-shapes [count] [seconds]
+//   many-shapes [count] [seconds] [boxes]
 //
 // count shapes (400 by default), half spheres with a highlight and half boxes, lit by a point light and an ambient
-// light. Every second the frames per second are written to the standard output; after seconds seconds (none: until the
+// light; with "boxes" all are small boxes, which cost the graphics device little, so that the cost of the shapes to
+// the program shows. Every second the frames per second are written to the standard output; after seconds seconds (none: until the
 // window is closed) the program ends with the mean.
 #include <cmath>
 #include <cstdio>
@@ -36,6 +37,7 @@ namespace
 {
     int count = 400;
     double seconds = 0;
+    bool boxesOnly = false;
 
     class Turner : public cnaui::animation::AnimationTimer
     {
@@ -87,10 +89,10 @@ namespace
             for (int i = 0; i < count; ++i)
             {
                 std::shared_ptr<shape::Shape3D> s;
-                if (i % 2 == 0)
+                if (i % 2 == 0 && !boxesOnly)
                     s = std::make_shared<shape::Sphere>(12);
                 else
-                    s = std::make_shared<shape::Box>(18, 18, 18);
+                    s = std::make_shared<shape::Box>(boxesOnly ? 8 : 18, boxesOnly ? 8 : 18, boxesOnly ? 8 : 18);
                 s->setMaterial(i % 2 == 0 ? shiny : plain);
                 s->setTranslateX((i % side - side / 2.0) * 40);
                 s->setTranslateY((i / side % side - side / 2.0) * 40);
@@ -132,5 +134,7 @@ int main(int argc, char** argv)
         count = std::max(1, std::atoi(argv[1]));
     if (argc > 2)
         seconds = std::atof(argv[2]);
+    if (argc > 3)
+        boxesOnly = std::string(argv[3]) == "boxes";
     return cnaui::application::Application::launch<ManyShapes>(argc, argv);
 }

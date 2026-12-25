@@ -34,6 +34,10 @@ The same audit found that the depth buffer of the game is cleared and overwritte
   depth buffer of its own and puts the result over the target of the game, so that the game's depth buffer stays as
   it was. Where the game's target would lose its content when CNAUI binds another one (a render target with
   `RenderTargetUsage.DiscardContents`), the view is drawn in place as before.
+- **Equal shapes are drawn together.** Boxes, spheres and cylinders of equal size share one geometry. Mesh draws with one
+  geometry, material, light, culling and depth test go to the device as instances of one draw, with their transforms and
+  opacity per instance; within a run of opaque, depth-tested shapes, whose order does not change the picture, equal ones
+  are gathered from the whole run.
 
 ## Consequences
 
