@@ -1,0 +1,30 @@
+slanted light (0.0, -100000.0) scale (1.0, 1.0, 1.0): middle b4b4b4
+slanted light (0.0, -100000.0) scale (2.0, 2.0, 2.0): middle b4b4b4
+slanted light (0.0, -100000.0) scale (0.5, 0.5, 0.5): middle b4b4b4
+slanted light (0.0, -100000.0) scale (1.0, 1.0, 2.0): middle b4b4b4
+slanted light (0.0, -100000.0) scale (1.0, 1.0, 0.5): middle b4b4b4
+slanted light (0.0, -100000.0) scale (2.0, 1.0, 1.0): middle b4b4b4
+facing light (0.0, -100000.0) scale (1.0, 1.0, 1.0): middle ffffff
+facing light (0.0, -100000.0) scale (2.0, 2.0, 2.0): middle ffffff
+facing light (0.0, -100000.0) scale (0.5, 0.5, 0.5): middle ffffff
+facing light (0.0, -100000.0) scale (1.0, 1.0, 2.0): middle ffffff
+facing light (0.0, -100000.0) scale (1.0, 1.0, 0.5): middle ffffff
+facing light (0.0, -100000.0) scale (2.0, 1.0, 1.0): middle ffffff
+slanted light (-100000.0, -100000.0) scale (1.0, 1.0, 1.0): middle 000000
+slanted light (-100000.0, -100000.0) scale (2.0, 2.0, 2.0): middle 000000
+slanted light (-100000.0, -100000.0) scale (0.5, 0.5, 0.5): middle 000000
+slanted light (-100000.0, -100000.0) scale (1.0, 1.0, 2.0): middle 515151
+slanted light (-100000.0, -100000.0) scale (1.0, 1.0, 0.5): middle 000000
+slanted light (-100000.0, -100000.0) scale (2.0, 1.0, 1.0): middle 000000
+facing power 2.0 light (0.0, -100000.0) scale (1.0, 1.0, 1.0): middle ffffff
+facing power 2.0 light (0.0, -100000.0) scale (2.0, 2.0, 2.0): middle ffffff
+facing power 2.0 light (0.0, -100000.0) scale (0.5, 0.5, 0.5): middle ffffff
+facing power 2.0 light (0.0, -100000.0) scale (1.0, 1.0, 2.0): middle ffffff
+facing power 2.0 light (0.0, -100000.0) scale (1.0, 1.0, 0.5): middle ffffff
+facing power 2.0 light (0.0, -100000.0) scale (2.0, 1.0, 1.0): middle ffffff
+facing power 1.0 light (-100000.0, -100000.0) scale (1.0, 1.0, 1.0): middle b6b6b6
+facing power 1.0 light (-100000.0, -100000.0) scale (2.0, 2.0, 2.0): middle b6b6b6
+facing power 1.0 light (-100000.0, -100000.0) scale (0.5, 0.5, 0.5): middle b6b6b6
+facing power 1.0 light (-100000.0, -100000.0) scale (1.0, 1.0, 2.0): middle e5e5e5
+facing power 1.0 light (-100000.0, -100000.0) scale (1.0, 1.0, 0.5): middle 767676
+facing power 1.0 light (-100000.0, -100000.0) scale (2.0, 1.0, 1.0): middle 767676

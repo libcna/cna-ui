@@ -695,3 +695,87 @@ TEST_F(SceneRender, EqualShapesAreDrawnTogetherLikeOneByOne)
         EXPECT_EQ(renderer().meshCount(), 1U); // one geometry for the 24 boxes
     }
 }
+
+// A scaled shape is lit in its frame stretched by the scale, as JavaFX 21 does (ScaledNormal2Lab, ScaledNormal3Lab): the
+// vectors to the eye and to a point light are made unit in the frame, the direction of a directional light is not, so that
+// under it a shape scaled by 2 is lighter and one scaled by 0.5 darker, also evenly.
+TEST_F(SceneRender, ScaledShapesAreLitLikeJavaFX)
+{
+    // A direction for a directional light, or for a point light its place from the middle of the scene.
+    const auto centre = [&](bool slanted, cnaui::geometry::Point3D scale, double power, cnaui::geometry::Point3D direction, bool lit, bool point = false) {
+        auto mesh = std::make_shared<shape::TriangleMesh>();
+        if (slanted)
+            mesh->getPoints().addAll(-50.0F, -50.0F, -50.0F, -50.0F, 50.0F, -50.0F, 50.0F, 0.0F, 50.0F);
+        else
+            mesh->getPoints().addAll(-50.0F, -50.0F, 0.0F, -50.0F, 50.0F, 0.0F, 50.0F, 0.0F, 0.0F);
+        mesh->getTexCoords().addAll(0.0F, 0.0F);
+        mesh->getFaces().addAll(0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 0);
+        auto view = std::make_shared<shape::MeshView>(mesh);
+        auto material = std::make_shared<paint::PhongMaterial>(power > 0 ? Color::BLACK : Color::WHITE);
+        if (power > 0)
+        {
+            material->setSpecularColor(Color::WHITE);
+            material->setSpecularPower(power);
+        }
+        view->setMaterial(material);
+        view->setTranslateX(200);
+        view->setTranslateY(150);
+        view->setScaleX(scale.getX());
+        view->setScaleY(scale.getY());
+        view->setScaleZ(scale.getZ());
+        std::shared_ptr<Node> light;
+        if (point)
+        {
+            auto lamp = std::make_shared<PointLight>(Color::WHITE);
+            lamp->setTranslateX(200 + direction.getX());
+            lamp->setTranslateY(150 + direction.getY());
+            lamp->setTranslateZ(direction.getZ());
+            light = lamp;
+        }
+        else
+        {
+            auto lamp = std::make_shared<DirectionalLight>(Color::WHITE);
+            lamp->setDirection(direction);
+            light = lamp;
+        }
+        Scene scene(std::make_shared<Group>(view, light), 400, 300, true);
+        scene.setFill(Color::BLACK);
+        scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        return paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true, lit).red(195, 150);
+    };
+    const cnaui::geometry::Point3D ahead(0, 0, 1), oblique(1, 0, 1), farAhead(0, 0, -100000), farLeft(-100000, 0, -100000);
+    for (const bool lit : {false, true})
+    {
+        const std::string where = lit ? "device" : "processor";
+        // Diffuse light (JavaFX's middle colours in the comments).
+        EXPECT_NEAR(centre(true, {1, 1, 1}, 0, ahead, lit), 0xb4, 3) << where;
+        EXPECT_NEAR(centre(true, {2, 2, 2}, 0, ahead, lit), 0xff, 3) << where;
+        EXPECT_NEAR(centre(true, {0.5, 0.5, 0.5}, 0, ahead, lit), 0x5a, 3) << where;
+        EXPECT_NEAR(centre(true, {2, 1, 1}, 0, ahead, lit), 0xb4, 3) << where;
+        EXPECT_NEAR(centre(true, {1, 1, 0.25}, 0, ahead, lit), 0x2d, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.5}, 0, ahead, lit), 0x80, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.25}, 0, ahead, lit), 0x40, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.5}, 0, oblique, lit), 0x5a, 3) << where;
+        EXPECT_NEAR(centre(false, {2, 1, 1}, 0, oblique, lit), 0xb4, 3) << where;
+        // The highlight alone.
+        EXPECT_NEAR(centre(false, {1, 1, 0.5}, 1, ahead, lit), 0x7f, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.75}, 2, ahead, lit), 0x8f, 3) << where;
+        EXPECT_NEAR(centre(false, {0.5, 0.5, 0.5}, 2, ahead, lit), 0x40, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 1}, 1, oblique, lit), 0xb6, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.5}, 1, oblique, lit), 0x5d, 3) << where;
+        EXPECT_NEAR(centre(false, {2, 1, 1}, 1, oblique, lit), 0xba, 3) << where;
+        EXPECT_NEAR(centre(false, {0.5, 1, 1}, 1, oblique, lit), 0xb5, 3) << where;
+        // A point light: the same for an even scale.
+        EXPECT_NEAR(centre(true, {2, 2, 2}, 0, farAhead, lit, true), 0xb4, 3) << where;
+        EXPECT_NEAR(centre(true, {1, 1, 2}, 0, farAhead, lit, true), 0xb4, 3) << where;
+        EXPECT_NEAR(centre(false, {0.5, 0.5, 0.5}, 0, farAhead, lit, true), 0xff, 3) << where;
+        EXPECT_NEAR(centre(true, {1, 1, 1}, 0, farLeft, lit, true), 0x00, 3) << where;
+        EXPECT_NEAR(centre(true, {1, 1, 2}, 0, farLeft, lit, true), 0x51, 3) << where;
+        EXPECT_NEAR(centre(false, {0.5, 0.5, 0.5}, 2, farAhead, lit, true), 0xff, 3) << where;
+        EXPECT_NEAR(centre(false, {2, 2, 2}, 1, farLeft, lit, true), 0xb6, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 2}, 1, farLeft, lit, true), 0xe5, 3) << where;
+        EXPECT_NEAR(centre(false, {1, 1, 0.5}, 1, farLeft, lit, true), 0x76, 3) << where;
+        EXPECT_NEAR(centre(false, {2, 1, 1}, 1, farLeft, lit, true), 0x76, 3) << where;
+    }
+}

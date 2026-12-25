@@ -1,0 +1,56 @@
+slanted scale (1.0, 1.0, 1.0): middle b4b4b4
+slanted scale (2.0, 2.0, 2.0): middle ffffff
+slanted scale (0.5, 0.5, 0.5): middle 5a5a5a
+slanted scale (2.0, 1.0, 1.0): middle b4b4b4
+slanted scale (1.0, 2.0, 1.0): middle b4b4b4
+slanted scale (1.0, 1.0, 0.25): middle 2d2d2d
+slanted scale (1.0, 1.0, 2.0): middle ffffff
+slanted scale (1.0, 1.0, 0.5): middle 5a5a5a
+facing scale (1.0, 1.0, 1.0): middle ffffff
+facing scale (2.0, 2.0, 2.0): middle ffffff
+facing scale (0.5, 0.5, 0.5): middle 808080
+facing scale (2.0, 1.0, 1.0): middle ffffff
+facing scale (1.0, 2.0, 1.0): middle ffffff
+facing scale (1.0, 1.0, 0.25): middle 404040
+facing scale (1.0, 1.0, 2.0): middle ffffff
+facing scale (1.0, 1.0, 0.5): middle 808080
+facing power 1.0 scale (1.0, 1.0, 1.0): middle ffffff
+facing power 1.0 scale (1.0, 1.0, 0.5): middle 7f7f7f
+facing power 1.0 scale (1.0, 1.0, 0.75): middle bfbfbf
+facing power 1.0 scale (1.0, 1.0, 0.9): middle e5e5e5
+facing power 1.0 scale (1.0, 1.0, 2.0): middle ffffff
+facing power 1.0 scale (0.5, 0.5, 0.5): middle 7f7f7f
+facing power 1.0 scale (2.0, 1.0, 1.0): middle ffffff
+facing power 2.0 scale (1.0, 1.0, 1.0): middle ffffff
+facing power 2.0 scale (1.0, 1.0, 0.5): middle 404040
+facing power 2.0 scale (1.0, 1.0, 0.75): middle 8f8f8f
+facing power 2.0 scale (1.0, 1.0, 0.9): middle cfcfcf
+facing power 2.0 scale (1.0, 1.0, 2.0): middle ffffff
+facing power 2.0 scale (0.5, 0.5, 0.5): middle 404040
+facing power 2.0 scale (2.0, 1.0, 1.0): middle ffffff
+slanted power 1.0 scale (1.0, 1.0, 1.0): middle 020202
+slanted power 1.0 scale (1.0, 1.0, 0.5): middle 020202
+slanted power 1.0 scale (1.0, 1.0, 0.75): middle 020202
+slanted power 1.0 scale (1.0, 1.0, 0.9): middle 020202
+slanted power 1.0 scale (1.0, 1.0, 2.0): middle 020202
+slanted power 1.0 scale (0.5, 0.5, 0.5): middle 010101
+slanted power 1.0 scale (2.0, 1.0, 1.0): middle 040404
+slanted power 2.0 scale (1.0, 1.0, 1.0): middle 000000
+slanted power 2.0 scale (1.0, 1.0, 0.5): middle 000000
+slanted power 2.0 scale (1.0, 1.0, 0.75): middle 000000
+slanted power 2.0 scale (1.0, 1.0, 0.9): middle 000000
+slanted power 2.0 scale (1.0, 1.0, 2.0): middle 000000
+slanted power 2.0 scale (0.5, 0.5, 0.5): middle 000000
+slanted power 2.0 scale (2.0, 1.0, 1.0): middle 000000
+oblique scale (1.0, 1.0, 1.0): middle b4b4b4
+oblique scale (1.0, 1.0, 0.5): middle 5a5a5a
+oblique scale (1.0, 1.0, 2.0): middle ffffff
+oblique scale (2.0, 1.0, 1.0): middle b4b4b4
+oblique scale (0.5, 1.0, 1.0): middle b4b4b4
+oblique scale (1.0, 2.0, 1.0): middle b4b4b4
+oblique power 1.0 scale (1.0, 1.0, 1.0): middle b6b6b6
+oblique power 1.0 scale (1.0, 1.0, 0.5): middle 5d5d5d
+oblique power 1.0 scale (1.0, 1.0, 2.0): middle ffffff
+oblique power 1.0 scale (2.0, 1.0, 1.0): middle bababa
+oblique power 1.0 scale (0.5, 1.0, 1.0): middle b5b5b5
+oblique power 1.0 scale (1.0, 2.0, 1.0): middle b6b6b6

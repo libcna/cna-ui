@@ -157,10 +157,13 @@ page describes what is different although the name is the same.
   measured case (`ShapesDrawn.LightsLikeJavaFX`, `WhichLightsReachAShapeLikeJavaFX`): attenuation, range, cones, scopes, three lights
   besides ambient ones per shape, lights in sub-scenes. A light takes a box of 1 ending at its place in the bounds of its parent, as in
   JavaFX. `Node.depthTest` and `RotateTransition.axis` do what JavaFX's do (`DepthTestLab`).
-- **Shapes scaled unevenly** are lit by their true normals. JavaFX lights them otherwise, in a way not found out: a flat face
-  at 45 degrees, scaled by 2 along z under a directional light, comes out white in JavaFX where its true normal gives 0.45
-  (`tools/javafx-probes/ScaledNormalLab`), and the book's Tetrahedron, scaled (10, 20, 10) under a point light, is lighter
-  in JavaFX (`TetraLab`). Shapes scaled evenly or not at all are lit as in JavaFX.
+- **Scaled shapes** are lit as JavaFX lights them, which is not by their true normals (`ScaledNormalLab`,
+  `ScaledNormal2Lab`, `ScaledNormal3Lab`, `ScaledShapesAreLitLikeJavaFX`): a face is lit in its frame taken to the scene
+  by the shape's transform M. The vectors to the eye and to a point or spot light are taken into the frame by Mᵀ and
+  made unit there; the direction of a directional light is taken in by Mᵀ and not made unit again, so that under it a
+  shape scaled by 2 is twice as bright, also when scaled evenly. The book's Tetrahedron, scaled (10, 20, 10) under a point
+  light, has JavaFX's colours within 1 (`TetraLab`). Where faces share their normals (one smoothing group), the colours
+  between the corners differ from JavaFX's by up to 21 of 255 at places, as JavaFX interpolates its frames otherwise.
 - **Bounds of shapes.** The layout bounds of lines, polygons, paths and curves with a stroke are those of JavaFX, which reach half a
   unit beyond the stroke for all but rectangles, circles, ellipses and lines, worked out from the curves (`ShapeBoundsLab2`: within
   float precision). Shapes made by `Shape.union`, `intersect` and `subtract` are outlines of straight pieces in CNAUI, where JavaFX

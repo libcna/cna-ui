@@ -30,27 +30,32 @@ uniform mat4 World;      // the shape's coordinates to those of its view
 uniform mat4 View;
 uniform mat4 Projection; // the view's coordinates to the clip space of the target, depth 0 .. 1 as in XNA
 uniform mat4 toScene;    // the shape's coordinates to the scene's, where the lights and the eye are
-uniform mat4 turnNormal; // the inverse transpose of toScene, for normals
 out vec3 vScene;
-out vec3 vNormal;
+out vec3 vLocal;
+out vec3 vNormal;        // in the shape's coordinates
 out vec2 vTexCoord;
 out float vOpacity;
+flat out vec3 vFrame0;   // the columns of the 3x3 part of toScene
+flat out vec3 vFrame1;
+flat out vec3 vFrame2;
 void main()
 {
     mat4 world = World;
     mat4 toWorldScene = toScene;
-    mat3 turn = mat3(turnNormal);
     vOpacity = opacity;
     if (instanced != 0)
     {
         world = mat4(iWorld0, iWorld1, iWorld2, iWorld3);
         toWorldScene = mat4(iScene0, iScene1, iScene2, iScene3);
-        turn = transpose(inverse(mat3(toWorldScene)));
         vOpacity = iMore.x;
     }
     vec4 scene = toWorldScene * vec4(aPosition, 1.0);
     vScene = scene.xyz / scene.w;
-    vNormal = turn * aNormal;
+    vLocal = aPosition;
+    vNormal = aNormal;
+    vFrame0 = toWorldScene[0].xyz;
+    vFrame1 = toWorldScene[1].xyz;
+    vFrame2 = toWorldScene[2].xyz;
     vTexCoord = aTexCoord;
     gl_Position = Projection * View * world * vec4(aPosition, 1.0);
     gl_Position.z = 2.0 * gl_Position.z - gl_Position.w; // OpenGL clips depth at -1 .. 1
@@ -62,9 +67,13 @@ void main()
     {
         return header(es) + R"(
 in vec3 vScene;
+in vec3 vLocal;
 in vec3 vNormal;
 in vec2 vTexCoord;
 in float vOpacity;
+flat in vec3 vFrame0;
+flat in vec3 vFrame1;
+flat in vec3 vFrame2;
 out vec4 fragColor;
 uniform vec4 diffuseColor; // straight colour and opacity of the material
 uniform vec3 specularColor; // zero without a highlight
@@ -89,7 +98,7 @@ void main()
     {
         // The frame of the face from how position and texture coordinates change from pixel to pixel: x along the
         // gradient of u, y along that of v (JavaFX 21, BumpLab), whichever way the target runs.
-        vec3 dp1 = dFdx(vScene), dp2 = dFdy(vScene);
+        vec3 dp1 = dFdx(vLocal), dp2 = dFdy(vLocal);
         vec2 duv1 = dFdx(vTexCoord), duv2 = dFdy(vTexCoord);
         vec3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
         float det = dot(dp1, dp2perp);
@@ -103,7 +112,14 @@ void main()
                 n = normalize(bent);
         }
     }
-    vec3 toEye = normalize(eye - vScene);
+    // As measured in JavaFX 21 (ScaledNormalLab, ScaledNormal2Lab, ScaledNormal3Lab): the face is lit in its frame taken
+    // to the scene by the shape's transform M. The vectors to the eye and to a point or spot light are taken into the
+    // frame by M^T and made unit there; the direction of a directional light is taken in and not made unit again. Then
+    // Phong's terms in the frame. Turned or moved alone, a shape is lit as usual.
+    mat3 toFrame = transpose(mat3(vFrame0, vFrame1, vFrame2));
+    vec3 toEye = toFrame * normalize(eye - vScene);
+    toEye = dot(toEye, toEye) > 0.0 ? normalize(toEye) : toEye;
+    float alongEye = dot(n, toEye);
     float power = specularPower;
     vec4 shineTexel = vec4(1.0);
     if ((maps & 2) != 0)
@@ -140,12 +156,15 @@ void main()
                 strength *= pow(cone, lampDirection[i].w);
             }
         }
+        toLight = toFrame * toLight;
+        if (kind != 3 && dot(toLight, toLight) > 0.0)
+            toLight = normalize(toLight);
         float lambert = dot(n, toLight);
         if (lambert <= 0.0 || strength <= 0.0)
             continue;
         diffuse += lampColor[i].rgb * (lambert * strength);
-        vec3 reflected = n * (2.0 * lambert) - toLight;
-        shine += lampColor[i].rgb * (strength * pow(max(0.0, dot(reflected, toEye)), power));
+        float reflected = 2.0 * lambert * alongEye - dot(toLight, toEye);
+        shine += lampColor[i].rgb * (strength * pow(max(0.0, reflected), power));
     }
     float alpha = diffuseColor.a;
     vec4 color = vec4(min(vec3(1.0), diffuseColor.rgb * diffuse) * alpha, alpha);

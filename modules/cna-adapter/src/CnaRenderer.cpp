@@ -322,18 +322,6 @@ namespace cnaui::cna
         float columns[16];
         rowMajor(draw.toScene).ToColumnMajor(columns);
         effect.SetUniformMat4("toScene", columns);
-        // Normals turn with the inverse transpose of the shape's 3×3 part.
-        {
-            const auto& m = draw.toScene.m;
-            const double a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10];
-            const double det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-            const double k = det != 0 ? 1 / det : 0;
-            // The inverse transpose is the cofactor matrix divided by the determinant.
-            const detail::Matrix4 turn{{(e * i - f * h) * k, -(d * i - f * g) * k, (d * h - e * g) * k, 0, -(b * i - c * h) * k, (a * i - c * g) * k, -(a * h - b * g) * k, 0,
-                                        (b * f - c * e) * k, -(a * f - c * d) * k, (a * e - b * d) * k, 0, 0, 0, 0, 1}};
-            rowMajor(turn).ToColumnMajor(columns);
-            effect.SetUniformMat4("turnNormal", columns);
-        }
         if (fresh || meshRun_.opacity != draw.opacity)
             effect.SetUniformFloat("opacity", draw.opacity);
         meshRun_.opacity = draw.opacity;

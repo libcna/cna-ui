@@ -46,23 +46,14 @@ namespace cnaui::scene::shape
         Vec transformed(const Matrix& m, const Vec& p) { return of(m.transform(geometry::Point3D(p.x, p.y, p.z))); }
 
         /// Turns normals as the inverse transpose of the matrix does, up to their length.
-        struct NormalMatrix
+        /// The 3×3 part of a shape's transform to the scene, which turns and stretches the frame JavaFX lights a face in.
+        struct Frame
         {
-            std::array<double, 9> c{};
-            explicit NormalMatrix(const Matrix& m)
+            std::array<double, 9> m{};
+            explicit Frame(const Matrix& t) : m{t.getMxx(), t.getMxy(), t.getMxz(), t.getMyx(), t.getMyy(), t.getMyz(), t.getMzx(), t.getMzy(), t.getMzz()} {}
+            [[nodiscard]] Vec transposed(const Vec& v) const
             {
-                const double a00 = m.getMxx(), a01 = m.getMxy(), a02 = m.getMxz(), a10 = m.getMyx(), a11 = m.getMyy(), a12 = m.getMyz(), a20 = m.getMzx(), a21 = m.getMzy(),
-                             a22 = m.getMzz();
-                c = {a11 * a22 - a12 * a21, -(a10 * a22 - a12 * a20), a10 * a21 - a11 * a20, -(a01 * a22 - a02 * a21), a00 * a22 - a02 * a20, -(a00 * a21 - a01 * a20),
-                     a01 * a12 - a02 * a11,   -(a00 * a12 - a02 * a10), a00 * a11 - a01 * a10};
-                const double det = a00 * c[0] + a01 * c[1] + a02 * c[2];
-                if (det < 0)
-                    for (double& e : c)
-                        e = -e;
-            }
-            [[nodiscard]] Vec operator()(const Vec& n) const
-            {
-                return Vec{c[0] * n.x + c[1] * n.y + c[2] * n.z, c[3] * n.x + c[4] * n.y + c[5] * n.z, c[6] * n.x + c[7] * n.y + c[8] * n.z}.unit();
+                return {m[0] * v.x + m[3] * v.y + m[6] * v.z, m[1] * v.x + m[4] * v.y + m[7] * v.z, m[2] * v.x + m[5] * v.y + m[8] * v.z};
             }
         };
 
@@ -180,7 +171,7 @@ namespace cnaui::scene::shape
                                                      : specularMap ? std::optional<paint::Color>(paint::Color::WHITE)
                                                                    : std::nullopt;
         const double power = material.getSpecularPower();
-        const NormalMatrix turnNormal(target.toScene);
+        const Frame frame(target.toScene);
         const Vec eye = of(target.eye), look = of(target.lookDirection);
         const bool lines = getDrawMode() == shape::DrawMode::LINE;
 
@@ -320,8 +311,15 @@ namespace cnaui::scene::shape
             return power * (0.299 * (texel & 255) + 0.587 * ((texel >> 8) & 255) + 0.114 * ((texel >> 16) & 255)) / 255;
         };
         const auto terms = [&](const detail::MeshVertex& v) {
-            const Vec p = transformed(target.toScene, {v.x, v.y, v.z}), n = turnNormal(Vec{v.nx, v.ny, v.nz});
-            const Vec toEye = (eye - p).unit();
+            // As measured in JavaFX 21 (ScaledNormalLab, ScaledNormal2Lab, ScaledNormal3Lab): a face is lit in its frame (its
+            // normal and two directions in its plane) taken to the scene by the shape's transform M. The vectors to the eye
+            // and to a point or spot light are taken into that frame, by M^T, and made unit there; the direction of a
+            // directional light is taken in by M^T and not made unit again, so that a shape scaled by 2 is twice as bright
+            // under it, also when scaled evenly. Then Phong's terms in the frame: n.l, and (2 (n.l) n - l).e. Turned or moved
+            // alone, a shape is lit as usual.
+            const Vec p = transformed(target.toScene, {v.x, v.y, v.z}), n = Vec{v.nx, v.ny, v.nz}.unit();
+            const Vec toEye = frame.transposed((eye - p).unit()).unit();
+            const double alongEye = n.dot(toEye);
             const double shininess = powerAt(v);
             Terms t;
             for (const Lamp& lamp : lamps)
@@ -351,14 +349,15 @@ namespace cnaui::scene::shape
                         strength *= std::pow(cone, lamp.falloff);
                     }
                 }
+                toLight = lamp.kind == Lamp::Directional ? frame.transposed(toLight) : frame.transposed(toLight).unit();
                 const double lambert = n.dot(toLight);
                 if (lambert <= 0 || strength <= 0)
                     continue;
                 t.diffuse = t.diffuse + lamp.color * (lambert * strength);
                 if (specular)
                 {
-                    const Vec reflected = n * (2 * lambert) - toLight;
-                    t.shine = t.shine + lamp.color * (strength * std::pow(std::max(0.0, reflected.dot(toEye)), shininess));
+                    const double reflected = 2 * lambert * alongEye - toLight.dot(toEye);
+                    t.shine = t.shine + lamp.color * (strength * std::pow(std::max(0.0, reflected), shininess));
                 }
             }
             return t;
