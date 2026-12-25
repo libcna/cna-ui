@@ -17,6 +17,7 @@ namespace cnaui::scene::chart
         CNAUI_CHART_CONSTRUCTORS(ScatterChart)
 
     protected:
+        [[nodiscard]] bool hasSymbols() const override { return true; }
         void layoutPlotChildren() override
         {
             for (const auto& series : this->shown())

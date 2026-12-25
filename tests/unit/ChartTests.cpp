@@ -782,3 +782,114 @@ TEST_F(ChartTest, BarsAndBubblesTakeTheFillsAStyleSheetGivesThem)
     EXPECT_EQ(fill(barSeries->getData().get(0)->getNode()), "0x00ff00ff");
     EXPECT_EQ(fill(bubbleSeries->getData().get(0)->getNode()), "0xff0000b3");
 }
+
+namespace
+{
+    /// A chart of its own as JavaFX's subclasses of XYChart make them (Ensemble8's Candle Stick Chart): it makes the
+    /// nodes of its series and items in the protected hooks, lays them out itself and gives the axes its own ranges.
+    class OwnChart final : public XYChart<double, double>
+    {
+    public:
+        OwnChart() : XYChart(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>()) {}
+        std::vector<std::string> calls;
+        [[nodiscard]] std::vector<scene::NodePtr> children() { return getPlotChildren().asVector(); }
+
+    protected:
+        void seriesAdded(Series& series, int seriesIndex) override
+        {
+            calls.push_back(std::format("seriesAdded {} {}", series.getName(), seriesIndex));
+            for (const auto& item : series.getData())
+            {
+                item->setNode(std::make_shared<scene::layout::Region>());
+                getPlotChildren().add(item->getNode());
+            }
+            auto line = std::make_shared<scene::shape::Path>();
+            series.setNode(line);
+            getPlotChildren().add(line);
+        }
+        void seriesRemoved(Series& series) override
+        {
+            calls.push_back("seriesRemoved " + series.getName());
+            for (const auto& item : series.getData())
+                getPlotChildren().remove(item->getNode());
+            getPlotChildren().remove(series.getNode());
+        }
+        void dataItemAdded(Series& series, int itemIndex, Data& item) override
+        {
+            calls.push_back(std::format("dataItemAdded {} {}", series.getName(), itemIndex));
+            item.setNode(std::make_shared<scene::layout::Region>());
+            getPlotChildren().add(item.getNode());
+            series.getNode()->toFront();
+        }
+        void dataItemRemoved(Data& item, Series& series) override
+        {
+            calls.push_back(std::format("dataItemRemoved {} {}", item.getXValue(), series.getName()));
+            getPlotChildren().remove(item.getNode());
+        }
+        void dataItemChanged(Data& item) override { calls.push_back(std::format("dataItemChanged {}", item.getXValue())); }
+        void layoutPlotChildren() override
+        {
+            for (const auto& series : getDisplayedSeriesIterator())
+                for (const auto& item : getDisplayedDataIterator(*series))
+                    item->getNode()->resizeRelocate(getXAxis()->getDisplayPosition(getCurrentDisplayedXValue(*item)), getYAxis()->getDisplayPosition(getCurrentDisplayedYValue(*item)), 4, 4);
+        }
+        void updateAxisRange() override
+        {
+            // the highs of the items, kept in their extra values, belong into the range too
+            std::vector<double> xs, ys;
+            for (const auto& series : getData())
+                for (const auto& item : series->getData())
+                {
+                    xs.push_back(item->getXValue());
+                    ys.push_back(item->getYValue());
+                    if (const auto* high = std::any_cast<double>(&item->getExtraValue()))
+                        ys.push_back(*high);
+                }
+            getXAxis()->invalidateRange(xs);
+            getYAxis()->invalidateRange(ys);
+        }
+    };
+}
+
+// A subclass of XYChart learns of added and removed series and items, and of changed items, as JavaFX's do through the
+// protected seriesAdded(), dataItemAdded() and the others; its nodes and their order are its own; its ranges too.
+TEST_F(ChartTest, AChartOfItsOwnMakesItsNodesInTheHooksLikeJavaFX)
+{
+    auto chart = std::make_shared<OwnChart>();
+    auto series = std::make_shared<OwnChart::Series>();
+    series->setName("s");
+    series->getData().addAll(std::make_shared<OwnChart::Data>(1.0, 2.0, std::any(10.0)), std::make_shared<OwnChart::Data>(2.0, 3.0, std::any(40.0)));
+    chart->getData().add(series);
+    show(chart, 400, 300);
+    frame();
+    EXPECT_EQ(chart->calls, (std::vector<std::string>{"seriesAdded s 0"}));
+    auto children = chart->children();
+    ASSERT_EQ(children.size(), 3U);
+    EXPECT_EQ(children[2], series->getNode()); // last, as the subclass added it
+    EXPECT_FALSE(children[0]->getStyleClass().contains("chart-symbol")); // the base styles nothing of its own
+    EXPECT_GE(static_cast<NumberAxis&>(*chart->getYAxis()).getUpperBound(), 40.0); // its own range, with the extra values
+    // its layout: the node of an item where the axes put its values
+    const auto& first = series->getData().get(0)->getNode();
+    EXPECT_DOUBLE_EQ(first->getLayoutX(), chart->getXAxis()->getDisplayPosition(1.0));
+
+    chart->calls.clear();
+    series->getData().add(std::make_shared<OwnChart::Data>(3.0, 1.0));
+    frame();
+    EXPECT_EQ(chart->calls, (std::vector<std::string>{"dataItemAdded s 2"}));
+    children = chart->children();
+    ASSERT_EQ(children.size(), 4U);
+    EXPECT_EQ(children.back(), series->getNode()); // brought to the front by the subclass
+
+    chart->calls.clear();
+    series->getData().get(0)->setYValue(5);
+    series->getData().removeAt(1);
+    frame();
+    EXPECT_EQ(chart->calls, (std::vector<std::string>{"dataItemChanged 1", "dataItemRemoved 2 s"}));
+    EXPECT_EQ(chart->children().size(), 3U);
+
+    chart->calls.clear();
+    chart->getData().clear();
+    frame();
+    EXPECT_EQ(chart->calls, (std::vector<std::string>{"seriesRemoved s"}));
+    EXPECT_TRUE(chart->children().empty());
+}

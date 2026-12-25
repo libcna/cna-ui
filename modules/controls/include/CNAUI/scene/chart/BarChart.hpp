@@ -33,6 +33,7 @@ namespace cnaui::scene::chart
 
     protected:
         static constexpr bool VERTICAL = std::is_same_v<X, std::string>;
+        [[nodiscard]] bool hasSymbols() const override { return true; }
         [[nodiscard]] std::string symbolClass() const override { return "chart-bar"; }
         [[nodiscard]] std::vector<std::string> legendClasses() const override { return {"chart-bar", "bar-legend-symbol"}; }
         [[nodiscard]] AxisBase& categories() const { return VERTICAL ? this->xBase() : this->yBase(); }

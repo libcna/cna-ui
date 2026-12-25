@@ -478,8 +478,14 @@ page describes what is different although the name is the same.
 - **`cache` and `cacheHint`** of a node have no effect, because pictures of letters, shapes and layers are always kept.
 - **Charts.** `Number` is `double`: a `LineChart<Number, Number>` becomes a `LineChart<double, double>` with two `NumberAxis`. Series and
   data are shared pointers. Changes appear at once; `animated` has no effect. The bubble radius is an extra value of type `double` or `int`.
-  Points outside a fixed range are cut off at the edge of the plot. Automatic ranges follow the same steps as in JavaFX, but the height of
-  the tick labels decides how many there are, so another font may give another range.
+  Points outside a fixed range are cut off at the edge of the plot. Automatic ranges follow JavaFX's rule (see "Sliders and axes").
+  A chart of its own derives from `XYChart<X, Y>` as in JavaFX and overrides `seriesAdded()`, `seriesRemoved()`, `dataItemAdded()`,
+  `dataItemRemoved()`, `dataItemChanged()`, `layoutPlotChildren()` and `updateAxisRange()`; it makes the nodes of its series and
+  data, CNAUI's base makes none (`AChartOfItsOwnMakesItsNodesInTheHooksLikeJavaFX`). Different: the hooks are called when the chart
+  next lays out or is asked for a node, not while the list is changed; a removed node leaves the plot when its hook returns, so that
+  a fading out must keep the node itself; `getDisplayedSeriesIterator()` and `getDisplayedDataIterator()` give lists to go through;
+  `getCurrentDisplayedXValue()` and its kin give the values, and their setters and `removeDataItemFromDisplay()` are not there, as
+  nothing moves over time.
 - **Fonts in CSS.** A part such as `-fx-font-size` from a weaker style sheet does not change a font set as a whole by a stronger one. Within
   one origin the parts always win; JavaFX also compares the specificity of the rules.
 - **Skins.** The skins of the package `skin` can be derived from: `slider->setSkin(std::make_shared<MySliderSkin>(*slider))`, where `MySliderSkin`

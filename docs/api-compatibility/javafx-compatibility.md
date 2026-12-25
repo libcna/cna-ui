@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 414 |
+| Implemented | 416 |
 | Intentionally omitted | 189 |
-| Partially implemented | 181 |
+| Partially implemented | 179 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 6998 of 7643 (91 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7049 of 7643 (92 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -467,24 +467,24 @@ Of the members of the classes that exist in CNAUI, 6998 of 7643 (91 %) exist by 
 
 | Class | Status | Details |
 |---|---|---|
-| AreaChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| AreaChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | Axis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `isRangeValid`, `measureTickMarkLabelSize`, `measureTickMarkSize`, `shouldAnimate`, `tickMarksUpdated`: changes are shown at once |
 | Axis.TickMark | Partially implemented | `isTextVisible`, `labelProperty`, `positionProperty`, `setLabel`, `setPosition`, `setTextVisible`, `setValue`, `valueProperty`: tick marks are immutable values that each layout makes anew |
-| BarChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| BubbleChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
+| BarChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
+| BubbleChart | Implemented |  |
 | CategoryAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |
 | Chart | Partially implemented | `animate`, `shouldAnimate`: changes are shown at once; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| LineChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| LineChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | LineChart.SortingPolicy | Implemented |  |
 | NumberAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |
 | NumberAxis.DefaultFormatter | Implemented |  |
 | PieChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | PieChart.Data | Implemented |  |
-| ScatterChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesRemoved`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
-| StackedAreaChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| StackedBarChart | Partially implemented | `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| ScatterChart | Implemented |  |
+| StackedAreaChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
+| StackedBarChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | ValueAxis | Partially implemented | `currentLowerBound`, `tickMarksUpdated`: changes are shown at once; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
-| XYChart | Partially implemented | `currentDisplayedExtraValueProperty`, `currentDisplayedXValueProperty`, `currentDisplayedYValueProperty`, `dataItemAdded`, `dataItemChanged`, `dataItemRemoved`, `getCurrentDisplayedExtraValue`, `getCurrentDisplayedXValue`, `getCurrentDisplayedYValue`, `getDisplayedDataIterator`, `getDisplayedSeriesIterator`, `removeDataItemFromDisplay`, `removeSeriesFromDisplay`, `seriesAdded`, `seriesChanged`, `seriesRemoved`, `updateAxisRange`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setCurrentDisplayedExtraValue`, `setCurrentDisplayedXValue`, `setCurrentDisplayedYValue`, `updateLegend`: changes are shown at once |
+| XYChart | Partially implemented | `currentDisplayedExtraValueProperty`, `currentDisplayedXValueProperty`, `currentDisplayedYValueProperty`, `removeDataItemFromDisplay`, `removeSeriesFromDisplay`, `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren(); `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `setCurrentDisplayedExtraValue`, `setCurrentDisplayedXValue`, `setCurrentDisplayedYValue`, `updateLegend`: changes are shown at once |
 | XYChart.Data | Implemented |  |
 | XYChart.Series | Implemented |  |
 

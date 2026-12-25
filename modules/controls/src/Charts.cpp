@@ -205,6 +205,24 @@ namespace cnaui::scene::chart
         requestChartLayout();
     }
 
+    void XYChartCore::itemChanged(DataCore& item)
+    {
+        if (!synchronizing_)
+            announceDataItemChanged(item);
+        requestChartLayout();
+    }
+
+    void XYChartCore::updateAxisRange()
+    {
+        for (const bool ofX : {true, false})
+        {
+            auto& axis = ofX ? *xAxis_ : *yAxis_;
+            rangeFromData(ofX); // also for the names of categories, which rangeOf() refers to
+            if (const auto numbers = rangeOf(ofX); axis.isAutoRanging() && !numbers.empty())
+                axis.invalidateNumericRange(numbers);
+        }
+    }
+
     void XYChartCore::synchronize()
     {
         if (!stale_ || synchronizing_)
@@ -220,6 +238,32 @@ namespace cnaui::scene::chart
             series->assignChart(nullptr);
             for (const auto& point : data)
                 point->chart_ = nullptr;
+        }
+        for (const auto& [series, data] : shown_)
+            adopt(*series, true);
+        // What changed since the chart last looked, for a chart of its own (JavaFX's seriesRemoved(), dataItemRemoved(),
+        // dataItemAdded() and seriesAdded()).
+        const auto find = [](const std::vector<Shown>& list, const SeriesCore* series) {
+            return std::ranges::find_if(list, [series](const Shown& shown) { return shown.series.get() == series; });
+        };
+        for (const auto& old : before)
+            if (find(shown_, old.series.get()) == shown_.end())
+                announceSeriesRemoved(*old.series);
+        for (std::size_t i = 0; i < shown_.size(); ++i)
+        {
+            const auto& [series, data] = shown_[i];
+            const auto old = find(before, series.get());
+            if (old == before.end())
+            {
+                announceSeriesAdded(*series, static_cast<int>(i));
+                continue;
+            }
+            for (const auto& point : old->data)
+                if (std::ranges::find(data, point) == data.end())
+                    announceDataItemRemoved(*point, *series);
+            for (std::size_t j = 0; j < data.size(); ++j)
+                if (std::ranges::find(old->data, data[j]) == old->data.end())
+                    announceDataItemAdded(*series, static_cast<int>(j), *data[j]);
         }
         std::vector<NodePtr> nodes;
         std::vector<LegendItem> legend;
@@ -264,7 +308,8 @@ namespace cnaui::scene::chart
                 }
                 if (const auto& node = point.node_.get())
                 {
-                    style(*node, point.classes_, {symbolClass(), common[0], "data" + std::to_string(j), common[1]});
+                    if (hasSymbols()) // a chart of its own styles its nodes itself
+                        style(*node, point.classes_, {symbolClass(), common[0], "data" + std::to_string(j), common[1]});
                     nodes.push_back(node);
                 }
             }
@@ -272,8 +317,29 @@ namespace cnaui::scene::chart
             classes.insert(classes.end(), common.begin(), common.end());
             legend.push_back({series->getName(), std::move(classes)});
         }
-        if (nodes != getPlotChildren().asVector())
-            getPlotChildren().setAll(nodes);
+        // The nodes of the series and data become the plot's children in their order, unless someone else has changed the
+        // children since the chart last arranged them, as a chart of its own does: then its order and its own nodes stay,
+        // nodes of new series and data come after them and those of the removed ones go.
+        const auto current = getPlotChildren().asVector();
+        if (current == arranged_)
+        {
+            if (nodes != current)
+                getPlotChildren().setAll(nodes);
+        }
+        else
+        {
+            std::vector<NodePtr> merged;
+            for (const auto& node : current)
+                if (std::ranges::find(nodes, node) != nodes.end() || std::ranges::find(managed_, node) == managed_.end())
+                    merged.push_back(node);
+            for (const auto& node : nodes)
+                if (std::ranges::find(merged, node) == merged.end())
+                    merged.push_back(node);
+            if (merged != current)
+                getPlotChildren().setAll(merged);
+        }
+        arranged_ = getPlotChildren().asVector();
+        managed_ = std::move(nodes);
         setLegendItems(std::move(legend));
         synchronizing_ = false;
     }
@@ -297,13 +363,7 @@ namespace cnaui::scene::chart
     void XYChartCore::layoutChartChildren(double top, double left, double width, double height)
     {
         synchronize();
-        for (const bool ofX : {true, false})
-        {
-            auto& axis = ofX ? *xAxis_ : *yAxis_;
-            rangeFromData(ofX); // also for the names of categories, which rangeOf() refers to
-            if (const auto numbers = rangeOf(ofX); axis.isAutoRanging() && !numbers.empty())
-                axis.invalidateNumericRange(numbers);
-        }
+        updateAxisRange();
         // The size of one axis depends on the length of the other.
         double xHeight = 0, yWidth = 0;
         for (int i = 0; i < 2; ++i)

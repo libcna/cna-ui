@@ -36,7 +36,7 @@ namespace cnaui::scene::chart
             void changed()
             {
                 if (chart_ != nullptr)
-                    chart_->requestChartLayout();
+                    chart_->itemChanged(*this);
             }
 
         private:
@@ -125,6 +125,13 @@ namespace cnaui::scene::chart
             std::vector<std::shared_ptr<DataCore>> data;
         };
         [[nodiscard]] virtual std::vector<std::shared_ptr<SeriesCore>> allSeries() const = 0;
+        /// What a chart of its own learns when it next lays out or is asked for a node: as JavaFX's seriesAdded() and the
+        /// others, which the typed chart below offers.
+        virtual void announceSeriesAdded(SeriesCore& series, int index) = 0;
+        virtual void announceSeriesRemoved(SeriesCore& series) = 0;
+        virtual void announceDataItemAdded(SeriesCore& series, int index, DataCore& item) = 0;
+        virtual void announceDataItemRemoved(DataCore& item, SeriesCore& series) = 0;
+        virtual void announceDataItemChanged(DataCore& item) = 0;
         /// Gives the values of the data to an axis.
         virtual void rangeFromData(bool ofX) = 0;
         /// Numbers for the range of an axis instead of the values themselves; empty: those.
@@ -132,11 +139,14 @@ namespace cnaui::scene::chart
         /// The nodes for a series and its points; nullptr for none.
         [[nodiscard]] virtual NodePtr makeSeriesNode() const { return nullptr; }
         [[nodiscard]] virtual NodePtr makeSymbol() const;
-        [[nodiscard]] virtual bool hasSymbols() const { return true; }
+        /// Whether the chart makes and styles the nodes of its data; a chart of its own makes them itself, as in JavaFX.
+        [[nodiscard]] virtual bool hasSymbols() const { return false; }
         [[nodiscard]] virtual std::string symbolClass() const { return "chart-symbol"; }
         [[nodiscard]] virtual std::vector<std::string> legendClasses() const { return {symbolClass()}; }
         /// Places the nodes of the data; the axes are ready.
         virtual void layoutPlotChildren() = 0;
+        /// Gives the axes that find their ranges themselves the values of the data, before they are laid out.
+        virtual void updateAxisRange();
         [[nodiscard]] collections::ObservableList<NodePtr>& getPlotChildren() { return plot_->getChildren(); }
 
         void dataChanged();
@@ -159,7 +169,10 @@ namespace cnaui::scene::chart
         std::shared_ptr<shape::Line> verticalZero_, horizontalZero_;
         std::shared_ptr<Area> plot_;
         std::vector<Shown> shown_;
+        std::vector<NodePtr> arranged_; ///< the plot's children as the chart last left them
+        std::vector<NodePtr> managed_;  ///< the nodes of the series and data among them
         bool stale_ = true, synchronizing_ = false;
+        void itemChanged(DataCore& item);
     };
 
     /// Base class of charts with two axes. For JavaFX's `Number` use double.
@@ -246,7 +259,47 @@ namespace cnaui::scene::chart
                 this->adopt(*series, false);
         }
 
+        /// A chart of its own makes the nodes of a series that was added to it, as in JavaFX. Called when the chart next
+        /// lays out or is asked for a node; the data of the series come with it, dataItemAdded() is for those added later.
+        virtual void seriesAdded(Series& series, int seriesIndex) { (void)series, (void)seriesIndex; }
+        /// Takes away the nodes of a series that was removed. They leave the plot when this returns.
+        virtual void seriesRemoved(Series& series) { (void)series; }
+        /// Makes the node of an item added to a series that the chart shows.
+        virtual void dataItemAdded(Series& series, int itemIndex, Data& item) { (void)series, (void)itemIndex, (void)item; }
+        /// Takes away the node of an item that was removed. It leaves the plot when this returns.
+        virtual void dataItemRemoved(Data& item, Series& series) { (void)item, (void)series; }
+        /// Learns that the values of an item changed; the chart lays out again afterwards.
+        virtual void dataItemChanged(Data& item) { (void)item; }
+
+        /// The series the chart shows, in their order (JavaFX's iterator over them).
+        [[nodiscard]] std::vector<SeriesPtr> getDisplayedSeriesIterator() const
+        {
+            std::vector<SeriesPtr> result;
+            for (const auto& shown : this->shown())
+                result.push_back(std::static_pointer_cast<Series>(shown.series));
+            return result;
+        }
+        /// The items of a series that the chart shows, in their order (JavaFX's iterator over them).
+        [[nodiscard]] std::vector<DataPtr> getDisplayedDataIterator(const Series& series) const
+        {
+            std::vector<DataPtr> result;
+            for (const auto& shown : this->shown())
+                if (shown.series.get() == &series)
+                    for (const auto& point : shown.data)
+                        result.push_back(std::static_pointer_cast<Data>(point));
+            return result;
+        }
+        /// The values at which an item is drawn: its values, as CNAUI's charts do not move items over time.
+        [[nodiscard]] X getCurrentDisplayedXValue(const Data& item) const { return item.getXValue(); }
+        [[nodiscard]] Y getCurrentDisplayedYValue(const Data& item) const { return item.getYValue(); }
+        [[nodiscard]] std::any getCurrentDisplayedExtraValue(const Data& item) const { return item.getExtraValue(); }
+
     private:
+        void announceSeriesAdded(SeriesCore& series, int index) final { seriesAdded(static_cast<Series&>(series), index); }
+        void announceSeriesRemoved(SeriesCore& series) final { seriesRemoved(static_cast<Series&>(series)); }
+        void announceDataItemAdded(SeriesCore& series, int index, DataCore& item) final { dataItemAdded(static_cast<Series&>(series), index, static_cast<Data&>(item)); }
+        void announceDataItemRemoved(DataCore& item, SeriesCore& series) final { dataItemRemoved(static_cast<Data&>(item), static_cast<Series&>(series)); }
+        void announceDataItemChanged(DataCore& item) final { dataItemChanged(static_cast<Data&>(item)); }
         [[nodiscard]] std::vector<SeriesPtr> list() const { return data_.get() ? data_.get()->asVector() : std::vector<SeriesPtr>(); }
         [[nodiscard]] std::vector<std::shared_ptr<SeriesCore>> allSeries() const override
         {

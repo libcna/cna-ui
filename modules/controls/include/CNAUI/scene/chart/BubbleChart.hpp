@@ -19,6 +19,7 @@ namespace cnaui::scene::chart
         CNAUI_CHART_CONSTRUCTORS(BubbleChart)
 
     protected:
+        [[nodiscard]] bool hasSymbols() const override { return true; }
         [[nodiscard]] std::string symbolClass() const override { return "chart-bubble"; }
         [[nodiscard]] std::vector<std::string> legendClasses() const override { return {"chart-bubble", "bubble-legend-symbol"}; }
         [[nodiscard]] std::vector<double> rangeOf(bool ofX) const override
