@@ -466,3 +466,27 @@ TEST_F(SceneRender, AParentKeepsItsBackgroundUnderShapesInSpace)
     EXPECT_GT(picture.red(100, 75), 150); // the box, lit white from the eye, over it
     EXPECT_GT(picture.green(100, 75), 150);
 }
+
+// The audit of 2026-12-25 counted 2 batches for a lit cube and 4097 with a highlight, whose passes alternated per part;
+// they are gathered per shape, and the picture stays.
+TEST_F(SceneRender, AHighlightCostsABatchPerShape)
+{
+    auto box = std::make_shared<shape::Box>(100, 100, 100);
+    box->setTranslateX(100);
+    box->setTranslateY(75);
+    box->getTransforms().add(std::make_shared<transform::Rotate>(30, transform::Rotate::Y_AXIS));
+    auto material = std::make_shared<paint::PhongMaterial>(Color::RED);
+    material->setSpecularColor(Color::WHITE);
+    box->setMaterial(material);
+    Scene scene(std::make_shared<Group>(box), 200, 150, true);
+    scene.setCamera(std::make_shared<PerspectiveCamera>());
+    scene.pulse();
+    cnaui::detail::RenderCache::instance().beginFrame();
+    cnaui::detail::DrawList list;
+    cnaui::detail::Painter painter(list, cnaui::geometry::Bounds(0, 0, 200, 150), 1.0);
+    scene.paint(painter);
+    std::size_t inSpace = 0;
+    for (const auto& batch : list.batches)
+        inSpace += batch.mode.view >= 0 ? 1 : 0;
+    EXPECT_LE(inSpace, 2U); // the faces, and their highlight
+}

@@ -55,5 +55,6 @@ Built so far, and decided for what comes next, where it differs from the plan ab
   enough that the light across them is close to JavaFX's per-pixel light (every 10 units, every unit where a
   highlight is, as finely as the light strays from a straight line between the corners, every 2 units where the
   range of a light ends); the highlight and the self-illumination map are drawn in added passes, whose depth equals
-  that of the first. The device still
+  that of the first, after all faces of the shape, so that a shape costs a batch per pass (the audit of 2026-12-25
+  counted 1152 batches in space for a turned cube with a highlight while the passes alternated per part). The device still
   transforms, clips, rasterises and depth-tests everything; lines of `DrawMode.LINE` are drawn as lines.

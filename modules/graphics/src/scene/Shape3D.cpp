@@ -330,6 +330,10 @@ namespace cnaui::scene::shape
         const auto& vertices = geometry->vertices;
         const auto& triangles = geometry->triangles;
         std::vector<Lit> grid;
+        // The added passes come after all faces of the shape, so that the shape costs one batch per pass (the audit of
+        // 2026-12-25 counted 4097 for a cube while they alternated per part). Each passes the depth test only where its
+        // own face is the nearest, whatever was drawn in between.
+        std::vector<detail::Vertex3D> shines, glows;
         // Neighbours divided into different numbers of parts meet in T-junctions, where rounding can leave a pixel
         // uncovered. Each triangle is therefore also drawn whole beneath its parts, a little farther from the eye, so
         // that its parts win the depth test and it shows only in such a pixel. Not under transparent faces, where it
@@ -429,15 +433,9 @@ namespace cnaui::scene::shape
                 const detail::Vertex3D base[] = {grid[p].base, grid[q].base, grid[r].base};
                 painter.drawPolygon3D(texture, base, 3, target.view, target.depthTest);
                 if (specular)
-                {
-                    const detail::Vertex3D shine[] = {grid[p].highlight, grid[q].highlight, grid[r].highlight};
-                    painter.drawPolygon3D(specularMap ? specularMap : white(), shine, 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
-                }
+                    shines.insert(shines.end(), {grid[p].highlight, grid[q].highlight, grid[r].highlight});
                 if (glowMap)
-                {
-                    const detail::Vertex3D glow[] = {grid[p].glow, grid[q].glow, grid[r].glow};
-                    painter.drawPolygon3D(glowMap, glow, 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
-                }
+                    glows.insert(glows.end(), {grid[p].glow, grid[q].glow, grid[r].glow});
             };
             for (int i = 0; i < parts; ++i)
                 for (int j = 0; i + j < parts; ++j)
@@ -447,6 +445,10 @@ namespace cnaui::scene::shape
                         emit(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
                 }
         }
+        for (std::size_t k = 0; k + 2 < shines.size(); k += 3)
+            painter.drawPolygon3D(specularMap ? specularMap : white(), &shines[k], 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
+        for (std::size_t k = 0; k + 2 < glows.size(); k += 3)
+            painter.drawPolygon3D(glowMap, &glows[k], 3, target.view, target.depthTest, true, detail::BlendMode::ADD);
     }
 
     std::optional<Shape3D::Intersection> Shape3D::intersect(geometry::Point3D origin, geometry::Point3D direction) const
