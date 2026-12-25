@@ -20,3 +20,7 @@ set(fonts "${PROJECT_SOURCE_DIR}/third_party/dejavu")
 set_source_files_properties(src/text/BundledFonts.cpp PROPERTIES
     COMPILE_DEFINITIONS "CNAUI_FONT_DIR=\"${fonts}\""
     OBJECT_DEPENDS "${fonts}/DejaVuSans.ttf;${fonts}/DejaVuSans-Bold.ttf")
+if(EMSCRIPTEN)
+    # WebAssembly has no assembler that includes a file; the compiler embeds the fonts (#embed).
+    set_property(SOURCE src/text/BundledFonts.cpp APPEND PROPERTY COMPILE_OPTIONS "--embed-dir=${fonts}")
+endif()

@@ -61,6 +61,32 @@ of the script lists its commands. Never try such things on the desktop that some
 The executables are in `build/examples`: `hello-world`, `button-label`, `text-input`, `text-editor`, `menus-sliders`, `panes`, `lists`, `tables`, `charts`, `effects`, `dialogs`, `pickers`, `animation`, `layouts`, `css`, `bindings`, `fxml`, `drag-and-drop`, `blending-gestures`, `sounds`, `stages`, `ported-contacts`, `ported-sketch`, `ported-notes`, `ported-dashboard`, `ported-library` and `ported-settings` (JavaFX applications and their ports, see [porting.md](porting.md)), `embedded-game`. CNA chooses the renderer; set
 `CNA_GRAPHICS_RENDERER=OPENGLES3` if no window appears.
 
+## The web
+
+CNAUI builds for the browser with Emscripten, as CNA does (decision 20). With an activated emsdk (`source emsdk_env.sh`) and
+the directory `build-web`:
+
+```
+emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=Release -DCNAUI_BUILD_TESTS=OFF -DCNA_GRAPHICS_RENDERER=WEBGL2 \
+    -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+ninja -C build-web -j3 cnaui_example_button-label
+```
+
+Each example becomes `build-web/examples/<name>.html` with its `.js`, `.wasm` and `.data`; serve the directory over HTTP
+(`python3 -m http.server -d build-web/examples`) and open the page. An application of your own gets the same with
+`cnaui_web_application(<target> RESOURCES <directories>)`. FreeType is Emscripten's port, which it builds into its cache when it
+is first used; HarfBuzz is compiled from `CNAUI_HARFBUZZ_ROOT` as natively.
+
+`tools/run_in_browser.js` plays a page in headless Chromium, with WebGL 2 from SwiftShader, as `tools/run_in_window.sh` plays a
+window; positions are in the canvas:
+
+```
+printf 'sleep 4\nclick 56 60\nsleep 0.5\nshot\n' | node tools/run_in_browser.js build-web/shots/buttons build-web/examples/button-label.html
+```
+
+In a page the stages are inside the primary stage, a `Service` needs an executor of its own unless the page is built with
+`-pthread`, and the page is drawn at one pixel per CSS pixel.
+
 ## Compatibility table
 
 `tools/api_compat.py <directory>` needs a JDK and a directory with the jars `javafx-base`, `javafx-graphics`, `javafx-controls` and

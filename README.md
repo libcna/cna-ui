@@ -62,7 +62,8 @@ ctest --preset default
 ./build/examples/hello-world
 ```
 
-The `asan` preset builds everything that does not depend on CNA with AddressSanitizer and UBSan. Details are in
+The `asan` preset builds everything that does not depend on CNA with AddressSanitizer and UBSan. CNAUI also builds for the
+browser with Emscripten: an application becomes a page with CNA's WebGL 2 renderer. Details are in
 [docs/development/building.md](docs/development/building.md).
 
 To use CNAUI in a CMake project: `add_subdirectory(cna-ui)` and link `cnaui::cnaui`.

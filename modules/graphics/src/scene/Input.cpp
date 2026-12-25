@@ -307,7 +307,7 @@ namespace cnaui::scene::input
 
     PickResult PointerEvent::getPickResult() const
     {
-        const auto at = [this](event::EventTarget* target) -> const Scene* {
+        const auto at = [](event::EventTarget* target) -> const Scene* {
             if (const auto* node = dynamic_cast<Node*>(target))
                 return node->getScene();
             return dynamic_cast<Scene*>(target);

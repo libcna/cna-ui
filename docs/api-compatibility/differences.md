@@ -47,6 +47,10 @@ page describes what is different although the name is the same.
   images that show it. The pixels are copied when the buffer is updated.
 - **Input methods.** The parts of a composed text are `UNSELECTED_RAW` or `SELECTED_RAW`, because CNA does not tell more. Positions are
   byte offsets, as everywhere in texts.
+- **The web.** An application built with Emscripten is a page whose canvas is the window of the primary stage
+  ([decision 20](../decisions/0020-cnaui-on-the-web.md)): other stages, dialogs and popups are drawn inside it as in a game,
+  `showAndWait()` blocks as natively, a `Service` refuses to start without an executor of its own unless the page is built with
+  `-pthread`, and the page is drawn at one pixel per CSS pixel.
 - **Windows.** In a standalone application every stage has a native window, placed in desktop coordinates like in JavaFX; see
   [decision 15](../decisions/0015-native-windows.md). The place of a stage is that of the content of its window, without the frame of
   the window system. Popups, menus and tooltips may reach beyond the window of their stage while CNA's platform is SDL3; elsewhere they end at its edge. Inside a game all

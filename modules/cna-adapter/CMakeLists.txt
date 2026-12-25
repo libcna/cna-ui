@@ -7,6 +7,11 @@ cnaui_add_module(cna
 # adapter asks SDL, which it finds in the running program: see src/NativeWindows.cpp and
 # docs/decisions/0015-native-windows.md. Nothing of SDL is needed to build.
 target_link_libraries(cnaui_cna PRIVATE ${CMAKE_DL_LIBS})
+# An application waits for its next frame inside its own loop, which a page can do only with Asyncify
+# (docs/emscripten-mainloop-game-lifetime.md of CNA).
+if(EMSCRIPTEN)
+    target_link_libraries(cnaui_cna INTERFACE CNA::EmscriptenAsyncify)
+endif()
 
 # Application::launch() needs a toolkit; this module is the one that has it. The two static
 # libraries depend on each other, which CMake allows.

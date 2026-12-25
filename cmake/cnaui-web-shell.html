@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The page of a CNAUI application built for the web: the window of its primary stage is the canvas. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNAUI</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #2b2b2b; }
+  body { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  canvas { display: block; outline: none; }
+  #status { position: fixed; top: 8px; left: 8px; color: #ddd; font: 13px sans-serif; }
+</style>
+</head>
+<body>
+<div id="status">Loading…</div>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<script>
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    print: function (text) { console.log(text); },
+    printErr: function (text) { console.error(text); },
+    setStatus: function (text) {
+      var status = document.getElementById('status');
+      status.textContent = text;
+      status.style.display = text ? 'block' : 'none';
+    },
+    onAbort: function (what) { Module.setStatus('The application has stopped: ' + what); }
+  };
+  Module.canvas.addEventListener('webglcontextlost', function (e) {
+    Module.setStatus('The browser has lost the WebGL context; reload the page.');
+    e.preventDefault();
+  });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

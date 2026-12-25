@@ -6,6 +6,7 @@ function(cnaui_add_example name)
     set_target_properties(cnaui_example_${name} PROPERTIES OUTPUT_NAME ${name})
     target_compile_definitions(cnaui_example_${name} PRIVATE CNAUI_EXAMPLE_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/${name}")
     cna_deploy_runtime(cnaui_example_${name})
+    cnaui_web_application(cnaui_example_${name} RESOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${name}")
 endfunction()
 
 cnaui_add_example(hello-world)

@@ -7,6 +7,9 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <thread>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
 
 #include "CNA/Platform/PlatformFactory.hpp"
 #include "CnaPlatform.hpp"
@@ -58,7 +61,15 @@ namespace cnaui::cna
             {
                 using Clock = std::chrono::steady_clock;
                 if (started_)
+                {
+#if defined(__EMSCRIPTEN__)
+                    // The browser draws the page and delivers its events only while the program waits for it.
+                    const auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(nextFrame_ - Clock::now());
+                    emscripten_sleep(static_cast<unsigned>(std::max<std::chrono::milliseconds::rep>(0, wait.count())));
+#else
                     std::this_thread::sleep_until(nextFrame_);
+#endif
+                }
                 // Nothing has changed for a second: half as many frames are enough to notice the next event.
                 nextFrame_ = std::max(nextFrame_, Clock::now()) + std::chrono::microseconds(quietFrames_ > 60 ? 33'333 : 16'667);
                 if (!started_)
@@ -503,6 +514,12 @@ namespace cnaui::cna
             [[nodiscard]] std::unique_ptr<detail::NativeWindow> open(const detail::NativeWindowRequest& request) override
             {
                 using Capability = CNA::Platform::PlatformCapability;
+#if defined(__EMSCRIPTEN__)
+                // A page has one canvas: SDL would show a further window in the same one, through a 2D context that
+                // takes it from the renderer. Stages are shown inside the primary one, as in a game.
+                (void)request;
+                return nullptr;
+#endif
                 if (!proxy_->Supports(Capability::MultipleWindows) || !proxy_->Supports(Capability::SurfacePresentation))
                     return nullptr;
                 // The game must have its window first: CNA takes the first window of all for it.

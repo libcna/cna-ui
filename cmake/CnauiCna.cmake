@@ -30,3 +30,25 @@ if(NOT TARGET CNA)
     set(CNA_SDL_PREBUILT_ROOT "${CMAKE_BINARY_DIR}/cna-sdl-prebuilt" CACHE PATH "CNA's SDL build cache")
     add_subdirectory("${CNAUI_CNA_ROOT}" CNA EXCLUDE_FROM_ALL SYSTEM)
 endif()
+
+# Makes an application of CNAUI a page when the build is for the web (Emscripten): an .html file
+# beside its .js and .wasm, a heap that grows, and the browser context that CNA's renderer needs.
+# RESOURCES puts directories into the browser's file system under the same paths, so that an
+# application finds its files where it finds them natively. Does nothing in other builds.
+set(CNAUI_WEB_SHELL "${CMAKE_CURRENT_LIST_DIR}/cnaui-web-shell.html" CACHE FILEPATH "The page around a CNAUI application on the web")
+function(cnaui_web_application target)
+    if(NOT EMSCRIPTEN)
+        return()
+    endif()
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "RESOURCES")
+    set_target_properties(${target} PROPERTIES SUFFIX ".html")
+    target_link_options(${target} PRIVATE -sALLOW_MEMORY_GROWTH=1
+        "SHELL:--shell-file ${CNAUI_WEB_SHELL}")
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${CNAUI_WEB_SHELL}")
+    if(COMMAND cna_apply_emscripten_renderer_link_contract)
+        cna_apply_emscripten_renderer_link_contract(${target})
+    endif()
+    foreach(dir IN LISTS arg_RESOURCES)
+        target_link_options(${target} PRIVATE "SHELL:--preload-file ${dir}@${dir}")
+    endforeach()
+endfunction()

@@ -2,7 +2,16 @@
 # FreeType rasterizes glyphs and arbitrary paths; HarfBuzz shapes text (docs/decisions/0006).
 include_guard(GLOBAL)
 
-find_package(Freetype REQUIRED)
+if(EMSCRIPTEN)
+    # Emscripten's port, which brings its own zlib; it is built into Emscripten's cache when first used.
+    if(NOT TARGET Freetype::Freetype)
+        add_library(Freetype::Freetype INTERFACE IMPORTED)
+        set_target_properties(Freetype::Freetype PROPERTIES
+            INTERFACE_COMPILE_OPTIONS "-sUSE_FREETYPE=1" INTERFACE_LINK_OPTIONS "-sUSE_FREETYPE=1")
+    endif()
+else()
+    find_package(Freetype REQUIRED)
+endif()
 
 set(CNAUI_HARFBUZZ_ROOT "$ENV{HOME}/deps/harfbuzz-10.2.0" CACHE PATH
     "HarfBuzz source checkout, used when no installed HarfBuzz development package is found")

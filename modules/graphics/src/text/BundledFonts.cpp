@@ -2,6 +2,29 @@
 // Puts the DejaVu fonts into the library's read-only data.
 #include "BundledFonts.hpp"
 
+#if defined(__EMSCRIPTEN__)
+// WebAssembly has no assembler directive that includes a file: the compiler embeds the fonts, from the directory that
+// the build gives it with --embed-dir.
+namespace
+{
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wc++26-extensions"
+    constexpr unsigned char regular[] = {
+#embed "DejaVuSans.ttf"
+    };
+    constexpr unsigned char bold[] = {
+#embed "DejaVuSans-Bold.ttf"
+    };
+#pragma clang diagnostic pop
+}
+
+namespace cnaui::detail
+{
+    std::span<const unsigned char> bundledRegular() { return regular; }
+    std::span<const unsigned char> bundledBold() { return bold; }
+}
+#else
+
 #if !defined(__GNUC__)
 #error "CNAUI: embedding the default font needs GCC or Clang (.incbin)"
 #endif
@@ -40,3 +63,4 @@ namespace cnaui::detail
     std::span<const unsigned char> bundledRegular() { return {cnaui_dejavu_sans, cnaui_dejavu_sans_end}; }
     std::span<const unsigned char> bundledBold() { return {cnaui_dejavu_sans_bold, cnaui_dejavu_sans_bold_end}; }
 }
+#endif

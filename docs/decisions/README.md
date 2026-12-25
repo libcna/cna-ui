@@ -21,3 +21,4 @@
 | 17 | [3D is rasterized on the CPU](0017-3d-on-the-cpu.md) (replaced by 18) |
 | 18 | [3D is drawn by CNA's graphics device](0018-3d-through-cna.md) |
 | 19 | [Light per pixel on the device, with CNAUI's own shaders](0019-light-on-the-device.md) |
+| 20 | [CNAUI on the web, as a page of CNA](0020-cnaui-on-the-web.md) |

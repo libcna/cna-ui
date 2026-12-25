@@ -2,8 +2,7 @@
 // Notes.java in this directory, ported to CNAUI. The statements are in the same order as in the original, so the
 // two files can be read next to each other. docs/development/porting.md explains the differences.
 #include <algorithm>
-#include <chrono>
-#include <format>
+#include <ctime>
 #include <sstream>
 
 #include <CNAUI/animation/Animation.hpp>
@@ -240,8 +239,12 @@ private:
     static bool isBlank(const std::string& text) { return text.find_first_not_of(" \t\n") == std::string::npos; }
     static std::string now()
     {
-        const auto time = std::chrono::current_zone()->to_local(std::chrono::floor<std::chrono::minutes>(std::chrono::system_clock::now()));
-        return std::format("{:%H:%M}", time);
+        // The local time of the C library: std::chrono::current_zone() needs a database of time zones, which a page on the
+        // web does not have.
+        const std::time_t time = std::time(nullptr);
+        char text[8] = {};
+        std::strftime(text, sizeof text, "%H:%M", std::localtime(&time)); // NOLINT(concurrency-mt-unsafe): the UI thread only
+        return text;
     }
 };
 

@@ -27,11 +27,13 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 640 of 640 tests pass (607 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 607 of
-  607. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 669 of 669 tests pass (624 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 624 of
+  624. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 414 classes
-  implemented, 181 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 6998 of 7643 members.
+  implemented, 179 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 7049 of 7643 members.
+- The web: the examples build as pages with CNA's `WEBGL2` renderer (decision 20, `docs/development/building.md`) and were
+  played in headless Chromium through `tools/run_in_browser.js`.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
   writable members of FXML. Sizes with the same font: 38 of 39 controls have exactly the preferred and the least size
   of JavaFX; of 28 controls that hold something, those that differ are named in `tests/unit/FilledSizeTests.cpp`.
@@ -113,8 +115,8 @@ A first message for such a session:
 
 - There, a file of rules above this repository limits builds to protect a shared disk: one shared `ccache`, a closed
   list of build directories, never more than three jobs, no builds under `/tmp`. Those rules are about that machine.
-  What still holds everywhere: use `build/` (with CNA) and `build-asan/` (without CNA, sanitizers), do not create
-  others, and do not delete a build tree without need. The number of jobs is what the machine at hand can carry.
+  What still holds everywhere: use `build/` (with CNA), `build-asan/` (without CNA, sanitizers) and `build-web/`
+  (Emscripten, allowed by the owner on 2026-12-25), do not create others, and do not delete a build tree without need. The number of jobs is what the machine at hand can carry.
 - The helpers `build-asan/b.sh` and `build/shot.sh` named in old notes are `tools/build_target.sh` and
   `tools/shot.sh` here.
 - The probes lived in `~/deps/cnaui-javafx-probes`; they are in `tools/javafx-probes` now, with a `README.md`.
@@ -248,6 +250,17 @@ Behaviour and structure:
 - Left as they are on purpose (in `differences.md`): where the focused row of a tree goes when items change later, a
   cell edited with a combo box, `BLOCK_DECREMENT` of a scroll bar.
 - Not there at all: `MediaView` and video, `Preloader`, printing, `WebView`. 3D is there (decisions 18 and 19).
+- `AudioSpectrumListener` of `MediaPlayer`: CNA's `MediaPlayer::GetVisualizationData` gives 256 frequency bins, which
+  could feed it; Ensemble8's audio charts need it (and stream an MP4 from the network).
+
+The web (decision 20):
+
+- A page is drawn at one pixel per CSS pixel; on a screen with more the browser enlarges it. The primary window has no
+  output scale natively either (`CnaToolkit` resizes its host with scale 1); both want the back buffer in pixels and the
+  scene in CSS pixels.
+- Threads: a page built with `-pthread` and served with cross-origin isolation would give `Service` its threads.
+- Not tried in a page: file choosers, `HostServices.showDocument`, the clipboard with other programs, sound, drag and
+  drop of files from the desktop, the Ensemble8 browser of `cna-ui-samples`.
 
 ## 8. Then 3D
 

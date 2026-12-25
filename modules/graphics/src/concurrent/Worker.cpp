@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <thread>
 
 #include "CNAUI/detail/UiThread.hpp"
@@ -67,5 +68,15 @@ namespace cnaui::detail
         auto& ui = UiThread::instance();
         ui.isCurrent() ? action() : ui.post(std::move(action));
     }
-    void onNewThread(std::function<void()> action) { std::thread(std::move(action)).detach(); }
+    void onNewThread(std::function<void()> action)
+    {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        // A page built without threads has none to give.
+        (void)action;
+        throw std::runtime_error("CNAUI: this page is built without threads (Emscripten without -pthread); give the Service an executor, "
+                                 "such as one that runs the work through Platform::runLater");
+#else
+        std::thread(std::move(action)).detach();
+#endif
+    }
 }
