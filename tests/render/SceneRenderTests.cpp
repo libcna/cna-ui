@@ -779,3 +779,52 @@ TEST_F(SceneRender, ScaledShapesAreLitLikeJavaFX)
         EXPECT_NEAR(centre(false, {2, 1, 1}, 1, farLeft, lit, true), 0x76, 3) << where;
     }
 }
+
+// The texture of a sphere: v grows with the height, not with the angle, as in JavaFX 21 (SphereLatitudeLab, the camera of
+// Ensemble8's 3D Sphere): the rows of the middle column where the colour changes between bands of 1/8 of the texture.
+TEST_F(SceneRender, SphereTexturesFollowTheHeightLikeJavaFX)
+{
+    auto texture = std::make_shared<image::WritableImage>(64, 64);
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x)
+            texture->getPixelWriter()->setColor(x, y, (y / 8) % 2 == 0 ? Color::RED : Color::BLUE);
+    const auto changes = [&](double tilt, bool lit) {
+        auto material = std::make_shared<paint::PhongMaterial>(Color::WHITE);
+        material->setDiffuseMap(texture);
+        auto earth = std::make_shared<shape::Sphere>(5);
+        earth->setMaterial(material);
+        auto camera = std::make_shared<PerspectiveCamera>(true);
+        camera->getTransforms().addAll(std::make_shared<transform::Rotate>(-20, transform::Rotate::Y_AXIS), std::make_shared<transform::Rotate>(tilt, transform::Rotate::X_AXIS),
+                                       std::make_shared<transform::Translate>(0, 0, -20));
+        auto root = std::make_shared<Group>(camera, earth, std::make_shared<AmbientLight>(Color::WHITE));
+        auto sub = std::make_shared<SubScene>(root, 400, 300, true, SceneAntialiasing::DISABLED);
+        sub->setFill(Color::WHITE);
+        sub->setCamera(camera);
+        Scene scene(std::make_shared<Group>(sub), 400, 300);
+        scene.pulse();
+        const auto image = paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true, lit);
+        std::vector<int> rows;
+        int last = -1;
+        for (int y = 0; y < 300; ++y)
+        {
+            const auto c = image.at(200, y);
+            const int kind = c.getRProperty() > 150 && c.getBProperty() > 150 ? 0 : c.getRProperty() > c.getBProperty() ? 1 : 2;
+            if (kind != last && last >= 1 && kind >= 1)
+                rows.push_back(y);
+            last = kind;
+        }
+        return rows;
+    };
+    for (const bool lit : {false, true})
+    {
+        const std::string where = lit ? "device" : "processor";
+        const std::pair<double, std::vector<int>> expected[] = {{0, {24, 61, 104, 150, 196, 239, 276}}, {-20, {64, 118, 168, 212, 250, 278, 293}}};
+        for (const auto& [tilt, rows] : expected)
+        {
+            const auto got = changes(tilt, lit);
+            ASSERT_EQ(got.size(), rows.size()) << where << ", tilt " << tilt;
+            for (std::size_t k = 0; k < rows.size(); ++k)
+                EXPECT_NEAR(got[k], rows[k], 2) << where << ", tilt " << tilt << ", change " << k;
+        }
+    }
+}

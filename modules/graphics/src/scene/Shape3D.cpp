@@ -670,12 +670,13 @@ namespace cnaui::scene::shape
             if (r <= 0)
                 return;
             // As many meridians as divisions, the first at the back (+z), and half as many bands from -y to +y
-            // (MeshShapeLab); u grows from the back through -x, the front and +x (TexCoordLab).
+            // (MeshShapeLab); u grows from the back through -x, the front and +x (TexCoordLab), v with the height, not
+            // with the angle (SphereLatitudeLab), as the texture coordinates that picking tells.
             const int meridians = std::max(3, divisions_), bands = std::max(2, divisions_ / 2);
             const auto at = [&](int band, int meridian) {
                 const double phi = std::numbers::pi * band / bands, theta = std::numbers::pi + 2 * std::numbers::pi * meridian / meridians;
                 const Vec n{std::sin(phi) * std::sin(theta), -std::cos(phi), -std::sin(phi) * std::cos(theta)};
-                return vertex(n * r, n, static_cast<double>(meridian) / meridians, static_cast<double>(band) / bands);
+                return vertex(n * r, n, static_cast<double>(meridian) / meridians, (1 + n.y) / 2);
             };
             for (int band = 0; band < bands; ++band)
                 for (int meridian = 0; meridian < meridians; ++meridian)
