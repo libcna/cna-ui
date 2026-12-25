@@ -1,0 +1,39 @@
+rotation 0..360 pref 300: pref 300.0x37.77187557220459 min 45.599999999999994x37.77187557220459 size 300.0x38.0 baseline 30.0
+  NumberAxis axis at 8.0,13.0 bounds 0.0,0.0 284.0x20.57187557220459
+    labels: 0@-3.4356446266174316,18.024805068969727 50@32.57315519120958,18.024805068969727 100@68.58195453219943,18.024805068969727 150@108.02639897664388,18.024805068969727 200@147.47084342108832,18.024805068969727 250@186.91528786553278,18.024805068969727 300@226.3597323099772,18.024805068969727 350@265.80417675442163,18.024805068969727
+    axis: side BOTTOM lower 0.0 upper 360.0 tickUnit 25.0 minorTickCount 4 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible true tickLabelsVisible true minorTickVisible true font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 100.0x20.57187557220459
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 0.0,0.0 bounds 0.0,0.0 16.0x16.0
+radius 100..300: pref 140.0x37.77187557220459 min 45.599999999999994x37.77187557220459 size 300.0x38.0 baseline 30.0
+  NumberAxis axis at 8.0,13.0 bounds 0.0,0.0 284.0x20.57187557220459
+    labels: 100@-10.306934356689453,18.024805068969727 125@25.193065643310547,18.024805068969727 150@60.69306564331055,18.024805068969727 175@96.19306564331055,18.024805068969727 200@131.69306564331055,18.024805068969727 225@167.19306564331055,18.024805068969727 250@202.69306564331055,18.024805068969727 275@238.19306564331055,18.024805068969727 300@273.69306564331055,18.024805068969727
+    axis: side BOTTOM lower 100.0 upper 300.0 tickUnit 25.0 minorTickCount 4 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible true tickLabelsVisible true minorTickVisible true font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 100.0x20.57187557220459
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 0.0,0.0 bounds 0.0,0.0 16.0x16.0
+marks only 0..100: pref 140.0x25.2 min 45.599999999999994x25.2 size 300.0x26.0 baseline 30.0
+  NumberAxis axis at 8.0,13.0 bounds 0.0,0.0 284.0x8.0
+    labels:
+    axis: side BOTTOM lower 0.0 upper 100.0 tickUnit 25.0 minorTickCount 4 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible true tickLabelsVisible false minorTickVisible true font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 100.0x8.0
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 142.0,0.0 bounds 0.0,0.0 16.0x16.0
+labels only 0..100: pref 140.0x32.77187557220459 min 45.599999999999994x32.77187557220459 size 300.0x33.0 baseline 30.0
+  NumberAxis axis at 8.0,13.0 bounds 0.0,0.0 284.0x15.57187557220459
+    labels: 0@-3.4356446266174316,13.024805068969727 25@64.12871074676514,13.024805068969727 50@135.12871074676514,13.024805068969727 75@206.12871074676514,13.024805068969727 100@273.69306564331055,13.024805068969727
+    axis: side BOTTOM lower 0.0 upper 100.0 tickUnit 25.0 minorTickCount 4 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible false tickLabelsVisible true minorTickVisible false font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 100.0x15.57187557220459
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 142.0,0.0 bounds 0.0,0.0 16.0x16.0
+vertical 0..100: pref 45.81386871337891x140.0 min 15.2x45.599999999999994 size 46.0x140.0 baseline 25.0
+  NumberAxis axis at 13.0,8.0 bounds 0.0,0.0 28.613868713378906x124.0
+    labels: 0@8.0,127.73886728286743 25@8.0,96.73886728286743 50@8.0,65.73886728286743 75@8.0,34.73886728286743 100@8.0,3.7388672828674316
+    axis: side RIGHT lower 0.0 upper 100.0 tickUnit 25.0 minorTickCount 4 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible true tickLabelsVisible true minorTickVisible true font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 28.613868713378906x100.0
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 7.0x130.0
+   thumb at 0.0,62.0 bounds 0.0,0.0 16.0x16.0
+plain: pref 140.0x15.2 min 45.599999999999994x15.2 size 300.0x16.0 baseline -Infinity
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 142.0,0.0 bounds 0.0,0.0 16.0x16.0
+custom -5..5 by 2.5, one minor, value 1.5: pref 140.0x37.77187557220459 min 45.599999999999994x37.77187557220459 size 300.0x38.0 baseline 30.0
+  NumberAxis axis at 8.0,13.0 bounds 0.0,0.0 284.0x20.57187557220459
+    labels: -5@-5.384180068969727,18.024805068969727 -2.5@60.46367073059082,18.024805068969727 0@138.56435537338257,18.024805068969727 2.5@204.41220664978027,18.024805068969727 5@280.56435537338257,18.024805068969727
+    axis: side BOTTOM lower -5.0 upper 5.0 tickUnit 2.5 minorTickCount 2 tickLength 5.0 minorTickLength 3.0 tickLabelGap 3.0 tickMarkVisible true tickLabelsVisible true minorTickVisible true font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] autoRanging false animated true pref 100.0x20.57187557220459
+  StackPane track at 4.0,4.0 bounds 0.0,0.0 290.0x7.0
+   thumb at 184.6,0.0 bounds 0.0,0.0 16.0x16.0

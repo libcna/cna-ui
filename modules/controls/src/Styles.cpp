@@ -146,12 +146,12 @@ namespace cnaui::scene::control
 .progress-bar > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
 .progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.754em; }
 
-.slider > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; -fx-padding: 2.5; }
+.slider > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; -fx-padding: 0.25em; }
 .slider > .thumb { -fx-background-color: transparent, -fx-outer-border, -fx-color; -fx-background-insets: 0, 0, 1; -fx-background-radius: 1em; -fx-padding: 0.583333em; }
 .slider > .thumb:hover { -fx-color: -fx-hover-base; }
 .slider > .thumb:pressed { -fx-color: -fx-pressed-base; }
 .slider:focused > .thumb { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
-.slider > .axis { -fx-tick-label-fill: derive(-fx-text-background-color, 20%); }
+.slider > .axis { -fx-tick-label-fill: derive(-fx-text-background-color, 20%); -fx-tick-length: 5; -fx-minor-tick-length: 3; }
 .slider:disabled, .progress-bar:disabled, .progress-indicator:disabled { -fx-opacity: 0.45; }
 
 .context-menu {
@@ -453,8 +453,11 @@ namespace cnaui::scene::control
 .chart-vertical-zero-line, .chart-horizontal-zero-line { -fx-stroke: derive(-fx-text-background-color, 30%); }
 .axis { -fx-tick-label-font-size: 0.833em; -fx-tick-label-fill: derive(-fx-text-background-color, 20%); }
 .axis-label { -fx-alignment: center; -fx-padding: 2 0 2 0; }
-.axis-tick-mark, .axis-minor-tick-mark { -fx-fill: null; -fx-stroke: derive(-fx-background, -45%); }
-.axis-minor-tick-mark { -fx-stroke: derive(-fx-background, -28%); }
+.axis-tick-mark, .axis-minor-tick-mark { -fx-fill: null; -fx-stroke: derive(-fx-background, -20%); }
+.chart .axis:top { -fx-border-color: transparent transparent derive(-fx-background, -20%) transparent; }
+.chart .axis:right { -fx-border-color: transparent transparent transparent derive(-fx-background, -20%); }
+.chart .axis:bottom { -fx-border-color: derive(-fx-background, -20%) transparent transparent transparent; }
+.chart .axis:left { -fx-border-color: transparent derive(-fx-background, -20%) transparent transparent; }
 .chart-series-line, .chart-series-area-line { -fx-stroke: -fx-chart-color; -fx-stroke-width: 2.5; -fx-stroke-line-join: round; -fx-stroke-line-cap: round; -fx-fill: null; }
 .chart-series-area-line { -fx-stroke-width: 1.5; }
 .chart-series-area-fill { -fx-fill: -fx-chart-color; -fx-stroke: null; -fx-opacity: 0.3; }

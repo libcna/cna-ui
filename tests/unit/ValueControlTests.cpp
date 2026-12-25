@@ -16,6 +16,7 @@
 #include "CNAUI/scene/control/ScrollBar.hpp"
 #include "CNAUI/scene/control/Slider.hpp"
 #include "CNAUI/scene/control/Spinner.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 
 using namespace cnaui::scene::control;
@@ -579,4 +580,82 @@ TEST_F(ValueControlsLikeJavaFX, SliderScrollBarPaginationAndProgress)
     }, gs);
     // A new scroll bar shows 15 of its 100, as the documentation of JavaFX says; a shown one of JavaFX tells 0.
     compare({{"scroll bar / initial", "value 0.0 min 0.0 max 100.0 | 1.0 10.0 15.0 HORIZONTAL"}});
+}
+
+namespace
+{
+    class SlidersLikeJavaFX : public cnaui::test::UiTest
+    {
+    };
+}
+
+// tools/javafx-probes/SliderTickLab and SliderPlaceLab: the marks and numbers are a NumberAxis, the first child while
+// they are shown; the thumb has its size rounded up and stands on the middle of the track, not on pixels along it.
+TEST_F(SlidersLikeJavaFX, PartsStandWhereJavaFXPutsThem)
+{
+    using cnaui::geometry::Orientation;
+    struct Case
+    {
+        const char* name;
+        bool ticks;
+        Orientation orientation;
+        double along, across, value;
+        const char* style;
+        std::string expected;
+    };
+    const Case cases[] = {
+        {"ticks", true, Orientation::HORIZONTAL, 300, -1, 0, nullptr, "300x38 | axis 8,13 284x20.57 | track 4,4 290x7 | thumb 0,0 16x16"},
+        {"ticks high 60", true, Orientation::HORIZONTAL, 200, 60, 0, nullptr, "200x60 | axis 8,24 184x20.57 | track 4,15 190x7 | thumb 0,10 16x16"},
+        {"ticks high 41", true, Orientation::HORIZONTAL, 200, 41, 0, nullptr, "200x41 | axis 8,14 184x20.57 | track 4,5 190x7 | thumb 0,1 16x16"},
+        {"padding", true, Orientation::HORIZONTAL, 200, -1, 0, "-fx-padding: 5 10 5 10", "200x48 | axis 18,18 164x20.57 | track 14,9 170x7 | thumb 10,4 16x16"},
+        {"value 1.5", true, Orientation::HORIZONTAL, 200, -1, 1.5, nullptr, "200x38 | axis 8,13 184x20.57 | track 4,4 190x7 | thumb 2.76,0 16x16"},
+        {"plain high 40", false, Orientation::HORIZONTAL, 200, 40, 0, nullptr, "200x40 | track 4,16 190x7 | thumb 0,12 16x16"},
+        {"vertical wide 80", true, Orientation::VERTICAL, 200, 80, 0, nullptr, "80x200 | axis 30,8 28.61x184 | track 21,4 7x190 | thumb 16,184 16x16"},
+        {"vertical 33.3", true, Orientation::VERTICAL, 200, -1, 33.3, nullptr, "46x200 | axis 13,8 28.61x184 | track 4,4 7x190 | thumb 0,122.73 16x16"},
+    };
+    auto horizontal = std::make_shared<cnaui::scene::layout::VBox>(5.0);
+    auto row = std::make_shared<cnaui::scene::layout::HBox>(5.0);
+    std::vector<std::shared_ptr<Slider>> sliders;
+    for (const auto& c : cases)
+    {
+        auto s = std::make_shared<Slider>(0, 100, c.value);
+        s->setOrientation(c.orientation);
+        s->setShowTickMarks(c.ticks);
+        s->setShowTickLabels(c.ticks);
+        const bool across = c.across > 0, flat = c.orientation == Orientation::HORIZONTAL;
+        (flat ? s->setPrefWidth(c.along) : s->setPrefHeight(c.along));
+        if (flat) // the box of the lab was as wide as they ask for
+            s->setMaxWidth(c.along);
+        if (across)
+        {
+            (flat ? s->setMinHeight(c.across) : s->setMinWidth(c.across));
+            (flat ? s->setPrefHeight(c.across) : s->setPrefWidth(c.across));
+            (flat ? s->setMaxHeight(c.across) : s->setMaxWidth(c.across));
+        }
+        if (c.style)
+            s->setStyle(c.style);
+        if (flat)
+            horizontal->getChildren().add(s);
+        else
+            row->getChildren().add(s);
+        sliders.push_back(s);
+    }
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->getChildren().addAll(horizontal, row);
+    show(root, 600, 900);
+    const auto text = [](double v) { return std::format("{}", std::round(v * 100) / 100); };
+    for (std::size_t i = 0; i < std::size(cases); ++i)
+    {
+        const auto& s = *sliders[i];
+        std::string seen = text(s.getWidth()) + "x" + text(s.getHeight());
+        for (const auto& part : s.getChildrenUnmodifiable())
+        {
+            const auto b = part->getLayoutBounds();
+            seen += " | " + part->getStyleClass().get(0) + " " + text(part->getLayoutX()) + "," + text(part->getLayoutY()) + " " + text(b.getWidth()) + "x" + text(b.getHeight());
+        }
+        EXPECT_EQ(seen, cases[i].expected) << cases[i].name;
+    }
+    // A vertical slider may be as narrow as its thumb (SliderTickLab).
+    EXPECT_NEAR(sliders.back()->minWidth(-1), 15.2, 1e-9);
+    EXPECT_NEAR(sliders.back()->prefWidth(-1), 45.81386871337891, 1e-4);
 }

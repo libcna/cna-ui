@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // The ranges, places and style classes were measured with JavaFX 21.
+#include <array>
 #include <cmath>
+#include <format>
 #include <functional>
+#include <map>
 
 #include "CNAUI/scene/chart/AreaChart.hpp"
 #include "CNAUI/scene/chart/BarChart.hpp"
@@ -12,6 +15,8 @@
 #include "CNAUI/scene/chart/ScatterChart.hpp"
 #include "CNAUI/scene/chart/StackedAreaChart.hpp"
 #include "CNAUI/scene/chart/StackedBarChart.hpp"
+#include "CNAUI/scene/shape/Path.hpp"
+#include "CNAUI/scene/text/Text.hpp"
 #include "UiFixture.hpp"
 
 using namespace cnaui;
@@ -313,4 +318,178 @@ TEST_F(ChartTest, DataAndAxesMayOutliveTheChart)
     one->setName("Later");
     x->setLowerBound(-4);
     EXPECT_DOUBLE_EQ(one->getData().get(0)->getYValue(), 3);
+}
+
+namespace
+{
+    /// The labels of an axis in order, those left out with a minus, and the number of marks.
+    std::string labelsOf(const NumberAxis& a)
+    {
+        std::string result;
+        for (const auto& node : a.getChildrenUnmodifiable())
+            if (const auto* text = dynamic_cast<const scene::text::Text*>(node.get()))
+                result += (result.empty() ? "" : " ") + std::string(text->isVisible() ? "" : "-") + text->getText();
+        for (const auto& node : a.getChildrenUnmodifiable())
+            if (auto* path = dynamic_cast<scene::shape::Path*>(node.get()); path && path->getStyleClass().contains("axis-tick-mark"))
+                result += " | " + std::to_string(path->getElements().size() / 2);
+        return result;
+    }
+    class Words final : public util::StringConverter<double>
+    {
+    public:
+        explicit Words(std::map<double, std::string> words) : words_(std::move(words)) {}
+        [[nodiscard]] std::string toString(const double& value) const override { return words_.contains(value) ? words_.at(value) : "."; }
+        [[nodiscard]] double fromString(const std::string&) const override { return 0; }
+
+    private:
+        std::map<double, std::string> words_;
+    };
+}
+
+// tools/javafx-probes/SliderLabelsLab, SliderLabels2Lab and SliderLabels3Lab: the axes of sliders, whose tick labels
+// have the font of 10.8 and marks of 5.
+TEST_F(ChartTest, TickLabelsAreLeftOutLikeJavaFX)
+{
+    struct Case
+    {
+        double min, max, unit, length;
+        bool vertical;
+        std::map<double, std::string> words;
+        std::string expected;
+    };
+    const std::string w = "WWWWW";
+    const Case cases[] = {
+        // every second, the last tick not on one of them
+        {0, 360, 25, 284, false, {}, "0 -25 50 -75 100 -125 150 -175 200 -225 250 -275 300 -325 350 -360 | 16"},
+        // all, but the last but one, which comes near the last
+        {0, 360, 25, 384, false, {}, "0 25 50 75 100 125 150 175 200 225 250 275 300 325 -350 360 | 16"},
+        // the last tick falls beyond the axis by rounding: no mark and no label, but it hides the one before it
+        {0, 360, 25, 484, false, {}, "0 25 50 75 100 125 150 175 200 225 250 275 300 325 -350 -360 | 15"},
+        {0, 100, 25, 74, false, {}, "0 25 50 -75 100 | 5"},
+        {0, 100, 25, 68, false, {}, "0 -25 50 -75 100 | 5"},
+        {0, 100, 25, 70, false, {}, "0 25 50 -75 100 | 5"},
+        // every third
+        {0, 1000, 50, 284, false, {}, "0 -50 -100 150 -200 -250 300 -350 -400 450 -500 -550 600 -650 -700 750 -800 -850 900 -950 -1,000 | 21"},
+        {0, 900, 50, 198, false, {}, "0 -50 -100 150 -200 -250 300 -350 -400 450 -500 -550 600 -650 -700 750 -800 -850 900 | 19"},
+        {0, 900, 50, 202, false, {}, "0 -50 100 -150 200 -250 300 -350 400 -450 500 -550 600 -650 700 -750 800 -850 900 | 19"},
+        // 2.93 apart is too near, 3.03 is not
+        {0, 1000, 100, 287, false, {}, "0 100 200 300 400 500 600 700 800 -900 1,000 | 11"},
+        {0, 1000, 100, 288, false, {}, "0 100 200 300 400 500 600 700 800 900 1,000 | 11"},
+        {0, 100, 10, 144, true, {}, "0 -10 20 30 40 50 60 70 80 -90 100 | 11"},
+        {0, 100, 10, 134, true, {}, "0 -10 20 -30 40 -50 60 -70 80 -90 100 | 11"},
+        // only the first and the last pair are compared
+        {0, 100, 25, 184, false, {{0.0, w}, {25.0, w}}, "WWWWW -WWWWW . . . | 5"},
+        {0, 100, 25, 184, false, {{25.0, w}, {50.0, w}}, ". WWWWW WWWWW . . | 5"},
+        {0, 100, 25, 184, false, {{75.0, w}, {100.0, w}}, ". . . -WWWWW WWWWW | 5"},
+        {0, 100, 10, 104, false, {{0.0, w}, {10.0, w}}, "WWWWW -WWWWW -. -. -. -. . -. -. -. -. | 11"},
+    };
+    for (const auto& c : cases)
+    {
+        SCOPED_TRACE(std::format("{}..{} by {} along {}", c.min, c.max, c.unit, c.length));
+        NumberAxis a(c.min, c.max, c.unit);
+        a.setSide(c.vertical ? Side::RIGHT : Side::BOTTOM);
+        a.setTickLabelFont(scene::text::Font(10.8));
+        a.setTickLength(5);
+        if (!c.words.empty())
+            a.setTickLabelFormatter(std::make_shared<Words>(c.words));
+        a.resize(c.vertical ? 29 : c.length, c.vertical ? c.length : 21);
+        a.layout();
+        EXPECT_EQ(labelsOf(a), c.expected);
+    }
+}
+
+// tools/javafx-probes/SliderLabelsLab: labels sit on their baseline, in the middle of their tick, not on pixels.
+TEST_F(ChartTest, TickLabelsStandOnTheirTicksLikeJavaFX)
+{
+    NumberAxis a(0, 360, 25), b(0, 100, 25);
+    for (auto* axis : {&a, &b})
+    {
+        axis->setTickLabelFont(scene::text::Font(10.8));
+        axis->setTickLength(5);
+    }
+    b.setSide(Side::RIGHT);
+    a.resize(284, 21);
+    a.layout();
+    b.resize(29, 124);
+    b.layout();
+    std::vector<std::pair<double, double>> places;
+    for (auto* axis : {&a, &b})
+        for (const auto& node : axis->getChildrenUnmodifiable())
+            if (dynamic_cast<const scene::text::Text*>(node.get()) && node->isVisible() && places.size() < (axis == &a ? 2u : 4u))
+                places.emplace_back(node->getLayoutX(), node->getLayoutY());
+    ASSERT_EQ(places.size(), 4u);
+    EXPECT_NEAR(places[0].first, -3.4356446266174316, 1e-4);
+    EXPECT_NEAR(places[1].first, 32.57315519120958, 1e-4);
+    EXPECT_NEAR(places[0].second, 18.024805068969727, 1e-4);
+    EXPECT_NEAR(places[2].first, 8, 1e-9);
+    EXPECT_NEAR(places[2].second, 127.73886728286743, 1e-4);
+    EXPECT_NEAR(places[3].second, 96.73886728286743, 1e-4);
+}
+
+// tools/javafx-probes/SliderMarksLab: marks are paths half a unit off the pixels, a minor mark starts 1 from the edge,
+// and no line runs along the axis in the paths.
+TEST_F(ChartTest, MarksArePathsLikeJavaFX)
+{
+    const auto first = [](scene::shape::Path& path, int i) {
+        const auto& element = path.getElements()[i];
+        if (const auto* move = dynamic_cast<const scene::shape::MoveTo*>(element.get()))
+            return std::format("M{},{}", move->getX(), move->getY());
+        const auto* line = dynamic_cast<const scene::shape::LineTo*>(element.get());
+        return std::format("L{},{}", line->getX(), line->getY());
+    };
+    struct Case
+    {
+        Side side;
+        double width, height, tickLength, minorLength;
+        int minorCount;
+        std::string expected;
+    };
+    const Case cases[] = {
+        {Side::BOTTOM, 284, 21, 5, 3, 4, "0.5,0.5 M0,0 L0,5 M71,0 L71,5 | 0.5,0.5 M17.75,1 L17.75,3 24"},
+        {Side::RIGHT, 29, 124, 5, 3, 4, "0.5,0.5 M0,124 L5,124 M0,93 L5,93 | 0.5,0.5 M1,116.25 L3,116.25 24"},
+        {Side::LEFT, 32, 147, 8, 5, 5, "-0.5,0.5 M24,147 L32,147 M24,110.25 L32,110.25 | -0.5,0.5 M27,139.65 L31,139.65 32"},
+    };
+    for (const auto& c : cases)
+    {
+        NumberAxis a(0, 100, 25);
+        a.setSide(c.side);
+        a.setTickLength(c.tickLength);
+        a.setMinorTickLength(c.minorLength);
+        a.setMinorTickCount(c.minorCount);
+        a.resize(c.width, c.height);
+        a.layout();
+        std::string seen;
+        for (const auto& node : a.getChildrenUnmodifiable())
+            if (auto* path = dynamic_cast<scene::shape::Path*>(node.get()))
+            {
+                const bool minor = path->getStyleClass().contains("axis-minor-tick-mark");
+                seen += std::format("{}{},{} {} {}", seen.empty() ? "" : " | ", path->getLayoutX(), path->getLayoutY(), first(*path, 0), first(*path, 1));
+                seen += minor ? std::format(" {}", path->getElements().size()) : std::format(" {} {}", first(*path, 2), first(*path, 3));
+            }
+        EXPECT_EQ(seen, c.expected);
+    }
+}
+
+// tools/javafx-probes/AxisFormatLab.
+TEST_F(ChartTest, FixedRangesWriteTheirNumbersLikeJavaFX)
+{
+    const std::pair<std::array<double, 3>, std::string> cases[] = {
+        {{-5, 5, 2.5}, "-5 -2.5 0 2.5 5"},
+        {{0, 1, 0.25}, "0 0.25 0.5 0.75 1"},
+        {{0, 2000, 500}, "0 500 1,000 1,500 2,000"},
+        {{0, 10, 3}, "0 3 6 9 10"},
+        {{0, 1, 1.0 / 3}, "0 0.333 0.667 1"},
+        {{0, 1e7, 2.5e6}, "0 2,500,000 5,000,000 7,500,000 10,000,000"},
+        {{-1, 1, 0.125}, "-1 -0.875 -0.75 -0.625 -0.5 -0.375 -0.25 -0.125 0 0.125 0.25 0.375 0.5 0.625 0.75 0.875 1"},
+    };
+    for (const auto& [range, expected] : cases)
+    {
+        NumberAxis a(range[0], range[1], range[2]);
+        a.resize(400, 30);
+        a.layout();
+        std::string seen;
+        for (const auto& mark : a.getTickMarks())
+            seen += (seen.empty() ? "" : " ") + mark.getLabel();
+        EXPECT_EQ(seen, expected);
+    }
 }

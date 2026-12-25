@@ -151,6 +151,15 @@ page describes what is different although the name is the same.
   keeps curves: their stroked bounds differ by up to half a unit at sharp corners, where their miters point otherwise.
   The bounds in the parent of a circle or an ellipse that is rotated or sheared are those of the turned outline, as in JavaFX; those
   of an arc, a curve or a path are still those of the turned box, which is larger where the shape is round.
+- **Sliders and axes.** The marks and numbers of a `Slider` are a `NumberAxis`, its first child while they are shown, and
+  the slider's parts stand where JavaFX 21 puts them (`SliderTickLab`, `SliderPlaceLab`). An axis shows its tick labels by the
+  rule JavaFX follows (`SliderLabelsLab`, `SliderLabels2Lab`, `SliderLabels3Lab`): where all labels together are longer than
+  the axis, every n-th; otherwise all but the second and the last but one where they come within 3 of their neighbour at the
+  end; a tick that falls beyond an end by rounding has no mark and no label. Its marks are paths half a unit off the pixels
+  and the line along a chart's axis is its border (`SliderMarksLab`); a range the axis did not find itself writes numbers
+  without zeros at their end (`AxisFormatLab`). Different: the baseline of a slider with ticks is 2 higher than JavaFX's
+  (28 against 30 with DejaVu Sans of 13), where JavaFX takes it from the empty name of the axis; tick labels on an exact
+  tie in their fourth decimal are rounded up, where JavaFX rounds them to even.
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
   at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
   the first, where JavaFX leaves it among the children of both.
@@ -282,7 +291,7 @@ page describes what is different although the name is the same.
   is below the capital letters and once that, and every part counts in whole pixels, a quarter of a pixel being enough for
   the next one (16 and 13 with DejaVu Sans of 13 pixels, 14 and 11 at 10, 25 and 20 at 20). A row of a list or of a tree is as high as what
   it shows (22), a row of a table 24, the heading of a table 26. Named in the test as different: the width of a table column,
-  the marks of a slider, some least sizes.
+  some least sizes.
 - **Insets that are no whole pixels.** As measured in JavaFX 21 (`tests/unit/LayoutSnapTests.cpp`), a `Region`, a `Pane`, a
   `StackPane`, a `BorderPane` and a `FlowPane` count their insets as they are when they tell their sizes, while `HBox`, `VBox`,
   `GridPane`, `AnchorPane`, `TilePane` and the skins of controls round them to whole pixels; an `AnchorPane` rounds its anchors.

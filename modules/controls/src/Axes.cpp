@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 #include <limits>
 #include <algorithm>
+#include <numeric>
 #include <array>
 #include <cmath>
 #include <format>
 #include <numbers>
 #include <set>
 
+#include "CNAUI/detail/Patterns.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/scene/chart/CategoryAxis.hpp"
 #include "CNAUI/scene/chart/NumberAxis.hpp"
@@ -82,16 +84,18 @@ namespace cnaui::scene::chart
     double AxisBase::breadth(double length) const
     {
         length = length > 0 ? length : UNKNOWN_LENGTH;
-        double result = isTickMarkVisible() && getTickLength() > 0 ? getTickLength() : 0;
+        // As in JavaFX 21 (tools/javafx-probes/SliderTickLab): the gap counts without labels too, and the sum is not
+        // rounded up (8 for marks of 5 alone, 20.57 with labels of 12.57).
+        double result = (isTickMarkVisible() && getTickLength() > 0 ? getTickLength() : 0) + getTickLabelGap();
         if (isTickLabelsVisible())
         {
             double width = 0;
             for (const auto& text : labelsFor(length))
                 width = std::max(width, detail::TextLayout::measure(text, getTickLabelFont()));
             const auto size = rotatedSize(width, labelHeight(), rotationFor(length, width));
-            result += getTickLabelGap() + (isVertical() ? size.getX() : size.getY());
+            result += isVertical() ? size.getX() : size.getY();
         }
-        return std::ceil(result + (getLabel().empty() ? 0 : labelNode_->prefHeight(-1)));
+        return result + (getLabel().empty() ? 0 : labelNode_->prefHeight(-1));
     }
     double AxisBase::computePrefWidth(double height) const { return isVertical() ? breadth(height) : UNKNOWN_LENGTH; }
     double AxisBase::computePrefHeight(double width) const { return isVertical() ? UNKNOWN_LENGTH : breadth(width); }
@@ -117,27 +121,33 @@ namespace cnaui::scene::chart
         const Side side = getSide();
         const double length = axisLength(), across = vertical ? getWidth() : getHeight();
         ticks_ = length > 0 ? updateTicks(length) : std::vector<Tick>();
+        // As in JavaFX 21 (tools/javafx-probes/SliderMarksLab, SliderLabelsLab): a tick whose place falls beyond an
+        // end of the axis, if only by rounding, has no mark and no label, though it counts where labels are left out.
+        const auto onAxis = [length](double position) { return position >= 0 && position <= length; };
 
         // Distances from the edge that touches the chart, turned into places on the axis.
         const bool reversed = side == Side::TOP || side == Side::LEFT;
         const auto place = [&](double distance) { return reversed ? across - distance : distance; };
-        const auto draw = [&](shape::Path& path, const std::vector<double>& positions, double size, bool line) {
+        // The marks are paths half a unit off the grid of pixels, so that a mark at a whole place covers one column: a
+        // mark reaches from the edge as far as it is long, a minor one from 1 on. The line along the axis is the border
+        // of the axis in a chart (SliderMarksLab).
+        const auto draw = [&](shape::Path& path, const std::vector<double>& positions, double from, double to) {
             std::vector<std::shared_ptr<shape::PathElement>> elements;
-            const auto segment = [&](double a, double from, double b, double to) {
-                elements.push_back(vertical ? std::make_shared<shape::MoveTo>(from, a) : std::make_shared<shape::MoveTo>(a, from));
-                elements.push_back(vertical ? std::make_shared<shape::LineTo>(to, b) : std::make_shared<shape::LineTo>(b, to));
-            };
-            const double edge = place(reversed ? -0.5 : 0.5);
-            if (line)
-                segment(0, edge, length, edge);
+            if (reversed)
+                std::swap(from, to);
             for (const double position : positions)
-                if (const double at = std::floor(std::min(position, length - 0.5)) + 0.5; position >= -0.01 && position <= length + 0.01)
-                    segment(at, edge, at, place(size));
+                if (onAxis(position))
+                {
+                    elements.push_back(vertical ? std::make_shared<shape::MoveTo>(place(from), position) : std::make_shared<shape::MoveTo>(position, place(from)));
+                    elements.push_back(vertical ? std::make_shared<shape::LineTo>(place(to), position) : std::make_shared<shape::LineTo>(position, place(to)));
+                }
             path.getElements().setAll(elements);
+            path.setLayoutX(vertical && reversed ? -0.5 : 0.5);
+            path.setLayoutY(!vertical && reversed ? -0.5 : 0.5);
         };
         const double tickLength = isTickMarkVisible() ? getTickLength() : 0;
-        draw(*marks_, isTickMarkVisible() ? tickPositions() : std::vector<double>(), tickLength, true);
-        draw(*minorMarks_, isTickMarkVisible() && length > 0 ? minorTickPositions() : std::vector<double>(), minorLength(), false);
+        draw(*marks_, isTickMarkVisible() ? tickPositions() : std::vector<double>(), 0, tickLength);
+        draw(*minorMarks_, isTickMarkVisible() && length > 0 ? minorTickPositions() : std::vector<double>(), 1, minorLength());
 
         const std::size_t wanted = isTickLabelsVisible() ? ticks_.size() : 0;
         while (texts_.size() > wanted)
@@ -149,7 +159,6 @@ namespace cnaui::scene::chart
         {
             texts_.push_back(std::make_shared<text::Text>());
             texts_.back()->setManaged(false);
-            texts_.back()->setTextOrigin(geometry::VPos::TOP);
             getChildren().add(texts_.back());
         }
         double greatest = 0;
@@ -162,27 +171,54 @@ namespace cnaui::scene::chart
         }
         const double rotation = rotationFor(length, greatest);
         double taken = 0;
-        double end = -INFINITY, previous = 0;
+        std::vector<double> sizes(wanted);
         for (std::size_t i = 0; i < wanted; ++i)
         {
             auto& text = *texts_[i];
+            text.setTextOrigin(rotation == 0 ? geometry::VPos::BASELINE : geometry::VPos::TOP);
+            text.setRotate(rotation);
             const auto box = text.getLayoutBounds();
             const auto size = rotatedSize(box.getWidth(), box.getHeight(), rotation);
+            sizes[i] = vertical ? size.getY() : size.getX();
             taken = std::max(taken, vertical ? size.getX() : size.getY());
-            const double at = ticks_[i].position, distance = tickLength + getTickLabelGap() + (vertical ? size.getX() : size.getY()) / 2;
-            text.setRotate(rotation);
-            const double cx = vertical ? place(distance) : at, cy = vertical ? at : place(distance);
-            text.relocate(std::round(cx - box.getWidth() / 2), std::round(cy - box.getHeight() / 2));
-            // A label that would cover the one before is left out.
-            const double half = (vertical ? size.getY() * 0.8 : size.getX()) / 2, away = i == 0 ? INFINITY : std::abs(at - previous);
-            const bool fits = away >= half + end + (vertical ? 0 : 2);
-            text.setVisible(fits && at >= -0.01 && at <= length + 0.01);
-            if (text.isVisible())
+            const double at = ticks_[i].position, distance = tickLength + getTickLabelGap();
+            if (rotation == 0) // JavaFX 21 places these on their baseline, not on pixels (SliderLabelsLab)
             {
-                previous = at;
-                end = half;
+                const double ascent = -box.getMinY();
+                const double x = vertical ? (reversed ? across - distance - box.getWidth() : distance) : at - box.getWidth() / 2;
+                const double y = vertical ? at - box.getHeight() / 2 + ascent : (reversed ? across - distance - box.getHeight() : distance) + ascent;
+                text.setLayoutX(x);
+                text.setLayoutY(y);
+            }
+            else
+            {
+                const double middle = distance + (vertical ? size.getX() : size.getY()) / 2;
+                const double cx = vertical ? place(middle) : at, cy = vertical ? at : place(middle);
+                text.relocate(std::round(cx - box.getWidth() / 2), std::round(cy - box.getHeight() / 2));
             }
         }
+        // Which labels are shown, as in JavaFX 21 (SliderLabelsLab, SliderLabels2Lab, SliderLabels3Lab): where all the
+        // labels together are longer than the axis, only every n-th from the first, n being one more than the whole
+        // number of times the axis goes into as many labels as the widest (rounded); otherwise all, but for the second
+        // where it comes within 3 of the first and the last but one where it comes within 3 of the last.
+        std::vector<bool> shown(wanted, true);
+        const double total = std::accumulate(sizes.begin(), sizes.end(), 0.0), widest = std::round(sizes.empty() ? 0 : *std::ranges::max_element(sizes));
+        if (widest > 0 && length < total)
+        {
+            const auto every = static_cast<std::size_t>(std::floor(static_cast<double>(wanted) * widest / length)) + 1;
+            for (std::size_t i = 0; i < wanted; ++i)
+                shown[i] = i % every == 0;
+        }
+        else if (wanted > 2)
+        {
+            const auto near = [&](std::size_t a, std::size_t b) { return std::abs(ticks_[b].position - ticks_[a].position) - (sizes[a] + sizes[b]) / 2 < 3; };
+            if (near(0, 1))
+                shown[1] = false;
+            if (near(wanted - 2, wanted - 1))
+                shown[wanted - 2] = false;
+        }
+        for (std::size_t i = 0; i < wanted; ++i)
+            texts_[i]->setVisible(shown[i] && onAxis(ticks_[i].position));
 
         labelNode_->setVisible(!getLabel().empty());
         if (labelNode_->isVisible())
@@ -278,6 +314,13 @@ namespace cnaui::scene::chart
     {
         if (getTickLabelFormatter())
             return getTickLabelFormatter()->toString(value);
+        // JavaFX 21 (tools/javafx-probes/AxisFormatLab): a range the axis did not find itself has up to three decimals
+        // and no zeros at their end ("-5", "-2.5", "0.333", "1,000"); one it found has as many as its unit.
+        if (!isAutoRanging())
+        {
+            static const detail::NumberPattern fixed("#,##0.###");
+            return fixed.format(value);
+        }
         const int digits = static_cast<int>(decimals(unit));
         std::string text = std::format("{:.{}f}", std::abs(value), digits);
         for (auto at = static_cast<int>(text.find('.') == std::string::npos ? text.size() : text.find('.')) - 3; at > 0; at -= 3)

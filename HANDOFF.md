@@ -220,7 +220,6 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
 
 - The turning `ProgressIndicator` is 52.73 by 52.5; JavaFX 21 itself tells 51.96 by 52.73 or 52.73 by 52.5 for the same
   indicator, depending on what else is in the scene (`SpinnerSizeLab` against `IndicatorLab`); the rule was not found.
-- `Slider` with ticks: 38.2 high against 37.77, its track 140 by 5 against 130 by 7, its thumb 15.2 against 16.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep
   and measure each before changing it.
 
@@ -229,7 +228,7 @@ Behaviour and structure:
 - Style classes of parts that differ from JavaFX (`StructureLab.java`, the disabled test
   `PublicSkins.DISABLED_PrintStructure`): the text of a `MenuButton` is a child and not a `label`; the title of a
   `TitledPane` holds a `label` where JavaFX has the `text`; the text of a text input is a node `content`, not `text`;
-  the parts of a progress indicator; no `axis-tick-mark` in a slider; no hidden `arrow-button` in the titles of a
+  the parts of a progress indicator; no hidden `arrow-button` in the titles of a
   menu bar.
 - CSS properties that are not read yet: those of `Pagination`, the label and the rectangle of `ColorPicker`, the
   animations of progress bars and tabs, `-fx-opaque-insets`.

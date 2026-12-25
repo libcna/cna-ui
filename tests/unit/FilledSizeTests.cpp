@@ -107,8 +107,6 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
                             ".tree-disclosure-node > .arrow 6.00x9.00"},
         // The titles are 26 high and the bar has a line of 1 below them.
         {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
-        // The marks and numbers of a slider take 0.43 more, the thumb is smaller, and the track is as long as the slider.
-        {"Slider with ticks", "Slider with ticks                pref  140.00 x   38.20  min   45.60 x   38.20  size  140.00 x   39.00 | .thumb 15.20x15.20 | .track 140.00x5.00"},
     };
     const auto put = [&](const char* name, std::shared_ptr<Control> control, std::vector<std::string> wanted = {}) {
         c.emplace_back(name, std::move(control));
@@ -168,7 +166,7 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
     auto ticks = std::make_shared<Slider>(0, 100, 40);
     ticks->setShowTickMarks(true);
     ticks->setShowTickLabels(true);
-    put("Slider with ticks", ticks, {".thumb", ".track"});
+    put("Slider with ticks", ticks, {".thumb", ".track", ".axis"});
     auto spinner = std::make_shared<Spinner<int>>(0, 100, 5);
     spinner->setEditable(true);
     put("Spinner editable", spinner);

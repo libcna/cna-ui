@@ -8,6 +8,7 @@
 #include "CNAUI/detail/Orientation.hpp"
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/detail/text/TextLayout.hpp"
+#include "CNAUI/scene/chart/NumberAxis.hpp"
 #include "CNAUI/scene/control/ProgressBar.hpp"
 #include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
@@ -301,93 +302,15 @@ namespace cnaui::scene::control
     {
         class SliderSkin final : public SkinBase<Slider>
         {
-            /// Marks and numbers along the track.
-            class Axis final : public layout::Region
-            {
-            public:
-                explicit Axis(const Slider& slider) : slider_(slider), color_(this, this, "tickLabelFill", "-fx-tick-label-fill", paint::Color::BLACK)
-                {
-                    getStyleClass().add("axis");
-                    setMouseTransparent(true);
-                }
-                using Region::requestRepaint;
-                double inset = 0;
-                [[nodiscard]] double depth() const
-                {
-                    double result = slider_.isShowTickMarks() ? MAJOR + 2 : 0;
-                    if (slider_.isShowTickLabels())
-                    {
-                        double label = TextLayout::lineHeight(font_);
-                        if (slider_.getOrientation() == Orientation::VERTICAL)
-                            for_each([&](double value, bool major) { label = major ? std::max(label, TextLayout::measure(text(value), font_)) : label; });
-                        result += label;
-                    }
-                    return std::ceil(result);
-                }
-
-            protected:
-                void paint(detail::Painter& painter) const override
-                {
-                    const bool vertical = slider_.getOrientation() == Orientation::VERTICAL;
-                    const double length = (vertical ? getHeight() : getWidth()) - 2 * inset, range = slider_.getMax() - slider_.getMin();
-                    if (range <= 0 || length <= 0)
-                        return;
-                    double end = -1e9;
-                    for_each([&](double value, bool major) {
-                        double at = (value - slider_.getMin()) / range * length;
-                        at = std::floor(inset + (vertical ? length - at : at));
-                        const double size = major ? MAJOR : MINOR;
-                        if (slider_.isShowTickMarks())
-                            painter.fillRect(vertical ? Bounds(0, at, size, 1) : Bounds(at, 0, 1, size), color_.get());
-                        if (!major || !slider_.isShowTickLabels())
-                            return;
-                        const TextLayout label(text(value), font_);
-                        const double from = slider_.isShowTickMarks() ? MAJOR + 2 : 0, extent = vertical ? label.height() : label.width();
-                        const double start = at - extent / 2;
-                        if (vertical ? start + extent > -end && end != -1e9 : start < end) // no room beside the last one
-                            return;
-                        const double x = vertical ? from : std::round(start), y = vertical ? std::round(start) : from;
-                        const detail::Painter::Scope scope(painter);
-                        if (detail::isRightToLeft(*this)) // the axis is mirrored, its numbers are not
-                            painter.concat(transform::Matrix(-1, 0, 2 * x + std::ceil(label.width()), 0, 1, 0));
-                        label.paint(painter, x, y, color_.get());
-                        end = vertical ? -start : start + extent + 2;
-                    });
-                }
-
-            private:
-                static constexpr double MAJOR = 6, MINOR = 3;
-                template <typename F>
-                void for_each(F f) const
-                {
-                    const double unit = slider_.getMajorTickUnit(), low = slider_.getMin(), high = slider_.getMax();
-                    if (unit <= 0 || (high - low) / unit > 1000)
-                        return;
-                    const int between = std::max(0, slider_.getMinorTickCount());
-                    for (int i = 0; low + i * unit <= high + unit * 1e-9; ++i)
-                    {
-                        f(low + i * unit, true);
-                        for (int k = 1; k <= between; ++k)
-                            if (const double value = low + (i + static_cast<double>(k) / (between + 1)) * unit; value < high)
-                                f(value, false);
-                    }
-                }
-                [[nodiscard]] std::string text(double value) const
-                {
-                    return slider_.getLabelFormatter() ? slider_.getLabelFormatter()->toString(value) : std::format("{}", std::round(value * 1e6) / 1e6);
-                }
-                const Slider& slider_;
-                css::StyleableProperty<paint::Paint> color_;
-                text::Font font_{11};
-            };
-
         public:
-            explicit SliderSkin(Slider& slider) : SkinBase(slider), track_(part("track")), thumb_(part("thumb")), axis_(std::make_shared<Axis>(slider))
+            explicit SliderSkin(Slider& slider) : SkinBase(slider), track_(part("track")), thumb_(part("thumb")), axis_(std::make_shared<chart::NumberAxis>())
             {
-                getChildren().setAll(track_, axis_, thumb_);
+                axis_->setAutoRanging(false);
+                getChildren().setAll(track_, thumb_);
+                setUpAxis();
                 const auto again = [this, &slider] {
+                    setUpAxis();
                     slider.requestLayout();
-                    axis_->requestRepaint();
                 };
                 for (auto* property : {&slider.minProperty(), &slider.maxProperty(), &slider.majorTickUnitProperty()})
                     registerChangeListener(*property, again);
@@ -435,35 +358,39 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override { return left + (vertical() ? across() : 140) + right; }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override { return top + (vertical() ? 140 : across()) + bottom; }
-            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + (vertical() ? across() : 3 * thumb_->prefWidth(-1)) + right; }
+            // JavaFX 21 (tools/javafx-probes/SliderTickLab): a vertical slider may be as narrow as its thumb, ticks or not,
+            // while a horizontal one is as high as it asks for.
+            [[nodiscard]] double computeMinWidth(double, double, double right, double, double left) const override { return left + (vertical() ? 1 : 3) * thumb_->prefWidth(-1) + right; }
             [[nodiscard]] double computeMinHeight(double, double top, double, double bottom, double) const override { return top + (vertical() ? 3 * thumb_->prefHeight(-1) : across()) + bottom; }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return vertical() ? control().prefWidth(-1) : layout::Region::MAX_VALUE; }
             [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return vertical() ? layout::Region::MAX_VALUE : control().prefHeight(-1); }
+            /// As in JavaFX 21 (tools/javafx-probes/SliderTickLab, SliderPlaceLab): the thumb has its size rounded up and
+            /// travels the length less its own, from half its size (rounded) on; the track, as broad as it asks for
+            /// rounded up, runs half its breadth beyond those ends, and the track and the axis below it, 2 apart, are
+            /// in the middle across, where the thumb stands on the middle of the track. Places across and the track's
+            /// length are cut to whole units; the thumb along the track is not.
             void layoutChildren(double x, double y, double w, double h) override
             {
-                const double tw = thumb_->prefWidth(-1), th = thumb_->prefHeight(-1);
+                const double tw = std::ceil(thumb_->prefWidth(-1)), th = std::ceil(thumb_->prefHeight(-1));
                 thumb_->resize(tw, th);
-                const bool ticks = getSkinnable().isShowTickMarks() || getSkinnable().isShowTickLabels();
-                axis_->setVisible(ticks);
-                const double free = (vertical() ? w : h) - across();
-                const double line = vertical() ? track_->prefWidth(-1) : track_->prefHeight(-1);
+                const double line = vertical() ? track_->prefWidth(-1) : track_->prefHeight(-1), breadth = std::ceil(line);
+                const double axis = axisShown_ ? (vertical() ? axis_->prefWidth(-1) : axis_->prefHeight(-1)) : 0, beside = axisShown_ ? GAP + axis : 0;
+                const double middle = vertical() ? x + (w - beside) / 2 : y + (h - beside) / 2;
+                const double trackAcross = std::trunc(middle - line / 2);
+                thumbAcross_ = std::trunc(middle - (vertical() ? tw : th) / 2);
+                start_ = (vertical() ? y : x) + std::round((vertical() ? th : tw) / 2);
+                length_ = vertical() ? h - th : w - tw;
+                const double trackStart = std::trunc(start_ - line / 2), trackLength = std::trunc(length_ + line);
                 if (vertical())
-                {
-                    middle_ = x + free / 2 + tw / 2;
-                    start_ = y + th / 2;
-                    length_ = h - th;
-                    track_->resizeRelocate(std::round(middle_ - line / 2), y, line, h);
-                    axis_->inset = th / 2;
-                    axis_->resizeRelocate(std::round(middle_ + tw / 2) + GAP, y, axis_->depth(), h);
-                }
+                    track_->resizeRelocate(trackAcross, trackStart, breadth, trackLength);
                 else
+                    track_->resizeRelocate(trackStart, trackAcross, trackLength, breadth);
+                if (axisShown_)
                 {
-                    middle_ = y + free / 2 + th / 2;
-                    start_ = x + tw / 2;
-                    length_ = w - tw;
-                    track_->resizeRelocate(x, std::round(middle_ - line / 2), w, line);
-                    axis_->inset = tw / 2;
-                    axis_->resizeRelocate(x, std::round(middle_ + th / 2) + GAP, w, axis_->depth());
+                    if (vertical())
+                        axis_->resizeRelocate(trackAcross + breadth + GAP, start_, axis, length_);
+                    else
+                        axis_->resizeRelocate(start_, trackAcross + breadth + GAP, length_, axis);
                 }
                 place();
             }
@@ -474,8 +401,30 @@ namespace cnaui::scene::control
             [[nodiscard]] double along(Point2D p) const { return vertical() ? p.getY() : p.getX(); }
             [[nodiscard]] double across() const
             {
-                const bool ticks = getSkinnable().isShowTickMarks() || getSkinnable().isShowTickLabels();
-                return (vertical() ? thumb_->prefWidth(-1) : thumb_->prefHeight(-1)) + (ticks ? GAP + axis_->depth() : 0);
+                return (vertical() ? thumb_->prefWidth(-1) : thumb_->prefHeight(-1)) + (axisShown_ ? GAP + (vertical() ? axis_->prefWidth(-1) : axis_->prefHeight(-1)) : 0);
+            }
+            /// The axis tells what the slider shows, as in JavaFX 21 (SliderTickLab): a minor tick more, as it counts
+            /// the major one, and it is a child, the first, only while marks or numbers are shown.
+            void setUpAxis()
+            {
+                const auto& s = getSkinnable();
+                axis_->setSide(vertical() ? geometry::Side::RIGHT : geometry::Side::BOTTOM);
+                axis_->setLowerBound(s.getMin());
+                axis_->setUpperBound(s.getMax());
+                axis_->setTickUnit(s.getMajorTickUnit());
+                axis_->setMinorTickCount(s.getMinorTickCount() + 1);
+                axis_->setTickMarkVisible(s.isShowTickMarks());
+                axis_->setMinorTickVisible(s.isShowTickMarks());
+                axis_->setTickLabelsVisible(s.isShowTickLabels());
+                axis_->setTickLabelFormatter(s.getLabelFormatter());
+                const bool shown = s.isShowTickMarks() || s.isShowTickLabels();
+                if (shown == axisShown_)
+                    return;
+                axisShown_ = shown;
+                if (shown)
+                    getChildren().setAll(axis_, track_, thumb_);
+                else
+                    getChildren().setAll(track_, thumb_);
             }
             void moveTo(double position)
             {
@@ -492,12 +441,13 @@ namespace cnaui::scene::control
                 const double range = s.getMax() - s.getMin();
                 double part = range > 0 ? (s.getValue() - s.getMin()) / range : 0;
                 part = vertical() ? 1 - part : part;
-                const double at = start_ + part * length_, tw = thumb_->getWidth(), th = thumb_->getHeight();
-                thumb_->relocate(std::round((vertical() ? middle_ : at) - tw / 2), std::round((vertical() ? at : middle_) - th / 2));
+                const double at = start_ + part * length_ - (vertical() ? thumb_->getHeight() : thumb_->getWidth()) / 2;
+                thumb_->relocate(vertical() ? thumbAcross_ : at, vertical() ? at : thumbAcross_);
             }
             std::shared_ptr<layout::StackPane> track_, thumb_;
-            std::shared_ptr<Axis> axis_;
-            double start_ = 0, length_ = 0, middle_ = 0, grab_ = 0;
+            std::shared_ptr<chart::NumberAxis> axis_;
+            bool axisShown_ = false;
+            double start_ = 0, length_ = 0, thumbAcross_ = 0, grab_ = 0;
         };
     }
 

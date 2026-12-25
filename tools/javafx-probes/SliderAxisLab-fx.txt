@@ -1,0 +1,36 @@
+normal: font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] fill 0x585858ff pref 100.0x20.57187557220459 formatter false
+  Label label axis-label
+  Path axis-tick-mark stroke 0xc3c3c3ff width 1.0 elements 10 first MoveTo[x=0.0, y=0.0] LineTo[x=0.0, y=5.0]
+  Path axis-minor-tick-mark stroke 0xc3c3c3ff width 1.0 elements 24 first MoveTo[x=7.75, y=1.0] LineTo[x=7.75, y=3.0]
+  Text  '0' visible true at -3.4356446266174316,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '25' visible true at 24.128710746765137,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '50' visible true at 55.12871074676514,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '75' visible true at 86.12871074676514,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '100' visible true at 113.69306564331055,18.024805068969727 fill 0x585858ff origin BASELINE
+big font: font Font[name=System Regular, family=System, style=Regular, size=16.700000762939453] fill 0x585858ff pref 100.0x27.439844131469727 formatter false
+  Label label axis-label
+  Path axis-tick-mark stroke 0xc3c3c3ff width 1.0 elements 10 first MoveTo[x=0.0, y=0.0] LineTo[x=0.0, y=5.0]
+  Path axis-minor-tick-mark stroke 0xc3c3c3ff width 1.0 elements 24 first MoveTo[x=7.249999999999999, y=1.0] LineTo[x=7.249999999999999, y=3.0]
+  Text  '0' visible true at -5.312524795532227,23.50131893157959 fill 0x585858ff origin BASELINE
+  Text  '25' visible true at 18.374950408935543,23.50131893157959 fill 0x585858ff origin BASELINE
+  Text  '50' visible true at 47.37495040893554,23.50131893157959 fill 0x585858ff origin BASELINE
+  Text  '75' visible false at 76.37495040893555,23.50131893157959 fill 0x585858ff origin BASELINE
+  Text  '100' visible true at 100.0624256134033,23.50131893157959 fill 0x585858ff origin BASELINE
+formatted: font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] fill 0x585858ff pref 100.0x20.57187557220459 formatter true
+  Label label axis-label
+  Path axis-tick-mark stroke 0xc3c3c3ff width 1.0 elements 10 first MoveTo[x=0.0, y=0.0] LineTo[x=0.0, y=5.0]
+  Path axis-minor-tick-mark stroke 0xc3c3c3ff width 1.0 elements 24 first MoveTo[x=7.75, y=1.0] LineTo[x=7.75, y=3.0]
+  Text  '<0>' visible true at -12.48486328125,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '<25>' visible false at 15.07949161529541,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '<50>' visible true at 46.07949161529541,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '<75>' visible false at 77.07949161529541,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '<100>' visible true at 104.64384841918945,18.024805068969727 fill 0x585858ff origin BASELINE
+0..1 by 0.25: font Font[name=System Regular, family=System, style=Regular, size=10.800000190734863] fill 0x585858ff pref 100.0x20.57187557220459 formatter false
+  Label label axis-label
+  Path axis-tick-mark stroke 0xc3c3c3ff width 1.0 elements 10 first MoveTo[x=0.0, y=0.0] LineTo[x=0.0, y=5.0]
+  Path axis-minor-tick-mark stroke 0xc3c3c3ff width 1.0 elements 24 first MoveTo[x=7.75, y=1.0] LineTo[x=7.75, y=3.0]
+  Text  '0' visible true at -3.4356446266174316,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '0.25' visible true at 18.9765625,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '0.5' visible true at 53.41220664978027,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '0.75' visible true at 80.9765625,18.024805068969727 fill 0x585858ff origin BASELINE
+  Text  '1' visible true at 120.56435537338257,18.024805068969727 fill 0x585858ff origin BASELINE
