@@ -12,6 +12,7 @@
 #include "CNAUI/scene/control/CheckMenuItem.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/stage/Window.hpp"
 
 namespace cnaui::scene::control
 {
@@ -963,7 +964,12 @@ namespace cnaui::detail
     void TableSkin::layoutChildren(double x, double y, double w, double h)
     {
         auto& table = getSkinnable();
-        if (table.getScene() != nullptr)
+        // As in JavaFX, columns fit their content at the first layout in a shown window whose scene has its size, not in
+        // the layout that measures a scene without a size, when the table is still as narrow as it can be (Learn JavaFX 17's
+        // NodeBoundsApp: a stage made wider before it is shown).
+        const auto* scene = table.getScene();
+        const auto* window = scene != nullptr ? scene->getWindow() : nullptr;
+        if (window != nullptr && window->isShowing() && scene->getWidth() > 0)
         {
             std::vector<TableColumnPtr> open;
             for (const auto& column : table.leaves())

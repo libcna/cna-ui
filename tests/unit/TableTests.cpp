@@ -649,3 +649,32 @@ TEST_F(Tables, ConstrainedColumnsFirstFitTheirContentLikeJavaFX)
     EXPECT_EQ(widths(tables[3]), "129 63 62 69 74 ");
     EXPECT_EQ(widths(tables[4]), "110 43 42 49 54 ");
 }
+
+// Learn JavaFX 17's NodeBoundsApp: a table in a scene without a size, the stage made larger before it is shown. As in
+// JavaFX, the columns fit their content when the table is first laid out in the shown window, not before.
+TEST_F(Tables, ConstrainedColumnsFitWhenTheWindowIsShown)
+{
+    using Row = std::shared_ptr<std::vector<std::string>>;
+    const auto row = [](std::string type) { return std::make_shared<std::vector<std::string>>(std::vector<std::string>{std::move(type), "0.0", "0.0", "50.0", "20.0"}); };
+    auto t = std::make_shared<TableView<Row>>(FXCollections::observableArrayList<Row>(row("layoutBounds"), row("boundsInLocal"), row("boundsInParent")));
+    const char* names[] = {"Bounds Type", "MinX", "MinY", "Width", "Height"};
+    for (std::size_t i = 0; i < 5; ++i)
+    {
+        auto column = std::make_shared<TableColumn<Row, std::string>>(names[i]);
+        column->setCellValueFactory([i](auto& data) { return (*data.getValue())[i]; });
+        t->getColumns().add(column);
+    }
+    t->setColumnResizePolicy(TableView<Row>::CONSTRAINED_RESIZE_POLICY);
+    t->setPrefSize(200, 100);
+    stage.hide(); // the fixture shows it
+    host.resize(952, 300);
+    stage.setScene(std::make_shared<Scene>(std::make_shared<VBox>(t))); // as large as the table wants
+    stage.setWidth(952);
+    stage.setHeight(300);
+    stage.show();
+    frame();
+    std::string widths;
+    for (const auto& column : t->getColumns())
+        widths += std::format("{} ", column->getWidth());
+    EXPECT_EQ(widths, "240 174 173 180 185 ");
+}
