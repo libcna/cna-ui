@@ -148,7 +148,9 @@ page describes what is different although the name is the same.
   corners JavaFX shades up to 8 darker than interpolated normals give. The bounds of a `MeshView` follow its mesh at once, JavaFX's at
   the next pulse. The edge of a light's `maxRange` is as sharp as the division of the faces it crosses (2 units). The specular map
   raises the power of the highlight by the brightness of its texel, as JavaFX's does; CNAUI takes the texel at each divided corner,
-  so a map that varies within a division varies the power more coarsely. The bump map of `PhongMaterial` is kept but not drawn.
+  so a map that varies within a division varies the power more coarsely. The bump map turns the normal as JavaFX's does
+  (`BumpLab`, `BumpMapsLikeJavaFX`): normalize(rgb / 255 × 2 − 1) in the plane of the face, x where u grows and y where v grows; on
+  the device per pixel, on the processor by the texel at each divided corner, so there detail finer than the division is lost.
 - **Lights** (`AmbientLight`, `PointLight`, `SpotLight`, `DirectionalLight`) light as JavaFX 21's do, within 3 of 255 in every
   measured case (`ShapesDrawn.LightsLikeJavaFX`, `WhichLightsReachAShapeLikeJavaFX`): attenuation, range, cones, scopes, three lights
   besides ambient ones per shape, lights in sub-scenes. A light takes a box of 1 ending at its place in the bounds of its parent, as in

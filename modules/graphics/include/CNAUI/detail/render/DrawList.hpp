@@ -148,6 +148,7 @@ namespace cnaui::detail
         std::array<float, 3> specular{};          ///< zero without a highlight
         float power = 32;
         TexturePtr diffuseMap, specularMap, glowMap;
+        TexturePtr bumpMap; ///< normals in the plane of a face: x where u grows, y where v grows (BumpLab)
         std::array<float, 3> ambient{};
         std::vector<MeshLamp> lamps; ///< at most three
         std::array<float, 3> eye{};

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/image/WritableImage.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/VertexPositionColor.hpp"
 #include "CNAUI/scene/LightBase.hpp"
@@ -600,4 +601,43 @@ TEST_F(SceneRender, BalancedAntialiasingSmoothsTheEdgesWhereTheDeviceCan)
         EXPECT_GT(smooth, 3 * hard + 100) << hard;
     else
         EXPECT_EQ(smooth, hard); // a device without samples draws both alike
+}
+
+// tools/javafx-probes/BumpLab: JavaFX 21's bump map turns the normal to normalize(rgb / 255 * 2 - 1) in the plane of the
+// face, x where u grows and y where v grows; the colour in the middle of a white wall lit from one side, on the processor
+// and on the device.
+TEST_F(SceneRender, BumpMapsLikeJavaFX)
+{
+    const auto centre = [&](Color colour, cnaui::geometry::Point3D direction, bool lit) {
+        auto map = std::make_shared<image::WritableImage>(8, 8);
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x)
+                map->getPixelWriter()->setColor(x, y, colour);
+        auto wall = std::make_shared<shape::Box>(300, 200, 10);
+        wall->setTranslateX(200);
+        wall->setTranslateY(150);
+        wall->setTranslateZ(5);
+        auto material = std::make_shared<paint::PhongMaterial>(Color::WHITE);
+        material->setBumpMap(map);
+        wall->setMaterial(material);
+        auto light = std::make_shared<DirectionalLight>(Color::WHITE);
+        light->setDirection(direction);
+        Scene scene(std::make_shared<Group>(wall, light), 400, 300, true);
+        scene.setFill(Color::BLACK);
+        scene.setCamera(std::make_shared<PerspectiveCamera>());
+        scene.pulse();
+        return paint(400, 300, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true, lit).red(200, 150);
+    };
+    for (const bool lit : {false, true})
+    {
+        const std::string where = lit ? "device" : "processor";
+        EXPECT_NEAR(centre(Color::rgb(128, 128, 255), {0, 0, 1}, lit), 0xff, 2) << where << ": flat, from the front";
+        EXPECT_NEAR(centre(Color::rgb(255, 128, 128), {-1, 0, 0}, lit), 0xff, 2) << where << ": +r from +x";
+        EXPECT_NEAR(centre(Color::rgb(255, 128, 128), {0, 0, 1}, lit), 0x01, 2) << where << ": +r from the front";
+        EXPECT_NEAR(centre(Color::rgb(0, 128, 128), {1, 0, 0}, lit), 0xff, 2) << where << ": -r from -x";
+        EXPECT_NEAR(centre(Color::rgb(128, 255, 128), {0, -1, 0}, lit), 0xff, 2) << where << ": +g from below";
+        EXPECT_NEAR(centre(Color::rgb(128, 0, 128), {0, 1, 0}, lit), 0xff, 2) << where << ": -g from above";
+        EXPECT_NEAR(centre(Color::rgb(192, 128, 222), {0, 0, 1}, lit), 0xd3, 3) << where << ": half +r from the front";
+        EXPECT_NEAR(centre(Color::rgb(192, 128, 222), {-1, 0, 0}, lit), 0x90, 3) << where << ": half +r from +x";
+    }
 }

@@ -1,0 +1,14 @@
+turn 0, map flat: [from the front] ffffff [from -x] 000000 [from +x] 010101 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] b4b4b4
+turn 0, map +r: [from the front] 010101 [from -x] 000000 [from +x] ffffff [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] 000000
+turn 0, map -r: [from the front] 010101 [from -x] ffffff [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] b5b5b5
+turn 0, map +g: [from the front] 010101 [from -x] 000000 [from +x] 010101 [from -y (above)] 000000 [from +y (below)] ffffff [from -x and the front] 000000
+turn 0, map -g: [from the front] 010101 [from -x] 000000 [from +x] 010101 [from -y (above)] ffffff [from +y (below)] 000000 [from -x and the front] 000000
+turn 0, map half +r: [from the front] d3d3d3 [from -x] 000000 [from +x] 909090 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] 2f2f2f
+turn 0, map b 128: [from the front] 939393 [from -x] 000000 [from +x] 939393 [from -y (above)] 000000 [from +y (below)] 939393 [from -x and the front] 000000
+turn 90, map flat: [from the front] 010101 [from -x] ffffff [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] b5b5b5
+turn 90, map +r: [from the front] ffffff [from -x] 010101 [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] b5b5b5
+turn 90, map -r: [from the front] 000000 [from -x] 010101 [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] 000000
+turn 90, map +g: [from the front] 010101 [from -x] 010101 [from +x] 000000 [from -y (above)] 000000 [from +y (below)] ffffff [from -x and the front] 010101
+turn 90, map -g: [from the front] 010101 [from -x] 010101 [from +x] 000000 [from -y (above)] ffffff [from +y (below)] 000000 [from -x and the front] 010101
+turn 90, map half +r: [from the front] 909090 [from -x] d3d3d3 [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 010101 [from -x and the front] fbfbfb
+turn 90, map b 128: [from the front] 939393 [from -x] 939393 [from +x] 000000 [from -y (above)] 000000 [from +y (below)] 939393 [from -x and the front] d0d0d0

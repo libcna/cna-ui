@@ -45,10 +45,11 @@ uniform vec4 diffuseColor; // straight colour and opacity of the material
 uniform vec3 specularColor; // zero without a highlight
 uniform float specularPower;
 uniform float opacity;     // of the node and the parents it is drawn through
-uniform int maps;          // 1 diffuse, 2 specular, 4 self-illumination
+uniform int maps;          // 1 diffuse, 2 specular, 4 self-illumination, 8 bump
 uniform sampler2D diffuseMap;
 uniform sampler2D specularMap;
 uniform sampler2D glowMap;
+uniform sampler2D bumpMap;
 uniform vec3 eye;
 uniform vec3 ambient;
 uniform int lampCount;
@@ -60,6 +61,24 @@ uniform vec4 lampInner[3];     // the cosine of the inner angle in x
 void main()
 {
     vec3 n = normalize(vNormal);
+    if ((maps & 8) != 0)
+    {
+        // The frame of the face from how position and texture coordinates change from pixel to pixel: x along the
+        // gradient of u, y along that of v (JavaFX 21, BumpLab), whichever way the target runs.
+        vec3 dp1 = dFdx(vScene), dp2 = dFdy(vScene);
+        vec2 duv1 = dFdx(vTexCoord), duv2 = dFdy(vTexCoord);
+        vec3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
+        float det = dot(dp1, dp2perp);
+        if (det != 0.0)
+        {
+            vec3 t = (dp2perp * duv1.x + dp1perp * duv2.x) / det;
+            vec3 b = (dp2perp * duv1.y + dp1perp * duv2.y) / det;
+            vec3 bump = texture(bumpMap, vTexCoord).rgb * 2.0 - 1.0;
+            vec3 bent = normalize(t) * bump.x + normalize(b) * bump.y + n * bump.z;
+            if (dot(bent, bent) > 0.0)
+                n = normalize(bent);
+        }
+    }
     vec3 toEye = normalize(eye - vScene);
     float power = specularPower;
     vec4 shineTexel = vec4(1.0);

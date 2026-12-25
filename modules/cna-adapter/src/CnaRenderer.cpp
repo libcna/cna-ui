@@ -90,10 +90,11 @@ namespace cnaui::cna
             explicit SavedState(GraphicsDevice& device)
                 : device_(device), blend_(device.getBlendStateProperty()), depth_(device.getDepthStencilStateProperty()),
                   rasterizer_(device.getRasterizerStateProperty()),
-                  samplers_{device.getSamplerStatesProperty()[0], device.getSamplerStatesProperty()[1], device.getSamplerStatesProperty()[2]},
+                  samplers_{device.getSamplerStatesProperty()[0], device.getSamplerStatesProperty()[1], device.getSamplerStatesProperty()[2],
+                            device.getSamplerStatesProperty()[3]},
                   blendFactor_(device.getBlendFactorProperty()),
                   sampleMask_(device.getMultiSampleMaskProperty()), stencil_(device.getReferenceStencilProperty()),
-                  textures_{device.getTexturesProperty()[0], device.getTexturesProperty()[1], device.getTexturesProperty()[2]},
+                  textures_{device.getTexturesProperty()[0], device.getTexturesProperty()[1], device.getTexturesProperty()[2], device.getTexturesProperty()[3]},
                   vertexBuffers_(device.GetVertexBuffers()), indices_(device.getIndicesProperty()), scissor_(device.getScissorRectangleProperty()),
                   viewport_(device.getViewportProperty())
             {
@@ -103,12 +104,12 @@ namespace cnaui::cna
                 device_.setBlendStateProperty(blend_);
                 device_.setDepthStencilStateProperty(depth_);
                 device_.setRasterizerStateProperty(rasterizer_);
-                for (int unit = 0; unit < 3; ++unit)
+                for (int unit = 0; unit < 4; ++unit)
                     device_.getSamplerStatesProperty()(unit, samplers_[static_cast<std::size_t>(unit)]);
                 device_.setBlendFactorProperty(blendFactor_);
                 device_.setMultiSampleMaskProperty(sampleMask_);
                 device_.setReferenceStencilProperty(stencil_);
-                for (int unit = 0; unit < 3; ++unit)
+                for (int unit = 0; unit < 4; ++unit)
                     device_.getTexturesProperty()(unit, textures_[static_cast<std::size_t>(unit)]);
                 device_.SetVertexBuffers(vertexBuffers_);
                 device_.setIndicesProperty(indices_);
@@ -123,11 +124,11 @@ namespace cnaui::cna
             BlendState blend_;
             DepthStencilState depth_;
             RasterizerState rasterizer_;
-            std::array<SamplerState, 3> samplers_; ///< the third holds the last map of a mesh
+            std::array<SamplerState, 4> samplers_; ///< the maps of a mesh take the first four
             Color blendFactor_;
             int sampleMask_;
             int stencil_;
-            std::array<Texture*, 3> textures_;
+            std::array<Texture*, 4> textures_;
             std::vector<VertexBufferBinding> vertexBuffers_;
             const IndexBuffer* indices_;
             Rectangle scissor_;
@@ -311,9 +312,9 @@ namespace cnaui::cna
             effect.SetUniformVec4(name("lampInner").c_str(), lamp.cosInner, 0, 0, 0);
         }
         int maps = 0;
-        const detail::TexturePtr* sources[] = {&draw.diffuseMap, &draw.specularMap, &draw.glowMap};
-        const char* samplers[] = {"diffuseMap", "specularMap", "glowMap"};
-        for (int unit = 0; unit < 3; ++unit)
+        const detail::TexturePtr* sources[] = {&draw.diffuseMap, &draw.specularMap, &draw.glowMap, &draw.bumpMap};
+        const char* samplers[] = {"diffuseMap", "specularMap", "glowMap", "bumpMap"};
+        for (int unit = 0; unit < 4; ++unit)
         {
             const detail::TexturePtr& source = *sources[unit];
             effect.SetUniformInt(samplers[unit], unit);
@@ -337,7 +338,7 @@ namespace cnaui::cna
         device_.setIndicesProperty(mesh.indices.get());
         device_.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, mesh.vertexCount, 0, mesh.triangleCount);
         device_.setRasterizerStateProperty(RasterizerState::CullNone);
-        for (int unit = 1; unit < 3; ++unit)
+        for (int unit = 1; unit < 4; ++unit)
             device_.getTexturesProperty()(unit, nullptr);
     }
 

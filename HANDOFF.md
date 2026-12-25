@@ -271,6 +271,16 @@ on the CPU, was replaced the same day). The order of the steps:
 4. `PhongMaterial` and the lights (`AmbientLight`, `PointLight`, `DirectionalLight`, `SpotLight`).
 5. Picking in 3D (`PickResult` with the point, the face and the texture coordinates).
 
+After an audit (2026-12-25), done and pushed: 3D views drawn into a render target of their own, so that the game's depth
+buffer stays (`acae78f`); parents' backgrounds and picking in their plane, picking between the clipping planes and
+`isOverNode()` picking as the scene does (`4c8bad5`); highlight passes gathered per shape (`a17754d`); light per pixel on
+the GPU with CNAUI's GLSL `ShaderEffect` where CNA's device executes GLSL, meshes uploaded once with equal corners shared
+([decision 19](docs/decisions/0019-light-on-the-device.md), `d7dde66`): `examples/many-shapes` and
+`tools/javafx-probes/ManyShapesBench.java` draw the same scene, on Mesa's llvmpipe CNAUI 20.5 / 6.0 and JavaFX 20.7 / 5.7
+frames per second with 400 / 1600 lit shapes; `SceneAntialiasing.BALANCED` and 3D types in FXML (`550dc43`); the bump map
+as measured (`BumpLab`). Open: shaders for the other dialects of CNA (WGSL, HLSL, SPIR-V), so far only GLSL; lines of
+`DrawMode.LINE` and 3D inside layers stay on the processor; instancing of equal meshes.
+
 What is known and what is not: CNA's public API has vertex and index buffers, `BasicEffect`, depth and rasterizer
 states and `RenderTarget2D`. `BasicEffect` has ambient light and three directional lights only, so point and spot
 lights and specular or bump maps need an approximation or a shader of their own, and whether CNA offers shaders in

@@ -172,7 +172,7 @@ namespace cnaui::scene::shape
         const paint::Color diffuse = material.getDiffuseColor().value_or(paint::Color::TRANSPARENT);
         const auto textureOf = [](const std::shared_ptr<image::Image>& image) { return image && image->texture() ? image->texture() : detail::TexturePtr(); };
         const detail::TexturePtr diffuseMap = textureOf(material.getDiffuseMap()), specularMap = textureOf(material.getSpecularMap()),
-                                 glowMap = textureOf(material.getSelfIlluminationMap());
+                                 glowMap = textureOf(material.getSelfIlluminationMap()), bumpMap = textureOf(material.getBumpMap());
         const detail::TexturePtr& texture = diffuseMap ? diffuseMap : white();
         // A highlight needs a specular colour or map; with only a map, the map is the colour.
         const std::optional<paint::Color> specular = material.getSpecularColor() ? material.getSpecularColor()
@@ -261,6 +261,7 @@ namespace cnaui::scene::shape
             draw.diffuseMap = diffuseMap;
             draw.specularMap = specularMap;
             draw.glowMap = glowMap;
+            draw.bumpMap = bumpMap;
             Vec ambient;
             for (const Lamp& lamp : lamps)
             {
@@ -407,9 +408,42 @@ namespace cnaui::scene::shape
             corner.z = static_cast<float>(farther.z);
             return corner;
         };
+        // The bump map, as JavaFX 21 reads it (BumpLab): a normal in the plane of the face, normalize(rgb / 255 * 2 - 1), whose x
+        // runs where u grows and y where v grows. Here it bends the normal of each corner of the divided faces, by the texel
+        // at the corner.
+        const bool bumped = bumpMap && bumpMap->width() > 0 && bumpMap->height() > 0;
+        const auto bend = [&](detail::MeshVertex v, const Vec& alongU, const Vec& alongV) {
+            const auto wrap = [](double c, int size) {
+                const int i = static_cast<int>(std::floor(c * size));
+                return ((i % size) + size) % size;
+            };
+            const detail::Pixel texel = bumpMap->pixels()[static_cast<std::size_t>(wrap(v.v, bumpMap->height())) * static_cast<std::size_t>(bumpMap->width()) +
+                                                          static_cast<std::size_t>(wrap(v.u, bumpMap->width()))];
+            const Vec bump{(texel & 255) / 255.0 * 2 - 1, ((texel >> 8) & 255) / 255.0 * 2 - 1, ((texel >> 16) & 255) / 255.0 * 2 - 1};
+            const Vec bent = alongU * bump.x + alongV * bump.y + Vec{v.nx, v.ny, v.nz} * bump.z;
+            if (bent.length() > 0)
+            {
+                const Vec n = bent.unit();
+                v.nx = static_cast<float>(n.x);
+                v.ny = static_cast<float>(n.y);
+                v.nz = static_cast<float>(n.z);
+            }
+            return v;
+        };
         for (std::size_t t = 0; t + 2 < triangles.size(); t += 3)
         {
-            const detail::MeshVertex &a = vertices[triangles[t]], &b = vertices[triangles[t + 1]], &c = vertices[triangles[t + 2]];
+            detail::MeshVertex a = vertices[triangles[t]], b = vertices[triangles[t + 1]], c = vertices[triangles[t + 2]];
+            Vec alongU, alongV;
+            if (bumped)
+            {
+                const Vec e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
+                const double du1 = b.u - a.u, dv1 = b.v - a.v, du2 = c.u - a.u, dv2 = c.v - a.v, det = du1 * dv2 - du2 * dv1;
+                if (det != 0)
+                {
+                    alongU = ((e1 * dv2 - e2 * dv1) * (1 / det)).unit();
+                    alongV = ((e2 * du1 - e1 * du2) * (1 / det)).unit();
+                }
+            }
             const Vec sa = transformed(target.toScene, {a.x, a.y, a.z}), sb = transformed(target.toScene, {b.x, b.y, b.z}), sc = transformed(target.toScene, {c.x, c.y, c.z});
             const Vec face = (sb - sa).cross(sc - sa);
             if (face.length() == 0)
@@ -429,8 +463,9 @@ namespace cnaui::scene::shape
             const auto inside = [&](double wb, double wc) {
                 const double wa = 1 - wb - wc;
                 const auto mix = [&](float va, float vb, float vc) { return static_cast<float>(wa * va + wb * vb + wc * vc); };
-                return detail::MeshVertex{mix(a.x, b.x, c.x),    mix(a.y, b.y, c.y),    mix(a.z, b.z, c.z), mix(a.nx, b.nx, c.nx),
-                                          mix(a.ny, b.ny, c.ny), mix(a.nz, b.nz, c.nz), mix(a.u, b.u, c.u), mix(a.v, b.v, c.v)};
+                const detail::MeshVertex v{mix(a.x, b.x, c.x),    mix(a.y, b.y, c.y),    mix(a.z, b.z, c.z), mix(a.nx, b.nx, c.nx),
+                                           mix(a.ny, b.ny, c.ny), mix(a.nz, b.nz, c.nz), mix(a.u, b.u, c.u), mix(a.v, b.v, c.v)};
+                return bumped && alongU.length() > 0 ? bend(v, alongU, alongV) : v;
             };
             // Divided so that light per corner comes close to JavaFX's light per pixel: about every 10 units; every
             // unit where a highlight is, which changes much faster; and as finely as the light between the corners
