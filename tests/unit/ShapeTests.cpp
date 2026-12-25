@@ -567,3 +567,61 @@ TEST(ShapeBounds, TurnedShapesHaveTheBoundsOfTheirTurnedOutlineLikeJavaFX)
     line.setRotate(30);
     EXPECT_TRUE(line.getBoundsInParent().isEmpty());
 }
+
+#include "CNAUI/scene/paint/LinearGradient.hpp"
+#include "CNAUI/scene/shape/ArcTo.hpp"
+#include "CNAUI/scene/shape/ClosePath.hpp"
+#include "CNAUI/scene/shape/HLineTo.hpp"
+#include "CNAUI/scene/shape/QuadCurveTo.hpp"
+#include "CNAUI/scene/shape/VLineTo.hpp"
+
+// Shapes, texts and the elements of paths are written as JavaFX 21 writes them (tools/javafx-probes/ShapeToStringLab).
+TEST(ShapeText, ShapesAreWrittenLikeJavaFX)
+{
+    EXPECT_EQ(Rectangle(1, 2, 30, 40).toString(), "Rectangle[x=1.0, y=2.0, width=30.0, height=40.0, fill=0x000000ff]");
+    Rectangle styled(1.5, 2.25, 30, 40);
+    styled.setId("box");
+    styled.getStyleClass().addAll("a", "b");
+    styled.setArcWidth(5);
+    styled.setArcHeight(6);
+    styled.setStroke(Color::RED);
+    styled.setStrokeWidth(3);
+    styled.setFill(cnaui::scene::paint::Paint());
+    EXPECT_EQ(styled.toString(), "Rectangle[id=box, x=1.5, y=2.25, width=30.0, height=40.0, fill=null, stroke=0xff0000ff, strokeWidth=3.0]");
+    EXPECT_EQ(Rectangle().toString(), "Rectangle[x=0.0, y=0.0, width=0.0, height=0.0, fill=0x000000ff]");
+    EXPECT_EQ(Circle(5, 6, 7).toString(), "Circle[centerX=5.0, centerY=6.0, radius=7.0, fill=0x000000ff]");
+    Circle stroked(5, Color::GREEN);
+    stroked.setStroke(Color::BLACK);
+    EXPECT_EQ(stroked.toString(), "Circle[centerX=0.0, centerY=0.0, radius=5.0, fill=0x008000ff, stroke=0x000000ff, strokeWidth=1.0]");
+    EXPECT_EQ(Ellipse(1, 2, 3, 4).toString(), "Ellipse[centerX=1.0, centerY=2.0, radiusX=3.0, radiusY=4.0, fill=0x000000ff]");
+    EXPECT_EQ(Line(1, 2, 3, 4).toString(), "Line[startX=1.0, startY=2.0, endX=3.0, endY=4.0, stroke=0x000000ff, strokeWidth=1.0]");
+    Arc arc(1, 2, 3, 4, 5, 6);
+    arc.setType(ArcType::ROUND);
+    EXPECT_EQ(arc.toString(), "Arc[centerX=1.0, centerY=2.0, radiusX=3.0, radiusY=4.0, startAngle=5.0, length=6.0, type=ROUND, fill=0x000000ff]");
+    EXPECT_EQ(Polygon(1, 2, 3, 4, 5, 6).toString(), "Polygon[points=[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], fill=0x000000ff]");
+    EXPECT_EQ(Polyline(1, 2, 3, 4).toString(), "Polyline[points=[1.0, 2.0, 3.0, 4.0], fill=null, stroke=0x000000ff, strokeWidth=1.0]");
+    EXPECT_EQ(Path(std::make_shared<MoveTo>(1, 2), std::make_shared<LineTo>(3, 4), std::make_shared<ClosePath>()).toString(),
+              "Path[elements=[MoveTo[x=1.0, y=2.0], LineTo[x=3.0, y=4.0], ClosePath], fill=null, fillRule=NON_ZERO, stroke=0x000000ff, strokeWidth=1.0]");
+    EXPECT_EQ(CubicCurve(1, 2, 3, 4, 5, 6, 7, 8).toString(),
+              "CubicCurve[startX=1.0, startY=2.0, controlX1=3.0, controlY1=4.0, controlX2=5.0, controlY2=6.0, endX=7.0, endY=8.0, fill=0x000000ff]");
+    EXPECT_EQ(QuadCurve(1, 2, 3, 4, 5, 6).toString(), "QuadCurve[startX=1.0, startY=2.0, controlX=3.0, controlY=4.0, endX=5.0, endY=6.0, fill=0x000000ff]");
+    SVGPath svg;
+    svg.setContent("M 0 0 L 1 1");
+    EXPECT_EQ(svg.toString(), "SVGPath[content=\"M 0 0 L 1 1\", fill=0x000000ff, fillRule=NON_ZERO]");
+    cnaui::scene::text::Text text(1, 2, "Hello");
+    text.setFont(cnaui::scene::text::Font::font("System", 13));
+    EXPECT_EQ(text.toString(), "Text[text=\"Hello\", x=1.0, y=2.0, alignment=LEFT, origin=BASELINE, boundsType=LOGICAL, font=Font[name=System Regular, family=System, "
+                               "style=Regular, size=13.0], fontSmoothingType=GRAY, fill=0x000000ff]");
+    text.setId("t");
+    text.setStroke(Color::RED);
+    EXPECT_EQ(text.toString(), "Text[id=t, text=\"Hello\", x=1.0, y=2.0, alignment=LEFT, origin=BASELINE, boundsType=LOGICAL, font=Font[name=System Regular, family=System, "
+                               "style=Regular, size=13.0], fontSmoothingType=GRAY, fill=0x000000ff, stroke=0xff0000ff, strokeWidth=1.0]");
+    // The elements of paths, with JavaFX's own names and spelling.
+    EXPECT_EQ(HLineTo(3).toString(), "HLineTo[x=3.0]");
+    EXPECT_EQ(VLineTo(4).toString(), "VLineTo[y=4.0]");
+    EXPECT_EQ(CubicCurveTo(1, 2, 3, 4, 5, 6).toString(), "CubicCurveTo[x=5.0, y=6.0, controlX1=1.0, controlY1=2.0, controlX2=3.0, controlY2=4.0]");
+    EXPECT_EQ(QuadCurveTo(1, 2, 3, 4).toString(), "CubicCurveTo[x=3.0, y=4.0, controlX=1.0, controlY=2.0]");
+    EXPECT_EQ(ArcTo(1, 2, 3, 4, 5, true, false).toString(), "ArcTo[x=4.0, y=5.0, radiusX=1.0, radiusY=2.0, xAxisRotation=3.0, lartArcFlag]");
+    EXPECT_EQ(ArcTo(1, 2, 3, 4, 5, true, true).toString(), "ArcTo[x=4.0, y=5.0, radiusX=1.0, radiusY=2.0, xAxisRotation=3.0, lartArcFlag, sweepFlag]");
+    EXPECT_EQ(ClosePath().toString(), "ClosePath");
+}

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <string>
+
 #include "CNAUI/scene/shape/Shape.hpp"
 
 namespace cnaui::scene::shape
@@ -12,6 +14,8 @@ namespace cnaui::scene::shape
         CNAUI_BOOL_PROPERTY(Absolute, absolute)
         /// @internal
         virtual void addTo(detail::Path2D& path) const = 0;
+        /// The element as JavaFX writes it, as MoveTo[x=1.0, y=2.0].
+        [[nodiscard]] virtual std::string toString() const = 0;
 
     protected:
         PathElement() = default;
@@ -32,6 +36,7 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, X, x)
         CNAUI_PROPERTY(double, Y, y)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, x, 0.0)
@@ -45,6 +50,7 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, X, x)
         CNAUI_PROPERTY(double, Y, y)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, x, 0.0)
@@ -57,6 +63,7 @@ namespace cnaui::scene::shape
         explicit HLineTo(double x) : HLineTo() { setX(x); }
         CNAUI_PROPERTY(double, X, x)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, x, 0.0)
@@ -68,6 +75,7 @@ namespace cnaui::scene::shape
         explicit VLineTo(double y) : VLineTo() { setY(y); }
         CNAUI_PROPERTY(double, Y, y)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, y, 0.0)
@@ -82,6 +90,7 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, X, x)
         CNAUI_PROPERTY(double, Y, y)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, controlX, 0.0)
@@ -104,6 +113,7 @@ namespace cnaui::scene::shape
         CNAUI_PROPERTY(double, X, x)
         CNAUI_PROPERTY(double, Y, y)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, controlX1, 0.0)
@@ -131,6 +141,7 @@ namespace cnaui::scene::shape
         CNAUI_BOOL_PROPERTY(LargeArcFlag, largeArcFlag)
         CNAUI_BOOL_PROPERTY(SweepFlag, sweepFlag)
         void addTo(detail::Path2D& path) const override;
+        [[nodiscard]] std::string toString() const override;
 
     private:
         CNAUI_PATH_FIELD(double, radiusX, 0.0)
@@ -145,6 +156,7 @@ namespace cnaui::scene::shape
     {
     public:
         void addTo(detail::Path2D& path) const override { path.close(); }
+        [[nodiscard]] std::string toString() const override { return "ClosePath"; }
     };
 #undef CNAUI_PATH_FIELD
 

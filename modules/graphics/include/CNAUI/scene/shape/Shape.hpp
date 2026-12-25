@@ -42,6 +42,9 @@ namespace cnaui::scene::shape
         [[nodiscard]] detail::Path2D clipOutline() const override { return path(); }
         [[nodiscard]] bool clipsSimply() const override;
         [[nodiscard]] std::string_view getTypeSelector() const override { return "Shape"; }
+        /// The shape as JavaFX writes it: its kind, id, figure, fill and stroke, as Rectangle[x=1.0, y=2.0, width=30.0,
+        /// height=40.0, fill=0x000000ff].
+        [[nodiscard]] std::string toString() const override;
 
     protected:
         explicit Shape(paint::Paint fill = paint::Color::BLACK, paint::Paint stroke = {});

@@ -5,19 +5,21 @@
 
 #include "../render/PathArea.hpp"
 #include "../render/PathRasterizer.hpp"
+#include "CNAUI/detail/EnumNames.hpp"
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/detail/render/SvgPath.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
 #include "CNAUI/scene/shape/CubicCurve.hpp"
 #include "CNAUI/scene/shape/Ellipse.hpp"
 #include "CNAUI/scene/shape/Line.hpp"
-#include "CNAUI/scene/text/Text.hpp"
 #include "CNAUI/scene/shape/Path.hpp"
 #include "CNAUI/scene/shape/Polygon.hpp"
 #include "CNAUI/scene/shape/Polyline.hpp"
 #include "CNAUI/scene/shape/QuadCurve.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/shape/SVGPath.hpp"
+#include "CNAUI/scene/text/Text.hpp"
 
 namespace cnaui::scene::shape
 {
@@ -417,5 +419,89 @@ namespace cnaui::scene::shape
         for (const auto& element : elements_)
             element->addTo(p);
         return p;
+    }
+
+    // ---- How JavaFX 21 writes shapes (tools/javafx-probes/ShapeToStringLab) --------------------------------------------
+
+    namespace
+    {
+        std::string number(double value) { return cnaui::detail::javaText(value); }
+        std::string pair(const char* x, double vx, const char* y, double vy) { return std::string(x) + "=" + number(vx) + ", " + y + "=" + number(vy); }
+    }
+
+    std::string MoveTo::toString() const { return "MoveTo[" + pair("x", getX(), "y", getY()) + "]"; }
+    std::string LineTo::toString() const { return "LineTo[" + pair("x", getX(), "y", getY()) + "]"; }
+    std::string HLineTo::toString() const { return "HLineTo[x=" + number(getX()) + "]"; }
+    std::string VLineTo::toString() const { return "VLineTo[y=" + number(getY()) + "]"; }
+    // JavaFX 21 names a QuadCurveTo CubicCurveTo here.
+    std::string QuadCurveTo::toString() const { return "CubicCurveTo[" + pair("x", getX(), "y", getY()) + ", " + pair("controlX", getControlX(), "controlY", getControlY()) + "]"; }
+    std::string CubicCurveTo::toString() const
+    {
+        return "CubicCurveTo[" + pair("x", getX(), "y", getY()) + ", " + pair("controlX1", getControlX1(), "controlY1", getControlY1()) + ", " +
+               pair("controlX2", getControlX2(), "controlY2", getControlY2()) + "]";
+    }
+    // As written by JavaFX 21, which spells the first flag so.
+    std::string ArcTo::toString() const
+    {
+        return "ArcTo[" + pair("x", getX(), "y", getY()) + ", " + pair("radiusX", getRadiusX(), "radiusY", getRadiusY()) + ", xAxisRotation=" + number(getXAxisRotation()) +
+               (isLargeArcFlag() ? ", lartArcFlag" : "") + (isSweepFlag() ? ", sweepFlag" : "") + "]";
+    }
+
+    std::string Shape::toString() const
+    {
+        std::string text = std::string(getTypeSelector()) + "[";
+        if (!getId().empty())
+            text += "id=" + getId() + ", ";
+        const auto points = [](const collections::ObservableList<double>& list) {
+            std::string result = "points=[";
+            for (int i = 0; i < list.size(); ++i)
+                result += (i > 0 ? ", " : "") + number(list.get(i));
+            return result + "], ";
+        };
+        if (const auto* r = dynamic_cast<const Rectangle*>(this))
+            text += pair("x", r->getX(), "y", r->getY()) + ", " + pair("width", r->getWidth(), "height", r->getHeight()) + ", ";
+        else if (const auto* c = dynamic_cast<const Circle*>(this))
+            text += pair("centerX", c->getCenterX(), "centerY", c->getCenterY()) + ", radius=" + number(c->getRadius()) + ", ";
+        else if (const auto* e = dynamic_cast<const Ellipse*>(this))
+            text += pair("centerX", e->getCenterX(), "centerY", e->getCenterY()) + ", " + pair("radiusX", e->getRadiusX(), "radiusY", e->getRadiusY()) + ", ";
+        else if (const auto* l = dynamic_cast<const Line*>(this))
+            text += pair("startX", l->getStartX(), "startY", l->getStartY()) + ", " + pair("endX", l->getEndX(), "endY", l->getEndY()) + ", ";
+        else if (const auto* a = dynamic_cast<const Arc*>(this))
+            text += pair("centerX", a->getCenterX(), "centerY", a->getCenterY()) + ", " + pair("radiusX", a->getRadiusX(), "radiusY", a->getRadiusY()) + ", " +
+                    pair("startAngle", a->getStartAngle(), "length", a->getLength()) + ", type=" + std::string(cnaui::detail::enumeratorNameOf(a->getType())) + ", ";
+        else if (const auto* g = dynamic_cast<const Polygon*>(this))
+            text += points(const_cast<Polygon*>(g)->getPoints());
+        else if (const auto* pl = dynamic_cast<const Polyline*>(this))
+            text += points(const_cast<Polyline*>(pl)->getPoints());
+        else if (const auto* cc = dynamic_cast<const CubicCurve*>(this))
+            text += pair("startX", cc->getStartX(), "startY", cc->getStartY()) + ", " + pair("controlX1", cc->getControlX1(), "controlY1", cc->getControlY1()) + ", " +
+                    pair("controlX2", cc->getControlX2(), "controlY2", cc->getControlY2()) + ", " + pair("endX", cc->getEndX(), "endY", cc->getEndY()) + ", ";
+        else if (const auto* q = dynamic_cast<const QuadCurve*>(this))
+            text += pair("startX", q->getStartX(), "startY", q->getStartY()) + ", " + pair("controlX", q->getControlX(), "controlY", q->getControlY()) + ", " +
+                    pair("endX", q->getEndX(), "endY", q->getEndY()) + ", ";
+        else if (const auto* path = dynamic_cast<const Path*>(this))
+        {
+            text += "elements=[";
+            auto& elements = const_cast<Path*>(path)->getElements();
+            for (int i = 0; i < elements.size(); ++i)
+                text += (i > 0 ? ", " : "") + (elements.get(i) ? elements.get(i)->toString() : std::string("null"));
+            text += "], ";
+        }
+        else if (const auto* svg = dynamic_cast<const SVGPath*>(this))
+            text += "content=\"" + svg->getContent() + "\", ";
+        else if (const auto* t = dynamic_cast<const text::Text*>(this))
+            text += "text=\"" + t->getText() + "\", " + pair("x", t->getX(), "y", t->getY()) + ", alignment=" + std::string(cnaui::detail::enumeratorNameOf(t->getTextAlignment())) +
+                    ", origin=" + std::string(cnaui::detail::enumeratorNameOf(t->getTextOrigin())) + ", boundsType=" + std::string(cnaui::detail::enumeratorNameOf(t->getBoundsType())) +
+                    ", font=" + t->getFont().toString() + ", fontSmoothingType=" + std::string(cnaui::detail::enumeratorNameOf(t->getFontSmoothingType())) + ", ";
+        // A line, which is never filled, does not tell its fill.
+        if (dynamic_cast<const Line*>(this) == nullptr)
+            text += "fill=" + getFill().toString();
+        else if (text.ends_with(", "))
+            text.resize(text.size() - 2);
+        if (dynamic_cast<const Path*>(this) != nullptr || dynamic_cast<const SVGPath*>(this) != nullptr)
+            text += ", fillRule=" + std::string(cnaui::detail::enumeratorNameOf(fillRule()));
+        if (!getStroke().isNull())
+            text += ", stroke=" + getStroke().toString() + ", strokeWidth=" + number(getStrokeWidth());
+        return text + "]";
     }
 }
