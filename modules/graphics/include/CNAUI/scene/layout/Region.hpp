@@ -130,12 +130,15 @@ namespace cnaui::scene::layout
     public:
         /// A region is a box of its own, whatever is in it.
         [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override { return Node::transformedBounds(matrix); }
+        /// @internal Its background and border.
+        void paintUnder(detail::Painter& painter) const override { paintBackground(painter); }
+        /// @internal Whether it has a background or a border.
+        [[nodiscard]] bool paintsItself() const override;
 
     protected:
         void childLayoutBoundsChanged() override { requestLayout(); }
         [[nodiscard]] std::optional<double> shadowCorner() const override;
         [[nodiscard]] bool paintsOverlapping() const override;
-        void paint(detail::Painter& painter) const override;
         void paintBackground(detail::Painter& painter) const;
 
         /// @name Sizes of children including their margin; -1 as other dimension means "any".

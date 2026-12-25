@@ -92,7 +92,7 @@ protected:
             std::string name(e.getEventType().getName());
             return name.starts_with("WINDOW_") ? name.substr(7) : name;
         };
-        kept.push_back(w.showingProperty().subscribe([out, tag](const bool&, const bool& now) { *out += tag + ".showing=" + (now ? "true" : "false") + " "; }));
+        kept.push_back(w.showingProperty().subscribe([out, tag](const bool&, const bool& value) { *out += tag + ".showing=" + (value ? "true" : "false") + " "; }));
         kept.push_back(w.addEventHandler(WindowEvent::ANY, [out, tag, kind, &w](WindowEvent& e) { *out += tag + ":" + kind(e) + "(showing " + (w.isShowing() ? "true" : "false") + ") "; }));
         kept.push_back(w.addEventFilter(WindowEvent::ANY, [out, tag, kind](WindowEvent& e) { *out += tag + ":filter-" + kind(e) + " "; }));
         w.setOnShowing([out, tag](WindowEvent&) { *out += tag + ".onShowing "; });

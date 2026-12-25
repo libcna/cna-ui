@@ -132,8 +132,8 @@ protected:
         const auto out = shared;
         kept.push_back(node->parentProperty().subscribe([out, name](Parent* const& a, Parent* const& b) { *out += name + ".parent " + id(a) + "->" + id(b) + " "; }));
         kept.push_back(node->sceneProperty().subscribe([out, name](Scene* const& a, Scene* const& b) { *out += name + ".scene " + (a ? "set" : "null") + "->" + (b ? "set" : "null") + " "; }));
-        kept.push_back(node->disabledProperty().subscribe([out, name](const bool&, const bool& now) { *out += name + ".disabled=" + truth(now) + " "; }));
-        kept.push_back(node->focusedProperty().subscribe([out, name](const bool&, const bool& now) { *out += name + ".focused=" + truth(now) + " "; }));
+        kept.push_back(node->disabledProperty().subscribe([out, name](const bool&, const bool& value) { *out += name + ".disabled=" + truth(value) + " "; }));
+        kept.push_back(node->focusedProperty().subscribe([out, name](const bool&, const bool& value) { *out += name + ".focused=" + truth(value) + " "; }));
         return node;
     }
     void step(const std::string& name, const std::function<void()>& action)

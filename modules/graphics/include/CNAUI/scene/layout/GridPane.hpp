@@ -151,7 +151,12 @@ namespace cnaui::scene::layout
         [[nodiscard]] double computePrefWidth(double height) const override;
         [[nodiscard]] double computePrefHeight(double width) const override;
         void layoutChildren() override;
-        void paint(detail::Painter& painter) const override;
+
+    public:
+        /// @internal Its grid lines.
+        void paintOver(detail::Painter& painter) const override;
+        /// @internal
+        [[nodiscard]] bool paintsItself() const override { return Pane::paintsItself() || isGridLinesVisible(); }
 
     private:
         struct Track

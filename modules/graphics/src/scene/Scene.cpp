@@ -299,7 +299,12 @@ namespace cnaui::scene
 
     bool Scene::isOverNode(Point2D p) const
     {
-        for (const Node* node = attachedRoot_->pick(p); node != nullptr; node = node->getParent())
+        // Picked as pick() picks, along rays where the scene is in space, so that what a game is told about the pointer
+        // is what the scene does with it (the audit of 2026-12-25).
+        const Node* hit = SpaceRenderer::picksInSpace(*attachedRoot_, getCamera().get(), depthBuffer_)
+                              ? SpaceRenderer::pick(*attachedRoot_, getCamera().get(), getWidth(), getHeight(), p).node
+                              : attachedRoot_->pick(p);
+        for (const Node* node = hit; node != nullptr; node = node->getParent())
             if (node->blocksMouse())
                 return true;
         return false;

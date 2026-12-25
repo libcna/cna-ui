@@ -53,10 +53,9 @@ namespace cnaui::scene
 
     namespace
     {
-        template <typename Context>
-        void drawFlat(const Node& node, const Matrix& toScene, Context& context, bool depth)
+        template <typename Context, typename Paint>
+        void drawFlat(const Bounds& bounds, const Matrix& toScene, Context& context, bool depth, const Paint& paint)
         {
-            const Bounds bounds = node.getBoundsInLocal();
             if (bounds.isEmpty() || toScene.determinant() == 0)
                 return;
             // As many pixels as the picture covers where it is largest, within limits.
@@ -83,7 +82,7 @@ namespace cnaui::scene
             const Bounds area = bounds.expanded(1 / scale); // room for smooth edges
             const int width = static_cast<int>(std::ceil(area.getWidth() * scale)), height = static_cast<int>(std::ceil(area.getHeight() * scale));
             const Matrix toImage = Matrix::scaling(scale, scale) * Matrix::translation(-area.getMinX(), -area.getMinY());
-            const auto picture = context.painter.paintImage(width, height, toImage, [&node](detail::Painter& p) { node.renderInPlace(p); });
+            const auto picture = context.painter.paintImage(width, height, toImage, paint);
             if (!picture)
                 return;
             const double right = area.getMinX() + width / scale, bottom = area.getMinY() + height / scale;
@@ -125,11 +124,18 @@ namespace cnaui::scene
         }
         const auto* parent = dynamic_cast<const Parent*>(&node);
         if (parent == nullptr || flat(node))
-            return drawFlat(node, toScene, context, depth);
+            return drawFlat(node.getBoundsInLocal(), toScene, context, depth, [&node](detail::Painter& p) { node.renderInPlace(p); });
         const detail::Painter::Scope scope(context.painter);
         context.painter.multiplyOpacity(node.getOpacity());
+        // Its own background and border lie in its plane under its children, as in JavaFX (the audit of 2026-12-25: a
+        // Pane with a blue background keeps it when a Box is added), and grid lines over them.
+        const bool own = parent->paintsItself();
+        if (own)
+            drawFlat(parent->getLayoutBounds(), toScene, context, depth, [parent](detail::Painter& p) { parent->paintUnder(p); });
         for (const Node* child : parent->paintOrder())
             visit(*child, toScene, context, depthTested);
+        if (own)
+            drawFlat(parent->getLayoutBounds(), toScene, context, depth, [parent](detail::Painter& p) { parent->paintOver(p); });
     }
 
     void SpaceRenderer::render(detail::Painter& painter, const Node& root, const Camera* camera, double width, double height, bool depthBuffer)
@@ -153,8 +159,24 @@ namespace cnaui::scene
         const Matrix toScene = toParentScene * node.getLocalToParentTransform();
         auto* parent = dynamic_cast<Parent*>(&node);
         auto* shape = dynamic_cast<shape::Shape3D*>(&node);
-        if (parent != nullptr && shape == nullptr && !flat(node))
+        // A parent with children in space is picked in its own plane where it paints itself (the audit of 2026-12-25:
+        // OpenJFX picks a Pane with a background where its Box is not), before its children, which win where as near.
+        const bool deep = parent != nullptr && shape == nullptr && !flat(node);
+        if (deep)
         {
+            if ((parent->paintsItself() || node.isPickOnBounds()) && toScene.determinant() != 0)
+            {
+                const Matrix toLocal = toScene.createInverse();
+                const geometry::Point3D o = toLocal.transform(ray.origin), d = toLocal.deltaTransform(ray.direction);
+                const double t = std::abs(d.getZ()) < 1e-12 ? -1 : -o.getZ() / d.getZ();
+                const geometry::Point3D local(o.getX() + d.getX() * t, o.getY() + d.getY() * t, 0);
+                if (t >= 0 && t <= 1 && node.Node::pickLocal(geometry::Point2D(local.getX(), local.getY())) == &node)
+                {
+                    const geometry::Point3D inScene = toScene.transform(local);
+                    if (const double distance = inScene.distance(ray.eye); distance <= best.distance)
+                        best = {&node, local, inScene, distance, -1, std::nullopt};
+                }
+            }
             for (Node* child : parent->paintOrder())
                 pickVisit(*child, toScene, ray, best, root);
             return;
@@ -169,9 +191,16 @@ namespace cnaui::scene
             if (distance <= best.distance)
                 best = {found, local, inScene, distance, face, texCoord};
         };
+        // The ray runs from the near clipping plane (0) to the far one (1): what lies beyond is not seen, nor picked,
+        // as in JavaFX (the audit of 2026-12-25: a Box beyond farClip leaves the Pane below it to be picked).
+        const auto seen = [&](geometry::Point3D local) {
+            const double along = (local.getX() - o.getX()) * d.getX() + (local.getY() - o.getY()) * d.getY() + (local.getZ() - o.getZ()) * d.getZ();
+            const double length = d.getX() * d.getX() + d.getY() * d.getY() + d.getZ() * d.getZ();
+            return length > 0 && along >= 0 && along <= length;
+        };
         if (shape != nullptr)
         {
-            if (const auto hit = shape->intersect(o, d))
+            if (const auto hit = shape->intersect(o, d); hit && seen(hit->point))
                 offer(shape, hit->point, toScene.transform(hit->point), hit->face, hit->texCoord);
             return;
         }
@@ -179,7 +208,7 @@ namespace cnaui::scene
         if (std::abs(d.getZ()) < 1e-12)
             return;
         const double t = -o.getZ() / d.getZ();
-        if (t < 0)
+        if (t < 0 || t > 1)
             return;
         const geometry::Point2D q(o.getX() + d.getX() * t, o.getY() + d.getY() * t);
         Node* found = node.pickLocal(q);

@@ -447,3 +447,22 @@ TEST_F(SceneRender, AViewIsDrawnInPlaceIntoATargetThatDiscardsItsContent)
     EXPECT_EQ(pixels[5 * 200 + 5].getBProperty(), 255);
     EXPECT_GT(pixels[75 * 200 + 100].getRProperty(), 150);
 }
+
+// The audit of 2026-12-25 (OpenJFX 21 there): a Pane with a blue background keeps it in a 3D scene when a Box is added,
+// drawn in its plane under the box.
+TEST_F(SceneRender, AParentKeepsItsBackgroundUnderShapesInSpace)
+{
+    auto box = std::make_shared<shape::Box>(60, 60, 60);
+    box->setTranslateX(100);
+    box->setTranslateY(75);
+    auto pane = std::make_shared<layout::Pane>(box);
+    pane->setBackground(layout::Background::fill(Color::BLUE));
+    Scene scene(pane, 200, 150, true);
+    scene.setCamera(std::make_shared<PerspectiveCamera>());
+    scene.pulse();
+    const auto picture = paint(200, 150, [&](cnaui::detail::Painter& painter) { scene.paint(painter); }, 1.0, false, true);
+    EXPECT_EQ(picture.blue(5, 5), 255); // the background, not the white fill of the scene
+    EXPECT_EQ(picture.red(5, 5), 0);
+    EXPECT_GT(picture.red(100, 75), 150); // the box, lit white from the eye, over it
+    EXPECT_GT(picture.green(100, 75), 150);
+}

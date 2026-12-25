@@ -436,9 +436,8 @@ namespace cnaui::scene::layout
         return {columnX_[column], rowY_[row], columnSize_[column], rowSize_[row]};
     }
 
-    void GridPane::paint(detail::Painter& painter) const
+    void GridPane::paintOver(detail::Painter& painter) const
     {
-        Pane::paint(painter);
         if (!isGridLinesVisible() || columnX_.empty() || rowY_.empty())
             return;
         const paint::Color color = paint::Color::web("#4a7fb5");

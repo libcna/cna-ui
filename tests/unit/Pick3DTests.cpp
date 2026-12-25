@@ -8,6 +8,7 @@
 
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/PerspectiveCamera.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/shape/Box.hpp"
 #include "CNAUI/scene/shape/Cylinder.hpp"
 #include "CNAUI/scene/shape/MeshView.hpp"
@@ -214,4 +215,57 @@ TEST_F(Picking3D, ACylinderLikeJavaFX)
     frame();
     for (const auto& c : end)
         check(c, "end at " + std::to_string(static_cast<int>(c.x)) + "," + std::to_string(static_cast<int>(c.y)));
+}
+
+// The audit of 2026-12-25 (OpenJFX 21 there): a box beyond the far clipping plane is neither seen nor picked, nor is a
+// rectangle there.
+TEST_F(Picking3D, NothingBeyondTheFarClippingPlaneIsPickedLikeJavaFX)
+{
+    auto box = std::make_shared<shape::Box>(100, 100, 100);
+    box->setId("box");
+    box->setTranslateX(200);
+    box->setTranslateY(200);
+    box->setTranslateZ(1000); // the eye is 746 in front of z 0
+    auto square = std::make_shared<shape::Rectangle>(250, 150, 100, 100);
+    square->setId("square");
+    square->setTranslateZ(1000);
+    showDeep(std::make_shared<Group>(box, square));
+    auto camera = std::make_shared<PerspectiveCamera>();
+    camera->setFarClip(1.5); // 1.5 times 746 from the eye: z 373
+    scene->setCamera(camera);
+    frame();
+    EXPECT_EQ(pressAt(200, 200).target, "scene");
+    EXPECT_EQ(pressAt(255, 200).target, "scene");
+    camera->setFarClip(100);
+    frame();
+    EXPECT_EQ(pressAt(200, 200).target, "box");
+    EXPECT_EQ(pressAt(255, 200).target, "square");
+}
+
+// The audit of 2026-12-25 (OpenJFX 21 there): a Pane with a background and a Box in space is picked where its box is not.
+TEST_F(Picking3D, AParentWithShapesInSpaceIsPickedOnItsBackgroundLikeJavaFX)
+{
+    auto box = std::make_shared<shape::Box>(100, 100, 100);
+    box->setId("box");
+    box->setTranslateX(200);
+    box->setTranslateY(200);
+    auto pane = std::make_shared<layout::Pane>(box);
+    pane->setId("pane");
+    pane->setBackground(layout::Background::fill(Color::BLUE));
+    showDeep(pane);
+    EXPECT_EQ(pressAt(200, 200).target, "box");
+    EXPECT_EQ(pressAt(50, 50).target, "pane");
+}
+
+// The audit of 2026-12-25: whether the pointer is over the user interface (what UiComponent::wantsMouse() asks) follows
+// the picking in space: a square brought nearer to the eye covers more of the window, and covers it for both.
+TEST_F(Picking3D, WhatIsPickedInSpaceIsOverTheSceneForTheGame)
+{
+    auto square = std::make_shared<shape::Rectangle>(150, 150, 100, 100);
+    square->setTranslateZ(-300); // seen 1.67 times as large around the middle of the window
+    showDeep(std::make_shared<Group>(square));
+    EXPECT_EQ(scene->pickNode(Point2D(130, 200)), square.get());
+    EXPECT_TRUE(scene->isOverNode(Point2D(130, 200)));
+    EXPECT_FALSE(scene->isOverNode(Point2D(100, 200)));
+    EXPECT_EQ(scene->pickNode(Point2D(100, 200)), nullptr);
 }

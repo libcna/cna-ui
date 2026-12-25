@@ -73,6 +73,12 @@ namespace cnaui::scene
         [[nodiscard]] Bounds transformedBounds(const transform::Matrix& matrix) const override;
         /// @internal The SubScene whose root this is; nullptr for any other parent.
         [[nodiscard]] Node* getSubSceneHost() const { return subSceneHost_; }
+        /// @internal What the parent paints itself under its children (a region its background and border).
+        virtual void paintUnder(detail::Painter& painter) const { (void)painter; }
+        /// @internal What the parent paints itself over its children (the grid lines of a grid pane).
+        virtual void paintOver(detail::Painter& painter) const { (void)painter; }
+        /// @internal Whether paintUnder() or paintOver() paints anything.
+        [[nodiscard]] virtual bool paintsItself() const { return false; }
 
     protected:
         [[nodiscard]] Bounds childBounds() const;
@@ -82,7 +88,12 @@ namespace cnaui::scene
         /// Called when a child changed its size by itself.
         virtual void childLayoutBoundsChanged() { requestLayout(); }
 
-        void paint(detail::Painter& painter) const override { paintChildren(painter); }
+        void paint(detail::Painter& painter) const override
+        {
+            paintUnder(painter);
+            paintChildren(painter);
+            paintOver(painter);
+        }
         void paintChildren(detail::Painter& painter) const;
         [[nodiscard]] bool paintsOverlapping() const override;
         void setSceneInternal(Scene* scene) override;

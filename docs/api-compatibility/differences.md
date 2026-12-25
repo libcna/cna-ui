@@ -129,11 +129,13 @@ page describes what is different although the name is the same.
   `PerspectiveCamera` or a depth buffer is drawn through them where JavaFX draws (`tests/unit/ProjectionTests.cpp`: within a pixel, two
   close to the eye; `tests/render/SceneRenderTests.cpp` on the graphics device): what lies in one plane, and a node with an effect or a
   clip, is painted into a picture by the processor and drawn in space by the device; what is transparent in it hides nothing, as in
-  JavaFX. Blend modes of the parents that are gone through are left out. Without a perspective camera or a depth buffer a scene is drawn
+  JavaFX. A parent with children in space has its background and border in its own plane under them, and is picked there
+  (`AParentKeepsItsBackgroundUnderShapesInSpace`, `AParentWithShapesInSpaceIsPickedOnItsBackgroundLikeJavaFX`). Blend modes of the parents that are gone through are left out. Without a perspective camera or a depth buffer a scene is drawn
   flat, also what JavaFX leaves out for being farther than half the larger side of the scene. A turned `SubScene` cuts its content to
   the box around it. A scene drawn through a camera or with anything out of its plane is picked along rays as JavaFX's
-  is (`tests/unit/Pick3DTests.cpp`): the nearest node, its point, distance, face and texture coordinates, and the event at the point
-  it meets; inside such a `SubScene` the node is picked through its camera, but the coordinates of the event are those of a flat
+  is (`tests/unit/Pick3DTests.cpp`): the nearest node between the clipping planes of the camera, its point, distance, face and texture
+  coordinates, and the event at the point it meets; `isOverNode()`, which an embedding game asks through `UiComponent::wantsMouse()`,
+  picks the same way; inside such a `SubScene` the node is picked through its camera, but the coordinates of the event are those of a flat
   pick, and touch points are flat everywhere. A `SubScene` has no `userAgentStylesheet` of its own, and
   selectors of descendants do not reach from outside into it.
 - **3D shapes** (`Box`, `Sphere`, `Cylinder`, `MeshView` with a `TriangleMesh`) have the values, bounds, divisions, texture coordinates,

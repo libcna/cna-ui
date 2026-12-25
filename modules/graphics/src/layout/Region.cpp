@@ -1003,9 +1003,5 @@ namespace cnaui::scene::layout
             paintBorderImage(painter, image, w, h);
     }
 
-    void Region::paint(detail::Painter& painter) const
-    {
-        paintBackground(painter);
-        paintChildren(painter);
-    }
+    bool Region::paintsItself() const { return !getBackground().isEmpty() || !getBorder().isEmpty(); }
 }

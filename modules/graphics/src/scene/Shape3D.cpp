@@ -193,7 +193,7 @@ namespace cnaui::scene::shape
         };
         std::vector<Lamp> lamps;
         if (target.lights == nullptr || target.lights->empty())
-            lamps.push_back({Lamp::Point, {1, 1, 1}, eye});
+            lamps.push_back({Lamp::Point, {1, 1, 1}, eye, {}});
         else
         {
             int others = 0;
@@ -264,7 +264,7 @@ namespace cnaui::scene::shape
         const auto terms = [&](const detail::MeshVertex& v) {
             const Vec p = transformed(target.toScene, {v.x, v.y, v.z}), n = turnNormal(Vec{v.nx, v.ny, v.nz});
             const Vec toEye = (eye - p).unit();
-            const double power = powerAt(v);
+            const double shininess = powerAt(v);
             Terms t;
             for (const Lamp& lamp : lamps)
             {
@@ -300,7 +300,7 @@ namespace cnaui::scene::shape
                 if (specular)
                 {
                     const Vec reflected = n * (2 * lambert) - toLight;
-                    t.shine = t.shine + lamp.color * (strength * std::pow(std::max(0.0, reflected.dot(toEye)), power));
+                    t.shine = t.shine + lamp.color * (strength * std::pow(std::max(0.0, reflected.dot(toEye)), shininess));
                 }
             }
             return t;
@@ -376,9 +376,9 @@ namespace cnaui::scene::shape
             // unit where a highlight is, which changes much faster; and as finely as the light between the corners
             // strays from a straight line (the cone of a spot light), which shrinks with the square of the division.
             const std::array<Terms, 3> corners{terms(a), terms(b), terms(c)};
-            const auto value = [](const Terms& t, int k) {
-                const double d = k == 0 ? t.diffuse.x : k == 1 ? t.diffuse.y : k == 2 ? t.diffuse.z : 0;
-                const double h = k == 0 ? t.shine.x : k == 1 ? t.shine.y : k == 2 ? t.shine.z : 0;
+            const auto value = [](const Terms& lit, int k) {
+                const double d = k == 0 ? lit.diffuse.x : k == 1 ? lit.diffuse.y : k == 2 ? lit.diffuse.z : 0;
+                const double h = k == 0 ? lit.shine.x : k == 1 ? lit.shine.y : k == 2 ? lit.shine.z : 0;
                 return std::min(1.0, d) + std::min(1.0, h);
             };
             bool highlighted = false;
@@ -391,8 +391,8 @@ namespace cnaui::scene::shape
                 for (int k = 0; k < 3; ++k)
                     strays = std::max(strays, std::abs(value(middle, k) - (wa * value(corners[0], k) + wb * value(corners[1], k) + wc * value(corners[2], k))));
             }
-            for (const Terms& t : corners)
-                highlighted = highlighted || highlightOf(t) > 0.01;
+            for (const Terms& corner : corners)
+                highlighted = highlighted || highlightOf(corner) > 0.01;
             const double longest = std::max({(sb - sa).length(), (sc - sb).length(), (sa - sc).length()});
             int parts = std::clamp(static_cast<int>(std::ceil(longest / 10)), 1, 12);
             parts = std::max(parts, std::min(32, static_cast<int>(std::ceil(std::sqrt(strays * 510)))));
