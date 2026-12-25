@@ -94,7 +94,8 @@ TEST_F(ChartTest, AutomaticRangesAreThoseOfJavaFX)
     }
 }
 
-TEST_F(ChartTest, AFixedRangeHasTicksAtMultiplesOfTheUnitAndAtItsEnds)
+// tools/javafx-probes/AxisMinorLab: the marks start at the lower bound, the upper bound is the last.
+TEST_F(ChartTest, AFixedRangeHasTicksFromItsLowerBoundAndAtItsEndLikeJavaFX)
 {
     NumberAxis a(3, 21, 5);
     EXPECT_FALSE(a.isAutoRanging());
@@ -103,7 +104,7 @@ TEST_F(ChartTest, AFixedRangeHasTicksAtMultiplesOfTheUnitAndAtItsEnds)
     std::vector<double> values;
     for (const auto& mark : a.getTickMarks())
         values.push_back(mark.getValue());
-    EXPECT_EQ(values, (std::vector<double>{3, 5, 10, 15, 20, 21}));
+    EXPECT_EQ(values, (std::vector<double>{3, 8, 13, 18, 21}));
     EXPECT_DOUBLE_EQ(a.getDisplayPosition(12), 90);
     EXPECT_DOUBLE_EQ(a.getValueForDisplay(90), 12);
     EXPECT_TRUE(std::isnan(a.getZeroPosition()));
@@ -657,4 +658,54 @@ TEST_F(ChartTest, PiesLikeJavaFX)
         if (const auto* text = dynamic_cast<const scene::text::Text*>(node.get()))
             places += std::format("{}@{:.2f} ", text->getText(), text->getLayoutX());
     EXPECT_EQ(places, "L0@276.25 L1@107.49 L2@351.39 L3@384.88 L4@417.74 ");
+}
+
+// tools/javafx-probes/AxisFromLowerLab, AxisEndLab and AxisMinorLab: the marks start at the lower bound and add the unit.
+TEST_F(ChartTest, MarksCountFromTheLowerBoundLikeJavaFX)
+{
+    const auto values = [](NumberAxis& a) {
+        std::vector<double> seen;
+        for (const auto& mark : a.getTickMarks())
+            seen.push_back(mark.getValue());
+        return seen;
+    };
+    const auto minorMarks = [](NumberAxis& a) {
+        for (const auto& node : a.getChildrenUnmodifiable())
+            if (auto* path = dynamic_cast<scene::shape::Path*>(node.get()); path && path->getStyleClass().contains("axis-minor-tick-mark"))
+                return static_cast<std::size_t>(path->getElements().size()) / 2;
+        return std::size_t{0};
+    };
+    struct Case
+    {
+        double lower, upper, unit;
+        int minorCount;
+        std::vector<double> marks;
+        std::size_t minors; ///< as many as JavaFX draws (AxisMinorLab, AxisMinor2Lab)
+    };
+    const Case cases[] = {
+        {10, 200, 25, 5, {10, 35, 60, 85, 110, 135, 160, 185, 200}, 30},
+        {0.2, 2.0, 0.2, 4, {0.2, 0.4, 0.6000000000000001, 0.8, 1.0, 1.2, 1.4, 1.5999999999999999, 1.7999999999999998, 2.0}, 28},
+        {-7, 13, 5, 5, {-7, -2, 3, 8, 13}, 16},
+        {0, 100, 30, 3, {0, 30, 60, 90, 100}, 6},
+        {0, 1.0, 0.1, 4, {0, 0.1, 0.2, 0.30000000000000004, 0.4, 0.5, 0.6, 0.7, 0.7999999999999999, 0.8999999999999999, 1.0}, 31},
+        {0, 1.0, 0.1, 2, {0, 0.1, 0.2, 0.30000000000000004, 0.4, 0.5, 0.6, 0.7, 0.7999999999999999, 0.8999999999999999, 1.0}, 11},
+        {0.2, 2.0, 0.2, 2, {0.2, 0.4, 0.6000000000000001, 0.8, 1.0, 1.2, 1.4, 1.5999999999999999, 1.7999999999999998, 2.0}, 10},
+        {0.3, 3.0, 0.3, 3, {0.3, 0.6, 0.8999999999999999, 1.2, 1.5, 1.8, 2.1, 2.4, 2.6999999999999997, 3.0}, 18},
+        {0.1, 1.1, 0.1, 4, {0.1, 0.2, 0.30000000000000004, 0.4, 0.5, 0.6, 0.7, 0.7999999999999999, 0.8999999999999999, 0.9999999999999999, 1.1}, 999},
+        {0.7, 7.0, 0.7, 1, {0.7, 1.4, 2.0999999999999996, 2.8, 3.5, 4.2, 4.9, 5.6000000000000005, 6.300000000000001, 7.0}, 999},
+        {1, 2, 0.4, 4, {1, 1.4, 1.7999999999999998, 2}, 7},
+        {0, 1 + 1e-12, 0.25, 5, {0, 0.25, 0.5, 0.75, 1.0, 1 + 1e-12}, 999}, // JavaFX 16: it leaves out 0.49999999999999994
+    };
+    for (const auto& c : cases)
+    {
+        NumberAxis a(c.lower, c.upper, c.unit);
+        a.setMinorTickCount(c.minorCount);
+        a.resize(500, 30);
+        a.layout();
+        EXPECT_EQ(values(a), c.marks) << c.lower << ".." << c.upper;
+        if (c.minors != 999) // 999: not counted in JavaFX, or one sum short of a major mark by a rounding error
+        {
+            EXPECT_EQ(minorMarks(a), c.minors) << c.lower << ".." << c.upper;
+        }
+    }
 }

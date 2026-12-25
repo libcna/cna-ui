@@ -91,7 +91,7 @@ TEST_F(Tables, PrefWidthOfTheColumnsLikeJavaFX)
 {
     // JavaFX 21 (tools/javafx-probes/TablePrefWidthLab): a table wants the preferred widths of its visible columns
     // and its insets, but at least 247.21 (400 times the golden ratio), whatever the rows make of the columns.
-    const auto table = [](int count, double width, int hidden = -1) {
+    const auto makeTable = [](int count, double width, int hidden = -1) {
         auto t = std::make_shared<TableView<std::string>>();
         for (int i = 0; i < count; ++i)
         {
@@ -102,7 +102,7 @@ TEST_F(Tables, PrefWidthOfTheColumnsLikeJavaFX)
         }
         return t;
     };
-    auto four = table(4, 80), five = table(5, 80), three = table(3, 80), wide = table(2, 150), small = table(6, 40), hiding = table(5, 80, 0);
+    auto four = makeTable(4, 80), five = makeTable(5, 80), three = makeTable(3, 80), wide = makeTable(2, 150), small = makeTable(6, 40), hiding = makeTable(5, 80, 0);
     auto tree = std::make_shared<TreeTableView<std::string>>();
     for (int i = 0; i < 5; ++i)
         tree->getColumns().add(std::make_shared<TreeTableColumn<std::string, std::string>>("t" + std::to_string(i)));
@@ -567,15 +567,15 @@ TEST_F(Tables, RowsAreAsHighAsInJavaFX)
         all.emplace_back(std::string("tree table font ") + font, made);
     }
     auto box = std::make_shared<VBox>();
-    for (const auto& [name, control] : all)
+    for (const auto& [title, control] : all)
         box->getChildren().add(control);
     box->getStylesheets().add("data:text/css," + css);
     show(box, 400, 2000);
     frame();
     std::string log;
-    for (const auto& [name, control] : all)
+    for (const auto& [title, control] : all)
     {
-        log += name + ":";
+        log += title + ":";
         for (const char* part : {".table-row-cell", ".tree-table-row-cell", ".table-cell", ".tree-table-cell"})
             for (const auto& node : control->lookupAll(part))
                 if (const auto cell = std::dynamic_pointer_cast<CellBase>(node); cell && cell->getIndex() == 0 && !cell->isEmpty())

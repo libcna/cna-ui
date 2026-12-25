@@ -159,7 +159,11 @@ page describes what is different although the name is the same.
   the axis, every n-th; otherwise all but the second and the last but one where they come within 3 of their neighbour at the
   end; a tick that falls beyond an end by rounding has no mark and no label. Its marks are paths half a unit off the pixels
   and the line along a chart's axis is its border (`SliderMarksLab`); a range the axis did not find itself writes numbers
-  without zeros at their end (`AxisFormatLab`). Different: the baseline of a slider with ticks is 2 higher than JavaFX's
+  without zeros at their end (`AxisFormatLab`). The marks start at the lower bound and add the unit while below the upper
+  bound, which comes last (10, 35, ... 185, 200), and the minor marks add their unit from each mark to the next
+  (`AxisFromLowerLab`, `AxisEndLab`, `AxisMinorLab`, `AxisMinor2Lab`). Cells show `double` and `float` items as Java writes
+  them ("50.0", "1.0E7"). Different: where a sum of minor units misses the next mark by a rounding error, JavaFX sometimes
+  leaves that minor mark out (with five minor marks a unit, not with four) and CNAUI draws it under the mark; the baseline of a slider with ticks is 2 higher than JavaFX's
   (28 against 30 with DejaVu Sans of 13), where JavaFX takes it from the empty name of the axis; tick labels on an exact
   tie in their fourth decimal are rounded up, where JavaFX rounds them to even.
 - **Layout of charts.** Title, legend, plot, axes and the names of the axes stand where JavaFX 21 puts them

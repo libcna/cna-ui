@@ -508,6 +508,24 @@ TEST_F(Lists, EnumeratorsShowTheirNamesLikeJavaFX)
     EXPECT_EQ(cnaui::detail::itemText(static_cast<Policy>(200)), "200");
 }
 
+// tools/javafx-probes/AxisFromLowerLab: cells show Double and Float items as Java writes them.
+TEST_F(Lists, NumbersAreWrittenLikeJava)
+{
+    auto doubles = std::make_shared<ListView<double>>(FXCollections::observableArrayList<double>(50.0, 0.1, 1e7, 1.5e-4, -0.0));
+    auto floats = std::make_shared<ListView<float>>(FXCollections::observableArrayList<float>(50.0F, 0.1F, 1e7F));
+    show(std::make_shared<VBox>(doubles, floats));
+    const auto texts = [](auto& view) {
+        std::vector<std::string> seen;
+        for (const auto& node : view->lookupAll(".list-cell"))
+            if (const auto* cell = dynamic_cast<const Labeled*>(node.get()); cell && !cell->getText().empty())
+                seen.push_back(cell->getText());
+        return seen;
+    };
+    EXPECT_EQ(texts(doubles), (std::vector<std::string>{"50.0", "0.1", "1.0E7", "1.5E-4", "-0.0"}));
+    EXPECT_EQ(texts(floats), (std::vector<std::string>{"50.0", "0.1", "1.0E7"}));
+    EXPECT_EQ(cnaui::detail::itemText(42), "42");
+}
+
 TEST(ChoiceBoxes, ShowingEvents)
 {
     cnaui::scene::control::ChoiceBox<std::string> box;

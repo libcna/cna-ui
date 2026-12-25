@@ -298,23 +298,37 @@ namespace cnaui::scene::chart
     std::vector<double> NumberAxis::calculateTickValues(double, const std::any& range) const
     {
         const auto& [lower, upper, unit] = std::any_cast<const Range&>(range);
-        std::vector<double> result{lower};
+        // JavaFX 21 (tools/javafx-probes/AxisFromLowerLab, AxisEndLab, AxisMinor2Lab): the marks start at the lower bound,
+        // also one that is no multiple of the unit (10, 35, 60, ... 185, 200), the unit added again and again (0.2, 0.4,
+        // 0.6000000000000001), while below the upper bound, which comes last. A sum that misses the upper bound by a
+        // rounding error (2.9999999999999996 of 0.3 to 3 by 0.3) is left out; one that misses it by 1e-12 of a unit of 0.25
+        // is not.
+        std::vector<double> result;
         if (unit > 0 && upper > lower && (upper - lower) / unit <= 2000)
-            for (double i = std::floor(lower / unit + 1e-9) + 1; i * unit < upper - unit * 1e-6; ++i)
-                result.push_back(i * unit);
+        {
+            for (double value = lower; value < upper && upper - value > unit * 1e-12; value += unit)
+                result.push_back(value);
+        }
+        else
+            result.push_back(lower);
         if (upper > lower)
             result.push_back(upper);
         return result;
     }
     std::vector<double> NumberAxis::calculateMinorTickMarks() const
     {
+        // JavaFX 21 (tools/javafx-probes/AxisMinorLab, AxisMinor2Lab): from each major mark the minor unit is added again
+        // and again while the next major mark is not reached, also in the last stretch to the upper bound. (Where such a sum
+        // misses the next major mark by a rounding error, JavaFX sometimes leaves it out: 0.39999999999999997 of 0.2 to 2 by
+        // 0.2 with five minor marks a unit, though not with four.)
         std::vector<double> result;
         const double lower = getLowerBound(), upper = getUpperBound(), unit = getTickUnit(), step = unit / std::max(1, getMinorTickCount());
-        if (unit <= 0 || (upper - lower) / step > 10000)
+        if (unit <= 0 || upper <= lower || (upper - lower) / step > 10000)
             return result;
-        for (double i = std::ceil(lower / step - 1e-9); i * step < upper; ++i)
-            if (std::fmod(std::abs(i), getMinorTickCount()) != 0)
-                result.push_back(i * step);
+        const auto majors = calculateTickValues(axisLength(), getRange());
+        for (std::size_t k = 0; k + 1 < majors.size(); ++k)
+            for (double value = majors[k] + step; value < majors[k + 1]; value += step)
+                result.push_back(value);
         return result;
     }
 

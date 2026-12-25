@@ -904,7 +904,7 @@ TEST_F(SelectionLikeJavaFX, Tabs)
         kept.push_back(m.selectedItemProperty().subscribe([log, name](const std::shared_ptr<Tab>& a, const std::shared_ptr<Tab>& b) { *log += "item " + name(a) + "->" + name(b) + " "; }));
         for (const auto& t : {t1, t2, t3})
         {
-            kept.push_back(t->selectedProperty().subscribe([log, raw = t.get()](const bool&, const bool& now) { *log += raw->getText() + (now ? " selected " : " unselected "); }));
+            kept.push_back(t->selectedProperty().subscribe([log, raw = t.get()](const bool&, const bool& selected) { *log += raw->getText() + (selected ? " selected " : " unselected "); }));
             t->setOnSelectionChanged([log, raw = t.get()](cnaui::event::Event&) { *log += raw->getText() + " event "; });
             t->setOnClosed([log, raw = t.get()](cnaui::event::Event&) { *log += raw->getText() + " closed "; });
         }
@@ -945,7 +945,7 @@ TEST_F(SelectionLikeJavaFX, Toggles)
         kept.push_back(group->selectedToggleProperty().subscribe([log, name](Toggle* const& a, Toggle* const& b) { *log += "toggle " + name(a) + "->" + name(b) + " "; }));
         for (const std::shared_ptr<ToggleButton>& t : {std::static_pointer_cast<ToggleButton>(r1), std::static_pointer_cast<ToggleButton>(r2), b3})
         {
-            kept.push_back(t->selectedProperty().subscribe([log, raw = t.get()](const bool&, const bool& now) { *log += raw->getText() + (now ? " on " : " off "); }));
+            kept.push_back(t->selectedProperty().subscribe([log, raw = t.get()](const bool&, const bool& selected) { *log += raw->getText() + (selected ? " on " : " off "); }));
             t->setOnAction([log, raw = t.get()] { *log += raw->getText() + " action "; });
         }
         steps.step("r1 selected before the group", [&] { r1->setSelected(true); });

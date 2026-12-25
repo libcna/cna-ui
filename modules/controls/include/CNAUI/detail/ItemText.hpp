@@ -7,10 +7,11 @@
 #include <type_traits>
 
 #include "CNAUI/detail/EnumNames.hpp"
+#include "CNAUI/detail/JavaFormat.hpp"
 
 namespace cnaui::detail
 {
-    /// What controls show for an item of any type: text as it is, numbers, the name of an enumerator, the result of a
+    /// What controls show for an item of any type: text as it is, numbers (as Java writes them), the name of an enumerator, the result of a
     /// toString() method (also behind a pointer) or of operator<<. Other types are shown empty,
     /// so the application needs a cell factory or a converter for them.
     template <typename T>
@@ -20,6 +21,8 @@ namespace cnaui::detail
             return item;
         else if constexpr (std::is_same_v<T, bool>)
             return item ? "true" : "false";
+        else if constexpr (std::is_floating_point_v<T>)
+            return javaText(item); // as Java's Double.toString(): "50.0", "1.0E7"
         else if constexpr (std::is_arithmetic_v<T>)
             return std::format("{}", item);
         else if constexpr (std::is_enum_v<T>)
