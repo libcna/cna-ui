@@ -442,7 +442,7 @@ namespace cnaui::scene::control
 .default-color5 { -fx-chart-color: CHART_COLOR_6; }
 .default-color6 { -fx-chart-color: CHART_COLOR_7; }
 .default-color7 { -fx-chart-color: CHART_COLOR_8; }
-.chart-title { -fx-font-size: 1.4em; }
+.chart-title { -fx-font-size: 1.4em; -fx-alignment: center; }
 .chart-content { -fx-padding: 10; }
 .chart-legend { -fx-padding: 6; -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
 .chart-legend-item { -fx-graphic-text-gap: 4; }

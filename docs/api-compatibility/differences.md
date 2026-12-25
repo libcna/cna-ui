@@ -164,7 +164,9 @@ page describes what is different although the name is the same.
   (`ChartLayoutLab`, `ChartLayout2Lab`): the title as wide (at a side as high) as the chart, the legend a tile pane of
   tiles as large as its largest item with as many in a row as fit, the axes with their sizes rounded up and the plot a unit
   larger than what they leave, the name of an axis along its whole length at its far edge. Legend symbols have the size
-  of their kind of chart (`LegendSymbolLab`). The colours are CNAUI's own (decision 10).
+  of their kind of chart (`LegendSymbolLab`). A pie fills the smaller side of its space less, for the names, their font
+  size and the upward part of the line of the name that points highest up; a name stands 6 from the end of its line, which
+  ends in a ring of 2 (`PieLayoutLab`, `PieRadiusLab`). The colours are CNAUI's own (decision 10).
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
   at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
   the first, where JavaFX leaves it among the children of both.

@@ -467,7 +467,7 @@ namespace cnaui::scene::chart
                 item.node_.store(std::make_shared<Slice>());
                 item.label_ = std::make_shared<text::Text>();
                 item.label_->getStyleClass().add("chart-pie-label");
-                item.label_->setTextOrigin(geometry::VPos::TOP);
+                item.label_->setTextOrigin(geometry::VPos::BASELINE); // as in JavaFX 21 (tools/javafx-probes/PieLayoutLab)
                 item.label_->setMouseTransparent(true);
             }
             const std::vector<std::string> classes{"chart-pie", "data" + std::to_string(i), "default-color" + std::to_string(i % 8)};
@@ -493,17 +493,24 @@ namespace cnaui::scene::chart
     void PieChart::layoutChartChildren(double top, double left, double width, double height)
     {
         synchronize();
-        double total = 0, labelWidth = 0, labelHeight = 0;
+        double total = 0, fontSize = 0;
         for (const auto& item : shown_)
         {
             total += std::max(0.0, item->getPieValue());
-            const auto box = item->label_->getLayoutBounds();
-            labelWidth = std::max(labelWidth, box.getWidth());
-            labelHeight = std::max(labelHeight, box.getHeight());
+            fontSize = std::max(fontSize, item->label_->getFont().getSize());
         }
-        constexpr double gap = 4;
+        const auto turn = [&](const auto& item) { return (isClockwise() ? -360 : 360) * (total > 0 ? std::max(0.0, item->getPieValue()) / total : 0); };
+        // As in JavaFX 21 (tools/javafx-probes/PieLayoutLab, PieRadiusLab): the pie fills the smaller side of the space,
+        // less, for the names, their font size and the upward part of the line of the name that points highest up.
         const double x = left + width / 2, y = top + height / 2, line = getLabelLineLength();
-        const double bare = std::min(width, height) / 2, labelled = std::min(width / 2 - labelWidth - line - gap, height / 2 - labelHeight / 2 - line - gap);
+        double highest = 0;
+        for (double angle = getStartAngle(); const auto& item : shown_)
+        {
+            const double extent = turn(item), middle = (angle + extent / 2) * std::numbers::pi / 180;
+            angle += extent;
+            highest = std::max(highest, std::sin(middle));
+        }
+        const double bare = std::min(width, height) / 2, labelled = bare - fontSize - line * highest;
         // Without enough space for the names there are none.
         const bool labels = getLabelsVisible() && labelled > 25;
         const double radius = std::max(0.0, labels ? labelled : bare);
@@ -513,13 +520,15 @@ namespace cnaui::scene::chart
         bool lastRight = false;
         for (const auto& item : shown_)
         {
-            const double extent = (isClockwise() ? -360 : 360) * (total > 0 ? std::max(0.0, item->getPieValue()) / total : 0);
+            const double extent = turn(item);
             static_cast<Slice&>(*item->node_.get()).place(x, y, radius, angle, extent);
-            const double middle = (angle + extent / 2) * std::numbers::pi / 180;
+            const double degrees = angle + extent / 2, middle = degrees * std::numbers::pi / 180;
             angle += extent;
             const double dx = std::cos(middle), dy = -std::sin(middle);
             const auto box = item->label_->getLayoutBounds();
-            const bool right = dx >= 0;
+            // A name is right of its line where the line points to the right; one pointing straight up or down is left.
+            const double turned = std::fmod(std::fmod(degrees, 360) + 360, 360);
+            const bool right = turned < 90 || turned > 270;
             const double ex = x + dx * (radius + line), ey = y + dy * (radius + line);
             // Names of thin slices would lie on top of each other.
             const bool visible = labels && extent != 0 && (std::isnan(lastY) || right != lastRight || std::abs(ey - lastY) >= box.getHeight() * 0.8);
@@ -528,9 +537,19 @@ namespace cnaui::scene::chart
                 continue;
             lastY = ey;
             lastRight = right;
-            item->label_->relocate(std::round(right ? ex + gap : ex - gap - box.getWidth()), std::round(ey - box.getHeight() / 2));
+            // 6 from the end of its line, on the middle of its height (PieLayoutLab).
+            constexpr double gap = 6;
+            item->label_->setLayoutX(right ? ex + gap : ex - gap - box.getWidth());
+            item->label_->setLayoutY(ey - (box.getMinY() + box.getMaxY()) / 2);
+            // The line ends in a ring of 2 (PieLayoutLab).
+            using shape::ArcTo;
+            constexpr double ring = 2;
             lines.push_back(std::make_shared<shape::MoveTo>(x + dx * radius, y + dy * radius));
             lines.push_back(std::make_shared<shape::LineTo>(ex, ey));
+            lines.push_back(std::make_shared<shape::MoveTo>(ex - ring, ey));
+            for (const auto& [px, py] : {std::pair(ex, ey - ring), std::pair(ex + ring, ey), std::pair(ex, ey + ring), std::pair(ex - ring, ey)})
+                lines.push_back(std::make_shared<ArcTo>(ring, ring, 90, px, py, false, true));
+            lines.push_back(std::make_shared<shape::ClosePath>());
         }
         lines_->getElements().setAll(lines);
     }

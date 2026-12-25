@@ -619,3 +619,42 @@ TEST_F(ChartTest, LegendSymbolsLikeJavaFX)
     EXPECT_EQ(symbol(bars), "16x16 item 58");
     EXPECT_EQ(symbol(pie), "16x16 item 58");
 }
+
+// tools/javafx-probes/PieLayoutLab and PieRadiusLab: the radius of a pie, the places of its names and their lines.
+TEST_F(ChartTest, PiesLikeJavaFX)
+{
+    const auto make = [](double start, std::vector<std::pair<std::string, double>> values) {
+        auto chart = std::make_shared<PieChart>();
+        chart->setLegendVisible(false);
+        chart->setPrefSize(500, 400);
+        chart->setStartAngle(start);
+        for (const auto& [name, value] : values)
+            chart->getData().add(std::make_shared<PieChart::Data>(name, value));
+        return chart;
+    };
+    const std::vector<std::pair<std::string, double>> book{{"L0", 1275}, {"L1", 1017}, {"L2", 172}, {"L3", 59}, {"L4", 285}};
+    const std::pair<std::shared_ptr<PieChart>, double> cases[] = {{make(0, book), 155.59133143833398}, {make(45, book), 152.06666683473514}, {make(90, book), 153.00812075330873},
+                                                                  {make(135, book), 155.97090821264177}, {make(270, book), 158.7878675099862}, {make(90, {{"a", 1}, {"b", 1}}), 172},
+                                                                  {make(0, {{"a", 1}, {"b", 1}, {"c", 1}}), 154.67949192431124}};
+    auto root = std::make_shared<scene::layout::VBox>();
+    for (const auto& c : cases)
+        root->getChildren().add(std::make_shared<scene::Group>(c.first));
+    show(root, 600, 3000);
+    for (const auto& [chart, radius] : cases)
+    {
+        // The slices are arcs around the middle of the content (245, 195 here); the first name's line starts on the arc.
+        const auto lines = std::dynamic_pointer_cast<scene::shape::Path>(chart->lookup(".chart-pie-label-line"));
+        ASSERT_NE(lines, nullptr);
+        const auto* start = dynamic_cast<const scene::shape::MoveTo*>(lines->getElements()[0].get());
+        ASSERT_NE(start, nullptr);
+        EXPECT_NEAR(std::hypot(start->getX() - 245, start->getY() - 195), radius, 1e-6) << radius;
+        EXPECT_EQ(lines->getElements().size() % 8, 0u); // a line and a ring of four arcs for every name
+    }
+    // The names of the book's pie at its start angle 0: 6 from their lines, on the middle of their height.
+    const auto& first = cases[0].first;
+    std::string places;
+    for (const auto& node : std::dynamic_pointer_cast<scene::Parent>(first->lookup(".chart-content"))->getChildrenUnmodifiable())
+        if (const auto* text = dynamic_cast<const scene::text::Text*>(node.get()))
+            places += std::format("{}@{:.2f} ", text->getText(), text->getLayoutX());
+    EXPECT_EQ(places, "L0@276.25 L1@107.49 L2@351.39 L3@384.88 L4@417.74 ");
+}
