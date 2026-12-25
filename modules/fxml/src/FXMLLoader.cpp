@@ -189,6 +189,11 @@ namespace cnaui::fxml
         void initialize()
         {
             const auto& controller = loader_.controller_;
+            // As in JavaFX, fields named location and resources get the location and the texts of the document first.
+            if (const auto field = controller.type().field("location", controller.get()); field && field.member->assign)
+                field.member->assign(field.self, loader_.location_);
+            if (const auto field = controller.type().field("resources", controller.get()); field && field.member->set && loader_.resources_)
+                field.member->set(field.self, reflect::makeObject(loader_.resources_));
             if (const auto initializable = controller.as<Initializable>())
                 initializable->initialize(loader_.location_, loader_.resources_);
             else if (const auto method = controller.type().method("initialize", controller.get()))
@@ -201,6 +206,8 @@ namespace cnaui::fxml
                 return;
             if (const auto field = controller.type().field(name, controller.get()))
             {
+                if (!field.member->set)
+                    throw std::invalid_argument("The field \"" + name + "\" of the controller holds text, not the object with that fx:id");
                 const auto before = object.shared().use_count();
                 field.member->set(field.self, object);
                 if (object.shared().use_count() > before) // a field that owns what it gets

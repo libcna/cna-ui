@@ -769,3 +769,53 @@ TEST_F(Fxml, ColumnsOfTextsShowOtherValuesLikeJavaFX)
     // JavaFX: count '3' price '2.0' data 'data x' none 'null', where null is no text
     EXPECT_EQ(shown, "'3' '2.0' 'data x' '' ");
 }
+
+namespace
+{
+    // The book's SayHelloController (Learn JavaFX 17, chapter 26): @FXML fields location and resources and an initialize()
+    // without parameters.
+    class SayingHello
+    {
+    public:
+        std::string location, seenLocation = "none";
+        std::shared_ptr<ResourceBundle> resources, seenResources;
+        std::shared_ptr<Label> msgLbl;
+        void initialize()
+        {
+            seenLocation = location;
+            seenResources = resources;
+        }
+    };
+}
+
+TEST_F(Fxml, LocationAndResourcesGoIntoFieldsOfTheirNamesLikeJavaFX)
+{
+    cnaui::reflect::TypeRegistry::add<SayingHello>("app.SayingHello")
+        .field("location", &SayingHello::location)
+        .field("resources", &SayingHello::resources)
+        .field("msgLbl", &SayingHello::msgLbl)
+        .method("initialize", &SayingHello::initialize);
+    const auto folder = std::filesystem::path(::testing::TempDir()) / "cnaui-fxml-fields";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / "hello.fxml") << IMPORTS + R"(<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="app.SayingHello"><Label fx:id="msgLbl" text="%title"/></VBox>)";
+    std::ofstream(folder / "hello.properties") << "title=Hi\n";
+    const auto resources = ResourceBundle::getBundle((folder / "hello.properties").string());
+    FXMLLoader withTexts((folder / "hello.fxml").string(), resources);
+    (void)withTexts.load<VBox>();
+    const auto first = withTexts.getController<SayingHello>();
+    ASSERT_NE(first, nullptr);
+    // Both are there when initialize() runs.
+    EXPECT_EQ(first->seenLocation, (folder / "hello.fxml").string());
+    EXPECT_EQ(first->seenResources, resources);
+    EXPECT_EQ(first->msgLbl->getText(), "Hi");
+    // Without texts the field stays empty, as in JavaFX where it stays null.
+    std::ofstream(folder / "plain.fxml") << IMPORTS + R"(<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="app.SayingHello"><Label fx:id="msgLbl"/></VBox>)";
+    FXMLLoader plain((folder / "plain.fxml").string());
+    (void)plain.load<VBox>();
+    EXPECT_EQ(plain.getController<SayingHello>()->seenLocation, (folder / "plain.fxml").string());
+    EXPECT_EQ(plain.getController<SayingHello>()->seenResources, nullptr);
+    // An element whose fx:id names a field of text is an error.
+    std::istringstream wrong(IMPORTS + R"(<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="app.SayingHello"><Label fx:id="location"/></VBox>)");
+    FXMLLoader failing;
+    EXPECT_THROW((void)failing.load<VBox>(wrong), cnaui::fxml::LoadException);
+}

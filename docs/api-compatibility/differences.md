@@ -396,7 +396,9 @@ page describes what is different although the name is the same.
   ever freed: the loader writes a warning to the standard error output when a field that owns its object gets the root. Tables, lists and other
   templates get their type from the field with the same `fx:id`, whose class needs `#include <CNAUI/fxml/ControlTypes.hpp>`; a
   `TableView` needs such a field. Locations are file paths instead of URLs, and a `ResourceBundle` is one UTF-8 `.properties` file
-  without a choice by locale. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
+  without a choice by locale. As in JavaFX, a controller gets the location and the texts of its document in fields named
+  `location` (a `std::string`, described with `.field("location", &Controller::location)`) and `resources` before
+  `initialize()`. In `${...}`, an unknown property is an error; JavaFX takes it as `null`. An expression may name an `fx:id` that
   follows later in the file; JavaFX fails there. A property that `${...}` sets is kept equal to the expression, but `isBound()` is
   false and it can still be set. Not supported: `fx:script`,
   `fx:copy`, scripts as event handlers, and factories other than those of `FXCollections`.

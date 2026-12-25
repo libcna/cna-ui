@@ -76,7 +76,8 @@ namespace cnaui::reflect
         struct Field
         {
             const Type& (*type)();
-            std::function<void(void* self, const Object&)> set;
+            std::function<void(void* self, const Object&)> set; ///< empty for a field of text
+            std::function<void(void* self, const std::string&)> assign; ///< only for a field of text
         };
         struct Constructor
         {
@@ -379,7 +380,8 @@ namespace cnaui::reflect
                                                    if (!pointer)
                                                        conversionFailed(object, typeid(T));
                                                    static_cast<C*>(self)->*variable = std::move(pointer);
-                                               }};
+                                               },
+                                               {}};
             return *this;
         }
         /// The same for a variable that does not own the object. Use it for the root, which owns the
@@ -392,7 +394,17 @@ namespace cnaui::reflect
                                                    if (!pointer)
                                                        conversionFailed(object, typeid(T));
                                                    static_cast<C*>(self)->*variable = pointer;
-                                               }};
+                                               },
+                                               {}};
+            return *this;
+        }
+        /// For controllers: a variable of text. FXML puts the location of the document into one named `location`,
+        /// as JavaFX puts its URL into an `@FXML URL location`.
+        template <typename B>
+        TypeBuilder& field(std::string name, std::string B::* variable)
+        {
+            type_->fields_[std::move(name)] = {[]() -> const Type& { return TypeRegistry::get<std::string>(); }, {},
+                                               [variable](void* self, const std::string& text) { static_cast<C*>(self)->*variable = text; }};
             return *this;
         }
         /// For controllers: a function without parameters or with an event, for `onAction="#name"`.
