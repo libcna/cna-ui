@@ -701,10 +701,10 @@ TEST_F(Fxml, AControllerThatOwnsTheRootIsReported)
     testing::internal::CaptureStderr();
     std::shared_ptr<Holding> controller;
     {
-        FXMLLoader loader;
+        FXMLLoader holdingLoader;
         std::istringstream in(document);
-        const auto root = loader.load<VBox>(in);
-        controller = loader.getController<Holding>();
+        const auto root = holdingLoader.load<VBox>(in);
+        controller = holdingLoader.getController<Holding>();
         ASSERT_TRUE(controller);
         EXPECT_EQ(controller->pane, root);
     }
@@ -719,9 +719,9 @@ TEST_F(Fxml, AControllerThatOwnsTheRootIsReported)
     // A field that does not own the root is silent.
     testing::internal::CaptureStderr();
     {
-        FXMLLoader loader;
+        FXMLLoader silentLoader;
         std::istringstream in(R"(<?import javafx.scene.layout.VBox?><VBox xmlns:fx="http://javafx.com/fxml" fx:controller="app.Controller" fx:id="box"/>)");
-        (void)loader.load<VBox>(in);
+        (void)silentLoader.load<VBox>(in);
     }
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 }

@@ -160,6 +160,11 @@ page describes what is different although the name is the same.
   without zeros at their end (`AxisFormatLab`). Different: the baseline of a slider with ticks is 2 higher than JavaFX's
   (28 against 30 with DejaVu Sans of 13), where JavaFX takes it from the empty name of the axis; tick labels on an exact
   tie in their fourth decimal are rounded up, where JavaFX rounds them to even.
+- **Layout of charts.** Title, legend, plot, axes and the names of the axes stand where JavaFX 21 puts them
+  (`ChartLayoutLab`, `ChartLayout2Lab`): the title as wide (at a side as high) as the chart, the legend a tile pane of
+  tiles as large as its largest item with as many in a row as fit, the axes with their sizes rounded up and the plot a unit
+  larger than what they leave, the name of an axis along its whole length at its far edge. Legend symbols have the size
+  of their kind of chart (`LegendSymbolLab`). The colours are CNAUI's own (decision 10).
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
   at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
   the first, where JavaFX leaves it among the children of both.

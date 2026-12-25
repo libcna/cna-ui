@@ -1,0 +1,8 @@
+LineChart: item 52.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-line-symbol series0 default-color0 10.0x10.0 at 0.0,3.0 padding Insets [top=5.0, right=5.0, bottom=5.0, left=5.0] legend 64.0x28.0
+AreaChart: item 54.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-area-symbol series0 area-legend-symbol default-color0 12.0x12.0 at 0.0,2.0 padding Insets [top=6.0, right=6.0, bottom=6.0, left=6.0] legend 66.0x28.0
+StackedAreaChart: item 54.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-area-symbol series0 area-legend-symbol default-color0 12.0x12.0 at 0.0,2.0 padding Insets [top=6.0, right=6.0, bottom=6.0, left=6.0] legend 66.0x28.0
+ScatterChart: item 52.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-symbol series0 data0 default-color0 10.0x10.0 at 0.0,3.0 padding Insets [top=5.0, right=5.0, bottom=5.0, left=5.0] legend 64.0x28.0
+BubbleChart: item 58.0x16.0 gap 4.0 symbol chart-legend-item-symbol series0 chart-bubble bubble-legend-symbol default-color0 16.0x16.0 at 0.0,0.0 padding Insets [top=8.0, right=8.0, bottom=8.0, left=8.0] legend 70.0x28.0
+BarChart: item 58.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-bar series0 bar-legend-symbol default-color0 16.0x16.0 at 0.0,0.0 padding Insets [top=8.0, right=8.0, bottom=8.0, left=8.0] legend 70.0x28.0
+StackedBarChart: item 58.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-bar series0 bar-legend-symbol default-color0 16.0x16.0 at 0.0,0.0 padding Insets [top=8.0, right=8.0, bottom=8.0, left=8.0] legend 70.0x28.0
+PieChart: item 58.0x16.0 gap 4.0 symbol chart-legend-item-symbol chart-pie data0 default-color0 pie-legend-symbol 16.0x16.0 at 0.0,0.0 padding Insets [top=8.0, right=8.0, bottom=8.0, left=8.0] legend 70.0x28.0

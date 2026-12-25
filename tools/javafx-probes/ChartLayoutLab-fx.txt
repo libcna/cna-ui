@@ -1,0 +1,48 @@
+Note: ChartLayoutLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+== LineChart pref 500.0x400.0
+LineChart chart at 0.0,0.0 size 500.0x400.0 pad 5.0,5.0,5.0,5.0
+  Label label chart-title at 5.0,5.0 size 490.0x24.0 pad 0.0,0.0,0.0,0.0 text 'Population by Year and Country' font 18.200000762939453
+   chart-content at 5.0,29.0 size 490.0x338.0 pad 10.0,10.0,10.0,10.0
+    Region chart-plot-background at 72.0,10.0 size 409.0x275.0 pad 0.0,0.0,0.0,0.0
+    NumberAxis axis at 72.0,285.0 size 409.0x44.0 pad 0.0,0.0,0.0,0.0
+    NumberAxis axis at 11.0,10.0 size 62.0x275.0 pad 0.0,0.0,0.0,0.0
+  Legend chart-legend at 161.0,367.0 size 178.0x28.0 pad 6.0,6.0,6.0,6.0
+    Label label chart-legend-item at 6.0,6.0 size 52.0x16.0 pad 0.0,0.0,0.0,0.0 text 'China' font 13.0
+    Label label chart-legend-item at 63.0,6.0 size 46.0x16.0 pad 0.0,0.0,0.0,0.0 text 'India' font 13.0
+    Label label chart-legend-item at 120.0,6.0 size 41.0x16.0 pad 0.0,0.0,0.0,0.0 text 'USA' font 13.0
+  axis BOTTOM at 72.0,285.0 size 409.0x44.0 range 0.0..2250.0 by 250.0 label@0.0,24.0 409.0x20.0 rotate 0.0 0@-3.44,21.02 250@35.14,21.02 500@80.58,21.02 750@126.03,21.02 1,000@166.32,21.02 1,250@211.76,21.02 1,500@257.21,21.02 1,750@302.65,21.02 2,000@348.10,21.02 2,250@393.54,21.02
+  axis LEFT at 11.0,10.0 size 62.0x275.0 range 0.0..1750.0 by 250.0 label@0.0,0.0 275.0x20.0 rotate 0.0 0@44.13,278.74 250@30.39,239.45 500@30.39,200.17 750@30.39,160.88 1,000@20.08,121.60 1,250@20.08,82.31 1,500@20.08,43.02 1,750@20.08,3.74
+== BarChart pref 500.0x400.0
+BarChart chart bar-chart at 0.0,0.0 size 500.0x400.0 pad 5.0,5.0,5.0,5.0
+  Label label chart-title at 5.0,5.0 size 490.0x24.0 pad 0.0,0.0,0.0,0.0 text 'Population by Country and Year' font 18.200000762939453
+   chart-content at 5.0,29.0 size 490.0x338.0 pad 10.0,10.0,10.0,10.0
+    Region chart-plot-background at 72.0,10.0 size 409.0x275.0 pad 0.0,0.0,0.0,0.0
+    CategoryAxis axis at 72.0,285.0 size 409.0x44.0 pad 0.0,0.0,0.0,0.0
+    NumberAxis axis at 11.0,10.0 size 62.0x275.0 pad 0.0,0.0,0.0,0.0
+  Legend chart-legend at 158.0,367.0 size 184.0x28.0 pad 6.0,6.0,6.0,6.0
+    Label label chart-legend-item at 6.0,6.0 size 54.0x16.0 pad 0.0,0.0,0.0,0.0 text '1950' font 13.0
+    Label label chart-legend-item at 65.0,6.0 size 54.0x16.0 pad 0.0,0.0,0.0,0.0 text '2000' font 13.0
+    Label label chart-legend-item at 124.0,6.0 size 54.0x16.0 pad 0.0,0.0,0.0,0.0 text '2050' font 13.0
+  axis BOTTOM at 72.0,285.0 size 409.0x44.0 range  label@0.0,24.0 409.0x20.0 rotate 0.0 China@29.48,21.02 India@111.45,21.02 Brazil@189.43,21.02 UK@276.69,21.02 USA@353.03,21.02
+  axis LEFT at 11.0,10.0 size 62.0x275.0 range 0.0..1750.0 by 250.0 label@0.0,0.0 275.0x20.0 rotate 0.0 0@44.13,278.74 250@30.39,239.45 500@30.39,200.17 750@30.39,160.88 1,000@20.08,121.60 1,250@20.08,82.31 1,500@20.08,43.02 1,750@20.08,3.74
+== PieChart pref 500.0x400.0
+PieChart chart at 0.0,0.0 size 500.0x400.0 pad 5.0,5.0,5.0,5.0
+  Label label chart-title at 5.0,5.0 size 490.0x24.0 pad 0.0,0.0,0.0,0.0 text 'Population in 2000' font 18.200000762939453
+   chart-content at 5.0,29.0 size 490.0x338.0 pad 10.0,10.0,10.0,10.0
+    Region chart-pie data0 default-color0 at 245.0,169.0 size 0.0x0.0 pad 0.0,0.0,0.0,0.0
+    Region chart-pie data1 default-color1 at 245.0,169.0 size 0.0x0.0 pad 0.0,0.0,0.0,0.0
+    Region chart-pie data2 default-color2 at 245.0,169.0 size 0.0x0.0 pad 0.0,0.0,0.0,0.0
+    Region chart-pie data3 default-color3 at 245.0,169.0 size 0.0x0.0 pad 0.0,0.0,0.0,0.0
+    Text text chart-pie-label at 365.0539240175144,76.70501636086435 text 'UK' visible true
+    Region chart-pie data4 default-color4 at 245.0,169.0 size 0.0x0.0 pad 0.0,0.0,0.0,0.0
+    Text text chart-pie-label at 336.52765689872405,50.77027113650242 text 'Brazil' visible true
+    Text text chart-pie-label at 272.5149404435496,321.53605567294744 text 'China' visible true
+    Text text chart-pie-label at 108.27565517145828,61.19696551253223 text 'India' visible true
+    Text text chart-pie-label at 393.0510251514305,126.60572854898868 text 'USA' visible true
+  Legend chart-legend at 89.0,367.0 size 322.0x28.0 pad 6.0,6.0,6.0,6.0
+    Label label chart-legend-item at 6.0,6.0 size 58.0x16.0 pad 0.0,0.0,0.0,0.0 text 'China' font 13.0
+    Label label chart-legend-item at 69.0,6.0 size 52.0x16.0 pad 0.0,0.0,0.0,0.0 text 'India' font 13.0
+    Label label chart-legend-item at 132.0,6.0 size 57.0x16.0 pad 0.0,0.0,0.0,0.0 text 'Brazil' font 13.0
+    Label label chart-legend-item at 195.0,6.0 size 39.0x16.0 pad 0.0,0.0,0.0,0.0 text 'UK' font 13.0
+    Label label chart-legend-item at 258.0,6.0 size 47.0x16.0 pad 0.0,0.0,0.0,0.0 text 'USA' font 13.0

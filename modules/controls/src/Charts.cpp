@@ -20,12 +20,13 @@ namespace cnaui::scene::chart
         : title_(this, "title", "", [this] { titleLabel_->setText(getTitle()); requestLayout(); }), titleSide_(this, this, "titleSide", "-fx-title-side", Side::TOP, [this] { requestLayout(); }),
           legendSide_(this, this, "legendSide", "-fx-legend-side", Side::BOTTOM, [this] { requestLayout(); }),
           legendVisible_(this, this, "legendVisible", "-fx-legend-visible", true, [this] { requestLayout(); }), animated_(this, "animated", true),
-          legend_(this, "legend", nullptr, [this] { requestLayout(); }), titleLabel_(std::make_shared<control::Label>()), items_(std::make_shared<layout::FlowPane>(10, 4)), content_(std::make_shared<Area>())
+          legend_(this, "legend", nullptr, [this] { requestLayout(); }), titleLabel_(std::make_shared<control::Label>()), items_(std::make_shared<layout::TilePane>(5, 5)), content_(std::make_shared<Area>())
     {
         control::installStyles();
         getStyleClass().setAll("chart");
         titleLabel_->getStyleClass().add("chart-title");
         items_->getStyleClass().add("chart-legend");
+        items_->setTileAlignment(geometry::Pos::CENTER_LEFT);
         content_->getStyleClass().add("chart-content");
         getChildren().setAll(titleLabel_, content_);
         setLegend(items_);
@@ -67,9 +68,25 @@ namespace cnaui::scene::chart
                 (side == Side::LEFT ? left : right) += side == Side::LEFT ? w : -w;
             }
         };
+        // JavaFX 21 (tools/javafx-probes/ChartLayoutLab, ChartLayout2Lab): a title at the top or the bottom is as wide as
+        // the chart, one at a side as high.
         titleLabel_->setVisible(!getTitle().empty());
-        if (titleLabel_->isVisible())
-            dock(*titleLabel_, getTitleSide());
+        if (titleLabel_->isVisible() && right > left && bottom > top)
+        {
+            const Side side = getTitleSide();
+            if (side == Side::TOP || side == Side::BOTTOM)
+            {
+                const double h = std::min(bottom - top, std::ceil(titleLabel_->prefHeight(right - left)));
+                titleLabel_->resizeRelocate(left, side == Side::TOP ? top : bottom - h, right - left, h);
+                (side == Side::TOP ? top : bottom) += side == Side::TOP ? h : -h;
+            }
+            else
+            {
+                const double w = std::min(right - left, std::ceil(titleLabel_->prefWidth(-1)));
+                titleLabel_->resizeRelocate(side == Side::LEFT ? left : right - w, top, w, bottom - top);
+                (side == Side::LEFT ? left : right) += side == Side::LEFT ? w : -w;
+            }
+        }
         if (shownLegend_ != getLegend())
         {
             if (shownLegend_)
@@ -81,13 +98,39 @@ namespace cnaui::scene::chart
         const bool legend = isLegendVisible() && shownLegend_ && (shownLegend_ != items_ || !items_->getChildren().isEmpty());
         if (shownLegend_)
             shownLegend_->setVisible(legend);
-        if (legend)
+        if (legend && shownLegend_ == items_ && right > left && bottom > top)
         {
-            const bool vertical = getLegendSide() == Side::LEFT || getLegendSide() == Side::RIGHT;
+            // JavaFX 21 (ChartLayout2Lab): the legend is a tile pane whose tiles are as large as the largest item, 5
+            // apart, with as many in a row (in a column at a side) as fit, in the middle of its side, not on pixels.
+            const Side side = getLegendSide();
+            const bool vertical = side == Side::LEFT || side == Side::RIGHT;
             items_->setOrientation(vertical ? geometry::Orientation::VERTICAL : geometry::Orientation::HORIZONTAL);
-            items_->setPrefWrapLength(vertical ? bottom - top : right - left);
-            dock(*shownLegend_, getLegendSide());
+            double tileWidth = 0, tileHeight = 0;
+            for (const auto& item : items_->getChildren())
+            {
+                tileWidth = std::max(tileWidth, std::ceil(item->prefWidth(-1)));
+                tileHeight = std::max(tileHeight, std::ceil(item->prefHeight(-1)));
+            }
+            const int count = items_->getChildren().size();
+            const double insetsWidth = items_->snappedLeftInset() + items_->snappedRightInset(), insetsHeight = items_->snappedTopInset() + items_->snappedBottomInset();
+            const double hgap = items_->getHgap(), vgap = items_->getVgap();
+            const double room = vertical ? bottom - top - insetsHeight + vgap : right - left - insetsWidth + hgap, step = vertical ? tileHeight + vgap : tileWidth + hgap;
+            const int along = std::clamp(step > 0 ? static_cast<int>(std::floor(room / step)) : count, 1, count), across = (count + along - 1) / along;
+            const int columns = vertical ? across : along, rows = vertical ? along : across;
+            const double w = std::min(right - left, insetsWidth + columns * tileWidth + (columns - 1) * hgap), h = std::min(bottom - top, insetsHeight + rows * tileHeight + (rows - 1) * vgap);
+            if (vertical)
+            {
+                items_->resizeRelocate(side == Side::LEFT ? left : right - w, top + (bottom - top - h) / 2, w, h);
+                (side == Side::LEFT ? left : right) += side == Side::LEFT ? w : -w;
+            }
+            else
+            {
+                items_->resizeRelocate(left + (right - left - w) / 2, side == Side::TOP ? top : bottom - h, w, h);
+                (side == Side::TOP ? top : bottom) += side == Side::TOP ? h : -h;
+            }
         }
+        else if (legend)
+            dock(*shownLegend_, getLegendSide());
         content_->resizeRelocate(left, top, std::max(0.0, right - left), std::max(0.0, bottom - top));
         const double x = content_->snappedLeftInset(), y = content_->snappedTopInset();
         layoutChartChildren(y, x, std::max(0.0, content_->getWidth() - x - content_->snappedRightInset()), std::max(0.0, content_->getHeight() - y - content_->snappedBottomInset()));
@@ -265,15 +308,17 @@ namespace cnaui::scene::chart
         double xHeight = 0, yWidth = 0;
         for (int i = 0; i < 2; ++i)
         {
-            yWidth = std::min(width, yAxis_->prefWidth(std::max(1.0, height - xHeight)));
-            xHeight = std::min(height, xAxis_->prefHeight(std::max(1.0, width - yWidth)));
+            yWidth = std::min(width, std::ceil(yAxis_->prefWidth(std::max(1.0, height - xHeight))));
+            xHeight = std::min(height, std::ceil(xAxis_->prefHeight(std::max(1.0, width - yWidth))));
             for (const auto& axis : {xAxis_, yAxis_})
                 axis->requestLayout(); // the preferred sizes are kept otherwise
         }
-        const double w = std::max(0.0, width - yWidth), h = std::max(0.0, height - xHeight);
+        // As in JavaFX 21 (tools/javafx-probes/ChartLayoutLab, ChartLayout2Lab): the axes have their sizes rounded up, the
+        // plot is a unit larger than what they leave, and an axis at the left or the top covers its first unit.
+        const double w = std::max(0.0, width - yWidth + 1), h = std::max(0.0, height - xHeight + 1);
         const double x = yAxis_->getSide() == Side::LEFT ? left + yWidth : left, y = xAxis_->getSide() == Side::BOTTOM ? top : top + xHeight;
-        yAxis_->arrange(yAxis_->getSide() == Side::LEFT ? left : left + w, y, yWidth, h);
-        xAxis_->arrange(x, xAxis_->getSide() == Side::BOTTOM ? top + h : top, w, xHeight);
+        yAxis_->arrange(yAxis_->getSide() == Side::LEFT ? x - yWidth + 1 : x + w, y, yWidth, h);
+        xAxis_->arrange(x, xAxis_->getSide() == Side::BOTTOM ? y + h : y - xHeight + 1, w, xHeight);
 
         background_->resizeRelocate(x, y, w, h);
         for (Node* node : std::initializer_list<Node*>{columnFill_.get(), rowFill_.get(), verticalLines_.get(), horizontalLines_.get(), verticalZero_.get(), horizontalZero_.get()})

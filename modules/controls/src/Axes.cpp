@@ -12,6 +12,8 @@
 #include "CNAUI/detail/text/TextLayout.hpp"
 #include "CNAUI/scene/chart/CategoryAxis.hpp"
 #include "CNAUI/scene/chart/NumberAxis.hpp"
+#include "CNAUI/scene/transform/Rotate.hpp"
+#include "CNAUI/scene/transform/Translate.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::chart
@@ -69,7 +71,6 @@ namespace cnaui::scene::chart
         using css::PseudoClass;
         for (const auto& [side, name] : {std::pair(Side::TOP, "top"), std::pair(Side::BOTTOM, "bottom"), std::pair(Side::LEFT, "left"), std::pair(Side::RIGHT, "right")})
             pseudoClassStateChanged(PseudoClass::getPseudoClass(name), getSide() == side);
-        labelNode_->setRotate(isVertical() ? -90 : 0);
         requestAxisLayout();
     }
 
@@ -170,7 +171,6 @@ namespace cnaui::scene::chart
             greatest = std::max(greatest, texts_[i]->getLayoutBounds().getWidth());
         }
         const double rotation = rotationFor(length, greatest);
-        double taken = 0;
         std::vector<double> sizes(wanted);
         for (std::size_t i = 0; i < wanted; ++i)
         {
@@ -180,7 +180,6 @@ namespace cnaui::scene::chart
             const auto box = text.getLayoutBounds();
             const auto size = rotatedSize(box.getWidth(), box.getHeight(), rotation);
             sizes[i] = vertical ? size.getY() : size.getX();
-            taken = std::max(taken, vertical ? size.getX() : size.getY());
             const double at = ticks_[i].position, distance = tickLength + getTickLabelGap();
             if (rotation == 0) // JavaFX 21 places these on their baseline, not on pixels (SliderLabelsLab)
             {
@@ -220,13 +219,22 @@ namespace cnaui::scene::chart
         for (std::size_t i = 0; i < wanted; ++i)
             texts_[i]->setVisible(shown[i] && onAxis(ticks_[i].position));
 
+        // JavaFX 21 (tools/javafx-probes/ChartLayout2Lab): the name spans the whole axis at its far edge; on a vertical axis
+        // a translation and a rotation by -90 degrees turn it.
         labelNode_->setVisible(!getLabel().empty());
         if (labelNode_->isVisible())
         {
-            const double height = labelNode_->prefHeight(-1), width = std::min(length, labelNode_->prefWidth(-1));
-            const double distance = tickLength + (wanted > 0 ? getTickLabelGap() + taken : 0) + height / 2;
-            const double cx = vertical ? place(distance) : length / 2, cy = vertical ? length / 2 : place(distance);
-            labelNode_->resizeRelocate(std::round(cx - width / 2), std::round(cy - height / 2), width, height);
+            const double height = labelNode_->prefHeight(-1);
+            if (vertical)
+            {
+                labelNode_->getTransforms().setAll(std::make_shared<transform::Translate>(0, length), std::make_shared<transform::Rotate>(-90, 0, 0));
+                labelNode_->resizeRelocate(side == Side::RIGHT ? across - height : 0, 0, length, height);
+            }
+            else
+            {
+                labelNode_->getTransforms().clear();
+                labelNode_->resizeRelocate(0, side == Side::BOTTOM ? across - height : 0, length, height);
+            }
         }
     }
 

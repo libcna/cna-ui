@@ -6,6 +6,12 @@
 #include <functional>
 #include <map>
 
+#include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/chart/CategoryAxis.hpp"
+#include "CNAUI/scene/control/Label.hpp"
+#include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/transform/Translate.hpp"
 #include "CNAUI/scene/chart/AreaChart.hpp"
 #include "CNAUI/scene/chart/BarChart.hpp"
 #include "CNAUI/scene/chart/BubbleChart.hpp"
@@ -492,4 +498,124 @@ TEST_F(ChartTest, FixedRangesWriteTheirNumbersLikeJavaFX)
             seen += (seen.empty() ? "" : " ") + mark.getLabel();
         EXPECT_EQ(seen, expected);
     }
+}
+
+namespace
+{
+    std::string boxOf(const scene::Node& n)
+    {
+        const auto* r = dynamic_cast<const scene::layout::Region*>(&n);
+        return std::format("{},{} {}x{}", n.getLayoutX(), n.getLayoutY(), r ? r->getWidth() : 0.0, r ? r->getHeight() : 0.0);
+    }
+    std::shared_ptr<Numbers::Series> line(const std::string& name, std::vector<std::pair<double, double>> points) { return numbers(name, points); }
+}
+
+// tools/javafx-probes/ChartLayoutLab: a line chart of 500 by 400 with the data of the book's XYChartDataUtil.
+TEST_F(ChartTest, PartsOfAChartStandWhereJavaFXPutsThem)
+{
+    auto x = axis(), y = axis();
+    x->setLabel("Year");
+    y->setLabel("Population (in millions)");
+    auto chart = std::make_shared<LineChart<double, double>>(x, y);
+    chart->setTitle("Population by Year and Country");
+    chart->getData().addAll(line("China", {{1950, 555}, {2000, 1275}, {2050, 1395}, {2100, 1182}, {2150, 1149}}), line("India", {{1950, 358}, {2000, 1017}, {2050, 1531}, {2100, 1458}, {2150, 1308}}),
+                            line("USA", {{1950, 158}, {2000, 285}, {2050, 409}, {2100, 437}, {2150, 453}}));
+    show(std::make_shared<scene::layout::StackPane>(chart), 500, 400);
+    EXPECT_EQ(boxOf(*chart->lookup(".chart-title")), "5,5 490x24");
+    EXPECT_EQ(boxOf(*chart->lookup(".chart-content")), "5,29 490x338");
+    EXPECT_EQ(boxOf(*chart->lookup(".chart-plot-background")), "72,10 409x275");
+    EXPECT_EQ(boxOf(*x), "72,285 409x44");
+    EXPECT_EQ(boxOf(*y), "11,10 62x275");
+    const auto legend = chart->lookup(".chart-legend");
+    EXPECT_EQ(boxOf(*legend), "161,367 178x28");
+    std::string items;
+    for (const auto& item : std::dynamic_pointer_cast<scene::Parent>(legend)->getChildrenUnmodifiable())
+        items += boxOf(*item) + " | ";
+    EXPECT_EQ(items, "6,6 52x16 | 63,6 46x16 | 120,6 41x16 | ");
+    // The names of the axes span them at their far edges.
+    for (const auto& [a, expected] : {std::pair(x, "0,24 409x20 []"), std::pair(y, "0,0 275x20 [Translate, Rotate]")})
+    {
+        const auto name = a->lookup(".axis-label");
+        std::string transforms;
+        for (const auto& t : name->getTransforms())
+            transforms += (transforms.empty() ? "" : ", ") + std::string(dynamic_cast<scene::transform::Translate*>(t.get()) ? "Translate" : "Rotate");
+        EXPECT_EQ(boxOf(*name) + " [" + transforms + "]", expected);
+    }
+}
+
+// tools/javafx-probes/ChartLayout2Lab.
+TEST_F(ChartTest, AxesTitlesAndLegendsOnOtherSidesLikeJavaFX)
+{
+    const auto make = [](double w, double h, bool title, bool legend) {
+        auto x = axis(), y = axis();
+        x->setLabel("X");
+        y->setLabel("Y values");
+        auto chart = std::make_shared<LineChart<double, double>>(x, y);
+        chart->setPrefSize(w, h);
+        if (title)
+            chart->setTitle("A title");
+        chart->setLegendVisible(legend);
+        chart->getData().add(line("A series", {{0, 0}, {100, 100}}));
+        return chart;
+    };
+    auto plain = make(400, 300, false, false), sides = make(400, 300, false, false), odd = make(431, 277, true, true), many = make(300, 300, false, true), right = make(400, 300, false, true);
+    sides->getXAxis()->setSide(Side::TOP);
+    sides->getYAxis()->setSide(Side::RIGHT);
+    for (int i = 1; i < 9; ++i)
+        many->getData().add(line("Series " + std::to_string(i), {{double(i), double(i)}}));
+    right->setLegendSide(Side::RIGHT);
+    right->setTitleSide(Side::LEFT);
+    right->setTitle("Left");
+    auto root = std::make_shared<scene::layout::VBox>();
+    for (const auto& c : {plain, sides, odd, many, right})
+        root->getChildren().add(std::make_shared<scene::Group>(c));
+    show(root, 500, 1600);
+    const auto parts = [](const std::shared_ptr<LineChart<double, double>>& c) {
+        return boxOf(*c->lookup(".chart-plot-background")) + " | " + boxOf(*c->getXAxis()) + " | " + boxOf(*c->getYAxis());
+    };
+    EXPECT_EQ(parts(plain), "62,10 319x227 | 62,237 319x44 | 11,10 52x227");
+    EXPECT_EQ(parts(sides), "10,54 319x227 | 10,11 319x44 | 329,54 52x227");
+    EXPECT_EQ(parts(odd), "62,10 350x152 | 62,162 350x44 | 11,10 52x152");
+    EXPECT_EQ(boxOf(*odd->lookup(".chart-legend")), "176.5,244 78x28");
+    EXPECT_EQ(boxOf(*many->lookup(".chart-legend")), "38.5,225 223x70");
+    EXPECT_EQ(boxOf(*right->lookup(".chart-legend")), "317,136 78x28");
+    EXPECT_EQ(boxOf(*right->lookup(".chart-title")), "5,5 35x290");
+    EXPECT_EQ(boxOf(*right->lookup(".chart-content")), "40,5 277x290");
+    const auto name = sides->getYAxis()->lookup(".axis-label");
+    EXPECT_EQ(boxOf(*name), "32,0 227x20");
+    EXPECT_EQ(name->getBoundsInParent().getMinX(), 32);
+    EXPECT_EQ(name->getBoundsInParent().getWidth(), 20);
+    EXPECT_EQ(name->getBoundsInParent().getHeight(), 227);
+}
+
+// tools/javafx-probes/LegendSymbolLab: the symbols of legend items have the size of their kind of chart.
+TEST_F(ChartTest, LegendSymbolsLikeJavaFX)
+{
+    const auto symbol = [](const std::shared_ptr<Chart>& chart) {
+        const auto item = std::dynamic_pointer_cast<scene::control::Label>(chart->lookup(".chart-legend-item"));
+        const auto* g = dynamic_cast<scene::layout::Region*>(item->getGraphic().get());
+        return std::format("{}x{} item {}", g->getWidth(), g->getHeight(), item->getWidth());
+    };
+    auto lines = std::make_shared<LineChart<double, double>>(axis(), axis());
+    lines->getData().add(line("China", {{1, 1}}));
+    auto areas = std::make_shared<AreaChart<double, double>>(axis(), axis());
+    areas->getData().add(line("China", {{1, 1}}));
+    auto bubbles = std::make_shared<BubbleChart<double, double>>(axis(), axis());
+    bubbles->getData().add(line("China", {{1, 1}}));
+    auto bars = std::make_shared<BarChart<std::string, double>>(std::make_shared<CategoryAxis>(), axis());
+    bars->getData().add(names("China", {{"a", 1}}));
+    auto pie = std::make_shared<PieChart>();
+    pie->getData().add(std::make_shared<PieChart::Data>("China", 1));
+    auto root = std::make_shared<scene::layout::VBox>();
+    for (const auto& c : std::initializer_list<std::shared_ptr<Chart>>{lines, areas, bubbles, bars, pie})
+    {
+        c->setPrefSize(250, 150);
+        root->getChildren().add(c);
+    }
+    show(root, 300, 800);
+    EXPECT_EQ(symbol(lines), "10x10 item 52");
+    EXPECT_EQ(symbol(areas), "12x12 item 54");
+    EXPECT_EQ(symbol(bubbles), "16x16 item 58");
+    EXPECT_EQ(symbol(bars), "16x16 item 58");
+    EXPECT_EQ(symbol(pie), "16x16 item 58");
 }

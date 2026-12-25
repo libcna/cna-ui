@@ -3,7 +3,7 @@
 
 #include "CNAUI/geometry/Side.hpp"
 #include "CNAUI/scene/control/Label.hpp"
-#include "CNAUI/scene/layout/FlowPane.hpp"
+#include "CNAUI/scene/layout/TilePane.hpp"
 
 namespace cnaui::scene::chart
 {
@@ -58,7 +58,7 @@ namespace cnaui::scene::chart
         css::OwnedProperty<bool> animated_;
         css::OwnedProperty<NodePtr> legend_;
         std::shared_ptr<control::Label> titleLabel_;
-        std::shared_ptr<layout::FlowPane> items_;
+        std::shared_ptr<layout::TilePane> items_;
         std::shared_ptr<Area> content_;
         NodePtr shownLegend_;
     };

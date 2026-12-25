@@ -442,11 +442,10 @@ namespace cnaui::scene::control
 .default-color5 { -fx-chart-color: CHART_COLOR_6; }
 .default-color6 { -fx-chart-color: CHART_COLOR_7; }
 .default-color7 { -fx-chart-color: CHART_COLOR_8; }
-.chart-title { -fx-font-size: 1.4em; -fx-padding: 0.2em 0 0.3em 0; }
+.chart-title { -fx-font-size: 1.4em; }
 .chart-content { -fx-padding: 10; }
-.chart-legend { -fx-padding: 6 8 6 8; -fx-alignment: center; -fx-column-halignment: left; -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
-.chart-legend-item { -fx-graphic-text-gap: 5; }
-.chart-legend-item-symbol { -fx-min-width: 10; -fx-min-height: 10; -fx-pref-width: 10; -fx-pref-height: 10; -fx-max-width: 10; -fx-max-height: 10; }
+.chart-legend { -fx-padding: 6; -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
+.chart-legend-item { -fx-graphic-text-gap: 4; }
 .chart-plot-background { -fx-background-color: -fx-control-inner-background; }
 .chart-alternative-row-fill, .chart-alternative-column-fill { -fx-fill: -fx-control-inner-background-alt; -fx-stroke: transparent; }
 .chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-stroke: derive(-fx-background, -10%); }
@@ -469,8 +468,10 @@ namespace cnaui::scene::control
 .chart-pie { -fx-pie-color: -fx-chart-color; -fx-background-color: -fx-pie-color; -fx-border-color: -fx-background; }
 .chart-pie-label { -fx-fill: -fx-text-background-color; }
 .chart-pie-label-line { -fx-stroke: derive(-fx-background, -45%); -fx-fill: null; }
-.chart-legend-item-symbol.chart-pie, .chart-legend-item-symbol.chart-bubble { -fx-background-radius: 5; -fx-border-color: null; -fx-opacity: 1; }
-.chart-legend-item-symbol { -fx-padding: 0; }
+.chart-legend-item-symbol.chart-pie, .chart-legend-item-symbol.chart-bubble { -fx-background-radius: 5; -fx-border-color: null; -fx-border-width: 0; -fx-opacity: 1; }
+.chart-legend-item-symbol.chart-line-symbol, .chart-legend-item-symbol.chart-symbol { -fx-padding: 5; }
+.chart-legend-item-symbol.area-legend-symbol { -fx-padding: 6; }
+.chart-legend-item-symbol.bar-legend-symbol, .chart-legend-item-symbol.bubble-legend-symbol, .chart-legend-item-symbol.pie-legend-symbol { -fx-padding: 8; }
 )css";
     }
 
