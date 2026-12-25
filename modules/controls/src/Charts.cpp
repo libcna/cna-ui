@@ -3,11 +3,13 @@
 #include <cmath>
 #include <numbers>
 
+#include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/chart/PieChart.hpp"
 #include "CNAUI/scene/chart/XYChart.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/stage/Window.hpp"
 #include "Styles.hpp"
 
 namespace cnaui::scene::chart
@@ -30,6 +32,19 @@ namespace cnaui::scene::chart
         content_->getStyleClass().add("chart-content");
         getChildren().setAll(titleLabel_, content_);
         setLegend(items_);
+    }
+
+    bool Chart::shouldAnimate() const
+    {
+        if (!getAnimated())
+            return false;
+        const auto* scene = getScene();
+        if (scene == nullptr || scene->getWindow() == nullptr || !scene->getWindow()->isShowing())
+            return false;
+        for (const Node* node = this; node != nullptr; node = node->getParent())
+            if (!node->isVisible())
+                return false;
+        return true;
     }
 
     void Chart::setLegendItems(std::vector<LegendItem> items)

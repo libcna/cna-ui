@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 179 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 7049 of 7643 (92 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7050 of 7643 (92 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -473,7 +473,7 @@ Of the members of the classes that exist in CNAUI, 7049 of 7643 (92 %) exist by 
 | BarChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | BubbleChart | Implemented |  |
 | CategoryAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |
-| Chart | Partially implemented | `animate`, `shouldAnimate`: changes are shown at once; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
+| Chart | Partially implemented | `animate`: changes are shown at once; `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves |
 | LineChart | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `seriesChanged`: a chart compares its data before a layout; subclasses override makeSymbol(), makeSeriesNode(), rangeOf() and layoutPlotChildren() |
 | LineChart.SortingPolicy | Implemented |  |
 | NumberAxis | Partially implemented | `getClassCssMetaData`, `getCssMetaData`: not needed, properties register themselves; `measureTickMarkSize`: changes are shown at once |

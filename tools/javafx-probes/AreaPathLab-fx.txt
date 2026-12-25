@@ -1,0 +1,62 @@
+plain: Group 
+  Path chart-series-area-fill series0 default-color0
+    MoveTo[x=23.9, y=119.0]
+    LineTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    LineTo[x=191.2, y=95.2]
+    LineTo[x=191.2, y=119.0]
+    ClosePath
+  Path chart-series-area-line series0 default-color0
+    MoveTo[x=23.9, y=59.5]
+    LineTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    LineTo[x=191.2, y=95.2]
+unsorted: Group 
+  Path chart-series-area-fill series0 default-color0
+    MoveTo[x=23.9, y=119.0]
+    LineTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    LineTo[x=191.2, y=95.2]
+    LineTo[x=191.2, y=119.0]
+    ClosePath
+  Path chart-series-area-line series0 default-color0
+    MoveTo[x=23.9, y=59.5]
+    LineTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    LineTo[x=191.2, y=95.2]
+negative: Group 
+  Path chart-series-area-fill series0 default-color0
+    MoveTo[x=23.5, y=-13.222222222222229]
+    LineTo[x=23.5, y=52.888888888888886]
+    LineTo[x=94.0, y=92.55555555555556]
+    LineTo[x=94.0, y=-13.222222222222229]
+    ClosePath
+  Path chart-series-area-line series0 default-color0
+    MoveTo[x=23.5, y=52.888888888888886]
+    LineTo[x=23.5, y=52.888888888888886]
+    LineTo[x=94.0, y=92.55555555555556]
+above: Group 
+  Path chart-series-area-fill series0 default-color0
+    MoveTo[x=23.9, y=148.75]
+    LineTo[x=23.9, y=74.375]
+    LineTo[x=95.6, y=29.75]
+    LineTo[x=95.6, y=148.75]
+    ClosePath
+  Path chart-series-area-line series0 default-color0
+    MoveTo[x=23.9, y=74.375]
+    LineTo[x=23.9, y=74.375]
+    LineTo[x=95.6, y=29.75]
+stacked: Group 
+  Path chart-series-area-fill series0 default-color0
+    MoveTo[x=23.9, y=119.0]
+    LineTo[x=23.9, y=119.0]
+    LineTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    LineTo[x=95.6, y=119.0]
+    ClosePath
+  Path chart-series-area-line series0 default-color0
+    MoveTo[x=23.9, y=119.0]
+    MoveTo[x=23.9, y=119.0]
+    MoveTo[x=23.9, y=59.5]
+    LineTo[x=95.6, y=23.80000000000001]
+    MoveTo[x=95.6, y=119.0]

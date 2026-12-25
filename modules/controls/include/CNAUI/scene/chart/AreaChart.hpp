@@ -62,17 +62,22 @@ namespace cnaui::scene::chart
             const auto* group = dynamic_cast<const Group*>(series.series->getNode().get());
             if (group == nullptr || group->getChildrenUnmodifiable().size() < 2)
                 return;
+            // As in JavaFX (tools/javafx-probes/AreaPathLab), which a chart of its own may rely on: the fill begins at the
+            // bottom below the first point and goes up to it, the line moves to the first point and draws to every point,
+            // the first again.
             std::vector<std::shared_ptr<shape::PathElement>> line, area;
-            for (const auto& p : top)
-                for (auto* path : {&line, &area})
-                    if (path->empty())
-                        path->push_back(std::make_shared<shape::MoveTo>(p.x, p.y));
-                    else
+            if (!top.empty())
+            {
+                const Place start = bottom.empty() ? top.front() : bottom.front();
+                area.push_back(std::make_shared<shape::MoveTo>(start.x, start.y));
+                line.push_back(std::make_shared<shape::MoveTo>(top.front().x, top.front().y));
+                for (const auto& p : top)
+                    for (auto* path : {&line, &area})
                         path->push_back(std::make_shared<shape::LineTo>(p.x, p.y));
-            for (auto p = bottom.rbegin(); p != bottom.rend(); ++p)
-                area.push_back(std::make_shared<shape::LineTo>(p->x, p->y));
-            if (!area.empty())
+                for (std::size_t i = bottom.size(); i-- > 1;)
+                    area.push_back(std::make_shared<shape::LineTo>(bottom[i].x, bottom[i].y));
                 area.push_back(std::make_shared<shape::ClosePath>());
+            }
             const auto set = [&](int index, const auto& elements) { std::static_pointer_cast<shape::Path>(group->getChildrenUnmodifiable().get(index))->getElements().setAll(elements); };
             set(0, area);
             set(1, line);

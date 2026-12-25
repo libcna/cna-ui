@@ -893,3 +893,77 @@ TEST_F(ChartTest, AChartOfItsOwnMakesItsNodesInTheHooksLikeJavaFX)
     EXPECT_EQ(chart->calls, (std::vector<std::string>{"seriesRemoved s"}));
     EXPECT_TRUE(chart->children().empty());
 }
+
+// The paths of an area chart are made as in JavaFX (tools/javafx-probes/AreaPathLab-fx.txt), which Ensemble8's curve-fitted
+// chart relies on: the fill moves to the zero below the first point, draws to every point and down to the zero below the last
+// and closes; the line moves to the first point and draws to every point, the first again.
+TEST_F(ChartTest, AreaPathsAreMadeLikeJavaFX)
+{
+    auto chart = std::make_shared<AreaChart<double, double>>(std::make_shared<NumberAxis>(0, 10, 1), std::make_shared<NumberAxis>(0, 100, 10));
+    auto series = std::make_shared<AreaChart<double, double>::Series>();
+    for (const auto& [x, y] : std::vector<std::pair<double, double>>{{8, 20}, {1, 50}, {4, 80}}) // not sorted
+        series->getData().add(std::make_shared<AreaChart<double, double>::Data>(x, y));
+    chart->getData().add(series);
+    show(chart, 300, 200);
+    frame();
+    const auto& group = static_cast<scene::Group&>(*series->getNode());
+    const auto text = [](const scene::NodePtr& node) {
+        std::string result;
+        for (const auto& element : static_cast<scene::shape::Path&>(*node).getElements())
+            result += element->toString().substr(0, element->toString().find('[')) + " ";
+        return result;
+    };
+    const auto& fill = group.getChildrenUnmodifiable().get(0);
+    const auto& line = group.getChildrenUnmodifiable().get(1);
+    EXPECT_TRUE(fill->getStyleClass().contains("chart-series-area-fill"));
+    EXPECT_TRUE(line->getStyleClass().contains("chart-series-area-line"));
+    EXPECT_EQ(text(fill), "MoveTo LineTo LineTo LineTo LineTo ClosePath ");
+    EXPECT_EQ(text(line), "MoveTo LineTo LineTo LineTo ");
+    const auto& f = static_cast<scene::shape::Path&>(*fill).getElements();
+    const auto& l = static_cast<scene::shape::Path&>(*line).getElements();
+    const auto& yAxis = *chart->getYAxis();
+    const auto& xAxis = *chart->getXAxis();
+    const auto& start = static_cast<scene::shape::MoveTo&>(*f.get(0));
+    EXPECT_DOUBLE_EQ(start.getX(), xAxis.getDisplayPosition(1));
+    EXPECT_DOUBLE_EQ(start.getY(), yAxis.getDisplayPosition(0));
+    EXPECT_DOUBLE_EQ(static_cast<scene::shape::LineTo&>(*f.get(1)).getY(), yAxis.getDisplayPosition(50));
+    EXPECT_DOUBLE_EQ(static_cast<scene::shape::LineTo&>(*f.get(3)).getX(), xAxis.getDisplayPosition(8)); // sorted by x
+    EXPECT_DOUBLE_EQ(static_cast<scene::shape::LineTo&>(*f.get(4)).getX(), xAxis.getDisplayPosition(8));
+    EXPECT_DOUBLE_EQ(static_cast<scene::shape::LineTo&>(*f.get(4)).getY(), yAxis.getDisplayPosition(0));
+    const auto& first = static_cast<scene::shape::MoveTo&>(*l.get(0));
+    const auto& again = static_cast<scene::shape::LineTo&>(*l.get(1));
+    EXPECT_DOUBLE_EQ(first.getX(), again.getX());
+    EXPECT_DOUBLE_EQ(first.getY(), again.getY());
+}
+
+namespace
+{
+    class AnimatingChart final : public XYChart<double, double>
+    {
+    public:
+        AnimatingChart() : XYChart(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>()) {}
+        using XYChart::shouldAnimate;
+
+    protected:
+        void layoutPlotChildren() override {}
+    };
+}
+
+// shouldAnimate() of JavaFX: animated, and shown in a showing window with all parents visible.
+TEST_F(ChartTest, AChartShouldAnimateWhenAnimatedAndShown)
+{
+    auto chart = std::make_shared<AnimatingChart>();
+    EXPECT_TRUE(chart->getAnimated());
+    EXPECT_FALSE(chart->shouldAnimate()); // in no scene
+    auto box = std::make_shared<scene::layout::VBox>(chart);
+    show(box, 300, 200);
+    EXPECT_TRUE(chart->shouldAnimate());
+    box->setVisible(false);
+    EXPECT_FALSE(chart->shouldAnimate());
+    box->setVisible(true);
+    chart->setAnimated(false);
+    EXPECT_FALSE(chart->shouldAnimate());
+    chart->setAnimated(true);
+    stage.hide();
+    EXPECT_FALSE(chart->shouldAnimate());
+}

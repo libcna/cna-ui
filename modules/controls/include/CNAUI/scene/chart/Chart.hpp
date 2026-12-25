@@ -44,6 +44,9 @@ namespace cnaui::scene::chart
         /// Places the chart children in an area.
         virtual void layoutChartChildren(double top, double left, double width, double height) = 0;
         void requestChartLayout() { requestLayout(); }
+        /// Whether a change should be animated, as in JavaFX: when the chart is animated and shown, in a window that is
+        /// showing, with all its parents visible. CNAUI's own charts do not animate; a chart of its own may.
+        [[nodiscard]] bool shouldAnimate() const;
         void setLegendItems(std::vector<LegendItem> items);
         void layoutChildren() override;
         [[nodiscard]] double computeMinWidth(double) const override { return 200; }
