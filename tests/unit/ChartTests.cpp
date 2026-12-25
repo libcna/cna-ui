@@ -81,7 +81,7 @@ TEST_F(ChartTest, AutomaticRangesAreThoseOfJavaFX)
         SCOPED_TRACE(std::to_string(c.min) + ".." + std::to_string(c.max) + " length " + std::to_string(c.length));
         NumberAxis a;
         a.setSide(Side::LEFT);
-        a.setTickLabelFont(scene::text::Font(12.63)); // gives lines of 14.7 pixels, as measured
+        a.setTickLabelFont(scene::text::Font(10.8)); // JavaFX's (tools/javafx-probes/AutoRange9Lab, the same ranges)
         a.setForceZeroInRange(c.zero);
         a.invalidateRange({c.min, c.max});
         a.resize(50, c.length);
@@ -91,6 +91,52 @@ TEST_F(ChartTest, AutomaticRangesAreThoseOfJavaFX)
         EXPECT_NEAR(a.getTickUnit(), c.unit, c.unit * 1e-6);
         EXPECT_NEAR(a.getScale(), -c.length / (c.upper - c.lower), 1e-6 * c.length / (c.upper - c.lower));
         EXPECT_EQ(static_cast<int>(a.getTickMarks().size()), static_cast<int>(std::lround((c.upper - c.lower) / c.unit)) + 1);
+    }
+}
+
+// A horizontal axis chooses its unit as JavaFX 21 does (tools/javafx-probes/AutoRange8Lab, lengths in steps of a pixel):
+// at most one interval for each twice the size of the font, and labels centred on their marks with at least half the
+// first, 6 and half the largest between two marks. The pairs are the lengths on either side of a change.
+TEST_F(ChartTest, AHorizontalAxisChoosesItsUnitLikeJavaFX)
+{
+    struct Case
+    {
+        double min, max, length, lower, upper, unit;
+    };
+    const Case cases[] = {
+        {0, 9, 410, 0, 10, 1},
+        {0, 9, 450, 0, 9.5, 0.5},
+        {0, 180, 410, 0, 200, 25},
+        {0, 180, 450, 0, 190, 10},
+        {0, 2800, 273, 0, 3000, 500},
+        {0, 2800, 274, 0, 3000, 250},
+        {0, 2800, 129, 0, 3000, 1000},
+        {0, 2800, 130, 0, 3000, 500},
+        {0, 37, 372, 0, 40, 5},
+        {0, 37, 373, 0, 37.5, 2.5},
+        {0, 0.37, 516, 0, 0.4, 0.05},
+        {0, 0.37, 517, 0, 0.375, 0.025},
+        {-1300, 2700, 653, -1500, 3000, 500},
+        {-1300, 2700, 654, -1500, 2750, 250},
+        {-0.37, 0.12, 339, -0.4, 0.2, 0.1},
+        {-0.37, 0.12, 340, -0.4, 0.15, 0.05},
+        {0, 12345, 339, 0, 12500, 2500},
+        {0, 12345, 340, 0, 13000, 1000},
+        {-7, 3, 237, -7.5, 5, 2.5},
+        {-7, 3, 238, -8, 4, 1},
+    };
+    for (const auto& c : cases)
+    {
+        SCOPED_TRACE(std::to_string(c.min) + ".." + std::to_string(c.max) + " length " + std::to_string(c.length));
+        NumberAxis a;
+        a.setSide(Side::BOTTOM);
+        a.setTickLabelFont(scene::text::Font(10.8));
+        a.invalidateRange({c.min, c.max});
+        a.resize(c.length, 40);
+        a.layout();
+        EXPECT_NEAR(a.getLowerBound(), c.lower, c.unit * 1e-6);
+        EXPECT_NEAR(a.getUpperBound(), c.upper, c.unit * 1e-6);
+        EXPECT_NEAR(a.getTickUnit(), c.unit, c.unit * 1e-6);
     }
 }
 

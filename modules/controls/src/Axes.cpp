@@ -272,16 +272,33 @@ namespace cnaui::scene::chart
         const double low = minValue >= 0 ? std::max(0.0, minValue - air) : minValue - air, high = maxValue <= 0 ? std::min(0.0, maxValue + air) : maxValue + air;
         if (high <= low)
             return Range{low, high, 1};
-        const double count = std::clamp(std::floor(length / (1.5 * labelSize)), 2.0, 20.0);
-        for (double unit = niceUnit((high - low) / count);; unit = niceUnit(unit * 1.01))
+        // As measured in JavaFX 21 (tools/javafx-probes/AutoRange4Lab, AutoRange8Lab: 98 to 99 of 100 cases alike): the
+        // finest unit of 1, 2.5 and 5 times a power of ten that needs at most 20 intervals, for the data with their air at
+        // most one for each twice the size of the font of the labels, and whose labels, centred on their marks, fit:
+        // between two marks half the first label, 6 and half the largest, (intervals - 1) times.
+        (void)labelSize;
+        const auto& font = getTickLabelFont();
+        const double byFont = std::max(2.0, std::floor(length / (2 * font.getSize()) + 1e-9));
+        const double angle = getTickLabelRotation() * std::numbers::pi / 180, lineHeight = detail::TextLayout::lineHeight(font);
+        const auto along = [&](const std::string& text) {
+            const double width = detail::TextLayout::measure(text, font);
+            return isVertical() ? width * std::abs(std::sin(angle)) + lineHeight * std::abs(std::cos(angle)) : width * std::abs(std::cos(angle)) + lineHeight * std::abs(std::sin(angle));
+        };
+        Range range{low, high, 1};
+        for (double unit = niceUnit((high - low) / 20);; unit = niceUnit(unit * 1.01))
         {
-            const Range range{std::floor(low / unit + 1e-9) * unit + 0.0, std::ceil(high / unit - 1e-9) * unit + 0.0, unit};
-            if (isVertical() || range.upper - range.lower <= 2 * unit)
-                return range;
-            double width = 0;
-            for (const double value : {range.lower, range.upper, range.lower + unit, range.upper - unit})
-                width = std::max(width, detail::TextLayout::measure(format(value, unit), getTickLabelFont()));
-            if (width + 4 <= length * unit / (range.upper - range.lower))
+            range = Range{std::floor(low / unit + 1e-9) * unit + 0.0, std::ceil(high / unit - 1e-9) * unit + 0.0, unit};
+            const double intervals = std::round((range.upper - range.lower) / unit);
+            if (intervals > 20 || std::ceil((high - low) / unit - 1e-9) > byFont)
+                continue;
+            double first = 0, largest = 0;
+            for (double i = 0; i <= intervals; ++i)
+            {
+                const double size = along(format(range.lower + i * unit, unit));
+                first = i == 0 ? size : first;
+                largest = std::max(largest, size);
+            }
+            if ((intervals - 1) * (first / 2 + 6 + largest / 2) <= length + 1e-9 || intervals <= 1)
                 return range;
         }
     }

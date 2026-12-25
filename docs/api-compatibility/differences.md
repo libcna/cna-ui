@@ -184,7 +184,11 @@ page describes what is different although the name is the same.
   and the line along a chart's axis is its border (`SliderMarksLab`); a range the axis did not find itself writes numbers
   without zeros at their end (`AxisFormatLab`). The marks start at the lower bound and add the unit while below the upper
   bound, which comes last (10, 35, ... 185, 200), and the minor marks add their unit from each mark to the next
-  (`AxisFromLowerLab`, `AxisEndLab`, `AxisMinorLab`, `AxisMinor2Lab`). Cells show `double` and `float` items as Java writes
+  (`AxisFromLowerLab`, `AxisEndLab`, `AxisMinorLab`, `AxisMinor2Lab`). A number axis that finds its range itself takes the
+  data with 1 % of their range as air, not beyond zero, and the finest unit of 1, 2.5 and 5 times a power of ten that needs
+  at most 20 intervals, at most one for each twice the size of the label font, and whose labels fit, centred on their marks
+  with half the first, 6 and half the largest between two (`AutoRange4Lab`, `AutoRange8Lab`): so in 99 of 100 measured
+  cases; JavaFX takes a coarser unit than this rule for some ranges, such as -0.37 to 0.12 on a short axis. Cells show `double` and `float` items as Java writes
   them ("50.0", "1.0E7"). Different: where a sum of minor units misses the next mark by a rounding error, JavaFX sometimes
   leaves that minor mark out (with five minor marks a unit, not with four) and CNAUI draws it under the mark; the baseline of a slider with ticks is 2 higher than JavaFX's
   (28 against 30 with DejaVu Sans of 13), where JavaFX takes it from the empty name of the axis; tick labels on an exact
