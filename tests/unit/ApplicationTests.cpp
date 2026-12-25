@@ -207,3 +207,43 @@ TEST(PlatformTest, Features)
     EXPECT_FALSE(Platform::isKeyLocked(cnaui::scene::input::KeyCode::CAPS).has_value());
     EXPECT_THROW((void)Platform::isKeyLocked(cnaui::scene::input::KeyCode::A), std::invalid_argument);
 }
+
+namespace
+{
+    class FailingStart : public Application
+    {
+    public:
+        void start(Stage& stage) override
+        {
+            stage.setScene(std::make_shared<cnaui::scene::Scene>(std::make_shared<cnaui::scene::layout::Pane>(), 100, 100));
+            stage.show();
+            throw std::runtime_error("the document could not be read");
+        }
+        void stop() override { journal += "stop"; }
+    };
+    class FailingInit : public Application
+    {
+    public:
+        void init() override { throw std::runtime_error("no settings"); }
+        void start(Stage&) override { journal += "start"; }
+    };
+}
+
+// As JavaFX does, an exception from init() or start() is reported and the program ends with the code 1, without stop().
+TEST(ApplicationTest, AnExceptionInStartOrInitEndsTheProgramLikeJavaFX)
+{
+    char name[] = "app";
+    char* argv[] = {name};
+    for (const bool init : {false, true})
+    {
+        journal.clear();
+        testing::internal::CaptureStderr();
+        const int code = init ? Application::launch<FailingInit>(1, argv) : Application::launch<FailingStart>(1, argv);
+        const std::string said = testing::internal::GetCapturedStderr();
+        EXPECT_EQ(code, 1);
+        EXPECT_EQ(journal, "");
+        EXPECT_NE(said.find(init ? "Exception in Application init method" : "Exception in Application start method"), std::string::npos) << said;
+        EXPECT_NE(said.find(init ? "no settings" : "the document could not be read"), std::string::npos) << said;
+        EXPECT_FALSE(Platform::isFxApplicationThread());
+    }
+}

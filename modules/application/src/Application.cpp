@@ -61,10 +61,58 @@ namespace cnaui::application
         auto& host = toolkit->host();
         stage::Stage primaryStage;
         primaryStage.makePrimary(host);
+        // What the application has built goes before the application itself: while nodes are destroyed, listeners
+        // may still run that refer to it, as a lambda with `this` does.
+        // The last one first: popups come after their owners, and hiding a window may take others with it.
+        const auto closeAll = [&primaryStage] {
+            for (auto& windows = stage::Window::getWindows(); !windows.isEmpty();)
+            {
+                auto* window = windows.getLast();
+                window->hide();
+                if (!windows.isEmpty() && windows.getLast() == window)
+                    break; // it refuses to go
+            }
+            // Stages that kept themselves alive while they were shown go now, with the application still there.
+            detail::UiThread::instance().pump();
+            primaryStage.setScene(nullptr);
+        };
+        // As JavaFX does, an exception that init() or start() throws is reported and ends the program with the code 1.
+        const auto failed = [](const char* method, const std::exception_ptr& error) {
+            std::fprintf(stderr, "Exception in Application %s method\n", method);
+            try
+            {
+                std::rethrow_exception(error);
+            }
+            catch (const std::exception& e)
+            {
+                std::fprintf(stderr, "Caused by: %s\n", e.what());
+            }
+            catch (...)
+            {
+                std::fprintf(stderr, "Caused by: an unknown exception\n");
+            }
+            return 1;
+        };
         const auto application = create();
         application->parameters_ = Parameters(std::vector<std::string>(argv + (argc > 0 ? 1 : 0), argv + argc));
-        application->init();
-        application->start(primaryStage);
+        try
+        {
+            application->init();
+        }
+        catch (...)
+        {
+            return failed("init", std::current_exception());
+        }
+        try
+        {
+            application->start(primaryStage);
+        }
+        catch (...)
+        {
+            const int code = failed("start", std::current_exception());
+            closeAll();
+            return code;
+        }
 
         // From here on an exception ends the action that threw it, not the application.
         thread.setExceptionHandler(report);
@@ -104,19 +152,7 @@ namespace cnaui::application
         while (runtime.frame())
             ;
         application->stop();
-        // What the application has built goes before the application itself: while nodes are destroyed, listeners
-        // may still run that refer to it, as a lambda with `this` does.
-        // The last one first: popups come after their owners, and hiding a window may take others with it.
-        for (auto& windows = stage::Window::getWindows(); !windows.isEmpty();)
-        {
-            auto* window = windows.getLast();
-            window->hide();
-            if (!windows.isEmpty() && windows.getLast() == window)
-                break; // it refuses to go
-        }
-        // Stages that kept themselves alive while they were shown go now, with the application still there.
-        detail::UiThread::instance().pump();
-        primaryStage.setScene(nullptr);
+        closeAll();
         return 0;
     }
 }
