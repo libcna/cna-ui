@@ -1,0 +1,7 @@
+no fit: layoutBounds 0.0x0.0 pref 0.0x0.0 at 0.0,0.0
+fit 300x300 ratio: layoutBounds 300.0x300.0 pref 300.0x300.0 at 0.0,0.0
+fit 300x300: layoutBounds 300.0x300.0 pref 300.0x300.0 at 0.0,300.0
+fit width 300 ratio: layoutBounds 300.0x0.0 pref 300.0x0.0 at 0.0,600.0
+fit height 200 ratio: layoutBounds 0.0x200.0 pref 0.0x200.0 at 0.0,600.0
+fit width 300: layoutBounds 300.0x0.0 pref 300.0x0.0 at 0.0,800.0
+fit 120x80 ratio: layoutBounds 120.0x80.0 pref 120.0x80.0 at 0.0,800.0

@@ -40,10 +40,9 @@ namespace cnaui::scene::image
         const Bounds from = source();
         double w = from.getWidth(), h = from.getHeight();
         const double fw = getFitWidth(), fh = getFitHeight();
-        if (isPreserveRatio() && (fw > 0 || fh > 0))
+        // Without a picture the fit sizes count, preserveRatio or not, as in JavaFX 21 (tools/javafx-probes/EmptyImageViewLab).
+        if (isPreserveRatio() && (fw > 0 || fh > 0) && w > 0 && h > 0)
         {
-            if (w <= 0 || h <= 0)
-                return {getX(), getY(), 0, 0};
             const double scale = fw <= 0 ? fh / h : fh <= 0 ? fw / w : std::min(fw / w, fh / h);
             w *= scale;
             h *= scale;

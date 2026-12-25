@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <tuple>
 
 #include "CNAUI/scene/Scene.hpp"
 #include "CNAUI/scene/canvas/Canvas.hpp"
@@ -117,6 +118,23 @@ TEST(ImageViewTest, FitsAndKeepsRatio)
     EXPECT_EQ(view.getLayoutBounds(), Bounds(0, 0, 80, 20));
     view.setPreserveRatio(true);
     EXPECT_EQ(view.getLayoutBounds(), Bounds(0, 0, 80, 40));
+}
+
+TEST(ImageViewTest, WithoutAPictureTheFitSizesCountLikeJavaFX)
+{
+    // tools/javafx-probes/EmptyImageViewLab (the book's ImageDragAndDrop)
+    const std::tuple<double, double, bool, double, double> cases[] = {{0, 0, false, 0, 0}, {300, 300, true, 300, 300}, {300, 300, false, 300, 300}, {300, 0, true, 300, 0},
+                                                                     {0, 200, true, 0, 200}, {120, 80, true, 120, 80}};
+    for (const auto& [fw, fh, ratio, w, h] : cases)
+    {
+        image::ImageView view;
+        view.setFitWidth(fw);
+        view.setFitHeight(fh);
+        view.setPreserveRatio(ratio);
+        EXPECT_EQ(view.getLayoutBounds(), Bounds(0, 0, w, h)) << fw << "x" << fh << " " << ratio;
+        EXPECT_EQ(view.prefWidth(-1), w);
+        EXPECT_EQ(view.prefHeight(-1), h);
+    }
 }
 
 TEST(CanvasTest, ClearedCommandsAreForgotten)

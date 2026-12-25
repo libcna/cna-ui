@@ -167,6 +167,8 @@ page describes what is different although the name is the same.
   of their kind of chart (`LegendSymbolLab`). A pie fills the smaller side of its space less, for the names, their font
   size and the upward part of the line of the name that points highest up; a name stands 6 from the end of its line, which
   ends in a ring of 2 (`PieLayoutLab`, `PieRadiusLab`). The colours are CNAUI's own (decision 10).
+- **An `ImageView` without a picture** is as large as its fit width and height, or 0 where they are not set, with or
+  without `preserveRatio`, as in JavaFX 21 (`EmptyImageViewLab`).
 - **Events of tree items** are those of JavaFX 21, step by step (`tests/unit/TreeItemTests.cpp`): what is reported at the item and
   at those above it, with the item that changed as the source. An item has one parent: one that is added to another item leaves
   the first, where JavaFX leaves it among the children of both.
