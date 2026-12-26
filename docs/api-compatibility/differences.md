@@ -353,10 +353,11 @@ page describes what is different although the name is the same.
   (`IndicatorSegmentsLab.java`): fewer segments take the first of twelve places and make the ring smaller, more have no
   place; without spinning nothing moves. The turning indicator wants the size of its dots unturned (51.96 by 52.5);
   JavaFX tells the size of the ring as it is turned at the time (51.96 by 52.73 or 52.73 by 52.5).
-- **The text node of a labelled control** is placed by its top (`textOrigin` `TOP`, its `layoutY` the top of the line),
-  where JavaFX places it by its baseline (`layoutY` the baseline); the text is drawn at the same place, as the baselines
-  agree (`PublicSkins.TheTitleOfATitledPaneHoldsItsTextLikeJavaFX`), and its bounds are the height of the line in CNAUI's
-  measure (15.13 with DejaVu Sans of 13 pixels, JavaFX 16).
+- **The height of a text node.** As in JavaFX the text node of a labelled control is placed by its baseline, its `layoutY`
+  the baseline (`TextOriginLab.java`, `PublicSkins.TheTextOfALabelIsPlacedByItsBaselineLikeJavaFX`). Its bounds are the
+  height of the line in CNAUI's measure of a text node (15.13 with DejaVu Sans of 13 pixels, the top 0.93 below the top of
+  the line); JavaFX rounds the parts of the line of a text node to whole pixels (16, the baseline 13 below the top), as
+  CNAUI does for the line of a control.
 - **Controls that hold something** have the sizes of JavaFX 21 with the same font (`tests/unit/FilledSizeTests.cpp`, 28
   controls with the sizes of some of their parts): a button with a graphic, a wrapped label, lists, trees and tables with
   rows, tabs, tool bars, menu bars, button bars and more. The text of a control is centred on the height of its capital letters, as measured in JavaFX for

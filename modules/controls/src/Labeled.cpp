@@ -95,7 +95,8 @@ namespace cnaui::scene::control::skin
     LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>()), underline_(std::make_shared<shape::Line>())
     {
         text_->getStyleClass().add("text");
-        text_->setTextOrigin(VPos::TOP);
+        // placed by its baseline, as in JavaFX 21 (tools/javafx-probes/TextOriginLab): its layoutY is the baseline
+        text_->setTextOrigin(VPos::BASELINE);
         text_->setManaged(false);
         text_->setMouseTransparent(true);
         text_->fontProperty().bind(control.fontProperty());

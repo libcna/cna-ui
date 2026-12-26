@@ -1,0 +1,11 @@
+plain 13: label 51x16 text origin BASELINE at 0.00,13.00 layout 0.00,-13.00 50.16x16.00 parent 0.00,0.00 50.16x16.00 baselineOffset 13.00
+plain 20: label 78x25 text origin BASELINE at 0.00,20.00 layout 0.00,-20.00 77.17x25.00 parent 0.00,0.00 77.17x25.00 baselineOffset 20.00
+tall top: label 25x40 text origin BASELINE at 0.00,13.00 layout 0.00,-13.00 24.15x16.00 parent -0.04,0.00 24.18x16.00 baselineOffset 13.00
+tall center: label 43x40 text origin BASELINE at 0.00,25.00 layout 0.00,-13.00 42.94x16.00 parent 0.00,12.00 42.94x16.00 baselineOffset 13.00
+tall bottom: label 48x40 text origin BASELINE at 0.00,37.00 layout 0.00,-13.00 47.68x16.00 parent 0.00,24.00 47.68x16.00 baselineOffset 13.00
+tall baseline: label 32x40 text origin BASELINE at 0.00,25.00 layout 0.00,-13.00 31.66x16.00 parent 0.00,12.00 31.66x16.00 baselineOffset 13.00
+wrapped: label 120x32 text origin BASELINE at 0.00,13.00 layout 0.00,-13.00 120.00x32.00 parent 0.00,0.00 120.00x32.00 baselineOffset 13.00
+graphic top: label 40x30 text origin BASELINE at 0.00,27.00 layout 0.00,-13.00 39.11x16.00 parent 0.00,14.00 39.11x16.00 baselineOffset 13.00
+Text origin BASELINE layout 0.00,-13.00 50.16x16.00 baselineOffset 13.00
+Text origin TOP layout 0.00,0.00 50.16x16.00 baselineOffset 13.00
+Text origin CENTER layout 0.00,-8.00 50.16x16.00 baselineOffset 13.00

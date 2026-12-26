@@ -1940,3 +1940,36 @@ TEST_F(PublicSkins, TabHeadersGrowAndShrinkLikeJavaFX)
     pump(0.1);
     EXPECT_EQ(headers(grow).size(), 2u);
 }
+
+// JavaFX 21, tools/javafx-probes/TextOriginLab-fx.txt: the text node of a labelled control is placed by its baseline, its
+// layoutY the baseline: 13 with a font of 13, 20 with 20; 25 in the middle of a label 40 high, 37 at its bottom; 27 below a
+// graphic of 10.
+TEST_F(PublicSkins, TheTextOfALabelIsPlacedByItsBaselineLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto plain = std::make_shared<Label>("Options"), big = std::make_shared<Label>("Options");
+    big->setStyle("-fx-font-size: 20px;");
+    auto top = std::make_shared<Label>("Top"), middle = std::make_shared<Label>("Middle"), bottom = std::make_shared<Label>("Bottom"), baseline = std::make_shared<Label>("Base");
+    const std::vector<std::pair<std::shared_ptr<Label>, cnaui::geometry::Pos>> tall{
+        {top, cnaui::geometry::Pos::TOP_LEFT}, {middle, cnaui::geometry::Pos::CENTER_LEFT}, {bottom, cnaui::geometry::Pos::BOTTOM_LEFT}, {baseline, cnaui::geometry::Pos::BASELINE_LEFT}};
+    for (const auto& [label, pos] : tall)
+    {
+        label->setMinHeight(40);
+        label->setPrefHeight(40);
+        label->setAlignment(pos);
+    }
+    auto graphic = std::make_shared<Label>("Below", std::make_shared<cnaui::scene::shape::Rectangle>(10, 10));
+    graphic->setContentDisplay(ContentDisplay::TOP);
+    show(std::make_shared<cnaui::scene::layout::VBox>(plain, big, top, middle, bottom, baseline, graphic), 300, 500);
+    const auto at = [](const std::shared_ptr<Label>& label) {
+        const auto* text = dynamic_cast<const cnaui::scene::text::Text*>(label->lookup(".text").get());
+        return std::format("{} {:.0f},{:.0f}", text->getTextOrigin() == cnaui::geometry::VPos::BASELINE ? "BASELINE" : "other", text->getLayoutX(), text->getLayoutY());
+    };
+    EXPECT_EQ(at(plain), "BASELINE 0,13");
+    EXPECT_EQ(at(big), "BASELINE 0,20");
+    EXPECT_EQ(at(top), "BASELINE 0,13");
+    EXPECT_EQ(at(middle), "BASELINE 0,25");
+    EXPECT_EQ(at(bottom), "BASELINE 0,37");
+    EXPECT_EQ(at(baseline), "BASELINE 0,25");
+    EXPECT_EQ(at(graphic), "BASELINE 0,27");
+}
