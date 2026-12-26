@@ -863,3 +863,25 @@ TEST_F(SceneRender, OverlayOfATransparentFillMixesByItsAlphaLikeJavaFX)
         }
     }
 }
+
+// JavaFX 21, tools/javafx-probes/RadialRepeatLab-fx.txt: a circle of radius 50 painted with a RadialGradient that repeats, not
+// proportional, of radius 15 about a point 50,50 from the center of the circle, ORANGE to PURPLE. Its rings are concentric
+// everywhere (seen on the page LinearGradient of samples/, where the far side of the circle showed blocks instead).
+TEST_F(SceneRender, ARepeatingRadialGradientLikeJavaFX)
+{
+    using namespace cnaui::scene::paint;
+    auto circle = std::make_shared<shape::Circle>(50, 50, 50, Paint(RadialGradient(0, 0, 100, 100, 15, false, CycleMethod::REPEAT, Stop(0, Color::ORANGE), Stop(1, Color::PURPLE))));
+    auto pane = std::make_shared<layout::Pane>(circle);
+    const auto picture = show(pane, 100, 100);
+    const struct
+    {
+        int x, y;
+        unsigned rgb;
+    } seen[] = {{50, 50, 0xa5305b}, {30, 30, 0xb4434c}, {10, 50, 0x92176e}, {50, 10, 0x92176e}, {20, 20, 0xbb4d45}, {80, 80, 0x8f1471}, {90, 50, 0xcd6433}};
+    for (const auto& point : seen)
+    {
+        EXPECT_NEAR(picture.red(point.x, point.y), (point.rgb >> 16) & 255, 16) << point.x << "," << point.y;
+        EXPECT_NEAR(picture.green(point.x, point.y), (point.rgb >> 8) & 255, 16) << point.x << "," << point.y;
+        EXPECT_NEAR(picture.blue(point.x, point.y), point.rgb & 255, 16) << point.x << "," << point.y;
+    }
+}

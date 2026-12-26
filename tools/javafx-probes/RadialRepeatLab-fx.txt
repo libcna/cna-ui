@@ -1,0 +1,8 @@
+snapshot 100x100
+pixel 50,50 (local 0,0): 0xa5305bff
+pixel 30,30 (local -20,-20): 0xb4434cff
+pixel 10,50 (local -40,0): 0x92176eff
+pixel 50,10 (local 0,-40): 0x92176eff
+pixel 20,20 (local -30,-30): 0xbb4d45ff
+pixel 80,80 (local 30,30): 0x8f1471ff
+pixel 90,50 (local 40,0): 0xcd6433ff

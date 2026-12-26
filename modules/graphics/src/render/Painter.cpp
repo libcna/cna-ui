@@ -330,11 +330,25 @@ namespace cnaui::detail
         }
         if (const auto* radial = paint.asRadialGradient())
         {
-            // The texture spans the circle, or several rings of it when the gradient repeats.
+            // The texture spans the circle, or, when the gradient repeats, as many rings as reach the farthest corner of what is
+            // painted: beyond the texture the rings would be wrong (tools/javafx-probes/RadialRepeatLab, rings 7 radii out).
             const bool cyclic = radial->getCycleMethod() != CycleMethod::NO_CYCLE;
-            const double reach = cyclic ? 4 : 1.02;
-            const int size = cyclic ? 512 : 128;
-            const auto key = Hash().add(2).add(static_cast<int>(radial->getCycleMethod())).add(radial->getFocusAngle()).add(radial->getFocusDistance()).add(radial->getStops()).value();
+            double reach = 1.02;
+            if (cyclic)
+            {
+                const Matrix toGradient = unitSpace(radial->isProportional(), paintBounds);
+                const double radius = std::max(radial->getRadius(), 1e-9);
+                double farthest = 4;
+                for (const Point2D corner : {Point2D(paintBounds.getMinX(), paintBounds.getMinY()), Point2D(paintBounds.getMaxX(), paintBounds.getMinY()),
+                                             Point2D(paintBounds.getMinX(), paintBounds.getMaxY()), Point2D(paintBounds.getMaxX(), paintBounds.getMaxY())})
+                {
+                    const Point2D p = toGradient.transform(corner);
+                    farthest = std::max(farthest, std::hypot(p.getX() - radial->getCenterX(), p.getY() - radial->getCenterY()) / radius * 1.05);
+                }
+                reach = std::min(std::ceil(farthest), 256.0); // whole rings, so that few textures are made
+            }
+            const int size = cyclic ? std::clamp(static_cast<int>(reach) * 128, 512, 2048) : 128;
+            const auto key = Hash().add(2).add(static_cast<int>(radial->getCycleMethod())).add(radial->getFocusAngle()).add(radial->getFocusDistance()).add(radial->getStops()).add(reach).value();
             source.texture = cache.cached(key, [&] {
                 std::vector<Pixel> pixels;
                 pixels.reserve(static_cast<std::size_t>(size) * static_cast<std::size_t>(size));
