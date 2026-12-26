@@ -571,7 +571,12 @@ namespace cnaui::detail
     {
         if (TextLayout::measure(text, font) <= width + 0.01)
             return text;
-        // With a margin, as JavaFX measures it, the cut must fit exactly: 2 lies between 1.9993 and 2.0062 there.
+        // With a margin, as JavaFX measures it, the cut must fit exactly: 2 lies between 1.9993 and 2.0062 there. JavaFX 21 keeps
+        // the margin only for a cut at the end (tools/javafx-probes/OverrunLab): in the middle and at the start the text may
+        // fill the whole width.
+        const double whole = width;
+        if (where != Truncate::End)
+            cutMargin = 0;
         const double slack = cutMargin > 0 ? 1e-9 : 0.01;
         width -= cutMargin;
         const double room = width - TextLayout::measure(ellipsis, font);
@@ -600,15 +605,63 @@ namespace cnaui::detail
             const std::size_t middle = (low + high) / 2;
             (TextLayout::measure(build(middle), font) <= width + slack ? low : high) = middle;
         }
-        if (atWords && where == Truncate::End)
+        if (atWords)
         {
-            int cut = stops[low];
-            if (cut < static_cast<int>(text.size()) && isWordCharacter(decodeAt(text, cut).value))
-                cut = previousWord(text, cut);
-            while (cut > 0 && isSpace(decodeAt(text, previousGrapheme(text, cut)).value))
-                cut = previousGrapheme(text, cut);
-            if (cut > 0)
-                return text.substr(0, static_cast<std::size_t>(cut)) + ellipsis;
+            // As JavaFX 21 cuts at words (tools/javafx-probes/OverrunLab): a cut in the middle of a word at the end (or the
+            // start) first takes the whole word, if the text then fits the whole width, without the margin; otherwise, and
+            // always in the middle, the part before the ellipsis goes back to the end of its last whole word and the part after
+            // it forward to the start of its first whole word; spaces beside the ellipsis go. Where a part keeps no word, the
+            // cut stays in it.
+            const int size = static_cast<int>(text.size());
+            const auto inWord = [&](int cut) {
+                return cut > 0 && cut < size && isWordCharacter(decodeAt(text, cut).value) && isWordCharacter(decodeAt(text, previousGrapheme(text, cut)).value);
+            };
+            if (where == Truncate::End && inWord(stops[low]))
+            {
+                int end = stops[low];
+                while (end < size && isWordCharacter(decodeAt(text, end).value))
+                    end = nextGrapheme(text, end);
+                if (std::string longer = text.substr(0, static_cast<std::size_t>(end)) + ellipsis; TextLayout::measure(longer, font) <= whole + slack)
+                    return longer;
+            }
+            if (where == Truncate::Start && inWord(stops[total - low]))
+            {
+                if (std::string longer = ellipsis + text.substr(static_cast<std::size_t>(previousWord(text, stops[total - low]))); TextLayout::measure(longer, font) <= whole + slack)
+                    return longer;
+            }
+            const auto wordEnd = [&](int cut) {
+                if (inWord(cut))
+                    cut = previousWord(text, cut);
+                while (cut > 0 && isSpace(decodeAt(text, previousGrapheme(text, cut)).value))
+                    cut = previousGrapheme(text, cut);
+                return cut;
+            };
+            const auto wordStart = [&](int cut) {
+                if (inWord(cut))
+                    while (cut < size && isWordCharacter(decodeAt(text, cut).value))
+                        cut = nextGrapheme(text, cut);
+                while (cut < size && isSpace(decodeAt(text, cut).value))
+                    cut = nextGrapheme(text, cut);
+                return cut;
+            };
+            const auto before = [&](std::size_t kept) {
+                const int cut = wordEnd(stops[kept]);
+                return cut > 0 ? text.substr(0, static_cast<std::size_t>(cut)) : head(kept);
+            };
+            const auto after = [&](std::size_t kept) {
+                const int cut = wordStart(stops[total - kept]);
+                return cut < size ? text.substr(static_cast<std::size_t>(cut)) : tail(kept);
+            };
+            switch (where)
+            {
+            case Truncate::Start:
+                return ellipsis + after(low);
+            case Truncate::Center:
+                return before(low - low / 2) + ellipsis + after(low / 2);
+            default:
+                if (const int cut = wordEnd(stops[low]); cut > 0)
+                    return text.substr(0, static_cast<std::size_t>(cut)) + ellipsis;
+            }
         }
         return build(low);
     }

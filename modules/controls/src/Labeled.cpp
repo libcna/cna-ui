@@ -446,7 +446,8 @@ namespace cnaui::scene::control::skin
             auto clip = std::dynamic_pointer_cast<layout::Region>(text_->getClip());
             if (!clip)
                 text_->setClip(clip = std::make_shared<layout::Region>());
-            clip->resize(textW, std::max(textH, th));
+            // the text is placed by its baseline: its glyphs are above its origin
+            clip->resizeRelocate(0, text_->getLayoutBounds().getMinY(), textW, std::max(textH, th));
         }
         else if (text_->getClip())
             text_->setClip(nullptr);

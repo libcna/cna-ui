@@ -1973,3 +1973,53 @@ TEST_F(PublicSkins, TheTextOfALabelIsPlacedByItsBaselineLikeJavaFX)
     EXPECT_EQ(at(baseline), "BASELINE 0,25");
     EXPECT_EQ(at(graphic), "BASELINE 0,27");
 }
+
+// A label cut with OverrunStyle CLIP shows the top of its line: the clip of its text, which is placed by its baseline, covers
+// the text from its top (seen in samples/, page Label, where only the descenders were left).
+TEST_F(PublicSkins, AClippedLabelShowsItsWholeLine)
+{
+    auto label = std::make_shared<cnaui::scene::control::Label>("The quick brown fox jumps over the lazy dog");
+    label->setTextOverrun(cnaui::scene::control::OverrunStyle::CLIP);
+    label->setPrefWidth(100);
+    show(std::make_shared<cnaui::scene::layout::VBox>(label), 300, 100);
+    const auto* text = dynamic_cast<const cnaui::scene::text::Text*>(label->lookup(".text").get());
+    ASSERT_NE(text, nullptr);
+    ASSERT_NE(text->getClip(), nullptr);
+    const auto clip = text->getClip()->getBoundsInParent(), line = text->getLayoutBounds();
+    EXPECT_LE(clip.getMinY(), line.getMinY());
+    EXPECT_GE(clip.getMaxY(), line.getMaxY());
+    EXPECT_LE(clip.getWidth(), 100);
+}
+
+// JavaFX 21, tools/javafx-probes/OverrunLab-fx.txt: the text that each OverrunStyle leaves of a sentence in labels 190, 120 and
+// 80 wide, with DejaVu Sans of 13 pixels.
+TEST_F(PublicSkins, TheOverrunStylesCutTheTextLikeJavaFX)
+{
+    using cnaui::scene::control::OverrunStyle;
+    const std::string sentence = "The quick brown fox jumps over the lazy dog";
+    const double widths[] = {190, 120, 80};
+    auto box = std::make_shared<cnaui::scene::layout::VBox>();
+    box->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: 13px;");
+    std::vector<std::shared_ptr<cnaui::scene::control::Label>> labels;
+    for (int style = 1; style <= 6; ++style)
+        for (const double width : widths)
+        {
+            auto label = std::make_shared<cnaui::scene::control::Label>(sentence);
+            label->setTextOverrun(static_cast<OverrunStyle>(style));
+            label->setMinWidth(width);
+            label->setPrefWidth(width);
+            label->setMaxWidth(width);
+            box->getChildren().add(label);
+            labels.push_back(label);
+        }
+    show(box, 400, 900);
+    const std::vector<std::string> expected{"The quick brown fox jump...", "The quick brow...", "The quick...", "The quick brown fox jumps...", "The quick...", "The quick...",
+                                            "The quick bro... the lazy dog", "The quic...azy dog", "The q... dog", "The quick...the lazy dog", "The...dog", "The...dog",
+                                            "...ox jumps over the lazy dog", "...ver the lazy dog", "...e lazy dog", "...jumps over the lazy dog", "...the lazy dog", "...lazy dog"};
+    for (std::size_t i = 0; i < labels.size(); ++i)
+    {
+        const auto* text = dynamic_cast<const cnaui::scene::text::Text*>(labels[i]->lookup(".text").get());
+        ASSERT_NE(text, nullptr);
+        EXPECT_EQ(text->getText(), expected[i]) << "style " << i / 3 + 1 << " width " << widths[i % 3];
+    }
+}
