@@ -5,10 +5,13 @@
 Only names are compared, taken from the class files with javap (part of the JDK); no JavaFX source
 is read. The result is docs/api-compatibility/javafx-compatibility.md.
 
-usage: tools/api_compat.py <directory with the OpenJFX jars> [--missing CLASS | --arity CLASS]
+usage: tools/api_compat.py <directory with the OpenJFX jars> [--missing CLASS | --arity CLASS | --json FILE]
 
 --arity lists methods and constructors that exist by name, but not with every number of parameters.
+--json writes, for each class that CNAUI has, its status and the JavaFX members that CNAUI has by name
+(tools/samples_coverage.py reads it).
 """
+import json
 import collections
 import glob
 import os
@@ -350,6 +353,8 @@ def main():
     own_headers, headerless = set(headers()), []  # an import of JavaFX becomes an #include of the same name
     totals = collections.Counter()
     found = wanted = 0
+    present_members = {}
+    json_output = sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--json" else None
     for name, (kind, java_members) in sorted(java.items()):
         cpp = nested("cnaui::" + name.replace(".", "::"))
         package = ".".join(p for p in name.split(".") if p[0].islower())
@@ -369,13 +374,14 @@ def main():
             wanted += len(java_members)
             found += len(java_members & present)
             status = "Partially implemented" if missing or notes else "Implemented"
+            present_members[name] = {"kind": kind, "status": status, "members": sorted(java_members & present)}
             details = []
             if missing:
                 details.append("missing: " + ", ".join(f"`{m}`" for m in missing))
             details += [", ".join(f"`{m}`" for m in names) + ": " + reason for reason, names in notes.items()]
             if verdict:
                 details.append(verdict[1])
-            if len(sys.argv) > 3 and re.fullmatch(sys.argv[3], name):
+            if len(sys.argv) > 3 and not json_output and re.fullmatch(sys.argv[3], name):
                 if sys.argv[2] == "--missing":
                     print(name, *missing)
                 elif kind != "enum":
@@ -413,7 +419,10 @@ def main():
             out.write(f"\n## javafx.{package} → cnaui::{package.replace('.', '::')} ({done} of {len(entries)})\n\n| Class | Status | Details |\n|---|---|---|\n")
             for name, status, details in entries:
                 out.write(f"| {name} | {status} | {details} |\n")
-    if len(sys.argv) <= 3:
+    if json_output:
+        with open(json_output, "w", encoding="utf-8") as out:
+            json.dump(present_members, out, indent=1, sort_keys=True)
+    if len(sys.argv) <= 3 or json_output:
         print(dict(totals), f"members {found}/{wanted}")
 
 
