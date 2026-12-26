@@ -1000,3 +1000,55 @@ TEST(Property, SelectFollowsAChainLikeJavaFX)
     fixed->address.get()->street.set("Elsewhere");
     EXPECT_EQ(fromObject->get(), "Elsewhere");
 }
+
+// JavaFX 21, tools/javafx-probes/UnbindLab-fx.txt: a binding of one's own that unbinds one of its dependencies stops hearing that one
+// only; one bound twice to the same property and unbound once still hears it.
+TEST(Property, UnbindStopsOnlyTheGivenDependenciesLikeJavaFX)
+{
+    using namespace cnaui::beans;
+    class Sum : public binding::DoubleBinding
+    {
+    public:
+        Sum(const property::DoubleProperty& a, const property::DoubleProperty& b) : a_(a), b_(b) { bind(a, b); }
+        void drop() { unbind(a_); }
+
+    protected:
+        double computeValue() const override { return a_.get() + b_.get(); }
+
+    private:
+        const property::DoubleProperty& a_;
+        const property::DoubleProperty& b_;
+    };
+    property::SimpleDoubleProperty a(1), b(10);
+    auto sum = std::make_shared<Sum>(a, b);
+    EXPECT_EQ(sum->get(), 11);
+    sum->drop();
+    a.set(2);
+    EXPECT_TRUE(sum->isValid());
+    EXPECT_EQ(sum->get(), 11);
+    b.set(20);
+    EXPECT_FALSE(sum->isValid());
+    EXPECT_EQ(sum->get(), 22);
+    a.set(3);
+    EXPECT_TRUE(sum->isValid());
+
+    class Twice : public binding::DoubleBinding
+    {
+    public:
+        explicit Twice(const property::DoubleProperty& c) : c_(c) { bind(c, c); }
+        void drop() { unbind(c_); }
+
+    protected:
+        double computeValue() const override { return c_.get(); }
+
+    private:
+        const property::DoubleProperty& c_;
+    };
+    property::SimpleDoubleProperty c(1);
+    auto twice = std::make_shared<Twice>(c);
+    (void)twice->get();
+    twice->drop();
+    c.set(2);
+    EXPECT_FALSE(twice->isValid());
+    EXPECT_EQ(twice->get(), 2);
+}

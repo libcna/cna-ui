@@ -1,0 +1,6 @@
+sum 11.0 valid true
+after unbind(a), a = 2: valid true sum 11.0
+b = 20: valid false sum 22.0
+a = 3: valid true sum 22.0
+bound twice to c, unbound once, c = 2: valid false value 2.0
+dependencies of a binding of one's own: []

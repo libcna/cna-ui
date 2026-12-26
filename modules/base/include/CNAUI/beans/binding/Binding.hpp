@@ -112,11 +112,12 @@ namespace cnaui::beans::binding
         }
         /// Stops depending on @p dependencies. As measured in JavaFX 21 (tools/javafx-probes/BindingSubclassLab), the
         /// binding then stops listening to all that it was bound to; bind() starts again.
+        /// Stops hearing these dependencies, each once; the others are still heard, as in JavaFX 21
+        /// (tools/javafx-probes/UnbindLab).
         template <typename... Observables>
         void unbind(const Observables&... dependencies)
         {
-            ((void)dependencies, ...);
-            dependencies_.clear();
+            dependencies_.remove({static_cast<const Observable*>(&dependencies)...});
         }
 
     private:
