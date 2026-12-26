@@ -387,7 +387,7 @@ TEST_F(Menus, ProgressAndSeparatorSizes)
     bar->setProgress(ProgressIndicator::INDETERMINATE_PROGRESS);
     EXPECT_TRUE(bar->isIndeterminate());
     frame(std::chrono::milliseconds(400));
-    EXPECT_NEAR(inner->getLayoutBounds().getWidth(), 30, 1);
+    EXPECT_NEAR(inner->getLayoutBounds().getWidth(), 60, 1); // the length of JavaFX's moving bar (BarAnimationLab)
     EXPECT_EQ(line->getHeight(), 3);
     EXPECT_EQ(line->getWidth(), 400);
 }

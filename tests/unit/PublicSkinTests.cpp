@@ -1822,3 +1822,52 @@ TEST_F(PublicSkins, ThePropertiesOfAColorPickersSkinLikeJavaFX)
     EXPECT_EQ(parts(all[2]), "162.72x24 | text '#ff7f50' | box 9,9 31x7 | rect 0,0 30x6");
     EXPECT_EQ(parts(all[3]), "144.72x24 | text '#ff7f50' | box 9,6 13x13 | rect 4,3 12x12");
 }
+
+// JavaFX 21, tools/javafx-probes/BarAnimationLab-fx.txt: the bar of an unknown progress is 60 long and goes from beyond the
+// start of a track of 200 to beyond its end in 2 seconds, starting slowly, then comes back mirrored; within the track without
+// escaping; starting again without flipping; in the time that style sheets give.
+TEST_F(PublicSkins, TheBarOfAnUnknownProgressMovesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const std::vector<std::string> styles{"", "-fx-indeterminate-bar-length: 40;", "-fx-indeterminate-bar-escape: false;", "-fx-indeterminate-bar-flip: false;",
+                                          "-fx-indeterminate-bar-animation-time: 1;"};
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    std::vector<std::shared_ptr<ProgressBar>> all;
+    for (const auto& style : styles)
+    {
+        auto bar = std::make_shared<ProgressBar>();
+        bar->setPrefWidth(200);
+        bar->setStyle(style);
+        bar->setMaxWidth(cnaui::scene::layout::Region::USE_PREF_SIZE);
+        root->getChildren().add(bar);
+        all.push_back(bar);
+    }
+    show(root, 300, 200);
+    auto& ui = cnaui::detail::UiThread::instance();
+    const auto start = cnaui::detail::UiThread::Clock::now();
+    const auto at = [&](double seconds) { ui.pump(start + std::chrono::duration_cast<cnaui::detail::UiThread::Clock::duration>(std::chrono::duration<double>(seconds))); };
+    const auto bar = [](const std::shared_ptr<ProgressBar>& progress) {
+        const auto& node = progress->lookup(".bar");
+        const auto* region = dynamic_cast<const cnaui::scene::layout::Region*>(node.get());
+        return std::tuple{region->getWidth(), node->getTranslateX(), node->getScaleX(), node->getClip() != nullptr};
+    };
+    at(0);
+    // a frame of the fixture may start the animation 16 ms earlier, which moves a bar by at most 3
+    at(0.5);
+    const auto [width, x, scale, clipped] = bar(all[0]);
+    EXPECT_EQ(width, 60);
+    EXPECT_NEAR(x, -34.6, 3); // -60 + 260 * 1.5625 * 0.25²
+    EXPECT_EQ(scale, -1);
+    EXPECT_TRUE(clipped);
+    EXPECT_NEAR(std::get<1>(bar(all[1])), -40 + 240 * 0.0977, 3);
+    EXPECT_EQ(std::get<0>(bar(all[1])), 40);
+    EXPECT_NEAR(std::get<1>(bar(all[2])), 140 * 0.0977, 3);
+    EXPECT_NEAR(std::get<1>(bar(all[4])), -60 + 260 * 0.375, 6); // halfway in a second, twice as fast
+    at(1.5);
+    EXPECT_NEAR(std::get<1>(bar(all[0])), -60 + 260 * 0.6875, 3);
+    at(2.5); // coming back mirrored, or starting again
+    EXPECT_NEAR(std::get<1>(bar(all[0])), -60 + 260 * 0.6875, 3);
+    EXPECT_EQ(std::get<2>(bar(all[0])), 1);
+    EXPECT_NEAR(std::get<1>(bar(all[3])), -60 + 260 * 0.0977, 3);
+    EXPECT_EQ(std::get<2>(bar(all[3])), -1);
+}

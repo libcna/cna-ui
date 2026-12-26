@@ -17,5 +17,13 @@ namespace cnaui::scene::control
 
     protected:
         [[nodiscard]] SkinPtr createDefaultSkin() override;
+
+    private:
+        friend class ProgressSkin;
+        /// What JavaFX 21 keeps private in its skin and style sheets set: -fx-indeterminate-bar-length,
+        /// -fx-indeterminate-bar-escape, -fx-indeterminate-bar-flip and -fx-indeterminate-bar-animation-time.
+        css::StyleableProperty<double> indeterminateBarLength_;
+        css::StyleableProperty<bool> indeterminateBarEscape_, indeterminateBarFlip_;
+        css::StyleableProperty<double> indeterminateBarAnimationTime_;
     };
 }

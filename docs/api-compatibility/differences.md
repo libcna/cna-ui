@@ -330,8 +330,8 @@ page describes what is different although the name is the same.
   smooth; a viewport without a width or a height is none; an `ImageView` of an image that could not be loaded still has the
   fit size that was set. Different: a plain path is taken as well as a URL, where JavaFX wants a scheme.
 - **Properties of style sheets.** Of the 175 properties that the nodes of JavaFX 21 list (`getCssMetaData()` of every node with
-  its skin), these are not read here: the animations of a progress bar and of tabs (`-fx-indeterminate-bar-*`,
-  `-fx-open-tab-animation`, `-fx-close-tab-animation`), `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension
+  its skin), these are not read here: the animations of tabs (`-fx-open-tab-animation`, `-fx-close-tab-animation`),
+  `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension
   (`-fx-scale-z`, `-fx-translate-z`). `-fx-cell-size` works as measured in JavaFX (`tests/unit/CssPropertyTests.cpp`): the cell
   of a list is at least that large, the row of a table exactly that high, the cells of trees and tables do not look at it, and
   a fixed cell size wins.

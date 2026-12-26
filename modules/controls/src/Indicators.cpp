@@ -17,6 +17,7 @@
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Circle.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 #include "CNAUI/scene/shape/Shape.hpp"
 #include "CNAUI/scene/text/Text.hpp"
 #include "CNAUI/scene/control/skin/SeparatorSkin.hpp"
@@ -121,6 +122,11 @@ namespace cnaui::scene::control
         /// What style sheets tell the spinner, kept private in the control as in JavaFX's skin.
         [[nodiscard]] int segmentCount() const { return std::max(0, getSkinnable().indeterminateSegmentCount_.get()); }
         [[nodiscard]] bool spinEnabled() const { return getSkinnable().spinEnabled_.get(); }
+        /// What style sheets tell the bar of a progress bar, kept private in the control as in JavaFX's skin.
+        [[nodiscard]] static double barLength(const ProgressBar& bar) { return bar.indeterminateBarLength_.get(); }
+        [[nodiscard]] static bool barEscape(const ProgressBar& bar) { return bar.indeterminateBarEscape_.get(); }
+        [[nodiscard]] static bool barFlip(const ProgressBar& bar) { return bar.indeterminateBarFlip_.get(); }
+        [[nodiscard]] static double barTime(const ProgressBar& bar) { return bar.indeterminateBarAnimationTime_.get(); }
         void update()
         {
             const auto& c = getSkinnable();
@@ -364,19 +370,43 @@ namespace cnaui::scene::control
             void progressChanged() override { place(); }
 
         private:
+            /// As JavaFX 21 moves the bar of an unknown progress (tools/javafx-probes/BarAnimationLab): a bar as long as
+            /// -fx-indeterminate-bar-length goes from beyond the start of the track to beyond its end, or within the track
+            /// without -fx-indeterminate-bar-escape, in -fx-indeterminate-bar-animation-time, starting slowly for the first 40%
+            /// of the time; with -fx-indeterminate-bar-flip it comes back the same way, mirrored, else it starts again. It is
+            /// moved by its translation, mirrored by its scale and cut off at the track.
             void place()
             {
-                const double w = area_.getWidth();
-                double from = 0, width = w * shown();
-                if (getSkinnable().isIndeterminate())
+                const double w = area_.getWidth(), h = area_.getHeight();
+                if (!getSkinnable().isIndeterminate())
                 {
-                    width = w * 0.3;
-                    from = (w - width) * (0.5 - 0.5 * std::cos(phase_ * 2 * 3.14159265358979323846));
+                    const double width = w * shown();
+                    bar_->setVisible(width >= 1);
+                    bar_->setTranslateX(0);
+                    bar_->setScaleX(1);
+                    bar_->setClip(nullptr);
+                    bar_->resizeRelocate(area_.getMinX(), area_.getMinY(), width, h);
+                    return;
                 }
-                bar_->setVisible(width >= 1);
-                bar_->resizeRelocate(area_.getMinX() + from, area_.getMinY(), width, area_.getHeight());
+                const auto& bar = static_cast<const ProgressBar&>(getSkinnable());
+                const double length = barLength(bar), from = barEscape(bar) ? -length : 0, to = barEscape(bar) ? w : w - length;
+                const double cycle = elapsed() / std::max(1e-3, barTime(bar)), u = cycle - std::floor(cycle);
+                const bool back = barFlip(bar) && static_cast<long long>(std::floor(cycle)) % 2 == 1;
+                const auto ease = [](double t) { return t < 0.4 ? 1.5625 * t * t : 1.25 * t - 0.25; };
+                const double at = from + (to - from) * ease(back ? 1 - u : u);
+                bar_->setVisible(true);
+                bar_->resizeRelocate(area_.getMinX(), area_.getMinY(), length, h);
+                bar_->setTranslateX(at);
+                bar_->setScaleX(back ? 1 : -1);
+                // the track in the bar's own coordinates, which its scale mirrors
+                clip_->setX(back ? -at : length + at - w);
+                clip_->setY(0);
+                clip_->setWidth(w);
+                clip_->setHeight(h);
+                bar_->setClip(clip_);
             }
             std::shared_ptr<layout::StackPane> track_, bar_;
+            std::shared_ptr<shape::Rectangle> clip_ = std::make_shared<shape::Rectangle>();
             Bounds area_;
         };
     }
@@ -399,7 +429,15 @@ namespace cnaui::scene::control
     }
     skin::ProgressIndicatorSkin::ProgressIndicatorSkin(ProgressIndicator& control) : PublicSkin(control, [&control] { return std::make_shared<control::IndicatorSkin>(control); }) {}
     SkinPtr ProgressIndicator::createDefaultSkin() { return std::make_shared<skin::ProgressIndicatorSkin>(*this); }
-    ProgressBar::ProgressBar(double progress) : ProgressIndicator(progress) { getStyleClass().setAll("progress-bar"); }
+    ProgressBar::ProgressBar(double progress)
+        // the first values of JavaFX 21's skin (BarAnimationLab)
+        : ProgressIndicator(progress), indeterminateBarLength_(this, this, "indeterminateBarLength", "-fx-indeterminate-bar-length", 60.0),
+          indeterminateBarEscape_(this, this, "indeterminateBarEscape", "-fx-indeterminate-bar-escape", true),
+          indeterminateBarFlip_(this, this, "indeterminateBarFlip", "-fx-indeterminate-bar-flip", true),
+          indeterminateBarAnimationTime_(this, this, "indeterminateBarAnimationTime", "-fx-indeterminate-bar-animation-time", 2.0)
+    {
+        getStyleClass().setAll("progress-bar");
+    }
     skin::ProgressBarSkin::ProgressBarSkin(ProgressBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::BarSkin>(control); }) {}
     SkinPtr ProgressBar::createDefaultSkin() { return std::make_shared<skin::ProgressBarSkin>(*this); }
 
