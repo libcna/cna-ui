@@ -906,3 +906,37 @@ TEST_F(SceneRender, AClipCutsTheEffectLikeJavaFX)
     EXPECT_GT(picture.red(230, 90), 245); // the circle itself, tomato
     EXPECT_LT(picture.blue(230, 90), 90);
 }
+
+// JavaFX 21, tools/javafx-probes/BlendInputsLab-fx.txt: a Blend of an ImageInput of stripes below a translucent ColorInput above, in six
+// modes, on white: the colors of a light and a dark stripe.
+TEST_F(SceneRender, BlendsOfInputsLikeJavaFX)
+{
+    using namespace cnaui::scene::effect;
+    auto stripes = std::make_shared<image::WritableImage>(60, 60);
+    for (int y = 0; y < 60; ++y)
+        for (int x = 0; x < 60; ++x)
+            stripes->getPixelWriter()->setColor(x, y, (x / 10) % 2 ? Color::DARKSLATEBLUE : Color::LIGHTSTEELBLUE);
+    const struct
+    {
+        BlendMode mode;
+        unsigned light, dark;
+    } seen[] = {{BlendMode::MULTIPLY, 0xa27048, 0x42232d}, {BlendMode::SCREEN, 0xe9dae2, 0xcc8699}, {BlendMode::OVERLAY, 0xe2c1cb, 0x763a4b},
+                {BlendMode::DIFFERENCE, 0x4e64be, 0x8c3b6b}, {BlendMode::ADD, 0xeff3f8, 0xda9dab}, {BlendMode::LIGHTEN, 0xdbc4de, 0xc66c8b}};
+    auto pane = std::make_shared<layout::Pane>();
+    pane->setStyle("-fx-background-color: white;");
+    for (int i = 0; i < 6; ++i)
+    {
+        auto r = std::make_shared<shape::Rectangle>(60, 60);
+        r->setEffect(std::make_shared<Blend>(seen[i].mode, std::make_shared<ImageInput>(stripes), std::make_shared<ColorInput>(0, 0, 60, 60, Color::rgb(230, 120, 40, 0.8))));
+        r->setLayoutX(i * 70);
+        pane->getChildren().add(r);
+    }
+    const auto picture = show(pane, 420, 60);
+    for (int i = 0; i < 6; ++i)
+        for (const auto& [x, rgb] : {std::pair{i * 70 + 5, seen[i].light}, std::pair{i * 70 + 15, seen[i].dark}})
+        {
+            EXPECT_NEAR(picture.red(x, 30), (rgb >> 16) & 255, 12) << "mode " << i << " at " << x;
+            EXPECT_NEAR(picture.green(x, 30), (rgb >> 8) & 255, 12) << "mode " << i << " at " << x;
+            EXPECT_NEAR(picture.blue(x, 30), rgb & 255, 12) << "mode " << i << " at " << x;
+        }
+}

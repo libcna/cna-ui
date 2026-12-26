@@ -1,0 +1,6 @@
+MULTIPLY light 0xa27048ff dark 0x42232dff
+SCREEN light 0xe9dae2ff dark 0xcc8699ff
+OVERLAY light 0xe2c1cbff dark 0x763a4bff
+DIFFERENCE light 0x4e64beff dark 0x8c3b6bff
+ADD light 0xeff3f8ff dark 0xda9dabff
+LIGHTEN light 0xdbc4deff dark 0xc66c8bff
