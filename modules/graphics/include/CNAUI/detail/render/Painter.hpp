@@ -166,6 +166,9 @@ namespace cnaui::detail
         void stroke(const Path2D& path, const StrokeStyle& style, const scene::paint::Paint& paint, const Bounds& shapeBounds);
         /// @param smooth false: shows the pixels of a magnified image.
         void drawImage(const TexturePtr& texture, const Bounds& source, const Bounds& target, bool smooth = true);
+        /// A picture that the graphics device has, stretched over @p target. In a layer, a snapshot and everything else that the
+        /// processor draws, an even grey area takes its place.
+        void drawPicture(std::shared_ptr<DevicePicture> picture, const Bounds& target);
         void drawGlyph(const std::shared_ptr<FontFace>& face, std::uint32_t glyph, double size, double x, double baseline, const scene::paint::Paint& paint,
                        const Bounds& paintBounds);
         /// A view into space whose points @p toLocal takes to homogeneous coordinates of the local space, shown in @p area

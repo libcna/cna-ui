@@ -147,7 +147,13 @@ namespace cnaui::cna
         spaceEffect_.setReferenceAlphaProperty(0);
     }
 
-    CnaRenderer::~CnaRenderer() = default;
+    CnaRenderer::~CnaRenderer()
+    {
+        // The device may go next, and the views outlive it: what they keep on it has to go now.
+        for (auto& [address, drawn] : pictures_)
+            if (const auto picture = drawn.source.lock())
+                picture->release();
+    }
 
     Texture2D& CnaRenderer::textureFor(const detail::TexturePtr& source)
     {
@@ -188,6 +194,53 @@ namespace cnaui::cna
             state.setAlphaSourceBlendProperty(Blend::Zero);
             state.setAlphaDestinationBlendProperty(Blend::One);
             return state;
+        }
+    }
+
+    void CnaRenderer::preparePictures(const detail::DrawList& list, const std::vector<RenderTargetBinding>& bound, const Viewport& viewport)
+    {
+        // Whatever a view does, the target and the viewport of the game come back.
+        struct Rebind
+        {
+            GraphicsDevice& device;
+            const std::vector<RenderTargetBinding>& bound;
+            const Viewport& viewport;
+            bool needed = false;
+            ~Rebind()
+            {
+                if (!needed)
+                    return;
+                if (bound.empty())
+                    device.SetRenderTarget(nullptr);
+                else
+                    device.SetRenderTargets(bound);
+                device.setViewportProperty(viewport);
+            }
+        } rebind{device_, bound, viewport};
+        for (const auto& entry : list.pictures)
+        {
+            const auto picture = std::dynamic_pointer_cast<CnaPicture>(entry);
+            if (!picture || picture->width <= 0 || picture->height <= 0)
+                continue;
+            Drawn& drawn = pictures_[picture.get()];
+            if (drawn.source.lock() != picture)
+                drawn = {picture, nullptr, 0, 0};
+            if (!drawn.target || drawn.target->getWidthProperty() != picture->width || drawn.target->getHeightProperty() != picture->height ||
+                drawn.samples != picture->samples)
+            {
+                drawn.target.reset();
+                drawn.target = std::make_unique<RenderTarget2D>(device_, picture->width, picture->height, false, SurfaceFormat::Color, DepthFormat::Depth24Stencil8,
+                                                                picture->samples, RenderTargetUsage::DiscardContents);
+                drawn.samples = picture->samples;
+                drawn.revision = 0;
+            }
+            if (drawn.revision == picture->revision && !drawn.target->getIsContentLostProperty())
+                continue;
+            drawn.revision = picture->revision; // before it draws: it may ask for the next picture meanwhile
+            rebind.needed = true;
+            device_.SetRenderTarget(drawn.target.get());
+            device_.setViewportProperty(Viewport(0, 0, picture->width, picture->height));
+            picture->draw(device_);
         }
     }
 
@@ -451,7 +504,12 @@ namespace cnaui::cna
     void CnaRenderer::drawBatch(const detail::DrawList& list, const detail::DrawBatch& batch, bool space)
     {
         meshRun_ = {}; // another effect: the next mesh sets everything again
-        Texture2D& texture = textureFor(batch.texture);
+        // The picture of a view, unless there is none: then the texture that stands for it.
+        Texture2D* picture = nullptr;
+        if (batch.mode.picture >= 0 && static_cast<std::size_t>(batch.mode.picture) < list.pictures.size())
+            if (const auto drawn = pictures_.find(list.pictures[static_cast<std::size_t>(batch.mode.picture)].get()); drawn != pictures_.end())
+                picture = drawn->second.target.get();
+        Texture2D& texture = picture != nullptr ? *picture : textureFor(batch.texture);
         if (space)
         {
             spaceEffect_.setTextureProperty(&texture);
@@ -589,23 +647,26 @@ namespace cnaui::cna
     {
         std::erase_if(textures_, [](const auto& item) { return item.second.source.expired(); });
         std::erase_if(meshes_, [](const auto& item) { return item.second.source.expired(); });
+        std::erase_if(pictures_, [](const auto& item) { return item.second.source.expired(); });
         meshRun_ = {};
         if (list.batches.empty())
             return;
         const SavedState saved(device_);
+        const Viewport viewport = device_.getViewportProperty();
+        const auto bound = device_.GetRenderTargets();
+        const bool apart = keepsContent(bound);
+        if (apart && !list.pictures.empty())
+            preparePictures(list, bound, viewport);
         device_.setBlendStateProperty(BlendState::AlphaBlend);
         device_.setDepthStencilStateProperty(DepthStencilState::None);
         device_.setRasterizerStateProperty(RasterizerState::CullNone);
 
         // XNA puts pixel centers at whole coordinates, a draw list at halves. Depth 0 .. 1 stays as it is.
-        const Viewport viewport = device_.getViewportProperty();
         const Matrix toTarget = Matrix::CreateTranslation(-0.5f, -0.5f, 0.0f) *
                                 Matrix::CreateOrthographicOffCenter(0.0f, static_cast<float>(viewport.getWidthProperty()), static_cast<float>(viewport.getHeightProperty()), 0.0f,
                                                                     0.0f, -1.0f);
         effect_.setProjectionProperty(toTarget);
         // Views go into a target of their own where the game's target keeps its picture meanwhile (decision 19).
-        const auto bound = device_.GetRenderTargets();
-        const bool apart = keepsContent(bound);
         RasterizerState scissored;
         scissored.setCullModeProperty(CullMode::None);
         scissored.setScissorTestEnableProperty(true);

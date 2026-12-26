@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "CNAUI/detail/render/DrawList.hpp"
+#include "CnaPicture.hpp"
 #include "Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/BasicEffect.hpp"
 #include "Microsoft/Xna/Framework/Graphics/DynamicVertexBuffer.hpp"
@@ -49,6 +50,17 @@ namespace cnaui::cna
             std::uint64_t revision = 0;
         };
         Microsoft::Xna::Framework::Graphics::Texture2D& textureFor(const detail::TexturePtr& source);
+        /// What a CnaView has drawn, in a target with a depth and a stencil buffer of its own.
+        struct Drawn
+        {
+            std::weak_ptr<CnaPicture> source;
+            std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> target;
+            std::uint64_t revision = 0;
+            int samples = 0;
+        };
+        /// Lets the views of a list draw what they have not drawn yet, before anything of the list is drawn.
+        void preparePictures(const detail::DrawList& list, const std::vector<Microsoft::Xna::Framework::Graphics::RenderTargetBinding>& bound,
+                             const Microsoft::Xna::Framework::Graphics::Viewport& viewport);
         struct UploadedMesh
         {
             std::weak_ptr<const detail::MeshGeometry> source;
@@ -83,6 +95,7 @@ namespace cnaui::cna
         Microsoft::Xna::Framework::Graphics::VertexDeclaration layout_;
         Microsoft::Xna::Framework::Graphics::VertexDeclaration spaceLayout_; ///< of the triangles in space
         std::unordered_map<const detail::TextureSource*, Uploaded> textures_;
+        std::unordered_map<const detail::DevicePicture*, Drawn> pictures_;
         /// The picture of a 3D view, with a depth buffer of its own (decision 19); grows as views need it.
         std::unique_ptr<Microsoft::Xna::Framework::Graphics::RenderTarget2D> viewTarget_;
         /// The same for views with SceneAntialiasing.BALANCED, with four samples a pixel where the device has them.
