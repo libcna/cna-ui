@@ -344,6 +344,10 @@ page describes what is different although the name is the same.
 - **Lengths of style sheets.** As measured in JavaFX 21, a length in `em` or `ex` is rounded to tenths of a pixel, also the
   size of a font; the other units are not rounded. So the padding of a button is 4.3 and 8.7 with a font of 13 pixels, as in
   JavaFX.
+- **The text node of a labelled control** is placed by its top (`textOrigin` `TOP`, its `layoutY` the top of the line),
+  where JavaFX places it by its baseline (`layoutY` the baseline); the text is drawn at the same place, as the baselines
+  agree (`PublicSkins.TheTitleOfATitledPaneHoldsItsTextLikeJavaFX`), and its bounds are the height of the line in CNAUI's
+  measure (15.13 with DejaVu Sans of 13 pixels, JavaFX 16).
 - **Controls that hold something** have the sizes of JavaFX 21 with the same font (`tests/unit/FilledSizeTests.cpp`, 28
   controls with the sizes of some of their parts): a button with a graphic, a wrapped label, lists, trees and tables with
   rows, tabs, tool bars, menu bars, button bars and more. The text of a control is centred on the height of its capital letters, as measured in JavaFX for

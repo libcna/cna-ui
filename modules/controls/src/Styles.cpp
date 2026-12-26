@@ -229,8 +229,8 @@ namespace cnaui::scene::control
 .titled-pane:collapsed > .title { -fx-background-radius: 3, 2; }
 .titled-pane > .title:hover { -fx-color: -fx-hover-base; }
 .titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
-.titled-pane > .title > .arrow-button { -fx-padding: 0 0.769em 0 0; }
-.titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L4,4 L0,8 z"; -fx-padding: 0.3125em 0.25em 0.3125em 0.25em; }
+.titled-pane > .title > .arrow-button { -fx-padding: 0 0.583em 0 0; }
+.titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.25em 0.3125em 0.25em 0.3125em; }
 .titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
 /* A layout pane that is the content gets room around its children, as seen in JavaFX; other contents do not. */
 .titled-pane > .content > AnchorPane, .titled-pane > .content > BorderPane, .titled-pane > .content > FlowPane,

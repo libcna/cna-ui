@@ -1504,3 +1504,53 @@ TEST_F(PublicSkins, AMenuButtonHoldsALabelLikeJavaFX)
     EXPECT_EQ(label(plain)->getAlignment(), cnaui::geometry::Pos::CENTER_LEFT); // the button's CENTER comes from a style sheet
     EXPECT_EQ(plain->getAlignment(), cnaui::geometry::Pos::CENTER);
 }
+
+// JavaFX 21, tools/javafx-probes/TitledTitleLab-fx.txt: the title of a titled pane holds the arrow button and the text itself, as
+// `.titled-pane > .title > .text` reaches it; the text follows the arrow, or the middle of the whole title when centred; a pane
+// that cannot collapse has no arrow button; the fill of the pane's text is the text's.
+TEST_F(PublicSkins, TheTitleOfATitledPaneHoldsItsTextLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::paint::Color;
+    const auto content = [] { return std::make_shared<Label>("content"); };
+    auto plain = std::make_shared<TitledPane>("Options", content());
+    auto centred = std::make_shared<TitledPane>("Centred", content());
+    centred->setAlignment(cnaui::geometry::Pos::CENTER);
+    auto graphic = std::make_shared<TitledPane>("Graphic", content());
+    graphic->setGraphic(std::make_shared<cnaui::scene::shape::Rectangle>(10, 10));
+    auto fixed = std::make_shared<TitledPane>("Fixed", content());
+    fixed->setCollapsible(false);
+    auto red = std::make_shared<TitledPane>("Red", content());
+    red->setStyle("-fx-text-fill: red;");
+    show(std::make_shared<cnaui::scene::layout::VBox>(plain, centred, graphic, fixed, red), 300, 600);
+    const auto box = [](const cnaui::scene::Node& node) {
+        const auto b = node.getBoundsInParent();
+        return std::format("{:.0f},{:.0f} {:.0f}x{:.0f}", b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
+    };
+    const auto title = [&](const std::shared_ptr<TitledPane>& pane) {
+        const auto region = pane->lookup(".title");
+        std::string text = region ? box(*region) : "?";
+        if (region)
+            for (const auto& child : region->childNodes())
+            {
+            {
+                text += " | " + (child->getStyleClass().isEmpty() ? std::string("()") : child->getStyleClass().get(0));
+                // the text by where it starts and its baseline: CNAUI places a text by its top, JavaFX by its baseline
+                if (const auto* t = dynamic_cast<const cnaui::scene::text::Text*>(child.get()))
+                    text += std::format(" '{}' at {:.0f} baseline {:.2f}", t->getText(), t->getBoundsInParent().getMinX(), t->getBoundsInParent().getMinY() + t->getBaselineOffset());
+                else if (const auto* r = dynamic_cast<const cnaui::scene::layout::Region*>(child.get()))
+                    text += std::format(" {:.0f},{:.0f} {:.0f}x{:.0f}", r->getLayoutX(), r->getLayoutY(), r->getWidth(), r->getHeight());
+                else
+                    text += " " + box(*child);
+            }
+            }
+        return text;
+    };
+    EXPECT_EQ(title(plain), "0,0 300x24 | arrow-button 10,9 17x7 | text 'Options' at 27 baseline 17.00");
+    EXPECT_EQ(title(centred), "0,0 300x24 | arrow-button 10,9 17x7 | text 'Centred' at 124 baseline 17.00");
+    EXPECT_EQ(title(graphic), "0,0 300x24 | arrow-button 10,9 17x7 | () 27,7 10x10 | text 'Graphic' at 41 baseline 17.00");
+    EXPECT_EQ(title(fixed), "0,0 300x24 | text 'Fixed' at 10 baseline 17.00");
+    const auto* fill = dynamic_cast<const cnaui::scene::text::Text*>(red->lookup(".title > .text").get());
+    ASSERT_NE(fill, nullptr);
+    EXPECT_EQ(fill->getFill(), cnaui::scene::paint::Paint(Color::RED));
+}

@@ -1,0 +1,27 @@
+plain: pane 0.00,0.00 300.00x41.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 87.1591796875x24.0
+    StackPane arrow-button 10.00,9.00 17.00x8.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 0.00,0.00 10.00x8.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -0.0 pref 8.2x6.6
+    LabeledText text 27.00,4.00 50.16x16.00 layout 27.0,17.0 text 'Options' fill 0x333333ff font 13.0
+centred: pane 0.00,0.00 300.00x41.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 89.00634765625x24.0
+    StackPane arrow-button 10.00,9.00 17.00x8.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 0.00,0.00 10.00x8.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -0.0 pref 8.2x6.6
+    LabeledText text 124.00,4.00 52.01x16.00 layout 124.0,17.0 text 'Centred' fill 0x333333ff font 13.0
+graphic: pane 0.00,0.00 300.00x41.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 101.63525390625x24.0
+    StackPane arrow-button 10.00,9.00 17.00x8.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 0.00,0.00 10.00x8.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -0.0 pref 8.2x6.6
+    Rectangle  27.00,7.00 10.00x10.00 layout 27.0,7.0
+    LabeledText text 41.00,4.00 50.64x16.00 layout 41.0,17.0 text 'Graphic' fill 0x333333ff font 13.0
+narrow: pane 0.00,0.00 152.00x41.00 title TitleRegion 0.00,0.00 152.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 151.7529296875x24.0
+    StackPane arrow-button 10.00,9.00 17.00x8.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 0.00,0.00 10.00x8.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -0.0 pref 8.2x6.6
+    LabeledText text 27.00,4.00 114.75x16.00 layout 27.0,17.0 text 'A rather long title' fill 0x333333ff font 13.0
+fixed: pane 0.00,0.00 300.00x41.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 55.03271484375x24.0
+    LabeledText text 10.00,4.00 35.03x16.00 layout 10.0,17.0 text 'Fixed' fill 0x333333ff font 13.0
+red: pane 0.00,0.00 300.00x41.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 62.28271484375x24.0
+    StackPane arrow-button 10.00,9.00 17.00x8.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 0.00,0.00 10.00x8.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -0.0 pref 8.2x6.6
+    LabeledText text 27.00,4.00 25.28x16.00 layout 27.0,17.0 text 'Red' fill 0xff0000ff font 13.0
+closed: pane 0.00,0.00 300.00x24.00 title TitleRegion 0.00,0.00 300.00x24.00 padding Insets [top=4.3, right=9.8, bottom=4.3, left=9.8] pref 80.66552734375x24.0
+    StackPane arrow-button 10.00,7.50 17.00x10.00 layout 10.0,9.0 padding Insets [top=0.0, right=7.6, bottom=0.0, left=0.0] pref 16.6x7.0
+        arrow 1.50,-1.50 8.00x10.00 layout 0.00,0.00 10.00x7.00 at 0.0,0.0 padding Insets [top=3.3, right=4.1, bottom=3.3, left=4.1] rotate -90.0 pref 8.2x6.6
+    LabeledText text 27.00,4.00 43.67x16.00 layout 27.0,17.0 text 'Closed' fill 0x333333ff font 13.0

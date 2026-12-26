@@ -16,6 +16,7 @@
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/stage/Popup.hpp"
 #include "CNAUI/scene/control/skin/AccordionSkin.hpp"
+#include "CNAUI/scene/control/skin/LabeledSkin.hpp"
 #include "CNAUI/scene/control/skin/SplitPaneSkin.hpp"
 #include "CNAUI/scene/control/skin/TitledPaneSkin.hpp"
 #include "CNAUI/scene/control/skin/ToolBarSkin.hpp"
@@ -348,29 +349,91 @@ namespace cnaui::scene::control
 
     namespace
     {
+        /// The title of a titled pane. As in JavaFX 21 (tools/javafx-probes/TitledTitleLab), its children are the arrow
+        /// button, the graphic and the text themselves, which style sheets reach as `.titled-pane > .title > .text`: the
+        /// arrow is at the start, as high as it wants, in the middle; the text follows it, or the middle of the whole title
+        /// when it is centred; a pane that cannot collapse has no arrow button.
+        class TitleRegion final : public Label
+        {
+            class Skin final : public skin::LabeledSkin
+            {
+            public:
+                Skin(TitleRegion& title, std::shared_ptr<layout::StackPane> arrow) : LabeledSkin(title), arrow_(std::move(arrow))
+                {
+                    showArrow(title.arrowShown_);
+                }
+                void showArrow(bool shown)
+                {
+                    extraChildren_ = shown ? std::vector<NodePtr>{arrow_} : std::vector<NodePtr>{};
+                    updateChildren();
+                    getSkinnable().requestLayout();
+                }
+                [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return computePrefWidth(h, t, r, b, l); }
+                [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return LabeledSkin::computePrefWidth(h, t, r, b, l) + arrowWidth(); }
+                [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return MAX_VALUE; }
+                void layoutChildren(double x, double y, double w, double h) override
+                {
+                    const double aw = arrowWidth();
+                    if (aw > 0)
+                    {
+                        const double ah = getSkinnable().snapSize(arrow_->prefHeight(-1));
+                        arrow_->resizeRelocate(x, getSkinnable().snapPosition(y + (h - ah) / 2), aw, ah);
+                    }
+                    // The text follows the arrow; centred, it is in the middle of the whole title where there is room.
+                    const auto hpos = getSkinnable().getAlignment().getHpos();
+                    const double content = LabeledSkin::computePrefWidth(-1, 0, 0, 0, 0);
+                    if (hpos != geometry::HPos::LEFT && content <= w - 2 * aw)
+                        layoutLabelInArea(x, y, w, h);
+                    else
+                        layoutLabelInArea(x + aw, y, std::max(0.0, w - aw), h);
+                }
+
+            private:
+                [[nodiscard]] double arrowWidth() const
+                {
+                    return extraChildren_.empty() ? 0 : getSkinnable().snapSize(arrow_->prefWidth(-1));
+                }
+                std::shared_ptr<layout::StackPane> arrow_;
+            };
+
+        public:
+            explicit TitleRegion(std::shared_ptr<layout::StackPane> arrow) : arrow_(std::move(arrow)) { getStyleClass().setAll("title"); }
+            [[nodiscard]] std::string_view getTypeSelector() const override { return "TitleRegion"; }
+            void showArrow(bool shown)
+            {
+                arrowShown_ = shown;
+                if (auto* skin = dynamic_cast<Skin*>(getSkin().get()))
+                    skin->showArrow(shown);
+            }
+
+        protected:
+            [[nodiscard]] SkinPtr createDefaultSkin() override { return std::make_shared<Skin>(*this, arrow_); }
+
+        private:
+            std::shared_ptr<layout::StackPane> arrow_;
+            bool arrowShown_ = true;
+        };
+
         class TitledSkin final : public SkinBase<TitledPane>
         {
         public:
             explicit TitledSkin(TitledPane& pane)
-                : SkinBase(pane), title_(std::make_shared<layout::HBox>()), label_(std::make_shared<Label>()), arrow_(part("arrow-button")), content_(std::make_shared<ClippedPane>()), expansion_(pane.isExpanded() ? 1 : 0)
+                : SkinBase(pane), arrow_(part("arrow-button")), title_(std::make_shared<TitleRegion>(arrow_)), content_(std::make_shared<ClippedPane>()), expansion_(pane.isExpanded() ? 1 : 0)
             {
                 auto arrow = part("arrow");
                 arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
                 arrow_->getChildren().add(arrow);
-                label_->textProperty().bind(pane.textProperty());
-                label_->graphicProperty().bind(pane.graphicProperty());
-                label_->fontProperty().bind(pane.fontProperty());
-                label_->textFillProperty().bind(pane.textFillProperty());
-                label_->mnemonicParsingProperty().bind(pane.mnemonicParsingProperty());
-                label_->contentDisplayProperty().bind(pane.contentDisplayProperty());
-                label_->graphicTextGapProperty().bind(pane.graphicTextGapProperty());
-                label_->setMaxWidth(MAX_VALUE);
-                // The arrow and the text are the children of the title themselves, as in JavaFX, so that
-                // `.titled-pane > .title > .arrow-button` of a style sheet finds the arrow.
-                title_->getStyleClass().setAll("title");
-                title_->setAlignment(geometry::Pos::CENTER_LEFT);
-                layout::HBox::setHgrow(*label_, layout::Priority::ALWAYS);
-                title_->getChildren().setAll(arrow_, label_);
+                title_->textProperty().bind(pane.textProperty());
+                title_->graphicProperty().bind(pane.graphicProperty());
+                title_->fontProperty().bind(pane.fontProperty());
+                title_->textFillProperty().bind(pane.textFillProperty());
+                title_->mnemonicParsingProperty().bind(pane.mnemonicParsingProperty());
+                title_->contentDisplayProperty().bind(pane.contentDisplayProperty());
+                title_->graphicTextGapProperty().bind(pane.graphicTextGapProperty());
+                title_->alignmentProperty().bind(pane.alignmentProperty());
+                title_->textOverrunProperty().bind(pane.textOverrunProperty());
+                title_->ellipsisStringProperty().bind(pane.ellipsisStringProperty());
+                title_->underlineProperty().bind(pane.underlineProperty());
                 content_->getStyleClass().setAll("content");
                 getChildren().setAll(content_, title_);
                 registerChangeListener(pane.contentProperty(), [this] { contentChanged(); });
@@ -403,8 +466,8 @@ namespace cnaui::scene::control
                 return insets.getTop() + control().snapSize(title_->prefHeight(-1)) + insets.getBottom();
             }
 
-            [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + r + std::max(title_->prefWidth(-1), content_->prefWidth(-1)); }
-            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + std::max(title_->prefWidth(-1), content_->minWidth(-1)); } // the title does not shrink, as in JavaFX
+            [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + r + std::max(control().snapSize(title_->prefWidth(-1)), content_->prefWidth(-1)); }
+            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + r + std::max(control().snapSize(title_->prefWidth(-1)), content_->minWidth(-1)); } // the title does not shrink, as in JavaFX
             [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override
             {
                 return t + b + control().snapSize(title_->prefHeight(-1)) + control().snapSize(content_->prefHeight(w < 0 ? -1 : std::max(0.0, w - l - r))) * expansion_;
@@ -415,7 +478,7 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return MAX_VALUE; }
             [[nodiscard]] double computeMaxHeight(double w, double, double, double, double) const override { return control().prefHeight(w); }
-            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + title_->getInsets().getTop() + label_->getBaselineOffset(); }
+            [[nodiscard]] double computeBaselineOffset(double top, double, double, double) const override { return top + title_->getBaselineOffset(); }
             void layoutChildren(double x, double y, double w, double h) override
             {
                 const double th = std::min(h, control().snapSize(title_->prefHeight(-1)));
@@ -430,11 +493,7 @@ namespace cnaui::scene::control
                 if (getSkinnable().getContent())
                     content_->getChildren().add(getSkinnable().getContent());
             }
-            void updateArrow()
-            {
-                arrow_->setVisible(getSkinnable().isCollapsible());
-                arrow_->setManaged(getSkinnable().isCollapsible());
-            }
+            void updateArrow() { title_->showArrow(getSkinnable().isCollapsible()); }
             void toggle()
             {
                 if (getSkinnable().isCollapsible())
@@ -443,7 +502,7 @@ namespace cnaui::scene::control
             void expansionChanged()
             {
                 content_->setVisible(expansion_ > 0);
-                arrow_->getChildren().get(0)->setRotate(90 * expansion_);
+                arrow_->getChildren().get(0)->setRotate(-90 * (1 - expansion_)); // it points down, and to the right when closed
                 control().requestLayout();
                 if (auto* parent = dynamic_cast<layout::Region*>(control().getParent()))
                     parent->requestLayout();
@@ -468,9 +527,8 @@ namespace cnaui::scene::control
                         timer_ = {};
                 });
             }
-            std::shared_ptr<layout::HBox> title_;
-            std::shared_ptr<Label> label_;
             std::shared_ptr<layout::StackPane> arrow_;
+            std::shared_ptr<TitleRegion> title_;
             std::shared_ptr<ClippedPane> content_;
             double expansion_;
             util::ScopedSubscription timer_;

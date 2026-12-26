@@ -234,7 +234,7 @@ Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`differe
 Behaviour and structure:
 
 - Style classes of parts that differ from JavaFX (`StructureLab.java`, the disabled test
-  `PublicSkins.DISABLED_PrintStructure`): the title of a `TitledPane` holds a `label` where JavaFX has the `text`; the text of a text input is a node `content`, not `text`;
+  `PublicSkins.DISABLED_PrintStructure`): the text of a text input is a node `content`, not `text`;
   the parts of a progress indicator; no hidden `arrow-button` in the titles of a
   menu bar.
 - CSS properties that are not read yet: those of `Pagination`, the label and the rectangle of `ColorPicker`, the
