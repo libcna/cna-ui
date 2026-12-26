@@ -428,7 +428,8 @@ namespace cnaui::scene::control
 .color-square { -fx-padding: 1; -fx-background-color: -fx-box-border; }
 .color-square:hover, .color-square:selected { -fx-background-color: -fx-focus-color, -fx-control-inner-background, -fx-box-border; -fx-background-insets: -2, -1, 0; -fx-view-order: -1; }
 
-.pagination > .pagination-control { -fx-alignment: center; -fx-padding: 0; -fx-spacing: 0; -fx-font-size: 0.917em; }
+.pagination { -fx-arrows-visible: true; -fx-page-information-visible: true; -fx-tooltip-visible: true; -fx-arrow-button-gap: 0; }
+.pagination > .pagination-control { -fx-padding: 0; -fx-font-size: 0.917em; }
 .pagination-control > .control-box { -fx-alignment: center; -fx-spacing: 2; -fx-padding: 0.416667em 0 0 0; }
 .control-box > .button, .control-box > .number-button { -fx-padding: 0; -fx-min-width: 1.8em; -fx-min-height: 1.8em; }
 .pagination-control > .page-information { -fx-font-size: 0.9em; -fx-padding: 0.42em 0 0 0; } /* a font of 10.7, as measured in JavaFX */

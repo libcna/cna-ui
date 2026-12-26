@@ -1,0 +1,117 @@
+css -fx-arrows-visible initial false
+css -fx-page-information-visible initial false
+css -fx-page-information-alignment initial BOTTOM
+css -fx-tooltip-visible initial false
+css -fx-arrow-button-gap initial 4
+== '' size 166.0x46.0 pref 166.0x46.0 min 70.0x46.0
+  StackPane page 0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 166.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 166.00x46.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,0.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 74.00,27.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-arrows-visible: false;' size 166.0x46.0 pref 166.0x46.0 min 70.0x46.0
+  StackPane page 0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 166.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 166.00x46.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,0.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 INVISIBLE text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 INVISIBLE text '' display LEFT
+    Label label page-information 74.00,27.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-page-information-visible: false;' size 166.0x46.0 pref 166.0x46.0 min 70.0x46.0
+  StackPane page 0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 166.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 166.00x46.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,10.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 0.00,0.00 0.00x3.00 INVISIBLE text '2/5' display LEFT
+== '-fx-page-information-alignment: top;' size 166.0x46.0 pref 166.0x46.0 min 70.0x46.0
+  StackPane page 0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 166.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 166.00x47.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,19.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 74.00,0.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-page-information-alignment: left;' size 184.0x46.0 pref 184.0x27.0 min 88.0x27.0
+  StackPane page 0.00,0.00 184.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 184.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 184.00x19.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,19.00 184.00x28.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 9.00,0.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 0.00,4.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-page-information-alignment: right;' size 184.0x46.0 pref 184.0x27.0 min 88.0x27.0
+  StackPane page 0.00,0.00 184.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 184.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 184.00x19.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,19.00 184.00x28.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 9.00,0.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 166.00,4.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-tooltip-visible: false;' size 166.0x46.0 pref 166.0x46.0 min 70.0x46.0
+  StackPane page 0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 166.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 166.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 166.00x46.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,0.00 166.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 24.00,5.00 22.00x23.00 text '1' display LEFT
+      IndicatorButton toggle-button number-button 48.00,5.00 22.00x23.00 text '2' display LEFT
+      IndicatorButton toggle-button number-button 72.00,5.00 22.00x23.00 text '3' display LEFT
+      IndicatorButton toggle-button number-button 96.00,5.00 22.00x23.00 text '4' display LEFT
+      IndicatorButton toggle-button number-button 120.00,5.00 22.00x23.00 text '5' display LEFT
+      Button button right-arrow-button 144.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 74.00,27.00 18.00x19.00 text '2/5' display LEFT
+== '-fx-arrow-button-gap: 20;' size 206.0x46.0 pref 206.0x46.0 min 110.0x46.0
+  StackPane page 0.00,0.00 206.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    Region  0.00,0.00 206.00x0.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  StackPane page 0.00,0.00 206.00x0.00 INVISIBLE padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+  NavigationControl pagination-control 0.00,0.00 206.00x46.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+    HBox control-box 0.00,0.00 206.00x28.00 padding Insets [top=5.0, right=0.0, bottom=0.0, left=0.0]
+      Button button left-arrow-button 0.00,5.00 22.00x23.00 text '' display LEFT
+      IndicatorButton toggle-button number-button 44.00,5.00 22.00x23.00 text '1' display LEFT tooltip '1'
+      IndicatorButton toggle-button number-button 68.00,5.00 22.00x23.00 text '2' display LEFT tooltip '2'
+      IndicatorButton toggle-button number-button 92.00,5.00 22.00x23.00 text '3' display LEFT tooltip '3'
+      IndicatorButton toggle-button number-button 116.00,5.00 22.00x23.00 text '4' display LEFT tooltip '4'
+      IndicatorButton toggle-button number-button 140.00,5.00 22.00x23.00 text '5' display LEFT tooltip '5'
+      Button button right-arrow-button 184.00,5.00 22.00x23.00 text '' display LEFT
+    Label label page-information 94.00,27.00 18.00x19.00 text '2/5' display LEFT

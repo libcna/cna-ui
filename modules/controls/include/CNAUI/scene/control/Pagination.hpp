@@ -3,6 +3,7 @@
 
 #include <limits>
 
+#include "CNAUI/geometry/Side.hpp"
 #include "CNAUI/scene/control/Control.hpp"
 #include "CNAUI/util/Callback.hpp"
 
@@ -35,9 +36,16 @@ namespace cnaui::scene::control
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 
     private:
+        friend class PaginationView;
         css::OwnedProperty<int> pageCount_, currentPageIndex_;
         css::StyleableProperty<int> maxPageIndicatorCount_;
         int validPageCount_ = 1, validIndicatorCount_ = 10; ///< the last numbers that were taken
         css::OwnedProperty<PageFactory> pageFactory_;
+        /// What JavaFX 21 keeps private in its skin and style sheets set: -fx-arrows-visible, -fx-page-information-visible,
+        /// -fx-page-information-alignment, -fx-tooltip-visible and -fx-arrow-button-gap.
+        css::StyleableProperty<bool> arrowsVisible_, pageInformationVisible_;
+        css::StyleableProperty<geometry::Side> pageInformationAlignment_;
+        css::StyleableProperty<bool> tooltipVisible_;
+        css::StyleableProperty<double> arrowButtonGap_;
     };
 }

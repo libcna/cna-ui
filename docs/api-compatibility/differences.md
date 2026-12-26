@@ -330,8 +330,7 @@ page describes what is different although the name is the same.
   smooth; a viewport without a width or a height is none; an `ImageView` of an image that could not be loaded still has the
   fit size that was set. Different: a plain path is taken as well as a URL, where JavaFX wants a scheme.
 - **Properties of style sheets.** Of the 175 properties that the nodes of JavaFX 21 list (`getCssMetaData()` of every node with
-  its skin), these are not read here: those of a `Pagination` (`-fx-arrows-visible`, `-fx-tooltip-visible`,
-  `-fx-page-information-visible`, `-fx-page-information-alignment`, `-fx-arrow-button-gap`), `-fx-color-label-visible` and
+  its skin), these are not read here: `-fx-color-label-visible` and
   `-fx-color-rect-*` of a `ColorPicker`, the animations of a progress bar, of a progress indicator and of tabs
   (`-fx-indeterminate-bar-*`, `-fx-indeterminate-segment-count`, `-fx-spin-enabled`, `-fx-open-tab-animation`,
   `-fx-close-tab-animation`), `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension

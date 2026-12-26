@@ -433,6 +433,7 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 #include "CNAUI/scene/control/TabPane.hpp"
 #include "CNAUI/scene/control/TextArea.hpp"
 #include "CNAUI/scene/control/ToggleButton.hpp"
+#include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/control/ToolBar.hpp"
 #include "CNAUI/scene/layout/HBox.hpp"
 
@@ -1688,4 +1689,51 @@ TEST_F(PublicSkins, AnEmptyTextBesideAGraphicHasNoNodeLikeJavaFX)
     EXPECT_EQ(children(*later), "() ");
     later->setText("back");
     EXPECT_EQ(children(*later), "() text ");
+}
+
+// JavaFX 21, tools/javafx-probes/PaginationCssLab-fx.txt: what the style sheet properties of a pagination's skin do. Hidden
+// arrows keep their room; the page information goes below or above the buttons, or to a side with the buttons in the middle of
+// the whole width; hidden, it leaves the buttons in the middle; the number buttons tell their number in a tooltip; the gap lies
+// between the arrows and the numbers. 5 pages, the second shown.
+TEST_F(PublicSkins, ThePropertiesOfAPaginationsSkinLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const std::vector<std::string> styles{"", "-fx-arrows-visible: false;", "-fx-page-information-visible: false;", "-fx-page-information-alignment: top;",
+                                          "-fx-page-information-alignment: left;", "-fx-page-information-alignment: right;", "-fx-tooltip-visible: false;",
+                                          "-fx-arrow-button-gap: 20;"};
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    std::vector<std::shared_ptr<Pagination>> all;
+    for (const auto& style : styles)
+    {
+        auto pagination = std::make_shared<Pagination>(5, 1);
+        pagination->setStyle(style);
+        pagination->setPageFactory([](int) { return std::make_shared<cnaui::scene::layout::Region>(); });
+        pagination->setMaxSize(cnaui::scene::layout::Region::USE_PREF_SIZE, cnaui::scene::layout::Region::USE_PREF_SIZE);
+        root->getChildren().add(pagination);
+        all.push_back(pagination);
+    }
+    show(root, 400, 600);
+    const auto box = [](const cnaui::scene::NodePtr& node) {
+        const auto* region = dynamic_cast<const cnaui::scene::layout::Region*>(node.get());
+        return std::format("{:.0f},{:.0f} {:.0f}x{:.0f}{}", node->getLayoutX(), node->getLayoutY(), region->getWidth(), region->getHeight(), node->isVisible() ? "" : " hidden");
+    };
+    const auto parts = [&](const std::shared_ptr<Pagination>& p) {
+        const auto controls = p->lookup(".control-box");
+        const auto& buttons = controls->childNodes();
+        std::string tooltips;
+        for (std::size_t i = 1; i + 1 < buttons.size(); ++i)
+            if (const auto* number = dynamic_cast<const ToggleButton*>(buttons[i].get()); number != nullptr && number->getTooltip())
+                tooltips += number->getTooltip()->getText();
+        return std::format("{:.0f}x{:.0f} min {:.0f} | box {} | left {} | first {:.0f} | right {} | info {} | tooltips {}", p->getWidth(), p->getHeight(), p->minWidth(-1), box(controls), box(buttons.front()),
+                           buttons[1]->getLayoutX(), box(buttons.back()), box(p->lookup(".page-information")), tooltips);
+    };
+    EXPECT_EQ(parts(all[0]), "166x46 min 70 | box 0,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 74,27 18x19 | tooltips 12345");
+    EXPECT_EQ(parts(all[1]), "166x46 min 70 | box 0,0 166x27 | left 0,5 22x22 hidden | first 24 | right 144,5 22x22 hidden | info 74,27 18x19 | tooltips 12345");
+    EXPECT_EQ(parts(all[2]).substr(0, 33), "166x46 min 70 | box 0,10 166x27 |");
+    EXPECT_FALSE(all[2]->lookup(".page-information")->isVisible());
+    EXPECT_EQ(parts(all[3]), "166x46 min 70 | box 0,19 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 74,0 18x19 | tooltips 12345");
+    EXPECT_EQ(parts(all[4]), "184x27 min 88 | box 9,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 0,4 18x19 | tooltips 12345");
+    EXPECT_EQ(parts(all[5]), "184x27 min 88 | box 9,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 166,4 18x19 | tooltips 12345");
+    EXPECT_EQ(parts(all[6]), "166x46 min 70 | box 0,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 74,27 18x19 | tooltips ");
+    EXPECT_EQ(parts(all[7]), "206x46 min 110 | box 0,0 206x27 | left 0,5 22x22 | first 44 | right 184,5 22x22 | info 94,27 18x19 | tooltips 12345");
 }
