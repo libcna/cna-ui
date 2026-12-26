@@ -3,6 +3,11 @@
 
 #include "CNAUI/scene/layout/Pane.hpp"
 
+namespace cnaui::scene
+{
+    class Group;
+}
+
 namespace cnaui::scene::layout
 {
     /// Size and behaviour of a column or a row; see ColumnConstraints and RowConstraints.
@@ -99,7 +104,9 @@ namespace cnaui::scene::layout
         CNAUI_PROPERTY(double, Hgap, hgap)
         CNAUI_PROPERTY(double, Vgap, vgap)
         CNAUI_PROPERTY(geometry::Pos, Alignment, alignment)
-        /// Shows the lines between cells, to find mistakes.
+        /// Shows the lines between cells, to find mistakes. As in JavaFX they are lines in a group that is not managed,
+        /// which is among the children while they are shown: put at their end when they are shown, taken away when they
+        /// are hidden.
         CNAUI_BOOL_PROPERTY(GridLinesVisible, gridLinesVisible)
         [[nodiscard]] collections::ObservableList<std::shared_ptr<ColumnConstraints>>& getColumnConstraints() { return columns_; }
         [[nodiscard]] collections::ObservableList<std::shared_ptr<RowConstraints>>& getRowConstraints() { return rows_; }
@@ -152,12 +159,6 @@ namespace cnaui::scene::layout
         [[nodiscard]] double computePrefHeight(double width) const override;
         void layoutChildren() override;
 
-    public:
-        /// @internal Its grid lines.
-        void paintOver(detail::Painter& painter) const override;
-        /// @internal
-        [[nodiscard]] bool paintsItself() const override { return Pane::paintsItself() || isGridLinesVisible(); }
-
     private:
         struct Track
         {
@@ -184,5 +185,9 @@ namespace cnaui::scene::layout
         collections::ObservableList<std::shared_ptr<RowConstraints>> rows_;
         std::vector<util::ScopedSubscription> columnListeners_, rowListeners_;
         std::vector<double> columnX_, columnSize_, rowY_, rowSize_; ///< result of the last layout
+        void gridLinesChanged();
+        void placeGridLines();
+        std::shared_ptr<Group> gridLines_;
+        std::vector<double> gridLinesAt_; ///< where the lines were placed
     };
 }

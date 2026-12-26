@@ -1,0 +1,17 @@
+GridPane  managed true BoundingBox [minX:0.0, minY:0.0, minZ:0.0, width:125.0, height:85.0, depth:0.0, maxX:125.0, maxY:85.0, maxZ:0.0]
+  Rectangle  managed true BoundingBox [minX:10.0, minY:10.0, minZ:0.0, width:50.0, height:30.0, depth:0.0, maxX:60.0, maxY:40.0, maxZ:0.0] stroke null width 1.0 dashes [] offset 0.0 type CENTERED cap SQUARE fill 0x000000ff smooth true
+  Rectangle  managed true BoundingBox [minX:10.0, minY:45.0, minZ:0.0, width:50.0, height:30.0, depth:0.0, maxX:60.0, maxY:75.0, maxZ:0.0] stroke null width 1.0 dashes [] offset 0.0 type CENTERED cap SQUARE fill 0x000000ff smooth true
+  Rectangle  managed true BoundingBox [minX:65.0, minY:10.0, minZ:0.0, width:50.0, height:30.0, depth:0.0, maxX:115.0, maxY:40.0, maxZ:0.0] stroke null width 1.0 dashes [] offset 0.0 type CENTERED cap SQUARE fill 0x000000ff smooth true
+  Rectangle  managed true BoundingBox [minX:65.0, minY:45.0, minZ:0.0, width:50.0, height:30.0, depth:0.0, maxX:115.0, maxY:75.0, maxZ:0.0] stroke null width 1.0 dashes [] offset 0.0 type CENTERED cap SQUARE fill 0x000000ff smooth true
+  Group  managed false BoundingBox [minX:9.5, minY:9.5, minZ:0.0, width:106.0, height:66.0, depth:0.0, maxX:115.5, maxY:75.5, maxZ:0.0]
+    Line  managed true BoundingBox [minX:9.5, minY:9.5, minZ:0.0, width:1.0, height:66.0, depth:0.0, maxX:10.5, maxY:75.5, maxZ:0.0] line 10.00,10.00 -> 10.00,75.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:59.5, minY:9.5, minZ:0.0, width:1.0, height:66.0, depth:0.0, maxX:60.5, maxY:75.5, maxZ:0.0] line 60.00,10.00 -> 60.00,75.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:64.5, minY:9.5, minZ:0.0, width:1.0, height:66.0, depth:0.0, maxX:65.5, maxY:75.5, maxZ:0.0] line 65.00,10.00 -> 65.00,75.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:114.5, minY:9.5, minZ:0.0, width:1.0, height:66.0, depth:0.0, maxX:115.5, maxY:75.5, maxZ:0.0] line 115.00,10.00 -> 115.00,75.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:9.5, minY:9.5, minZ:0.0, width:106.0, height:1.0, depth:0.0, maxX:115.5, maxY:10.5, maxZ:0.0] line 10.00,10.00 -> 115.00,10.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:9.5, minY:39.5, minZ:0.0, width:106.0, height:1.0, depth:0.0, maxX:115.5, maxY:40.5, maxZ:0.0] line 10.00,40.00 -> 115.00,40.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:9.5, minY:44.5, minZ:0.0, width:106.0, height:1.0, depth:0.0, maxX:115.5, maxY:45.5, maxZ:0.0] line 10.00,45.00 -> 115.00,45.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+    Line  managed true BoundingBox [minX:9.5, minY:74.5, minZ:0.0, width:106.0, height:1.0, depth:0.0, maxX:115.5, maxY:75.5, maxZ:0.0] line 10.00,75.00 -> 115.00,75.00 stroke 0x1e1e1eff width 1.0 dashes [] offset 3.0 type CENTERED cap SQUARE fill null smooth true
+getChildren 5 last Group
+after add: getChildren 6 last Rectangle unmodifiable last Rectangle
+hidden: getChildren 5 unmodifiable 5

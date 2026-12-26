@@ -238,8 +238,6 @@ Behaviour and structure:
   no hidden `arrow-button` in the titles of a menu bar.
 - CSS properties that are not read yet: those of `Pagination`, the label and the rectangle of `ColorPicker`, the
   animations of progress bars and tabs, `-fx-opaque-insets`.
-- The lines of `GridPane.setGridLinesVisible(true)` lie as in JavaFX but are blue; JavaFX draws them grey (136 on a
-  background of 244), seen in the GridPane sample of Ensemble8.
 - A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run
   (differences.md). Moving it needs the part of the flow to be drawn from that place.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.

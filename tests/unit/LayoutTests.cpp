@@ -15,6 +15,8 @@
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/layout/TilePane.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/shape/Line.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
 
 using namespace cnaui::scene;
 using namespace cnaui::scene::layout;
@@ -535,4 +537,44 @@ TEST(LayoutLikeJavaFX, SharesAndWrapping)
             p.getChildren().add(r(40 + 10 * i, 20 + 4 * i));
         EXPECT_EQ(laidOut(p, 300, 200), "pref 412x36 min 80x36 | 0,0 80x36; 83,0 80x36; 166,0 80x36; 0,41 80x36; 83,41 80x36;");
     }
+}
+
+// JavaFX 21, tools/javafx-probes/GridLinesLab-fx.txt: the grid lines are lines of 0x1e1e1e, 1 wide, on the edges of the cells, in
+// a group that is not managed; the group is among the children, at their end when the lines are shown, and goes when they are
+// hidden.
+TEST(GridPaneLines, AreLinesInAGroupAmongTheChildrenLikeJavaFX)
+{
+    using namespace cnaui::scene;
+    auto grid = std::make_shared<layout::GridPane>();
+    grid->setHgap(5);
+    grid->setVgap(5);
+    grid->setPadding(cnaui::geometry::Insets(10));
+    for (int c = 0; c < 2; ++c)
+        for (int r = 0; r < 2; ++r)
+            grid->add(std::make_shared<shape::Rectangle>(50, 30), c, r);
+    grid->setGridLinesVisible(true);
+    grid->resize(grid->prefWidth(-1), grid->prefHeight(-1));
+    grid->layout();
+    ASSERT_EQ(grid->getChildren().size(), 5);
+    const auto group = std::dynamic_pointer_cast<Group>(grid->getChildren().get(4));
+    ASSERT_NE(group, nullptr);
+    EXPECT_FALSE(group->isManaged());
+    std::string lines;
+    for (const auto& node : group->getChildren())
+    {
+        const auto* line = dynamic_cast<const shape::Line*>(node.get());
+        ASSERT_NE(line, nullptr);
+        lines += std::format("{},{}->{},{} ", line->getStartX(), line->getStartY(), line->getEndX(), line->getEndY());
+        EXPECT_EQ(line->getStroke(), paint::Paint(paint::Color::rgb(30, 30, 30)));
+        EXPECT_EQ(line->getStrokeWidth(), 1);
+    }
+    EXPECT_EQ(lines, "10,10->10,75 60,10->60,75 65,10->65,75 115,10->115,75 10,10->115,10 10,40->115,40 10,45->115,45 10,75->115,75 ");
+    grid->add(std::make_shared<shape::Rectangle>(10, 10), 2, 2);
+    grid->layout();
+    EXPECT_EQ(grid->getChildren().size(), 6);
+    EXPECT_NE(std::dynamic_pointer_cast<shape::Rectangle>(grid->getChildren().get(5)), nullptr); // the group stays where it was
+    grid->setGridLinesVisible(false);
+    EXPECT_EQ(grid->getChildren().size(), 5);
+    for (const auto& child : grid->getChildren())
+        EXPECT_EQ(std::dynamic_pointer_cast<Group>(child), nullptr);
 }

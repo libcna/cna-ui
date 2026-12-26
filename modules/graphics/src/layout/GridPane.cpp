@@ -5,6 +5,8 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "CNAUI/scene/Group.hpp"
+#include "CNAUI/scene/shape/Line.hpp"
 #include "Distribute.hpp"
 
 namespace cnaui::scene::layout
@@ -61,7 +63,7 @@ namespace cnaui::scene::layout
     GridPane::GridPane()
         : hgap_(this, this, "hgap", "-fx-hgap", 0.0, [this] { requestLayout(); }), vgap_(this, this, "vgap", "-fx-vgap", 0.0, [this] { requestLayout(); }),
           alignment_(this, this, "alignment", "-fx-alignment", Pos::TOP_LEFT, [this] { requestLayout(); }),
-          gridLinesVisible_(this, this, "gridLinesVisible", "-fx-grid-lines-visible", false, [this] { requestRepaint(); })
+          gridLinesVisible_(this, this, "gridLinesVisible", "-fx-grid-lines-visible", false, [this] { gridLinesChanged(); })
     {
         columns_.subscribe([this] {
             columnListeners_.clear();
@@ -426,6 +428,7 @@ namespace cnaui::scene::layout
             layoutInArea(*c.node, columnX_[static_cast<std::size_t>(c.column)], rowY_[static_cast<std::size_t>(c.row)], sumOf(columnSize_, c.column, c.columnSpan, hgap),
                          sumOf(rowSize_, c.row, c.rowSpan, vgap), baselines[static_cast<std::size_t>(c.row)], c.margin, fillWidth, fillHeight, h, v, isSnapToPixel());
         }
+        placeGridLines();
     }
 
     geometry::Bounds GridPane::getCellBounds(int columnIndex, int rowIndex) const
@@ -436,17 +439,51 @@ namespace cnaui::scene::layout
         return {columnX_[column], rowY_[row], columnSize_[column], rowSize_[row]};
     }
 
-    void GridPane::paintOver(detail::Painter& painter) const
+    // JavaFX 21 (tools/javafx-probes/GridLinesLab): the grid lines are lines of 0x1e1e1e, 1 wide, on the edges of the cells, in
+    // a group that is not managed; the group is among the children while they are shown.
+    void GridPane::gridLinesChanged()
     {
-        if (!isGridLinesVisible() || columnX_.empty() || rowY_.empty())
+        if (isGridLinesVisible() && !gridLines_)
+        {
+            gridLines_ = std::make_shared<Group>();
+            gridLines_->setManaged(false);
+            gridLinesAt_.clear();
+            getChildren().add(gridLines_);
+        }
+        else if (!isGridLinesVisible() && gridLines_)
+        {
+            getChildren().remove(gridLines_);
+            gridLines_.reset();
+        }
+        requestLayout();
+    }
+
+    void GridPane::placeGridLines()
+    {
+        if (!gridLines_)
             return;
-        const paint::Color color = paint::Color::web("#4a7fb5");
-        const double top = rowY_.front(), bottom = rowY_.back() + rowSize_.back(), left = columnX_.front(), right = columnX_.back() + columnSize_.back();
-        for (std::size_t i = 0; i < columnX_.size(); ++i)
-            for (const double x : {columnX_[i], columnX_[i] + columnSize_[i] - 1})
-                painter.fillRect({x, top, 1, bottom - top}, color);
-        for (std::size_t i = 0; i < rowY_.size(); ++i)
-            for (const double y : {rowY_[i], rowY_[i] + rowSize_[i] - 1})
-                painter.fillRect({left, y, right - left, 1}, color);
+        std::vector<double> at;
+        if (!columnX_.empty() && !rowY_.empty())
+        {
+            const double top = rowY_.front(), bottom = rowY_.back() + rowSize_.back(), left = columnX_.front(), right = columnX_.back() + columnSize_.back();
+            for (std::size_t i = 0; i < columnX_.size(); ++i)
+                for (const double x : {columnX_[i], columnX_[i] + columnSize_[i]})
+                    at.insert(at.end(), {x, top, x, bottom});
+            for (std::size_t i = 0; i < rowY_.size(); ++i)
+                for (const double y : {rowY_[i], rowY_[i] + rowSize_[i]})
+                    at.insert(at.end(), {left, y, right, y});
+        }
+        if (at == gridLinesAt_)
+            return;
+        gridLinesAt_ = at;
+        std::vector<NodePtr> lines;
+        for (std::size_t i = 0; i + 3 < at.size(); i += 4)
+        {
+            auto line = std::make_shared<shape::Line>(at[i], at[i + 1], at[i + 2], at[i + 3]);
+            line->setStroke(paint::Color::rgb(30, 30, 30));
+            line->setStrokeDashOffset(3); // as JavaFX 21 tells it
+            lines.push_back(std::move(line));
+        }
+        gridLines_->getChildren().setAll(std::move(lines));
     }
 }
