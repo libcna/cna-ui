@@ -65,7 +65,9 @@ page describes what is different although the name is the same.
   (`tools/javafx-probes/KeyTextLab.java`): the character that the key makes, a control character for Tab, Backspace, Escape,
   Delete and Ctrl with a letter, and nothing for Enter, modifiers, function and navigation keys. CNAUI knows the key and the
   modifiers only, so a key with Shift gives the character of the US layout (`Shift+1` is `!`), where JavaFX asks the layout.
-- **`Application.launch()`** returns an exit code, and `init()` runs on the UI thread. As in JavaFX, an exception that `init()`
+- **`Application.launch()`** returns an exit code. As in JavaFX (`InitThreadLab.java`), `init()` runs on a launcher thread
+  of its own, which may make nodes but no stage, and `start()` waits for it; on a page built without threads `init()` runs
+  on the UI thread. As in JavaFX, an exception that `init()`
   or `start()` throws is reported ("Exception in Application start method" and its message on the standard error output) and
   ends the program with the code 1, without `stop()`.
 - **`HostServices`** writes addresses as JavaFX 21 does (`tools/javafx-probes/HostLab.java`): the document base is the current

@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/application/Application.hpp"
 
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <exception>
 #include <stdexcept>
 #include <thread>
+#ifdef __linux__
+#include <pthread.h>
+#endif
 
 #include "CNAUI/detail/Toolkit.hpp"
 #include "CNAUI/detail/UiThread.hpp"
@@ -95,14 +100,42 @@ namespace cnaui::application
         };
         const auto application = create();
         application->parameters_ = Parameters(std::vector<std::string>(argv + (argc > 0 ? 1 : 0), argv + argc));
-        try
+        // As in JavaFX 21 (tools/javafx-probes/InitThreadLab): init() runs on a thread of its own, the launcher, which may
+        // make nodes but no stage; the UI thread goes on with what is posted to it, and start() waits for init() to end.
+        // Without threads, on a page built without them, init() runs on the UI thread.
+        std::exception_ptr initError;
+        const auto initialize = [&application, &initError] {
+            try
+            {
+                application->init();
+            }
+            catch (...)
+            {
+                initError = std::current_exception();
+            }
+        };
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        initialize();
+#else
         {
-            application->init();
+            std::atomic<bool> initialized = false;
+            std::thread launcher([&] {
+#ifdef __linux__
+                pthread_setname_np(pthread_self(), "JavaFX-Launcher");
+#endif
+                initialize();
+                initialized = true;
+            });
+            while (!initialized)
+            {
+                thread.pump();
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            launcher.join();
         }
-        catch (...)
-        {
-            return failed("init", std::current_exception());
-        }
+#endif
+        if (initError)
+            return failed("init", initError);
         try
         {
             application->start(primaryStage);

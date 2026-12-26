@@ -247,3 +247,42 @@ TEST(ApplicationTest, AnExceptionInStartOrInitEndsTheProgramLikeJavaFX)
         EXPECT_FALSE(Platform::isFxApplicationThread());
     }
 }
+
+namespace
+{
+    // JavaFX 21, tools/javafx-probes/InitThreadLab-fx.txt
+    struct InitApp : Application
+    {
+        InitApp() { journal += Platform::isFxApplicationThread() ? "constructor on the UI thread, " : "constructor elsewhere, "; }
+        void init() override
+        {
+            journal += Platform::isFxApplicationThread() ? "init on the UI thread, " : "init elsewhere, ";
+            auto label = std::make_shared<cnaui::scene::control::ToggleButton>("made in init");
+            journal += label->getText() + ", ";
+            try
+            {
+                Stage stage;
+                journal += "a stage, ";
+            }
+            catch (const std::logic_error&)
+            {
+                journal += "no stage, ";
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            journal += "init ends, ";
+        }
+        void start(Stage& stage) override
+        {
+            journal += Platform::isFxApplicationThread() ? "start on the UI thread" : "start elsewhere";
+            stage.setScene(std::make_shared<cnaui::scene::Scene>(std::make_shared<cnaui::scene::layout::Pane>(), 100, 100));
+            stage.show();
+        }
+    };
+}
+
+TEST(ApplicationTest, InitRunsOnTheLauncherLikeJavaFX)
+{
+    framesToRun = 2;
+    run<InitApp>();
+    EXPECT_EQ(journal, "constructor on the UI thread, init elsewhere, made in init, no stage, init ends, start on the UI thread");
+}

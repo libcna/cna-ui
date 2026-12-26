@@ -1,0 +1,7 @@
+constructor: JavaFX Application Thread fx=true
+init: JavaFX-Launcher fx=false
+init made a label: made in init
+init could not make a stage: java.lang.IllegalStateException: Not on FX application thread; currentThread = JavaFX-Launcher
+init ends
+start: JavaFX Application Thread fx=true
+stop: JavaFX Application Thread fx=true
