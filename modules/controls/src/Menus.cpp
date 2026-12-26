@@ -860,12 +860,15 @@ namespace cnaui::scene::control
 
     namespace
     {
-        /// The label, and an arrow at the end.
+        /// A label and an arrow at the end. As in JavaFX 21 (tools/javafx-probes/MenuButtonLabelLab), the text is in a
+        /// label of its own, which style sheets reach as `.menu-button > .label`: it mirrors the text and the graphic, and
+        /// their arrangement and the fill of the text when the program has set them, not when a style sheet has; its font
+        /// comes to it through the style sheets. Its padding makes the room before the arrow.
         template <typename Base>
         class MenuButtonSkin final : public Base
         {
         public:
-            explicit MenuButtonSkin(MenuButton& button) : Base(button), arrow_(std::make_shared<layout::StackPane>())
+            explicit MenuButtonSkin(MenuButton& button) : Base(button), label_(std::make_shared<Label>()), arrow_(std::make_shared<layout::StackPane>())
             {
                 constexpr bool split = std::is_same_v<Base, skin::ButtonSkin>;
                 auto arrow = std::make_shared<layout::Region>();
@@ -874,7 +877,19 @@ namespace cnaui::scene::control
                 arrow_->getStyleClass().setAll("arrow-button");
                 arrow_->getChildren().add(arrow);
                 arrow_->setMouseTransparent(!split);
-                this->extraChildren_ = {arrow_};
+                mirror(button.textProperty(), label_->textProperty());
+                mirror(button.graphicProperty(), label_->graphicProperty());
+                mirrorSet(button.alignmentProperty(), label_->alignmentProperty());
+                mirrorSet(button.contentDisplayProperty(), label_->contentDisplayProperty());
+                mirrorSet(button.underlineProperty(), label_->underlineProperty());
+                mirrorSet(button.wrapTextProperty(), label_->wrapTextProperty());
+                mirrorSet(button.graphicTextGapProperty(), label_->graphicTextGapProperty());
+                mirrorSet(button.textOverrunProperty(), label_->textOverrunProperty());
+                mirrorSet(button.ellipsisStringProperty(), label_->ellipsisStringProperty());
+                mirrorSet(button.lineSpacingProperty(), label_->lineSpacingProperty());
+                mirrorSet(button.textAlignmentProperty(), label_->textAlignmentProperty());
+                mirrorSet(button.mnemonicParsingProperty(), label_->mnemonicParsingProperty());
+                mirrorSet(button.textFillProperty(), label_->textFillProperty());
                 this->updateChildren();
                 const auto press = [&button](MouseEvent& event) {
                     event.consume();
@@ -893,27 +908,55 @@ namespace cnaui::scene::control
                     }
                 }));
             }
-            [[nodiscard]] double computeMinWidth(double h, double t, double r, double b, double l) const override { return Base::computeMinWidth(h, t, r, b, l) + arrowWidth(); }
-            [[nodiscard]] double computePrefWidth(double h, double t, double r, double b, double l) const override { return Base::computePrefWidth(h, t, r, b, l) + arrowWidth(); }
-            [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override { return Base::computePrefHeight(w < 0 ? -1 : std::max(0.0, w - arrowWidth()), t, r, b, l); }
+            [[nodiscard]] double computeMinWidth(double, double, double r, double, double l) const override { return l + label_->minWidth(-1) + arrowWidth() + r; }
+            [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + label_->prefWidth(-1) + arrowWidth() + r; }
+            [[nodiscard]] double computePrefHeight(double w, double t, double r, double b, double l) const override
+            {
+                const double inner = w < 0 ? -1 : std::max(0.0, w - l - r - arrowWidth());
+                return t + std::max(label_->prefHeight(inner), arrow_->isManaged() ? arrow_->prefHeight(-1) : 0.0) + b;
+            }
             [[nodiscard]] double computeMinHeight(double w, double t, double r, double b, double l) const override { return computePrefHeight(w, t, r, b, l); } // as high as it wants to be, as in JavaFX
+            [[nodiscard]] double computeMaxWidth(double h, double, double, double, double) const override { return this->getSkinnable().prefWidth(h); }
+            [[nodiscard]] double computeMaxHeight(double w, double, double, double, double) const override { return this->getSkinnable().prefHeight(w); }
+            [[nodiscard]] double computeBaselineOffset(double t, double, double, double) const override { return t + label_->getBaselineOffset(); }
             void layoutChildren(double x, double y, double w, double h) override
             {
-                const double aw = arrowWidth(), only = this->control().snapSize(arrow_->prefWidth(-1));
-                this->layoutLabelInArea(x, y, std::max(0.0, w - aw), h);
-                arrow_->resizeRelocate(x + w - only, y, only, h);
+                const double aw = arrowWidth();
+                label_->resizeRelocate(x, y, std::max(0.0, w - aw), h);
+                arrow_->resizeRelocate(x + w - aw, y, aw, h);
+            }
+
+        protected:
+            void updateChildren() override
+            {
+                // also when the button's graphic changes: the graphic belongs to the label
+                if (label_ && arrow_)
+                    this->getChildren().setAll(label_, arrow_);
             }
 
         private:
-            /// The arrow with the room before it, which is that between a text and the edge of a button: 8.7 with a font
-            /// of 13, rounded up. In JavaFX it is the padding of the label that such a button holds.
+            template <typename T>
+            void mirror(beans::property::Property<T>& from, beans::property::Property<T>& to)
+            {
+                this->keep(from.subscribe([&to](const T& value) { to.set(value); }));
+            }
+            /// Mirrors a value that the program has set; one that a style sheet gives the button stays away from the label.
+            template <typename T>
+            void mirrorSet(beans::property::Property<T>& from, beans::property::Property<T>& to)
+            {
+                this->keep(from.subscribe([&from, &to](const T& value) {
+                    const auto* styleable = dynamic_cast<const css::StyleableBase*>(&from);
+                    if (styleable == nullptr || styleable->getStyleOrigin() == css::StyleOrigin::USER)
+                        to.set(value);
+                }));
+            }
             [[nodiscard]] double arrowWidth() const
             {
                 if (!arrow_->isVisible() || !arrow_->isManaged())
                     return 0;
-                const double room = std::round(0.666667 * this->getSkinnable().getFont().getSize() * 10) / 10;
-                return this->control().snapSize(room) + this->control().snapSize(arrow_->prefWidth(-1));
+                return this->control().snapSize(arrow_->prefWidth(-1));
             }
+            std::shared_ptr<Label> label_;
             std::shared_ptr<layout::StackPane> arrow_;
         };
     }

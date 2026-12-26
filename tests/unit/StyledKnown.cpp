@@ -13,12 +13,9 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
         {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
-        {"MenuButton padding", "Insets [top=4.3, right=8.7, bottom=4.3, left=8.7]"},
-        {"SplitMenuButton padding", "Insets [top=4.3, right=0.0, bottom=4.3, left=8.7]"},
         {"TextArea padding", "Insets [top=1.0, right=1.0, bottom=1.0, left=1.0]"},
-        // The text of a menu button is its child, not a label inside; a date cell is in the middle as in a date picker.
+        // A date cell is in the middle as in a date picker.
         {"DateCell alignment", "CENTER"},
-        {"MenuButton alignment", "CENTER_LEFT"},
         // The text field inside has the focus, not the control around it.
         {"DatePicker focusTraversable", "false"},
         {"Spinner focusTraversable", "false"},

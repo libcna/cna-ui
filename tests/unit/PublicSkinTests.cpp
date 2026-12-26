@@ -1449,3 +1449,58 @@ TEST_F(PublicSkins, ACutTextWantsTwoBesideItLikeJavaFX)
         EXPECT_EQ(shown(text, size, width - 0.1), below) << text << " " << size << " at " << width - 0.1;
     }
 }
+
+// JavaFX 21, tools/javafx-probes/MenuButtonLabelLab-fx.txt: the text of a menu button is in a label of its own with the padding
+// that makes the room before the arrow; the label mirrors what the program sets on the button, not what a style sheet gives
+// it, and a style sheet reaches it as `.menu-button > .label`.
+TEST_F(PublicSkins, AMenuButtonHoldsALabelLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::paint::Color;
+    auto plain = std::make_shared<MenuButton>("Menu");
+    auto red = std::make_shared<MenuButton>("Red");
+    red->setStyle("-fx-text-fill: red;");
+    auto sheet = std::make_shared<MenuButton>("Sheet");
+    sheet->getStyleClass().add("blue");
+    auto big = std::make_shared<MenuButton>("Big");
+    big->setStyle("-fx-font-size: 20px;");
+    auto wide = std::make_shared<MenuButton>("Wide");
+    wide->setPrefWidth(150);
+    wide->setAlignment(cnaui::geometry::Pos::CENTER_RIGHT);
+    auto code = std::make_shared<MenuButton>("Code");
+    code->setTextFill(Color::GREEN);
+    code->setUnderline(true);
+    code->setGraphicTextGap(10);
+    code->setEllipsisString("~");
+    auto split = std::make_shared<SplitMenuButton>();
+    split->setText("Split");
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(plain, red, sheet, big, wide, code, split);
+    root->getStylesheets().add("data:text/css,.blue > .label { -fx-text-fill: blue; }");
+    show(root, 400, 400);
+    const auto box = [](const cnaui::scene::Node& node) {
+        const auto b = node.getBoundsInParent();
+        return std::format("{:.2f},{:.2f} {:.2f}x{:.2f}", b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
+    };
+    const auto parts = [&](const std::shared_ptr<MenuButton>& button) {
+        const auto label = std::dynamic_pointer_cast<Label>(button->lookup(".label"));
+        const auto arrow = button->lookup(".arrow-button");
+        EXPECT_TRUE(label && arrow);
+        return std::format("button {:.0f}x{:.0f} label {} arrow {}", button->getWidth(), button->getHeight(), label ? box(*label) : "?", arrow ? box(*arrow) : "?");
+    };
+    EXPECT_EQ(parts(plain), "button 72x24 label 0.00,0.00 54.00x24.00 arrow 54.00,0.00 18.00x24.00");
+    EXPECT_EQ(parts(big), "button 86x39 label 0.00,0.00 58.00x39.00 arrow 58.00,0.00 28.00x39.00");
+    EXPECT_EQ(parts(wide), "button 150x24 label 0.00,0.00 132.00x24.00 arrow 132.00,0.00 18.00x24.00");
+    EXPECT_EQ(parts(split), "button 74x24 label 0.00,0.00 47.00x24.00 arrow 47.00,0.00 27.00x24.00");
+    const auto label = [](const std::shared_ptr<MenuButton>& button) { return std::dynamic_pointer_cast<Label>(button->lookup(".label")); };
+    EXPECT_EQ(label(plain)->getPadding().toString(), "Insets [top=4.3, right=8.7, bottom=4.3, left=8.7]");
+    EXPECT_EQ(plain->getPadding().toString(), "Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]");
+    EXPECT_NE(label(red)->getTextFill(), cnaui::scene::paint::Paint(Color::RED)); // a style sheet's fill of the button stays away
+    EXPECT_EQ(label(sheet)->getTextFill(), cnaui::scene::paint::Paint(Color::BLUE));
+    EXPECT_EQ(label(code)->getTextFill(), cnaui::scene::paint::Paint(Color::GREEN)); // the program's is mirrored
+    EXPECT_TRUE(label(code)->isUnderline());
+    EXPECT_EQ(label(code)->getGraphicTextGap(), 10);
+    EXPECT_EQ(label(code)->getEllipsisString(), "~");
+    EXPECT_EQ(label(wide)->getAlignment(), cnaui::geometry::Pos::CENTER_RIGHT);
+    EXPECT_EQ(label(plain)->getAlignment(), cnaui::geometry::Pos::CENTER_LEFT); // the button's CENTER comes from a style sheet
+    EXPECT_EQ(plain->getAlignment(), cnaui::geometry::Pos::CENTER);
+}

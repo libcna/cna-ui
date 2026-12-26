@@ -201,14 +201,17 @@ namespace cnaui::scene::control
     -fx-background-radius: 5, 4, 3;
     -fx-text-fill: -fx-text-base-color;
 }
-.menu-button { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; }
-.split-menu-button { -fx-padding: 0.333333em 0 0.333333em 0.666667em; }
+/* As in JavaFX 21 (MenuButtonLabelLab): the button has no padding, its label and arrow button make the room. */
+.menu-button, .split-menu-button { -fx-padding: 0; }
+.menu-button { -fx-alignment: center; }
+.menu-button > .label, .split-menu-button > .label { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-text-fill: -fx-text-base-color; }
+.menu-bar > .container > .menu-button > .label { -fx-padding: 0; -fx-text-fill: -fx-text-background-color; }
 .menu-button:hover, .split-menu-button:hover { -fx-color: -fx-hover-base; }
 .menu-button:armed, .menu-button:showing, .split-menu-button:armed { -fx-color: -fx-pressed-base; }
 .menu-button:focused, .split-menu-button:focused { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }
 .menu-button:disabled, .split-menu-button:disabled { -fx-opacity: 0.45; }
-.menu-button > .arrow-button { -fx-padding: 0; }
-.split-menu-button > .arrow-button { -fx-padding: 0 0.666667em 0 0.666667em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: -3 0 -3 0, -3 0 -3 1; -fx-background-radius: 0 3 3 0; }
+.menu-button > .arrow-button { -fx-padding: 0.5em 0.666667em 0.5em 0; }
+.split-menu-button > .arrow-button { -fx-padding: 0.5em 0.666667em 0.5em 0.666667em; -fx-background-color: -fx-outer-border, -fx-color; -fx-background-insets: 1 1 1 0, 1 1 1 1; -fx-background-radius: 0 3 3 0; }
 .split-menu-button > .arrow-button:hover { -fx-color: -fx-hover-base; }
 .split-menu-button:showing > .arrow-button { -fx-color: -fx-pressed-base; }
 .arrow-button > .arrow, .tab-down-button > .arrow { -fx-background-color: -fx-mark-color; -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; }
