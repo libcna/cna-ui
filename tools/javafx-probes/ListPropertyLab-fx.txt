@@ -1,0 +1,25 @@
+add plum
+  size 2 -> 3
+  value changed: [apple, pear, plum] -> [apple, pear, plum]
+  change: added [plum] removed [] from 2 to 3
+copy [apple, pear, plum]
+set another list
+  value changed: [apple, pear, plum] -> [cherry, fig, kiwi]
+  change: added [cherry, fig, kiwi] removed [apple, pear, plum] from 0 to 3 replaced
+copy [cherry, fig, kiwi]
+clear
+  size 3 -> 0
+  empty false -> true
+  value changed: [] -> []
+  change: added [] removed [cherry, fig, kiwi] from 0 to 0
+copy []
+set null
+  value changed: [] -> null
+  change: added [] removed [] from 0 to 0
+size 0 empty true copy []
+set a list again
+  size 0 -> 1
+  empty true -> false
+  value changed: null -> [x]
+  change: added [x] removed [] from 0 to 1
+copy [x]

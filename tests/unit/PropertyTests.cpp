@@ -1052,3 +1052,104 @@ TEST(Property, UnbindStopsOnlyTheGivenDependenciesLikeJavaFX)
     EXPECT_FALSE(twice->isValid());
     EXPECT_EQ(twice->get(), 2);
 }
+
+// JavaFX 21, tools/javafx-probes/ListPropertyLab-fx.txt: what a ListProperty reports, and in which order, when its list changes, when a
+// list is put in its place, when it is cleared and when it holds no list.
+TEST(Property, AListPropertyReportsLikeJavaFX)
+{
+    using namespace cnaui::beans;
+    using Strings = cnaui::collections::ObservableList<std::string>;
+    property::SimpleListProperty<std::string> p(cnaui::collections::FXCollections::observableArrayList<std::string>("apple", "pear"));
+    std::string log;
+    const auto text = [](const std::shared_ptr<Strings>& list) {
+        if (!list)
+            return std::string("null");
+        std::string all = "[";
+        for (int i = 0; i < list->size(); ++i)
+            all += (i ? ", " : "") + list->get(i);
+        return all + "]";
+    };
+    const auto items = [](const auto& range) {
+        std::string all = "[";
+        bool first = true;
+        for (const auto& item : range)
+        {
+            all += (first ? "" : ", ") + std::string(item);
+            first = false;
+        }
+        return all + "]";
+    };
+    p.addListener([&](Strings::Change& c) {
+        while (c.next())
+            log += "change: added " + items(c.getAddedSubList()) + " removed " + items(c.getRemoved()) + " from " + std::to_string(c.getFrom()) + " to " + std::to_string(c.getTo()) +
+                   (c.wasPermutated() ? " permutated" : "") + (c.wasReplaced() ? " replaced" : "") + "\n";
+    });
+    p.addListener([&](const value::ObservableValue<std::shared_ptr<Strings>>&, const std::shared_ptr<Strings>& was, const std::shared_ptr<Strings>& now) {
+        log += "value changed: " + text(was) + " -> " + text(now) + "\n";
+    });
+    p.sizeProperty().addListener([&](const value::ObservableValue<int>&, int was, int now) { log += std::format("size {} -> {}\n", was, now); });
+    p.emptyProperty().addListener([&](const value::ObservableValue<bool>&, bool was, bool now) { log += std::format("empty {} -> {}\n", was, now); });
+    p.getValue()->add("plum");
+    p.set(cnaui::collections::FXCollections::observableArrayList<std::string>("cherry", "fig", "kiwi"));
+    p.getValue()->clear();
+    p.set(nullptr);
+    log += std::format("size {} empty {}\n", p.sizeProperty().get(), p.emptyProperty().get());
+    p.set(cnaui::collections::FXCollections::observableArrayList<std::string>("x"));
+    EXPECT_EQ(log, "size 2 -> 3\n"
+                   "value changed: [apple, pear, plum] -> [apple, pear, plum]\n"
+                   "change: added [plum] removed [] from 2 to 3\n"
+                   "value changed: [apple, pear, plum] -> [cherry, fig, kiwi]\n"
+                   "change: added [cherry, fig, kiwi] removed [apple, pear, plum] from 0 to 3 replaced\n"
+                   "size 3 -> 0\n"
+                   "empty false -> true\n"
+                   "value changed: [] -> []\n"
+                   "change: added [] removed [cherry, fig, kiwi] from 0 to 0\n"
+                   "value changed: [] -> null\n"
+                   "change: added [] removed [] from 0 to 0\n"
+                   "size 0 empty true\n"
+                   "size 0 -> 1\n"
+                   "empty true -> false\n"
+                   "value changed: null -> [x]\n"
+                   "change: added [x] removed [] from 0 to 1\n");
+}
+
+// JavaFX 21, tools/javafx-probes/ListPropertyNullLab-fx.txt: another list or null in the place of a list is reported as one change of
+// all the items, even when both are empty; the same list again and null after null are not reported.
+TEST(Property, AListInThePlaceOfAnotherLikeJavaFX)
+{
+    using Strings = cnaui::collections::ObservableList<std::string>;
+    using cnaui::collections::FXCollections;
+    const auto items = [](const auto& range) {
+        std::string all = "[";
+        bool first = true;
+        for (const auto& item : range)
+        {
+            all += (first ? "" : ", ") + std::string(item);
+            first = false;
+        }
+        return all + "]";
+    };
+    const auto run = [&](const std::shared_ptr<Strings>& first, const std::shared_ptr<Strings>& second) {
+        cnaui::beans::property::SimpleListProperty<std::string> p(first);
+        std::string log;
+        p.addListener([&](Strings::Change& c) {
+            while (c.next())
+                log += " [added " + items(c.getAddedSubList()) + " removed " + items(c.getRemoved()) + std::format(" from {} to {}", c.getFrom(), c.getTo()) + (c.wasReplaced() ? " replaced" : "") + "]";
+        });
+        p.addListener([&](const cnaui::beans::value::ObservableValue<std::shared_ptr<Strings>>&, const auto&, const auto&) { log += " value"; });
+        p.set(second);
+        return log.empty() ? std::string(" nothing") : log;
+    };
+    const auto list = [](auto... items) { return FXCollections::observableArrayList<std::string>(std::string(items)...); };
+    EXPECT_EQ(run(list("a", "b"), nullptr), " value [added [] removed [a, b] from 0 to 0]");
+    EXPECT_EQ(run(list(), nullptr), " value [added [] removed [] from 0 to 0]");
+    EXPECT_EQ(run(nullptr, list()), " value [added [] removed [] from 0 to 0]");
+    EXPECT_EQ(run(nullptr, list("x")), " value [added [x] removed [] from 0 to 1]");
+    EXPECT_EQ(run(nullptr, nullptr), " nothing");
+    EXPECT_EQ(run(list(), list()), " value [added [] removed [] from 0 to 0]");
+    const auto same = list("a");
+    EXPECT_EQ(run(same, same), " nothing");
+    EXPECT_EQ(run(list("a", "b"), list("c")), " value [added [c] removed [a, b] from 0 to 1 replaced]");
+    EXPECT_EQ(run(list("a"), list("b", "c")), " value [added [b, c] removed [a] from 0 to 2 replaced]");
+    EXPECT_EQ(run(list("a", "b"), list()), " value [added [] removed [a, b] from 0 to 0]");
+}

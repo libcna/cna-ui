@@ -1,0 +1,10 @@
+[a, b] -> null: value [added [] removed [a, b] from 0 to 0]
+[] -> null: value [added [] removed [] from 0 to 0]
+null -> []: value [added [] removed [] from 0 to 0]
+null -> [x]: value [added [x] removed [] from 0 to 1]
+null -> null: nothing
+[] -> another []: value [added [] removed [] from 0 to 0]
+[a] -> the same list: nothing
+[a, b] -> [c]: value [added [c] removed [a, b] from 0 to 1 replaced]
+[a] -> [b, c]: value [added [b, c] removed [a] from 0 to 2 replaced]
+[a, b] -> []: value [added [] removed [a, b] from 0 to 0]

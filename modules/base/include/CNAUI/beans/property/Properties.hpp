@@ -144,8 +144,7 @@ namespace cnaui::beans::property
                 typename Collection::Change::Part part;
                 part.to = after.size();
                 part.removed = before.asVector();
-                if (part.to == 0 && part.removed.empty())
-                    return;
+                // Reported even when both lists are empty, as JavaFX 21 does (ListPropertyNullLab: [] -> null).
                 typename Collection::Change change(after, std::span(&part, 1));
                 contentListeners_.fire(change);
             }
