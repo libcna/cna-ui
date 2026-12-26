@@ -15,6 +15,15 @@
 #include "CNAUI/scene/control/Tooltip.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
 #include "CNAUI/scene/control/skin/TabPaneSkin.hpp"
+#include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/css/StyleConverter.hpp"
+#include "CNAUI/detail/UiThread.hpp"
+#include "CNAUI/stage/Window.hpp"
+
+namespace cnaui::css
+{
+    CNAUI_STYLE_ENUM(cnaui::detail::TabAnimation, {"none", E::NONE}, {"grow", E::GROW})
+}
 
 namespace cnaui::scene::control
 {
@@ -23,6 +32,13 @@ namespace cnaui::scene::control
     using input::KeyEvent;
     using input::MouseButton;
     using input::MouseEvent;
+
+    /// Reaches the properties of a tab pane that its skin reads (private to the control, as in JavaFX's skin).
+    struct TabPaneStyle
+    {
+        [[nodiscard]] static bool opensGrowing(const TabPane& pane) { return pane.openTabAnimation_.get() == cnaui::detail::TabAnimation::GROW; }
+        [[nodiscard]] static bool closesGrowing(const TabPane& pane) { return pane.closeTabAnimation_.get() == cnaui::detail::TabAnimation::GROW; }
+    };
 
     namespace
     {
@@ -85,6 +101,7 @@ namespace cnaui::scene::control
                     focus->setMouseTransparent(true);
                     container->getChildren().setAll(label, close, focus);
                     getChildren().setAll(container);
+                    setClip(cut); // the size of the header, which it has while it grows, as in JavaFX
                     const auto update = [this] { requestLayout(); };
                     watches.emplace_back(tab->closableProperty().subscribe([this, update] { (void)tab->isClosable(); update(); }));
                     watches.emplace_back(tab->tooltipProperty().subscribe([this] { Tooltip::install(*this, tab->getTooltip()); }));
@@ -170,11 +187,16 @@ namespace cnaui::scene::control
                 double held = 0; ///< where the pointer holds the tab
                 bool dragged = false;
                 std::vector<util::ScopedSubscription> watches;
+                std::shared_ptr<shape::Rectangle> cut = std::make_shared<shape::Rectangle>();
+                double grow = 1;        ///< how much of its width it has while it comes or goes
+                int growing = 0;        ///< 1 while it comes, -1 while it goes
+                bool closing = false;   ///< its tab has left the pane
+                long long since = -1;   ///< when it began to come or go
             };
 
         public:
             explicit TabRow(TabPane& pane)
-                : pane_(pane), background_(part("tab-header-background")), strip_(std::make_shared<layout::Pane>()), clip_(std::make_shared<layout::Region>()), more_(part("tab-down-button")), menu_(std::make_shared<ContextMenu>())
+                : pane_(pane), background_(part("tab-header-background")), strip_(std::make_shared<Holder>()), clip_(std::make_shared<layout::Region>()), more_(part("tab-down-button")), menu_(std::make_shared<ContextMenu>())
             {
                 getStyleClass().setAll("tab-header-area");
                 strip_->getStyleClass().setAll("headers-region");
@@ -193,17 +215,91 @@ namespace cnaui::scene::control
                 });
                 rebuild();
             }
+            /// As in JavaFX 21 (tools/javafx-probes/TabAnimationLab), with -fx-open-tab-animation GROW the header of a tab that
+            /// comes into a pane on the screen grows to its width, and with -fx-close-tab-animation GROW the header of one
+            /// that leaves keeps its place while it shrinks away.
             void rebuild()
             {
+                const bool shown = isShownOnScreen();
                 std::vector<std::shared_ptr<TabNode>> nodes;
                 for (const auto& tab : pane_.getTabs())
                 {
-                    const auto old = std::ranges::find_if(nodes_, [&](const auto& node) { return node->tab == tab; });
-                    nodes.push_back(old != nodes_.end() ? *old : std::make_shared<TabNode>(*this, tab));
+                    const auto old = std::ranges::find_if(nodes_, [&](const auto& node) { return node->tab == tab && !node->closing; });
+                    if (old != nodes_.end())
+                    {
+                        nodes.push_back(*old);
+                        continue;
+                    }
+                    auto node = std::make_shared<TabNode>(*this, tab);
+                    if (shown && built_ && TabPaneStyle::opensGrowing(pane_))
+                    {
+                        node->grow = 0;
+                        node->growing = 1;
+                    }
+                    nodes.push_back(std::move(node));
+                }
+                for (std::size_t i = 0; i < nodes_.size(); ++i)
+                {
+                    const auto& node = nodes_[i];
+                    if (std::ranges::find(nodes, node) != nodes.end() || !(node->closing || (shown && TabPaneStyle::closesGrowing(pane_))))
+                        continue;
+                    if (!node->closing)
+                    {
+                        node->closing = true;
+                        node->growing = -1;
+                        node->since = -1;
+                        node->setMouseTransparent(true);
+                    }
+                    nodes.insert(nodes.begin() + static_cast<std::ptrdiff_t>(std::min(i, nodes.size())), node);
                 }
                 nodes_ = std::move(nodes);
                 strip_->getChildren().setAll(std::vector<NodePtr>(nodes_.begin(), nodes_.end()));
+                built_ = true;
                 update();
+                animate();
+            }
+            [[nodiscard]] bool isShownOnScreen() const
+            {
+                const auto* scene = pane_.getScene();
+                return scene != nullptr && scene->getWindow() != nullptr && scene->getWindow()->isShowing();
+            }
+            void animate()
+            {
+                if (animating_ || std::ranges::none_of(nodes_, [](const auto& node) { return node->growing != 0; }))
+                    return;
+                animating_ = true;
+                timer_ = cnaui::detail::UiThread::instance().addTimer([this](long long now) {
+                    constexpr double DURATION = 0.15; // seconds
+                    // coming in eased at both ends (JavaFX's EASE_BOTH), going steadily
+                    const auto ease = [](double t) { return t < 0.2 ? 3.125 * t * t : t > 0.8 ? 1 - 3.125 * (1 - t) * (1 - t) : 1.25 * t - 0.125; };
+                    bool moving = false, gone = false;
+                    for (const auto& node : nodes_)
+                    {
+                        if (node->growing == 0)
+                            continue;
+                        node->since = node->since < 0 ? now : node->since;
+                        const double t = std::min(1.0, static_cast<double>(now - node->since) / 1e9 / DURATION);
+                        node->grow = node->growing > 0 ? ease(t) : 1 - t;
+                        if (t < 1)
+                            moving = true;
+                        else
+                        {
+                            gone = gone || node->closing;
+                            node->growing = 0;
+                        }
+                    }
+                    if (gone)
+                    {
+                        std::erase_if(nodes_, [](const auto& node) { return node->closing && node->growing == 0; });
+                        strip_->getChildren().setAll(std::vector<NodePtr>(nodes_.begin(), nodes_.end()));
+                    }
+                    requestLayout();
+                    if (!moving)
+                    {
+                        animating_ = false;
+                        timer_ = {};
+                    }
+                });
             }
             void update()
             {
@@ -245,7 +341,7 @@ namespace cnaui::scene::control
                 double at = 0;
                 for (const auto& node : nodes_)
                 {
-                    const double width = node->prefWidth(-1);
+                    const double width = node->prefWidth(-1) * node->grow;
                     if (reveal_ && node->tab->isSelected())
                         offset_ = std::max(std::min(offset_, w - at - width), -at); // the start matters more than the end
                     at += width;
@@ -255,8 +351,10 @@ namespace cnaui::scene::control
                 at = offset_;
                 for (const auto& node : nodes_)
                 {
-                    const double width = node->prefWidth(-1), height = node->prefHeight(-1);
+                    const double width = node->prefWidth(-1) * node->grow, height = node->prefHeight(-1);
                     node->resizeRelocate(mirrored ? w - at - width : at, pane_.getSide() == Side::BOTTOM ? 0 : h - height, width, height);
+                    node->cut->setWidth(width);
+                    node->cut->setHeight(height);
                     at += width;
                 }
             }
@@ -282,7 +380,11 @@ namespace cnaui::scene::control
                 const int other = index + step;
                 if (other < 0 || other >= pane_.getTabs().size())
                     return false;
-                const auto& neighbour = *nodes_[static_cast<std::size_t>(other)];
+                const auto& tab = pane_.getTabs().get(other);
+                const auto found = std::ranges::find_if(nodes_, [&](const auto& node) { return node->tab == tab && !node->closing; });
+                if (found == nodes_.end())
+                    return false;
+                const auto& neighbour = **found;
                 const double middle = neighbour.getLayoutX() + neighbour.getWidth() / 2;
                 return direction < 0 ? edge < middle : edge > middle;
             }
@@ -305,7 +407,7 @@ namespace cnaui::scene::control
             {
                 double width = 0;
                 for (const auto& node : nodes_)
-                    width += node->prefWidth(-1);
+                    width += node->prefWidth(-1) * node->grow;
                 return width;
             }
             void closeTab(const TabPtr& tab)
@@ -345,6 +447,9 @@ namespace cnaui::scene::control
             std::vector<std::shared_ptr<TabNode>> nodes_;
             double offset_ = 0;
             bool reveal_ = true;
+            bool built_ = false; ///< the tabs that a pane has at first come without growing
+            bool animating_ = false;
+            util::ScopedSubscription timer_;
         };
 
         class TabPaneSkin final : public SkinBase<TabPane>
@@ -508,7 +613,10 @@ namespace cnaui::scene::control
           side_(this, "side", Side::TOP, [this] { showSide(*this, getSide()); }), tabClosingPolicy_(this, "tabClosingPolicy", TabClosingPolicy::SELECTED_TAB),
           tabDragPolicy_(this, "tabDragPolicy", TabDragPolicy::FIXED), rotateGraphic_(this, "rotateGraphic", false),
           tabMinWidth_(this, this, "tabMinWidth", "-fx-tab-min-width", 0), tabMaxWidth_(this, this, "tabMaxWidth", "-fx-tab-max-width", MAX_VALUE),
-          tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE)
+          tabMinHeight_(this, this, "tabMinHeight", "-fx-tab-min-height", 0), tabMaxHeight_(this, this, "tabMaxHeight", "-fx-tab-max-height", MAX_VALUE),
+          // the first values of JavaFX 21's skin (TabAnimationLab)
+          openTabAnimation_(this, this, "openTabAnimation", "-fx-open-tab-animation", cnaui::detail::TabAnimation::GROW),
+          closeTabAnimation_(this, this, "closeTabAnimation", "-fx-close-tab-animation", cnaui::detail::TabAnimation::GROW)
     {
         getStyleClass().setAll("tab-pane");
         setAccessibleRole(AccessibleRole::TAB_PANE);

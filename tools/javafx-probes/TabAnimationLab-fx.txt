@@ -1,0 +1,60 @@
+css -fx-open-tab-animation initial GROW
+css -fx-close-tab-animation initial GROW
+before: grow headers w 57.0 at 0.0 sx 1.00 tx 0.0 op 1.00 clip 57.0x26.0 | w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.000 tabs 3/3 grow2 w 0.0 at 0.0 sx 1.00 tx 0.0 op 1.00 clip 0.0x0.0 | none2 w 0.0 at 0.0 sx 1.00 tx 0.0 op 1.00 clip 0.0x0.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.033 tabs 3/3 grow2 w 2.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 2.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.087 tabs 3/3 grow2 w 14.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 14.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.118 tabs 3/3 grow2 w 38.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 38.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.152 tabs 3/3 grow2 w 49.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 49.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.185 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.217 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.250 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.283 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.315 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.348 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.381 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.414 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.446 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.479 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.512 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.545 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.578 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.611 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.643 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.676 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.709 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.742 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.774 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+t 0.807 tabs 3/3 grow2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 w 52.0 at 98.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | grow1 w 41.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 41.0x26.0
+closing the second tabs
+t 0.840 tabs 2/2 grow2 w 52.0 at 95.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 none | grow1 w 38.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 38.0x26.0
+t 0.872 tabs 2/2 grow2 w 52.0 at 86.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 none | grow1 w 29.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 29.0x26.0
+t 0.905 tabs 2/2 grow2 w 52.0 at 77.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 none | grow1 w 20.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 20.0x26.0
+t 0.939 tabs 2/2 grow2 w 52.0 at 68.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0 | none2 none | grow1 w 11.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 11.0x26.0
+t 0.971 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 59.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.005 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.038 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.071 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.104 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.137 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.169 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.202 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.234 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.267 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.300 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.333 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.366 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.399 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.432 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.465 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.498 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.530 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.563 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.597 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.630 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.663 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.696 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.728 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.761 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.794 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0
+t 1.816 tabs 2/2 grow2 none | none2 none | grow1 w 52.0 at 57.0 sx 1.00 tx 0.0 op 1.00 clip 52.0x26.0

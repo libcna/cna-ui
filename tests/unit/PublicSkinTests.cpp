@@ -1895,3 +1895,48 @@ TEST_F(PublicSkins, TheTitlesOfAMenuBarLikeJavaFX)
     EXPECT_EQ(title(0), "menu-button 0,0 41x27 | label 9,4 23x19 | arrow-button 32,4 0x19");
     EXPECT_EQ(title(1), "menu-button 43,0 44x27 | label 9,4 26x19 | arrow-button 35,4 0x19");
 }
+
+// JavaFX 21, tools/javafx-probes/TabAnimationLab-fx.txt: in a pane on the screen the header of a new tab grows to its width
+// in 150 ms, cut to the width it has; the header of a closed tab keeps its place while it shrinks away, steadily, in 150 ms;
+// with NONE both come and go at once.
+TEST_F(PublicSkins, TabHeadersGrowAndShrinkLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto grow = std::make_shared<TabPane>();
+    grow->getTabs().addAll(std::make_shared<Tab>("One"), std::make_shared<Tab>("Two"));
+    auto none = std::make_shared<TabPane>();
+    none->getTabs().addAll(std::make_shared<Tab>("One"), std::make_shared<Tab>("Two"));
+    none->setStyle("-fx-open-tab-animation: none; -fx-close-tab-animation: none;");
+    show(std::make_shared<cnaui::scene::layout::VBox>(grow, none), 400, 300);
+    const auto headers = [](const std::shared_ptr<TabPane>& pane) {
+        std::vector<const cnaui::scene::layout::Region*> result;
+        for (const auto& node : pane->lookup(".tab-header-area")->lookupAll(".tab"))
+            result.push_back(dynamic_cast<const cnaui::scene::layout::Region*>(node.get()));
+        return result;
+    };
+    const double full = headers(grow).at(1)->getWidth(); // "Two"
+    const auto pump = [this](double seconds) { frame(std::chrono::milliseconds(static_cast<int>(seconds * 1000))); };
+    grow->getTabs().add(std::make_shared<Tab>("Two"));
+    none->getTabs().add(std::make_shared<Tab>("Two"));
+    pump(0);
+    EXPECT_EQ(headers(grow).at(2)->getWidth(), 0);
+    EXPECT_NEAR(headers(none).at(2)->getWidth(), full, 0.01);
+    pump(0.075);
+    EXPECT_NEAR(headers(grow).at(2)->getWidth(), full * 0.5, full * 0.1); // half way, eased at both ends
+    const auto* cut = dynamic_cast<const cnaui::scene::shape::Rectangle*>(headers(grow).at(2)->getClip().get());
+    ASSERT_NE(cut, nullptr);
+    EXPECT_EQ(cut->getWidth(), headers(grow).at(2)->getWidth());
+    pump(0.1);
+    EXPECT_NEAR(headers(grow).at(2)->getWidth(), full, 0.01);
+    // closing the second tab: its header stays where it was and shrinks
+    grow->getTabs().remove(grow->getTabs().get(1));
+    none->getTabs().remove(none->getTabs().get(1));
+    pump(0);
+    EXPECT_EQ(headers(grow).size(), 3u);
+    EXPECT_EQ(headers(none).size(), 2u);
+    pump(0.075);
+    EXPECT_NEAR(headers(grow).at(1)->getWidth(), full * 0.5, 1);
+    EXPECT_TRUE(headers(grow).at(1)->isMouseTransparent());
+    pump(0.1);
+    EXPECT_EQ(headers(grow).size(), 2u);
+}

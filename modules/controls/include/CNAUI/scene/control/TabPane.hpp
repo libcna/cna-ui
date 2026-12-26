@@ -5,6 +5,16 @@
 #include "CNAUI/scene/control/SingleSelectionModel.hpp"
 #include "CNAUI/scene/control/Tab.hpp"
 
+namespace cnaui::detail
+{
+    /// How the header of a tab comes and goes (JavaFX: TabPaneSkin.TabAnimation, private to its skin).
+    enum class TabAnimation
+    {
+        NONE,
+        GROW
+    };
+}
+
 namespace cnaui::scene::control
 {
     using TabPtr = std::shared_ptr<Tab>;
@@ -68,5 +78,8 @@ namespace cnaui::scene::control
         css::OwnedProperty<TabDragPolicy> tabDragPolicy_;
         css::OwnedProperty<bool> rotateGraphic_;
         css::StyleableProperty<double> tabMinWidth_, tabMaxWidth_, tabMinHeight_, tabMaxHeight_;
+        friend struct TabPaneStyle;
+        /// What JavaFX 21 keeps private in its skin and style sheets set: -fx-open-tab-animation and -fx-close-tab-animation.
+        css::StyleableProperty<cnaui::detail::TabAnimation> openTabAnimation_, closeTabAnimation_;
     };
 }
