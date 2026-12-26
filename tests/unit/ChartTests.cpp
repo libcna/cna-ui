@@ -1109,3 +1109,58 @@ TEST_F(ChartTest, AreaFillGoesToZeroBeyondTheRangeLikeJavaFX)
     EXPECT_EQ(fill(above.second), "M23.90,148.75 L23.90,74.38 L95.60,29.75 L95.60,148.75 Z");
     EXPECT_EQ(fill(below.second), "M23.50,-13.22 L23.50,52.89 L94.00,92.56 L94.00,-13.22 Z");
 }
+
+// JavaFX 21, tools/javafx-probes/StackedAreaPathLab-fx.txt: the fill of a stacked series goes along its top, with an edge up
+// from the top of those below at its first point and down at its last, and back along the top of those below; its line draws
+// only between its own points; where the range does not hold zero the series stand on the bound nearest to it.
+TEST_F(ChartTest, StackedAreaPathsAreMadeLikeJavaFX)
+{
+    using Chart = StackedAreaChart<double, double>;
+    const auto make = [](double lower, double upper, std::vector<std::vector<std::pair<double, double>>> data) {
+        auto chart = std::make_shared<Chart>(std::make_shared<NumberAxis>(0, 10, 1), std::make_shared<NumberAxis>(lower, upper, 10));
+        chart->setAnimated(false);
+        chart->setPrefSize(300, 200);
+        for (const auto& points : data)
+        {
+            auto series = std::make_shared<Chart::Series>();
+            for (const auto& [x, y] : points)
+                series->getData().add(std::make_shared<Chart::Data>(x, y));
+            chart->getData().add(series);
+        }
+        return chart;
+    };
+    const auto same = make(0, 100, {{{1, 20}, {4, 30}, {8, 10}}, {{1, 10}, {4, 20}, {8, 30}}});
+    const auto apart = make(0, 100, {{{1, 20}, {8, 10}}, {{2, 10}, {4, 20}, {6, 30}}});
+    const auto above = make(20, 100, {{{1, 50}, {4, 80}}});
+    const auto inside = make(0, 100, {{{1, 10}, {3, 20}, {5, 10}, {7, 20}, {9, 10}}, {{2, 10}, {4, 20}, {6, 10}}, {{4, 5}, {8, 15}}});
+    const auto negative = make(-100, -10, {{{1, -50}, {4, -80}}});
+    show(std::make_shared<scene::layout::VBox>(same, apart, above, inside, negative), 300, 1000);
+    frame();
+    const auto paths = [](const std::shared_ptr<Chart>& chart, int index) {
+        std::string result;
+        const auto& group = static_cast<scene::Group&>(*chart->getData().get(index)->getNode());
+        for (int child : {0, 1})
+        {
+            for (const auto& element : static_cast<scene::shape::Path&>(*group.getChildrenUnmodifiable().get(child)).getElements())
+            {
+                if (const auto* move = dynamic_cast<const scene::shape::MoveTo*>(element.get()))
+                    result += std::format("M{:.2f},{:.2f} ", move->getX() + 1e-6, move->getY() + 1e-6);
+                else if (const auto* line = dynamic_cast<const scene::shape::LineTo*>(element.get()))
+                    result += std::format("L{:.2f},{:.2f} ", line->getX() + 1e-6, line->getY() + 1e-6);
+                else
+                    result += "Z";
+            }
+            result += child == 0 ? "| " : "";
+        }
+        return result;
+    };
+    EXPECT_EQ(paths(same, 0), "M23.90,119.00 L23.90,119.00 L23.90,95.20 L95.60,83.30 L191.20,107.10 L191.20,119.00 Z| M23.90,119.00 M23.90,119.00 M23.90,95.20 L95.60,83.30 L191.20,107.10 M191.20,119.00 ");
+    EXPECT_EQ(paths(same, 1), "M23.90,119.00 L23.90,119.00 L23.90,95.20 L23.90,83.30 L95.60,59.50 L191.20,71.40 L191.20,107.10 L191.20,119.00 L191.20,107.10 L95.60,83.30 L23.90,95.20 Z| M23.90,119.00 M23.90,119.00 M23.90,95.20 M23.90,83.30 L95.60,59.50 L191.20,71.40 M191.20,107.10 ");
+    EXPECT_EQ(paths(apart, 0), "M23.90,119.00 L23.90,119.00 L23.90,95.20 L191.20,107.10 L191.20,119.00 Z| M23.90,119.00 M23.90,119.00 M23.90,95.20 L191.20,107.10 M191.20,119.00 ");
+    EXPECT_EQ(paths(apart, 1), "M23.90,119.00 L23.90,119.00 L23.90,95.20 L47.80,96.90 L47.80,85.00 L95.60,76.50 L143.40,68.00 L143.40,103.70 L191.20,107.10 L191.20,119.00 L191.20,119.00 L191.20,107.10 L23.90,95.20 Z| M23.90,119.00 M23.90,119.00 M23.90,95.20 M47.80,96.90 M47.80,85.00 L95.60,76.50 L143.40,68.00 M143.40,103.70 M191.20,107.10 M191.20,119.00 ");
+    EXPECT_EQ(paths(above, 0), "M23.90,119.00 L23.90,119.00 L23.90,74.38 L95.60,29.75 L95.60,119.00 Z| M23.90,119.00 M23.90,119.00 M23.90,74.38 L95.60,29.75 M95.60,119.00 ");
+    EXPECT_EQ(paths(inside, 0), "M23.90,119.00 L23.90,119.00 L23.90,107.10 L71.70,95.20 L119.50,107.10 L167.30,95.20 L215.10,107.10 L215.10,119.00 Z| M23.90,119.00 M23.90,119.00 M23.90,107.10 L71.70,95.20 L119.50,107.10 L167.30,95.20 L215.10,107.10 M215.10,119.00 ");
+    EXPECT_EQ(paths(inside, 1), "M23.90,119.00 L23.90,119.00 L23.90,107.10 L47.80,101.15 L47.80,89.25 L71.70,77.35 L95.60,77.35 L119.50,89.25 L143.40,89.25 L143.40,101.15 L167.30,95.20 L215.10,107.10 L215.10,119.00 L215.10,119.00 L215.10,107.10 L167.30,95.20 L119.50,107.10 L71.70,95.20 L23.90,107.10 Z| M23.90,119.00 M23.90,119.00 M23.90,107.10 M47.80,101.15 M47.80,89.25 L71.70,77.35 L95.60,77.35 L119.50,89.25 L143.40,89.25 M143.40,101.15 M167.30,95.20 M215.10,107.10 M215.10,119.00 ");
+    EXPECT_EQ(paths(inside, 2), "M23.90,119.00 L23.90,119.00 L23.90,107.10 L47.80,101.15 L47.80,89.25 L71.70,77.35 L95.60,77.35 L95.60,71.40 L119.50,80.33 L143.40,77.35 L167.30,80.33 L191.20,83.30 L191.20,101.15 L215.10,107.10 L215.10,119.00 L215.10,119.00 L215.10,107.10 L167.30,95.20 L143.40,101.15 L143.40,89.25 L119.50,89.25 L95.60,77.35 L71.70,77.35 L47.80,89.25 L47.80,101.15 L23.90,107.10 Z| M23.90,119.00 M23.90,119.00 M23.90,107.10 M47.80,101.15 M47.80,89.25 M71.70,77.35 M95.60,77.35 M95.60,71.40 L119.50,80.33 L143.40,77.35 L167.30,80.33 L191.20,83.30 M191.20,101.15 M215.10,107.10 M215.10,119.00 ");
+    EXPECT_EQ(paths(negative, 0), "M23.50,0.00 L23.50,0.00 L23.50,52.89 L94.00,92.56 L94.00,0.00 Z| M23.50,0.00 M23.50,0.00 M23.50,52.89 L94.00,92.56 M94.00,0.00 ");
+}
