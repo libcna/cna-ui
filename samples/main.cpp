@@ -34,8 +34,26 @@ using namespace cnaui;
 using namespace cnaui::scene;
 using namespace cnaui::scene::control;
 
-class Samples final : public application::Application, public samples::Context
+class Samples final : public application::Application
 {
+    /// What a page writes to and owns. Once another page is shown, what its handlers still say is dropped, so that an animation
+    /// stopped as its page leaves does not write into the log of the next page.
+    class PageContext final : public samples::Context
+    {
+    public:
+        explicit PageContext(Samples& owner) : owner_(owner) {}
+        void log(const std::string& line) override
+        {
+            if (live)
+                owner_.write(line);
+        }
+        cnaui::stage::Stage& stage() override { return *owner_.stage_; }
+        bool live = true;
+
+    private:
+        Samples& owner_;
+    };
+
 public:
     void start(stage::Stage& stage) override
     {
@@ -109,7 +127,7 @@ public:
             tree_->getSelectionModel()->select(first);
     }
 
-    void log(const std::string& line) override
+    void write(const std::string& line)
     {
         log_->getItems().add(line);
         log_->scrollTo(log_->getItems().size() - 1);
@@ -118,8 +136,6 @@ public:
         std::printf("  %s\n", line.c_str());
         std::fflush(stdout);
     }
-    stage::Stage& stage() override { return *stage_; }
-
 private:
     /// Every page in turn, three frames each; a page that throws is a failure.
     class Walker final : public animation::AnimationTimer
@@ -171,9 +187,13 @@ private:
         log_->getItems().clear();
         if (!quiet_)
             std::printf("%s.%s\n", sample.package.c_str(), sample.name.c_str());
+        if (page_)
+            page_->live = false;
+        // Kept as long as the program runs: a dialog of a page may outlive the page, and its handlers refer to the context.
+        page_ = contexts_.emplace_back(std::make_shared<PageContext>(*this));
         try
         {
-            content_->getChildren().setAll(sample.build(*this));
+            content_->getChildren().setAll(sample.build(*page_));
         }
         catch (const std::exception& problem)
         {
@@ -191,6 +211,8 @@ private:
     std::shared_ptr<ListView<std::string>> log_ = std::make_shared<ListView<std::string>>();
     std::map<const TreeItem<std::string>*, std::size_t> pages_;
     std::unique_ptr<Walker> walker_;
+    std::shared_ptr<PageContext> page_;
+    std::vector<std::shared_ptr<PageContext>> contexts_;
     int failures_ = 0;
     bool quiet_ = true;
 };
