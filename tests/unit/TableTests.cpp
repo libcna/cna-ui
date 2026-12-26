@@ -752,3 +752,56 @@ TEST_F(Tables, PrefWidthOfBoundedColumnsLikeJavaFX)
     EXPECT_NEAR(wide->prefWidth(-1), 902, 0.01);
     EXPECT_NEAR(task->getColumns().get(2)->getWidth(), 240, 0.01);
 }
+
+namespace
+{
+    using Name = std::shared_ptr<cnaui::beans::property::SimpleStringProperty>;
+    int tableCellUpdates = 0, tableRowUpdates = 0;
+    class NameTableCell : public TableCell<Name, std::string>
+    {
+    protected:
+        void updateItem(const std::string& item, bool empty) override
+        {
+            TableCell::updateItem(item, empty);
+            ++tableCellUpdates;
+            setText(empty ? "" : item);
+        }
+    };
+    class CountedRow : public TableRow<Name>
+    {
+    protected:
+        void updateItem(const Name& item, bool empty) override
+        {
+            TableRow::updateItem(item, empty);
+            ++tableRowUpdates;
+        }
+    };
+}
+
+// JavaFX 21, tools/javafx-probes/ExtractorTableLab-fx.txt: a table does not show again a row whose item changed inside, as a list with an
+// extractor tells, where its column gives a copy of the value: the cell keeps the old text and no updateItem runs.
+TEST_F(Tables, AnUpdatedItemIsNotShownAgainLikeJavaFX)
+{
+    auto people = FXCollections::observableArrayList<Name>([](const Name& name) { return std::vector<cnaui::beans::Observable*>{name.get()}; });
+    for (const char* name : {"Ada", "Grace", "Linus"})
+        people->add(std::make_shared<cnaui::beans::property::SimpleStringProperty>(name));
+    auto names = std::make_shared<TableView<Name>>(people);
+    auto column = std::make_shared<TableColumn<Name, std::string>>("Name");
+    column->setCellValueFactory([](auto& data) { return data.getValue()->get(); });
+    column->setCellFactory([](TableColumn<Name, std::string>&) { return std::make_shared<NameTableCell>(); });
+    names->setRowFactory([](TableView<Name>&) { return std::make_shared<CountedRow>(); });
+    names->getColumns().add(column);
+    show(std::make_shared<VBox>(names), 200, 200);
+    frame();
+    const int cells = tableCellUpdates, rows = tableRowUpdates;
+    people->get(1)->set("Barbara");
+    frame();
+    std::vector<std::string> shown;
+    for (const auto& node : names->lookupAll(".table-cell"))
+        if (auto* cell = dynamic_cast<NameTableCell*>(node.get()); cell != nullptr && !cell->getText().empty())
+            shown.push_back(cell->getText());
+    std::ranges::sort(shown);
+    EXPECT_EQ(shown, (std::vector<std::string>{"Ada", "Grace", "Linus"}));
+    EXPECT_EQ(tableCellUpdates - cells, 0);
+    EXPECT_EQ(tableRowUpdates - rows, 0);
+}

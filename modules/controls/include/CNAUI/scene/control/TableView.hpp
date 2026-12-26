@@ -155,7 +155,14 @@ namespace cnaui::scene::control
         {
             size_ = getItems().size();
             changes_ = getItems().addListener([this](typename collections::ObservableList<S>::Change& change) {
-                this->rowsMoved(detail::IndexShift::of(change, std::exchange(size_, getItems().size())));
+                // Updates that a list hears through its extractor leave the rows as they are: JavaFX 21 shows them again only
+                // where the cells follow properties (tools/javafx-probes/ExtractorTableLab).
+                bool other = false;
+                while (change.next())
+                    other = other || !change.wasUpdated();
+                change.reset();
+                if (other)
+                    this->rowsMoved(detail::IndexShift::of(change, std::exchange(size_, getItems().size())));
             });
             if (this->isEditingCell())
                 this->edit(-1, nullptr);
