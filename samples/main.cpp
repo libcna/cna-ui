@@ -98,10 +98,15 @@ public:
 
         if (every)
             return showAll();
+        // The page asked for, or the first in the tree.
         const auto wanted = named.find("page");
-        for (const auto& [item, index] : pages_)
-            if ((wanted != named.end() && samples::all()[index].name == wanted->second) || (wanted == named.end() && index == 0))
-                tree_->getSelectionModel()->select(findItem(item));
+        std::shared_ptr<TreeItem<std::string>> first;
+        for (const auto& package : tree_->getRoot()->getChildren())
+            for (const auto& item : package->getChildren())
+                if (wanted != named.end() ? samples::all()[pages_.at(item.get())].name == wanted->second && !first : !first)
+                    first = item;
+        if (first)
+            tree_->getSelectionModel()->select(first);
     }
 
     void log(const std::string& line) override

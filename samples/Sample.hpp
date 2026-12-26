@@ -47,6 +47,21 @@ namespace samples
         return object;
     }
 
+    /// Plays @p animation while @p node is in a scene and stops it when the node leaves, so that a page that is left does not go on
+    /// animating. The animation lives as long as the node.
+    template <typename A>
+    std::shared_ptr<A> whileShown(cnaui::scene::Node& node, std::shared_ptr<A> animation)
+    {
+        keep(node, animation);
+        struct Watch
+        {
+            cnaui::util::ScopedSubscription subscription;
+        };
+        auto watch = keep(node, std::make_shared<Watch>());
+        watch->subscription = node.sceneProperty().subscribe([raw = animation.get()](const auto& scene) { scene ? raw->play() : raw->stop(); });
+        return animation;
+    }
+
     struct Registration
     {
         explicit Registration(Sample sample) { all().push_back(std::move(sample)); }
