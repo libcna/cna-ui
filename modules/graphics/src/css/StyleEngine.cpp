@@ -105,14 +105,47 @@ namespace cnaui::detail
             return result;
         }
 
+        /// The bytes of base64 text; characters outside the alphabet, such as line breaks, are skipped.
+        std::string base64Decoded(std::string_view text)
+        {
+            std::string result;
+            unsigned buffer = 0;
+            int bits = 0;
+            for (const char c : text)
+            {
+                const int value = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' || c == '-' ? 62 : c == '/' || c == '_' ? 63 : -1;
+                if (value < 0)
+                    continue;
+                buffer = (buffer << 6) | static_cast<unsigned>(value);
+                bits += 6;
+                if (bits >= 8)
+                {
+                    bits -= 8;
+                    result += static_cast<char>((buffer >> bits) & 255);
+                }
+            }
+            return result;
+        }
+
+        /// The text of a data URI, data:[<media type>][;charset=...][;base64],<data>, as JavaFX 21 takes any of them as a
+        /// style sheet (tools/javafx-probes/DataUriLab).
+        std::string dataText(std::string_view source)
+        {
+            const auto comma = source.find(',');
+            if (comma == std::string_view::npos)
+                return {};
+            const std::string_view header = source.substr(5, comma - 5);
+            const std::string data = percentDecoded(source.substr(comma + 1));
+            return header.ends_with(";base64") ? base64Decoded(data) : data;
+        }
+
         /// Loads a style sheet once for all scenes. Problems are reported on stderr, as JavaFX does.
         void load(const std::string& source, StyleOrigin origin, std::vector<SheetPtr>& into, int depth = 0)
         {
             static std::map<std::pair<std::string, StyleOrigin>, SheetPtr> loaded;
-            constexpr std::string_view dataPrefix = "data:text/css,";
             SheetPtr sheet;
             std::string path = source;
-            const bool data = source.starts_with(dataPrefix);
+            const bool data = source.starts_with("data:");
             if (path.starts_with("file://"))
                 path.erase(0, 7);
             else if (path.starts_with("file:"))
@@ -123,7 +156,7 @@ namespace cnaui::detail
             {
                 std::string text;
                 if (data)
-                    text = percentDecoded(std::string_view(source).substr(dataPrefix.size()));
+                    text = dataText(source);
                 else
                 {
                     std::ifstream file(path, std::ios::binary);

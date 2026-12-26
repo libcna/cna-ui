@@ -1,0 +1,7 @@
+data:text/css,.r { -fx-background-color: -> 0xff0000ff
+data:text/css,.r%20%7B%20-fx-background- -> 0xff0000ff
+data:text/css;base64,LnIgeyAtZngtYmFja2d -> 0xff0000ff
+data:text/css;charset=utf-8,.r { -fx-bac -> 0xff0000ff
+data:text/css;charset=utf-8;base64,LnIge -> 0xff0000ff
+data:,.r { -fx-background-color: #ff0000 -> 0xff0000ff
+data:text/plain,.r { -fx-background-colo -> 0xff0000ff

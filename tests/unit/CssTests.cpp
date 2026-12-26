@@ -631,3 +631,28 @@ linear-gradient(to bottom, red 15%, green, blue, yellow, white 85%)
     expected.replace(expected.find(javafx), javafx.size(), "    valueOf IllegalArgumentException");
     EXPECT_EQ(shown, expected);
 }
+
+// JavaFX 21, tools/javafx-probes/DataUriLab-fx.txt: a style sheet may be any data URI: plain, percent-encoded, base64, with a
+// charset, without a media type or with another one.
+TEST_F(Css, StyleSheetsFromDataUrisLikeJavaFX)
+{
+    const std::vector<std::string> uris{"data:text/css,.r { -fx-background-color: #ff0000; }",
+                                        "data:text/css,.r%20%7B%20-fx-background-color%3A%20%23ff0000%3B%20%7D",
+                                        "data:text/css;base64,LnIgeyAtZngtYmFja2dyb3VuZC1jb2xvcjogI2ZmMDAwMDsgfQ==",
+                                        "data:text/css;charset=utf-8,.r { -fx-background-color: #ff0000; }",
+                                        "data:text/css;charset=utf-8;base64,LnIgeyAtZngtYmFja2dyb3VuZC1jb2xvcjogI2ZmMDAwMDsgfQ==",
+                                        "data:,.r { -fx-background-color: #ff0000; }",
+                                        "data:text/plain,.r { -fx-background-color: #ff0000; }"};
+    auto root = std::make_shared<VBox>();
+    std::vector<std::shared_ptr<Pane>> regions;
+    for (const auto& uri : uris)
+    {
+        auto region = styled<Pane>({"r"});
+        region->getStylesheets().add(uri);
+        root->getChildren().add(region);
+        regions.push_back(region);
+    }
+    show(root, 100, 100);
+    for (std::size_t i = 0; i < uris.size(); ++i)
+        EXPECT_EQ(bg(*regions[i]), "#ff0000") << uris[i];
+}
