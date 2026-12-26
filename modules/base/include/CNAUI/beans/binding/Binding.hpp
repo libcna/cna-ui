@@ -19,8 +19,23 @@ namespace cnaui::beans::binding
     /// owned by a shared_ptr. A chain such as `a.add(b)->multiply(2)` keeps its intermediate
     /// bindings alive; properties at its start are referenced without ownership. When such a
     /// property is destroyed the binding keeps its last value.
+    ///
+    /// A binding of one's own derives from it as from JavaFX's StringBinding and its kin: its constructor
+    /// calls bind() with what it depends on, and it overrides computeValue(). It is made with
+    /// std::make_shared, as every binding is owned by a shared_ptr:
+    ///
+    ///     class Greeting : public StringBinding
+    ///     {
+    ///     public:
+    ///         explicit Greeting(const StringProperty& name) : name_(name) { bind(name); }
+    ///     protected:
+    ///         std::string computeValue() const override { return "Hello, " + name_.get(); }
+    ///     private:
+    ///         const StringProperty& name_;
+    ///     };
+    ///     label->textProperty().bind(std::make_shared<Greeting>(field->textProperty()));
     template <typename T>
-    class Binding final : public value::ObservableValue<T>, public std::enable_shared_from_this<Binding<T>>
+    class Binding : public value::ObservableValue<T>, public std::enable_shared_from_this<Binding<T>>
     {
         struct Token
         {
@@ -44,8 +59,8 @@ namespace cnaui::beans::binding
         {
             if (!valid_)
             {
-                if (compute_)
-                    value_ = compute_();
+                if (!frozen_ || !value_)
+                    value_ = computeValue();
                 valid_ = true;
             }
             return *value_;
@@ -60,27 +75,60 @@ namespace cnaui::beans::binding
             return std::string(detail::valueKind<T>()).append("Binding [").append(valid_ && value_ ? "value: " + detail::valueText(*value_) : std::string("invalid")) + "]";
         }
 
+        /// Marks the value as out of date and tells the listeners, unless it is out of date already.
         void invalidate()
         {
-            if (!valid_ || !compute_)
+            if (!valid_ || frozen_)
                 return;
             valid_ = false;
+            onInvalidating();
             this->fireValueChangedEvent();
         }
 
-        /// Detaches from the dependencies; the current value stays.
-        void dispose() { freeze(); }
+        /// A binding made by Bindings detaches from its dependencies and keeps its value. For a binding of one's own it
+        /// does nothing unless overridden, as in JavaFX (tools/javafx-probes/BindingSubclassLab).
+        virtual void dispose()
+        {
+            if (compute_)
+                freeze();
+        }
 
         [[nodiscard]] std::shared_ptr<const Observable> selfReference() const override { return this->shared_from_this(); }
+
+    protected:
+        /// For a binding of one's own, which calls bind() and overrides computeValue().
+        Binding() = default;
+
+        /// Computes the value when it is asked for and out of date. A binding made by Bindings calls the function it was
+        /// made with; a binding of one's own overrides this.
+        [[nodiscard]] virtual T computeValue() const { return compute_ ? compute_() : T(); }
+        /// Called when the value becomes out of date, before the listeners hear of it.
+        virtual void onInvalidating() {}
+        /// Makes the value out of date whenever one of @p dependencies changes.
+        template <typename... Observables>
+        void bind(const Observables&... dependencies)
+        {
+            dependencies_.add({static_cast<const Observable*>(&dependencies)...}, [this] { invalidate(); }, [this] { freeze(); });
+        }
+        /// Stops depending on @p dependencies. As measured in JavaFX 21 (tools/javafx-probes/BindingSubclassLab), the
+        /// binding then stops listening to all that it was bound to; bind() starts again.
+        template <typename... Observables>
+        void unbind(const Observables&... dependencies)
+        {
+            ((void)dependencies, ...);
+            dependencies_.clear();
+        }
 
     private:
         void freeze()
         {
             (void)getValue();
+            frozen_ = true; // the dependencies stay: this may be called while one of them tells that it goes away
             compute_ = nullptr;
         }
 
         std::function<T()> compute_;
+        bool frozen_ = false;
         Dependencies dependencies_;
         mutable std::optional<T> value_;
         mutable bool valid_ = false;

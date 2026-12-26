@@ -1,0 +1,18 @@
+new: computed 0 invalidating 0 valid false StringBinding [invalid] dependencies []
+after listener: computed 1 invalidating 0 valid true StringBinding [value: <a>]
+get <a>: computed 1 invalidating 0 valid true StringBinding [value: <a>]
+a=b: computed 1 invalidating 1 valid false StringBinding [invalid] heard invalidated 
+a=c while invalid: computed 1 invalidating 1 valid false StringBinding [invalid] heard invalidated 
+get <c>: computed 2 invalidating 1 valid true StringBinding [value: <c>]
+b=y: computed 2 invalidating 2 valid false StringBinding [invalid] heard invalidated invalidated 
+get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]
+unbind a, a=d: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated 
+get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]
+after unbind a, b=w: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated 
+get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]
+second: dispose, d=e: computed 1 invalidating 1 valid false StringBinding [invalid]
+dispose, b=z: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated 
+get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]
+invalidate(): computed 3 invalidating 3 valid false StringBinding [invalid] heard invalidated invalidated invalidated 
+invalidate() again: computed 3 invalidating 3 valid false StringBinding [invalid] heard invalidated invalidated invalidated 
+bound property: <d> computed 4 invalidating 3 valid true StringBinding [value: <d>]

@@ -843,3 +843,103 @@ List:[], Last Value: null, first null
     other->put("Ken", 7500.90);
     EXPECT_EQ(desc.get(), "Size: 1, Map: {Ken=7500.9}, Ken Salary: 7500.9");
 }
+
+namespace
+{
+    /// A binding of one's own, as Ensemble8's String Binding sample makes one (tools/javafx-probes/BindingSubclassLab.java).
+    class OwnBinding final : public binding::StringBinding
+    {
+    public:
+        OwnBinding(const StringProperty& source, const StringProperty& other) : source_(source) { bind(source, other); }
+        void forget(const StringProperty& p) { unbind(p); }
+        mutable int computed = 0;
+        int invalidating = 0;
+        [[nodiscard]] std::string state() const
+        {
+            return std::format("computed {} invalidating {} valid {} {}", computed, invalidating, isValid(), toString());
+        }
+
+    protected:
+        [[nodiscard]] std::string computeValue() const override
+        {
+            ++computed;
+            return "<" + source_.get() + ">";
+        }
+        void onInvalidating() override { ++invalidating; }
+
+    private:
+        const StringProperty& source_;
+    };
+}
+
+// A subclass of StringBinding computes when asked and out of date, hears of its dependencies through bind(), calls
+// onInvalidating() as JavaFX does; unbind() stops all listening and dispose() does nothing for it, as measured.
+TEST(Property, ABindingOfOnesOwnBehavesLikeJavaFX)
+{
+    SimpleStringProperty a("a"), b("x");
+    auto own = std::make_shared<OwnBinding>(a, b);
+    std::string heard;
+    std::vector<std::string> log{"new: " + own->state()};
+    // the value first, then the state: the operands of + have no order of their own
+    const auto got = [&log](const std::shared_ptr<OwnBinding>& binding) {
+        const std::string value = binding->get();
+        log.push_back("get " + value + ": " + binding->state());
+    };
+    own->addListener(InvalidationListener([&](const Observable&) { heard += "invalidated "; }));
+    log.push_back("after listener: " + own->state());
+    got(own);
+    a.set("b");
+    log.push_back("a=b: " + own->state() + " heard " + heard);
+    a.set("c");
+    log.push_back("a=c while invalid: " + own->state() + " heard " + heard);
+    got(own);
+    b.set("y");
+    log.push_back("b=y: " + own->state() + " heard " + heard);
+    got(own);
+    own->forget(a);
+    a.set("d");
+    log.push_back("unbind a, a=d: " + own->state() + " heard " + heard);
+    got(own);
+    b.set("w");
+    log.push_back("after unbind a, b=w: " + own->state() + " heard " + heard);
+    got(own);
+    SimpleStringProperty c("c"), d("d");
+    auto second = std::make_shared<OwnBinding>(c, d);
+    (void)second->get();
+    second->dispose();
+    d.set("e");
+    log.push_back("second: dispose, d=e: " + second->state());
+    own->dispose();
+    b.set("z");
+    log.push_back("dispose, b=z: " + own->state() + " heard " + heard);
+    got(own);
+    own->invalidate();
+    log.push_back("invalidate(): " + own->state() + " heard " + heard);
+    own->invalidate();
+    log.push_back("invalidate() again: " + own->state() + " heard " + heard);
+    SimpleStringProperty target;
+    target.bind(own);
+    const std::string bound = target.get();
+    log.push_back("bound property: " + bound + " " + own->state());
+    // JavaFX 21 (BindingSubclassLab-fx.txt; its first line also prints the empty getDependencies(), which CNAUI has not)
+    const std::vector<std::string> javafx{
+        "new: computed 0 invalidating 0 valid false StringBinding [invalid]",
+        "after listener: computed 1 invalidating 0 valid true StringBinding [value: <a>]",
+        "get <a>: computed 1 invalidating 0 valid true StringBinding [value: <a>]",
+        "a=b: computed 1 invalidating 1 valid false StringBinding [invalid] heard invalidated ",
+        "a=c while invalid: computed 1 invalidating 1 valid false StringBinding [invalid] heard invalidated ",
+        "get <c>: computed 2 invalidating 1 valid true StringBinding [value: <c>]",
+        "b=y: computed 2 invalidating 2 valid false StringBinding [invalid] heard invalidated invalidated ",
+        "get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]",
+        "unbind a, a=d: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated ",
+        "get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]",
+        "after unbind a, b=w: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated ",
+        "get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]",
+        "second: dispose, d=e: computed 1 invalidating 1 valid false StringBinding [invalid]",
+        "dispose, b=z: computed 3 invalidating 2 valid true StringBinding [value: <c>] heard invalidated invalidated ",
+        "get <c>: computed 3 invalidating 2 valid true StringBinding [value: <c>]",
+        "invalidate(): computed 3 invalidating 3 valid false StringBinding [invalid] heard invalidated invalidated invalidated ",
+        "invalidate() again: computed 3 invalidating 3 valid false StringBinding [invalid] heard invalidated invalidated invalidated ",
+        "bound property: <d> computed 4 invalidating 3 valid true StringBinding [value: <d>]"};
+    EXPECT_EQ(log, javafx);
+}

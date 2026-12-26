@@ -25,6 +25,13 @@ namespace cnaui::beans::binding
                  const std::function<void()>& onLost)
         {
             clear();
+            add(observables, onInvalidated, onLost);
+        }
+
+        /// Listens to more observables, besides those already there.
+        void add(const std::vector<const Observable*>& observables, const std::function<void()>& onInvalidated,
+                 const std::function<void()>& onLost)
+        {
             for (const auto* observable : observables)
             {
                 if (observable == nullptr)

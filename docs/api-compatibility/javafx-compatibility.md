@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 179 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 7050 of 7643 (92 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7078 of 7643 (92 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -71,28 +71,28 @@ Of the members of the classes that exist in CNAUI, 7050 of 7643 (92 %) exist by 
 |---|---|---|
 | Binding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | Bindings | Partially implemented | `and`, `not`, `or`: C++ keywords, therefore and_, or_ and not_; `booleanValueAt`, `doubleValueAt`, `floatValueAt`, `integerValueAt`, `longValueAt`, `stringValueAt`: valueAt works for all types; `select`, `selectBoolean`, `selectDouble`, `selectFloat`, `selectInteger`, `selectLong`, `selectString`: builds on Java reflection; use flatMap; `unbindContent`, `unbindContentBidirectional`: ends with the subscription that the binding function returns |
-| BooleanBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| BooleanBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | BooleanExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| DoubleBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| DoubleBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | DoubleExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| FloatBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| FloatBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | FloatExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| IntegerBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| IntegerBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | IntegerExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | ListBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | ListExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| LongBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| LongBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | LongExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | MapBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | MapExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | NumberBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | NumberExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | NumberExpressionBase | Intentionally omitted | covered by the templates binding::Binding and binding::When |
-| ObjectBinding | Partially implemented | `allowValidation`, `bind`, `computeValue`, `getDependencies`, `isObserved`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| ObjectBinding | Partially implemented | `allowValidation`, `getDependencies`, `isObserved`: not subclassable; create bindings with Bindings::createXxxBinding |
 | ObjectExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | SetBinding | Intentionally omitted | covered by the templates binding::Binding and binding::When |
 | SetExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
-| StringBinding | Partially implemented | `bind`, `computeValue`, `getDependencies`, `onInvalidating`, `unbind`: not subclassable; create bindings with Bindings::createXxxBinding |
+| StringBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | StringExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | When | Implemented |  |
 | When.BooleanConditionBuilder | Intentionally omitted | covered by the templates binding::Binding and binding::When |

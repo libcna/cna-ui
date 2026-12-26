@@ -246,6 +246,11 @@ page describes what is different although the name is the same.
 - **Formats.** `Bindings::format()` and `asString(format)` take the patterns of `java.util.Formatter` (`"%.1f of %d"`) with the results
   of the locale US, and also those of `std::format` (`"{} of {}"`), which a pattern with braces is taken for. `%d` and `%f` accept a
   number of the other kind, where Java throws. Decimal numbers in a text are written as Java writes them: `3.0`, `1.0E10`.
+- **Bindings of one's own** derive from `StringBinding`, `DoubleBinding` and their kin as in JavaFX: the constructor calls `bind()`,
+  the class overrides `computeValue()` and may override `onInvalidating()` and `dispose()`; it is made with `std::make_shared`,
+  as every binding is owned by a shared pointer. `computeValue()` is `const`. What it does matches JavaFX 21 step by step
+  (`BindingSubclassLab`, `ABindingOfOnesOwnBehavesLikeJavaFX`), also where JavaFX is surprising: `unbind()` of one dependency
+  stops it listening to all, and `dispose()` does nothing for such a binding. `getDependencies()` is not there.
 - **`isNull()` and `isNotNull()`** of an observable value ask for what stands for `null`: a null pointer, an empty optional or an
   empty text. Numbers and booleans have none.
 - **Reports of lists and properties** follow JavaFX 21, step by step, in `tests/unit/CollectionTests.cpp`: what a list reports for each
