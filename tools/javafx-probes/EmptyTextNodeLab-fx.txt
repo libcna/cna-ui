@@ -1,0 +1,7 @@
+empty label: LabeledTexttext
+null label: LabeledTexttext
+button with graphic: Rectangle
+plain button: LabeledTexttext
+check box: LabeledTexttext StackPanebox
+label before: LabeledTexttext
+label emptied: LabeledTexttext

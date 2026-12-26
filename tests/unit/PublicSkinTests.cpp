@@ -1665,3 +1665,27 @@ TEST_F(PublicSkins, TheSpinnerTurnsLikeJavaFX)
     const auto rotation = [](const std::string& text) { return std::stod(text.substr(7)); };
     EXPECT_NEAR(std::fmod(rotation(early) - rotation(late) + 360, 360), 1.1 * 360 / 3.9, 0.01);
 }
+
+// JavaFX 21, tools/javafx-probes/EmptyTextNodeLab-fx.txt: an empty text beside a graphic has no text node; without a graphic it
+// has one; a text that is emptied later goes.
+TEST_F(PublicSkins, AnEmptyTextBesideAGraphicHasNoNodeLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const auto children = [](const Labeled& labeled) {
+        std::string text;
+        for (const auto& child : labeled.childNodes())
+            text += child->getStyleClass().isEmpty() ? std::string("() ") : child->getStyleClass().get(0) + " ";
+        return text;
+    };
+    auto empty = std::make_shared<Label>("");
+    auto graphic = std::make_shared<Button>("", std::make_shared<cnaui::scene::shape::Rectangle>(8, 8));
+    auto later = std::make_shared<Button>("text", std::make_shared<cnaui::scene::shape::Rectangle>(8, 8));
+    show(std::make_shared<cnaui::scene::layout::VBox>(empty, graphic, later), 200, 200);
+    EXPECT_EQ(children(*empty), "text ");
+    EXPECT_EQ(children(*graphic), "() ");
+    EXPECT_EQ(children(*later), "() text ");
+    later->setText("");
+    EXPECT_EQ(children(*later), "() ");
+    later->setText("back");
+    EXPECT_EQ(children(*later), "() text ");
+}

@@ -82,6 +82,16 @@ namespace cnaui::scene::control::skin
     using geometry::Pos;
     using geometry::VPos;
 
+    namespace
+    {
+        /// Whether the text node is among the children: not for an empty text beside a graphic, as in JavaFX 21
+        /// (tools/javafx-probes/EmptyTextNodeLab).
+        bool showsText(const Labeled& labeled, bool withGraphic)
+        {
+            return labeled.getContentDisplay() != ContentDisplay::GRAPHIC_ONLY && !(withGraphic && labeled.getText().empty());
+        }
+    }
+
     LabeledSkin::LabeledSkin(Labeled& control) : SkinBase(control), text_(std::make_shared<text::Text>()), underline_(std::make_shared<shape::Line>())
     {
         text_->getStyleClass().add("text");
@@ -118,7 +128,7 @@ namespace cnaui::scene::control::skin
         mnemonic_.reset();
         mnemonicScene_ = l.getScene();
         const detail::MnemonicText parsed(l.getText(), l.isMnemonicParsing());
-        if ((parsed.index >= 0) != (underline_->getParent() != nullptr))
+        if ((parsed.index >= 0) != (underline_->getParent() != nullptr) || (text_->getParent() != nullptr) != showsText(l, graphic_ != nullptr))
             updateChildren();
         const auto* label = dynamic_cast<const Label*>(&l);
         const NodePtr target = label != nullptr ? label->getLabelFor() : l.weak_from_this().lock();
@@ -159,7 +169,7 @@ namespace cnaui::scene::control::skin
         std::vector<NodePtr> children = extraChildren_;
         if (graphic)
             children.push_back(graphic);
-        if (getSkinnable().getContentDisplay() != ContentDisplay::GRAPHIC_ONLY)
+        if (showsText(getSkinnable(), graphic != nullptr))
         {
             children.push_back(text_);
             if (getSkinnable().isMnemonicParsing() && detail::MnemonicText(getSkinnable().getText()).index >= 0)
