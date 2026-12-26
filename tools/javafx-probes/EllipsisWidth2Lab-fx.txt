@@ -1,0 +1,44 @@
+CLOSED_HAND @13 shows 'CL...' (28.7168) from width 40.0
+CLOSED_HAND @13 shows 'CLO...' (38.9492) from width 41.0
+CLOSED_HAND @13 shows 'CLOS...' (47.2012) from width 49.3
+CLOSED_HAND @13 shows 'CLOSE...' (55.4150) from width 57.5
+CLOSED_HAND @13 shows 'CLOSED...' (65.4253) from width 67.5
+CLOSED_HAND @13 shows 'CLOSED_...' (71.9253) from width 74.0
+CLOSED_HAND @13 shows 'CLOSED_H...' (81.7007) from width 83.8
+CLOSED_HAND @13 shows 'CLOSED_HA...' (90.5938) from width 92.6
+CLOSED_HAND @13 shows 'CLOSED_HAND' (97.9316) from width 98.0
+CLOSED_HAND @20 shows 'C...' (33.0371) from width 40.0
+CLOSED_HAND @20 shows 'CL...' (44.1797) from width 46.2
+CLOSED_HAND @20 shows 'CLO...' (59.9219) from width 62.0
+CLOSED_HAND @20 shows 'CLOS...' (72.6172) from width 74.7
+CLOSED_HAND @20 shows 'CLOSE...' (85.2539) from width 87.3
+CLOSED_HAND @20 shows 'CLOSED...' (100.6543) from width 102.7
+CLOSED_HAND @20 shows 'CLOSED_...' (110.6543) from width 112.7
+CLOSED_HAND @20 shows 'CLOSED_H...' (125.6934) from width 127.7
+CLOSED_HAND @20 shows 'CLOSED_HA...' (139.3750) from width 141.4
+CLOSED_HAND @20 shows 'CLOSED_HAND' (150.6641) from width 150.7
+Hello, wide world @13 shows 'Hell...' (37.3940) from width 40.0
+Hello, wide world @13 shows 'Hello...' (45.3477) from width 47.4
+Hello, wide world @13 shows 'Hello,...' (49.4800) from width 51.5
+Hello, wide world @13 shows 'Hello, ...' (53.6123) from width 55.7
+Hello, wide world @13 shows 'Hello, w...' (64.2446) from width 66.3
+Hello, wide world @13 shows 'Hello, wi...' (67.8564) from width 69.9
+Hello, wide world @13 shows 'Hello, wid...' (76.1084) from width 78.2
+Hello, wide world @13 shows 'Hello, wide...' (84.1064) from width 86.2
+Hello, wide world @13 shows 'Hello, wide ...' (88.2388) from width 90.3
+Hello, wide world @13 shows 'Hello, wide w...' (98.8711) from width 100.9
+Hello, wide world @13 shows 'Hello, wide wo...' (106.8247) from width 108.9
+Hello, wide world @13 shows 'Hello, wide world' (111.6362) from width 111.7
+Hello, wide world @20 shows 'H...' (34.1113) from width 40.0
+Hello, wide world @20 shows 'He...' (46.4160) from width 48.5
+Hello, wide world @20 shows 'Hel...' (51.9727) from width 54.0
+Hello, wide world @20 shows 'Hell...' (57.5293) from width 59.6
+Hello, wide world @20 shows 'Hello...' (69.7656) from width 71.8
+Hello, wide world @20 shows 'Hello,...' (76.1230) from width 78.2
+Hello, wide world @20 shows 'Hello, ...' (82.4805) from width 84.5
+Hello, wide world @20 shows 'Hello, w...' (98.8379) from width 100.9
+Hello, wide world @20 shows 'Hello, wi...' (104.3945) from width 106.4
+Hello, wide world @20 shows 'Hello, wid...' (117.0898) from width 119.1
+Hello, wide world @20 shows 'Hello, wide...' (129.3945) from width 131.4
+Hello, wide world @20 shows 'Hello, wide ...' (135.7520) from width 137.8
+Hello, wide world @20 shows 'Hello, wide w...' (152.1094) from width 154.2

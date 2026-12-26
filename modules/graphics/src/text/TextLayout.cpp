@@ -567,13 +567,16 @@ namespace cnaui::detail
         return {capitals + 2 * below, capitals + below, whole(metrics.lineGap * size)};
     }
 
-    std::string truncateText(const std::string& text, const Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords)
+    std::string truncateText(const std::string& text, const Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords, double cutMargin)
     {
         if (TextLayout::measure(text, font) <= width + 0.01)
             return text;
+        // With a margin, as JavaFX measures it, the cut must fit exactly: 2 lies between 1.9993 and 2.0062 there.
+        const double slack = cutMargin > 0 ? 1e-9 : 0.01;
+        width -= cutMargin;
         const double room = width - TextLayout::measure(ellipsis, font);
         if (room < 0)
-            return TextLayout::measure(ellipsis, font) <= width + 0.01 ? ellipsis : std::string();
+            return TextLayout::measure(ellipsis, font) <= width + slack ? ellipsis : std::string();
         std::vector<int> stops{0};
         while (stops.back() < static_cast<int>(text.size()))
             stops.push_back(nextGrapheme(text, stops.back()));
@@ -595,7 +598,7 @@ namespace cnaui::detail
         while (low + 1 < high)
         {
             const std::size_t middle = (low + high) / 2;
-            (TextLayout::measure(build(middle), font) <= width + 0.01 ? low : high) = middle;
+            (TextLayout::measure(build(middle), font) <= width + slack ? low : high) = middle;
         }
         if (atWords && where == Truncate::End)
         {

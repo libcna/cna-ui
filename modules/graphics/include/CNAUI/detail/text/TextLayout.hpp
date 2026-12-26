@@ -120,5 +120,8 @@ namespace cnaui::detail
 
     /// Shortens @p text to @p width with an ellipsis at the end, the start or in the middle.
     enum class Truncate { End, Start, Center, None };
-    [[nodiscard]] std::string truncateText(const std::string& text, const scene::text::Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords);
+    /// @param cutMargin what a cut text needs beside its width: a labelled control of JavaFX 21 wants 2
+    ///        (tools/javafx-probes/EllipsisWidth2Lab); a text that is not cut needs none.
+    [[nodiscard]] std::string truncateText(const std::string& text, const scene::text::Font& font, double width, const std::string& ellipsis, Truncate where, bool atWords,
+                                           double cutMargin = 0);
 }

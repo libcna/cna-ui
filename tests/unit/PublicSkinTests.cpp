@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include <gtest/gtest.h>
 
+#include <format>
+#include <tuple>
+
 #include "CNAUI/scene/control/skin/ButtonSkin.hpp"
 #include "CNAUI/scene/control/skin/CheckBoxSkin.hpp"
 #include "CNAUI/scene/control/skin/ContextMenuSkin.hpp"
@@ -23,6 +26,7 @@
 #include "CNAUI/scene/control/skin/TreeTableRowSkin.hpp"
 #include "CNAUI/scene/control/skin/TreeTableViewSkin.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
+#include "CNAUI/scene/text/Text.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 #include "../support/UiFixture.hpp"
 
@@ -1413,4 +1417,35 @@ TEST_F(PublicSkins, EmptyLabelsWithAGraphicLikeJavaFX)
     EXPECT_EQ(m(*textAndTen), "22.89x16.00 min 22.89x16.00");
     EXPECT_EQ(m(*withNothing), "0.00x0.00 min 0.00x15.13");
     EXPECT_EQ(m(*graphicOnly), "10.00x10.00 min 10.00x15.13");
+}
+
+// JavaFX 21, tools/javafx-probes/EllipsisWidth2Lab-fx.txt: a text cut to its ellipsis shows only where there are 2 more than
+// its width; a text that is not cut needs no more than its width. DejaVu Sans 13 and 20.
+TEST_F(PublicSkins, ACutTextWantsTwoBesideItLikeJavaFX)
+{
+    using cnaui::scene::control::Label;
+    const auto shown = [this](const std::string& text, double size, double width) {
+        auto label = std::make_shared<Label>(text);
+        label->setSnapToPixel(false);
+        label->setStyle(std::format("-fx-font-family: 'DejaVu Sans'; -fx-font-size: {}px;", size));
+        label->setMinWidth(width);
+        label->setPrefWidth(width);
+        label->setMaxWidth(width);
+        auto root = std::make_shared<cnaui::scene::layout::VBox>(label);
+        root->setSnapToPixel(false);
+        show(root, 300, 100);
+        const auto* node = dynamic_cast<cnaui::scene::text::Text*>(label->lookup(".text").get());
+        return node != nullptr ? node->getText() : std::string("?");
+    };
+    // the narrowest width at which JavaFX shows each cut, and a tenth less
+    const std::vector<std::tuple<std::string, double, double, std::string, std::string>> javafx{
+        {"CLOSED_HAND", 13, 83.8, "CLOSED_H...", "CLOSED_..."},   {"CLOSED_HAND", 13, 74.0, "CLOSED_...", "CLOSED..."},
+        {"CLOSED_HAND", 13, 92.6, "CLOSED_HA...", "CLOSED_H..."}, {"CLOSED_HAND", 13, 98.0, "CLOSED_HAND", "CLOSED_HA..."},
+        {"CLOSED_HAND", 20, 127.7, "CLOSED_H...", "CLOSED_..."},  {"Hello, wide world", 13, 86.2, "Hello, wide...", "Hello, wid..."},
+        {"Hello, wide world", 20, 48.5, "He...", "H..."}};
+    for (const auto& [text, size, width, at, below] : javafx)
+    {
+        EXPECT_EQ(shown(text, size, width), at) << text << " " << size << " at " << width;
+        EXPECT_EQ(shown(text, size, width - 0.1), below) << text << " " << size << " at " << width - 0.1;
+    }
 }

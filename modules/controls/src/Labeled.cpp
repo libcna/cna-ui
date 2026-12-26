@@ -336,6 +336,8 @@ namespace cnaui::scene::control::skin
             static constexpr std::pair<detail::Truncate, bool> modes[] = {{detail::Truncate::None, false}, {detail::Truncate::End, false}, {detail::Truncate::End, true}, {detail::Truncate::Center, false},
                                                                           {detail::Truncate::Center, true}, {detail::Truncate::Start, false}, {detail::Truncate::Start, true}};
             const auto [where, words] = modes[static_cast<std::size_t>(l.getTextOverrun())];
+            // A cut text shows only with 2 beside it, as measured in JavaFX 21 (tools/javafx-probes/EllipsisWidth2Lab).
+            constexpr double cutMargin = 2;
             const TextLayout wanted(full, l.getFont(), options);
             if (l.isWrapText())
             {
@@ -348,7 +350,7 @@ namespace cnaui::scene::control::skin
                     const auto& last = lines[fitting - 1];
                     const std::string rest = full.substr(static_cast<std::size_t>(last.start), static_cast<std::size_t>(last.end - last.start));
                     shown = full.substr(0, static_cast<std::size_t>(last.start)) +
-                            detail::truncateText(rest + std::string(200, ' ') + ".", l.getFont(), textW, l.getEllipsisString(), detail::Truncate::End, words);
+                            detail::truncateText(rest + std::string(200, ' ') + ".", l.getFont(), textW, l.getEllipsisString(), detail::Truncate::End, words, cutMargin);
                 }
             }
             else if (wanted.width() > textW + 0.01)
@@ -357,7 +359,7 @@ namespace cnaui::scene::control::skin
                 for (std::size_t start = 0; start <= full.size();)
                 {
                     const std::size_t end = std::min(full.find('\n', start), full.size());
-                    shown += (start > 0 ? "\n" : "") + detail::truncateText(full.substr(start, end - start), l.getFont(), textW, l.getEllipsisString(), where, words);
+                    shown += (start > 0 ? "\n" : "") + detail::truncateText(full.substr(start, end - start), l.getFont(), textW, l.getEllipsisString(), where, words, cutMargin);
                     start = end + 1;
                 }
             }
