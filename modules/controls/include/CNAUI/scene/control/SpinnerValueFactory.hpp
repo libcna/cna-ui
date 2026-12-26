@@ -180,8 +180,9 @@ namespace cnaui::scene::control
         }
 
     private:
-        /// When the items change and the value is not among them any more, the item at its place takes over; without
-        /// items there is no value.
+        /// When the items change, the item at the place of the value takes over, whether the value is still among them or
+        /// not, and the first one when that place is gone; without items there is no value. JavaFX 21 keeps the index, not
+        /// the value (tools/javafx-probes/SpinnerListLab: with "c" shown, removing "a" shows "d", inserting before shows "b").
         void watchItems()
         {
             changes_ = {};
@@ -197,9 +198,9 @@ namespace cnaui::scene::control
                 last_ = T();
                 return this->setValue(T());
             }
-            if (getItems()->indexOf(this->getValue()) >= 0)
-                return valueChanged();
-            last_ = getItems()->get(std::min(index_, count - 1));
+            if (index_ >= count)
+                index_ = 0;
+            last_ = getItems()->get(index_);
             this->setValue(T(last_));
         }
         util::ScopedSubscription changes_;

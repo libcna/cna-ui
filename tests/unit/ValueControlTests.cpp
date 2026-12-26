@@ -659,3 +659,110 @@ TEST_F(SlidersLikeJavaFX, PartsStandWhereJavaFXPutsThem)
     EXPECT_NEAR(sliders.back()->minWidth(-1), 15.2, 1e-9);
     EXPECT_NEAR(sliders.back()->prefWidth(-1), 45.81386871337891, 1e-4);
 }
+
+// JavaFX 21, tools/javafx-probes/SpinnerFactoryLab-fx.txt: the steps of the three value factories, wrapping around, the clamping of
+// values set from outside and of a minimum above the maximum, the text of the double factory, and a list factory refusing a value
+// that is not one of its items.
+TEST(ValueControls, SpinnerValueFactoriesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    IntegerSpinnerValueFactory i(0, 10, 8, 3);
+    std::vector<int> ints{i.getValue()};
+    i.increment(1);
+    ints.push_back(i.getValue());
+    i.increment(1);
+    ints.push_back(i.getValue());
+    i.decrement(5);
+    ints.push_back(i.getValue());
+    i.setWrapAround(true);
+    for (const auto& [from, steps] : {std::pair{8, 1}, {1, -1}, {10, 2}})
+    {
+        i.setValue(from);
+        steps > 0 ? i.increment(steps) : i.decrement(-steps);
+        ints.push_back(i.getValue());
+    }
+    i.setValue(20);
+    ints.push_back(i.getValue());
+    i.setValue(-5);
+    ints.push_back(i.getValue());
+    i.setMax(5);
+    ints.push_back(i.getValue());
+    EXPECT_EQ(ints, (std::vector<int>{8, 10, 10, 0, 0, 9, 5, 10, 0, 0}));
+    i.setValue(4);
+    i.setMin(6);
+    EXPECT_EQ(std::format("{} {} {}", i.getMin(), i.getMax(), i.getValue()), "5 5 5");
+
+    DoubleSpinnerValueFactory d(0, 1, 0.5, 0.1);
+    d.increment(3);
+    EXPECT_DOUBLE_EQ(d.getValue(), 0.8);
+    EXPECT_EQ(d.getConverter()->toString(d.getValue()), "0.8");
+    d.increment(5);
+    EXPECT_EQ(d.getValue(), 1.0);
+    EXPECT_EQ(d.getConverter()->toString(d.getValue()), "1");
+    d.setValue(0.123456);
+    EXPECT_EQ(d.getConverter()->toString(d.getValue()), "0.12");
+    EXPECT_EQ(d.getConverter()->fromString("0.75"), 0.75);
+    d.setWrapAround(true);
+    d.setValue(0.95);
+    d.increment(1);
+    EXPECT_EQ(d.getValue(), 0.0);
+    d.setValue(0.05);
+    d.decrement(1);
+    EXPECT_EQ(d.getValue(), 1.0);
+
+    ListSpinnerValueFactory<std::string> l(cnaui::collections::FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+    std::vector<std::string> seen{l.getValue()};
+    l.increment(2);
+    seen.push_back(l.getValue());
+    l.increment(5);
+    seen.push_back(l.getValue());
+    l.setWrapAround(true);
+    l.increment(1);
+    seen.push_back(l.getValue());
+    l.decrement(1);
+    seen.push_back(l.getValue());
+    l.setValue("zz");
+    seen.push_back(l.getValue());
+    l.getItems()->remove(std::string("a"));
+    seen.push_back(l.getValue());
+    EXPECT_EQ(seen, (std::vector<std::string>{"a", "c", "d", "a", "d", "d", "b"}));
+}
+
+// JavaFX 21, tools/javafx-probes/SpinnerListLab-fx.txt: when the items of a ListSpinnerValueFactory change, the value becomes the item at
+// its index, the first one when that index is gone, and none without items.
+TEST(ValueControls, AListSpinnerKeepsItsIndexLikeJavaFX)
+{
+    using Items = std::shared_ptr<cnaui::collections::ObservableList<std::string>>;
+    const auto run = [](const std::string& start, const std::function<void(const Items&)>& change) {
+        auto items = FXCollections::observableArrayList<std::string>("a", "b", "c", "d");
+        ListSpinnerValueFactory<std::string> factory(items);
+        factory.setValue(start);
+        change(items);
+        return factory.getValue();
+    };
+    EXPECT_EQ(run("c", [](const Items& i) { i->remove(std::string("a")); }), "d");
+    EXPECT_EQ(run("d", [](const Items& i) { i->remove(std::string("a")); }), "b");
+    EXPECT_EQ(run("a", [](const Items& i) { i->remove(std::string("a")); }), "b");
+    EXPECT_EQ(run("c", [](const Items& i) { i->remove(std::string("d")); }), "c");
+    EXPECT_EQ(run("c", [](const Items& i) { i->remove(std::string("c")); }), "d");
+    EXPECT_EQ(run("d", [](const Items& i) { i->remove(std::string("d")); }), "a");
+    EXPECT_EQ(run("c", [](const Items& i) { i->add("x"); }), "c");
+    EXPECT_EQ(run("c", [](const Items& i) { i->add(0, "z"); }), "b");
+    EXPECT_EQ(run("c", [](const Items& i) { i->set(1, "q"); }), "c");
+    EXPECT_EQ(run("c", [](const Items& i) { i->set(2, "q"); }), "q");
+    EXPECT_EQ(run("c", [](const Items& i) { i->setAll(std::vector<std::string>{"p", "q"}); }), "p");
+    EXPECT_EQ(run("b", [](const Items& i) { i->setAll(std::vector<std::string>{"p", "q", "c", "r", "s"}); }), "q");
+    EXPECT_EQ(run("d", [](const Items& i) { i->setAll(std::vector<std::string>{"p", "q"}); }), "p");
+    EXPECT_EQ(run("c", [](const Items& i) { i->clear(); }), "");
+    EXPECT_EQ(run("c", [](const Items& i) { i->clear(); i->addAll(std::vector<std::string>{"p", "q"}); }), "p");
+    EXPECT_EQ(run("b", [](const Items& i) { FXCollections::reverse(*i); }), "c");
+    auto items = FXCollections::observableArrayList<std::string>("a", "b", "c", "d");
+    ListSpinnerValueFactory<std::string> factory(items);
+    factory.setValue("c");
+    factory.setItems(FXCollections::observableArrayList<std::string>("x", "c", "y"));
+    EXPECT_EQ(factory.getValue(), "y");
+    factory.setItems(FXCollections::observableArrayList<std::string>("m", "n"));
+    EXPECT_EQ(factory.getValue(), "m");
+    factory.setItems(FXCollections::observableArrayList<std::string>());
+    EXPECT_EQ(factory.getValue(), "");
+}
