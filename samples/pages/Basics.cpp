@@ -21,6 +21,13 @@
 #include <CNAUI/util/Duration.hpp>
 #include <CNAUI/util/Pair.hpp>
 #include <CNAUI/util/converter/BooleanStringConverter.hpp>
+#include <CNAUI/util/converter/ByteStringConverter.hpp>
+#include <CNAUI/util/converter/CharacterStringConverter.hpp>
+#include <CNAUI/util/converter/DefaultStringConverter.hpp>
+#include <CNAUI/util/converter/FloatStringConverter.hpp>
+#include <CNAUI/util/converter/LocalDateTimeStringConverter.hpp>
+#include <CNAUI/util/converter/LocalTimeStringConverter.hpp>
+#include <CNAUI/util/converter/ShortStringConverter.hpp>
 #include <CNAUI/util/converter/CurrencyStringConverter.hpp>
 #include <CNAUI/util/converter/DoubleStringConverter.hpp>
 #include <CNAUI/util/converter/IntegerStringConverter.hpp>
@@ -203,7 +210,7 @@ CNAUI_SAMPLE("javafx.geometry", "Point2D",
 
 CNAUI_SAMPLE("javafx.util.converter", "NumberStringConverter",
              "String converters turn values into texts and back: numbers with patterns, percentages, currencies, integers, longs, doubles, "
-             "booleans and dates. Type a text and convert it, or convert the value back to a text.",
+             "booleans, dates, times, small numbers, characters and texts as they are. Type a text and convert it: fromString, then toString.",
              [](samples::Context& context) -> NodePtr {
                  auto grid = std::make_shared<layout::GridPane>();
                  grid->setHgap(10);
@@ -238,5 +245,13 @@ CNAUI_SAMPLE("javafx.util.converter", "NumberStringConverter",
                  add("DoubleStringConverter", "2.5e3", through(std::make_shared<DoubleStringConverter>()));
                  add("BooleanStringConverter", "TRUE", through(std::make_shared<BooleanStringConverter>()));
                  add("LocalDateStringConverter", "2026-12-26", through(std::make_shared<LocalDateStringConverter>()));
+                 add("LocalDateStringConverter(\"dd.MM.yyyy\")", "26.12.2026", through(std::make_shared<LocalDateStringConverter>("dd.MM.yyyy")));
+                 add("LocalTimeStringConverter(\"h:mm a\")", "12:05 AM", through(std::make_shared<LocalTimeStringConverter>("h:mm a")));
+                 add("LocalDateTimeStringConverter", "2026-12-26 18:30", through(std::make_shared<LocalDateTimeStringConverter>()));
+                 add("ByteStringConverter (try 300)", "12", through(std::make_shared<ByteStringConverter>()));
+                 add("ShortStringConverter", "-7", through(std::make_shared<ShortStringConverter>()));
+                 add("FloatStringConverter", "3.14159", through(std::make_shared<FloatStringConverter>()));
+                 add("CharacterStringConverter", "hello", through(std::make_shared<CharacterStringConverter>()));
+                 add("DefaultStringConverter", "as it is", through(std::make_shared<DefaultStringConverter>()));
                  return grid;
              })
