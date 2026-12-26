@@ -8,9 +8,11 @@
 //   samples --all           shows every page for a few frames and prints what failed; ends with "failures 0" if none did
 #include <cstdio>
 #include <exception>
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <CNAUI/animation/AnimationTimer.hpp>
 #include <CNAUI/application/Application.hpp>
@@ -61,7 +63,12 @@ public:
         // The tree of packages and classes.
         auto root = std::make_shared<TreeItem<std::string>>("JavaFX");
         std::map<std::string, std::shared_ptr<TreeItem<std::string>>> packages;
-        for (std::size_t i = 0; i < samples::all().size(); ++i)
+        // The packages in alphabetical order, the pages of a package in the order of their files.
+        std::vector<std::size_t> order(samples::all().size());
+        for (std::size_t i = 0; i < order.size(); ++i)
+            order[i] = i;
+        std::ranges::stable_sort(order, {}, [](std::size_t i) { return samples::all()[i].package; });
+        for (const std::size_t i : order)
         {
             const auto& sample = samples::all()[i];
             auto& package = packages[sample.package];
