@@ -22,6 +22,11 @@ namespace cnaui::scene::control
         [[nodiscard]] SkinPtr createDefaultSkin() override;
 
     private:
+        friend struct ColorPickerStyle;
         collections::ObservableList<paint::Color> customColors_;
+        /// What JavaFX 21 keeps private in its skin and style sheets set: -fx-color-label-visible and -fx-color-rect-width,
+        /// -height, -x and -y.
+        css::StyleableProperty<bool> colorLabelVisible_;
+        css::StyleableProperty<double> colorRectWidth_, colorRectHeight_, colorRectX_, colorRectY_;
     };
 }

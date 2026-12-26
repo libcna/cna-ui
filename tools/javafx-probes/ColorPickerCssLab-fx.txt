@@ -1,0 +1,35 @@
+css -fx-color-label-visible initial true
+css -fx-color-rect-width initial 12.0
+css -fx-color-rect-height initial 12.0
+css -fx-color-rect-x initial 0
+css -fx-color-rect-y initial 0
+== 'default' size 145.0x24.0 pref 144.71728515625x24.0 min 17.69999999999999x18.0
+  StackPane arrow-button 127.00,0.00 18.00x24.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+    Region arrow 0.00,10.00 9.00x6.00 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+  Label label color-picker-label 0.00,0.00 127.00x24.00 UNMANAGED text '#ff7f50' display LEFT graphic PickerColorBox
+      (graphic) PickerColorBox picker-color 9.00,6.00 13.00x13.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+      (graphic)   Rectangle picker-color-rect 0.00,0.00 13.00x13.00 rect 0.00,0.00 12.00x12.00 fill 0xff7f50ff
+== '-fx-color-label-visible: false;' size 49.0x21.0 pref 49.0x21.0 min 17.700000000000003x18.0
+  StackPane arrow-button 31.00,0.00 18.00x21.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+    Region arrow 0.00,8.00 9.00x6.00 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+  Label label color-picker-label 0.00,0.00 31.00x21.00 UNMANAGED text '' display LEFT graphic PickerColorBox
+      (graphic) PickerColorBox picker-color 9.00,4.00 13.00x13.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+      (graphic)   Rectangle picker-color-rect 0.00,0.00 13.00x13.00 rect 0.00,0.00 12.00x12.00 fill 0xff7f50ff
+== '-fx-color-rect-width: 30; -fx-color-rect-height: 6;' size 163.0x24.0 pref 162.71728515625x24.0 min 17.69999999999999x18.0
+  StackPane arrow-button 145.00,0.00 18.00x24.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+    Region arrow 0.00,10.00 9.00x6.00 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+  Label label color-picker-label 0.00,0.00 145.00x24.00 UNMANAGED text '#ff7f50' display LEFT graphic PickerColorBox
+      (graphic) PickerColorBox picker-color 9.00,9.00 31.00x7.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+      (graphic)   Rectangle picker-color-rect 0.00,0.00 31.00x7.00 rect 0.00,0.00 30.00x6.00 fill 0xff7f50ff
+== '-fx-color-rect-x: 4; -fx-color-rect-y: 3;' size 145.0x24.0 pref 144.71728515625x24.0 min 17.69999999999999x18.0
+  StackPane arrow-button 127.00,0.00 18.00x24.00 padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+    Region arrow 0.00,10.00 9.00x6.00 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+  Label label color-picker-label 0.00,0.00 127.00x24.00 UNMANAGED text '#ff7f50' display LEFT graphic PickerColorBox
+      (graphic) PickerColorBox picker-color 9.00,6.00 13.00x13.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+      (graphic)   Rectangle picker-color-rect 0.00,0.00 13.00x13.00 rect 4.00,3.00 12.00x12.00 fill 0xff7f50ff
+== 'button style class' size 127.0x24.0 pref 126.71728515625x24.0 min 17.7x18.0
+  StackPane arrow-button -9.00,-2.00 9.00x6.00 INVISIBLE padding Insets [top=6.5, right=8.7, bottom=6.5, left=0.0]
+    Region arrow -9.00,-2.00 9.00x6.00 padding Insets [top=2.2, right=4.3, bottom=2.2, left=4.3]
+  Label label color-picker-label 0.00,0.00 127.00x24.00 UNMANAGED text '#ff7f50' display LEFT graphic PickerColorBox
+      (graphic) PickerColorBox picker-color 9.00,6.00 13.00x13.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0]
+      (graphic)   Rectangle picker-color-rect 0.00,0.00 13.00x13.00 rect 0.00,0.00 12.00x12.00 fill 0xff7f50ff

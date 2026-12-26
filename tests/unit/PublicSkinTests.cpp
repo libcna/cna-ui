@@ -1792,3 +1792,33 @@ TEST_F(PublicSkins, TheSegmentsOfASpinnerLikeJavaFX)
     EXPECT_EQ(motion(all[3]), "rotate 0 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000");
     EXPECT_EQ(motion(all[0]), "rotate 1 0.200 0.314 0.429 0.543 0.657 0.771 0.886 1.000");
 }
+
+// JavaFX 21, tools/javafx-probes/ColorPickerCssLab-fx.txt: without its label a colour picker shows the colour alone and is as
+// small as that; the rectangle of the colour takes the size and the place that style sheets give it, its frame 1 larger.
+TEST_F(PublicSkins, ThePropertiesOfAColorPickersSkinLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const std::vector<std::string> styles{"", "-fx-color-label-visible: false;", "-fx-color-rect-width: 30; -fx-color-rect-height: 6;", "-fx-color-rect-x: 4; -fx-color-rect-y: 3;"};
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    std::vector<std::shared_ptr<ColorPicker>> all;
+    for (const auto& style : styles)
+    {
+        auto picker = std::make_shared<ColorPicker>(cnaui::scene::paint::Color::CORAL);
+        picker->setStyle(style);
+        picker->setMaxSize(cnaui::scene::layout::Region::USE_PREF_SIZE, cnaui::scene::layout::Region::USE_PREF_SIZE);
+        root->getChildren().add(picker);
+        all.push_back(picker);
+    }
+    show(root, 400, 300);
+    const auto parts = [](const std::shared_ptr<ColorPicker>& picker) {
+        const auto* label = dynamic_cast<const Label*>(picker->lookup(".color-picker-label").get());
+        const auto* box = dynamic_cast<const cnaui::scene::layout::Region*>(picker->lookup(".picker-color").get());
+        const auto* rect = dynamic_cast<const cnaui::scene::shape::Rectangle*>(picker->lookup(".picker-color-rect").get());
+        return std::format("{:.2f}x{:.0f} | text '{}' | box {:.0f},{:.0f} {:.0f}x{:.0f} | rect {:.0f},{:.0f} {:.0f}x{:.0f}", picker->prefWidth(-1), picker->prefHeight(-1), label->getText(), box->getLayoutX(), box->getLayoutY(),
+                           box->getWidth(), box->getHeight(), rect->getX(), rect->getY(), rect->getWidth(), rect->getHeight());
+    };
+    EXPECT_EQ(parts(all[0]), "144.72x24 | text '#ff7f50' | box 9,6 13x13 | rect 0,0 12x12");
+    EXPECT_EQ(parts(all[1]), "49.00x21 | text '' | box 9,4 13x13 | rect 0,0 12x12");
+    EXPECT_EQ(parts(all[2]), "162.72x24 | text '#ff7f50' | box 9,9 31x7 | rect 0,0 30x6");
+    EXPECT_EQ(parts(all[3]), "144.72x24 | text '#ff7f50' | box 9,6 13x13 | rect 4,3 12x12");
+}

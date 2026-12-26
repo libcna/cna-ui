@@ -28,6 +28,16 @@ namespace cnaui::scene::control
     using input::MouseEvent;
     using paint::Color;
 
+    /// Reaches the properties of a colour picker that its skin reads (private to the control, as in JavaFX's skin).
+    struct ColorPickerStyle
+    {
+        static css::StyleableProperty<bool>& labelVisible(ColorPicker& picker) { return picker.colorLabelVisible_; }
+        static css::StyleableProperty<double>& rectWidth(ColorPicker& picker) { return picker.colorRectWidth_; }
+        static css::StyleableProperty<double>& rectHeight(ColorPicker& picker) { return picker.colorRectHeight_; }
+        static css::StyleableProperty<double>& rectX(ColorPicker& picker) { return picker.colorRectX_; }
+        static css::StyleableProperty<double>& rectY(ColorPicker& picker) { return picker.colorRectY_; }
+    };
+
     namespace
     {
         // ---- DatePicker -----------------------------------------------------------------------
@@ -421,6 +431,12 @@ namespace cnaui::scene::control
                 link->setOnAction([this] { makeColor(); });
                 palette_->getChildren().addAll(grid_, std::make_shared<Separator>(), link);
                 registerChangeListener(picker.valueProperty(), [this] { showValue(); });
+                // as in JavaFX 21 (tools/javafx-probes/ColorPickerCssLab): without its label the picker shows the colour
+                // alone; the rectangle takes the size and the place that style sheets give it
+                registerChangeListener(ColorPickerStyle::labelVisible(picker), [this] { showValue(); });
+                for (auto* property : {&ColorPickerStyle::rectWidth(picker), &ColorPickerStyle::rectHeight(picker), &ColorPickerStyle::rectX(picker), &ColorPickerStyle::rectY(picker)})
+                    registerChangeListener(*property, [this] { shapeSample(); });
+                shapeSample();
                 showValue();
                 updateDisplayArea();
             }
@@ -430,11 +446,15 @@ namespace cnaui::scene::control
             /// the longest name that it can show, whatever colour it has; 144.72 at 13, with "Dark Magenta".
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
-                double longest = 0;
-                for (const auto& [name, value] : namedColors())
-                    longest = std::max(longest, detail::TextLayout::measure(name, label_->getFont()));
                 const auto& graphic = label_->getGraphic();
-                const double label = label_->snappedLeftInset() + (graphic ? graphic->prefWidth(-1) + label_->getGraphicTextGap() : 0) + longest + label_->snappedRightInset();
+                double label = label_->snappedLeftInset() + (graphic ? graphic->prefWidth(-1) : 0) + label_->snappedRightInset();
+                if (ColorPickerStyle::labelVisible(picker()).get())
+                {
+                    double longest = 0;
+                    for (const auto& [name, value] : namedColors())
+                        longest = std::max(longest, detail::TextLayout::measure(name, label_->getFont()));
+                    label += (graphic ? label_->getGraphicTextGap() : 0) + longest;
+                }
                 return left + label + arrowWidth() + right;
             }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return arrowButtonHeight(); }
@@ -533,7 +553,16 @@ namespace cnaui::scene::control
             void showValue()
             {
                 sample_->setFill(picker().getValue());
-                label_->setText(colorText(picker().getValue()));
+                label_->setText(ColorPickerStyle::labelVisible(picker()).get() ? colorText(picker().getValue()) : "");
+                control().requestLayout();
+            }
+            void shapeSample()
+            {
+                auto& p = picker();
+                sample_->setWidth(ColorPickerStyle::rectWidth(p).get());
+                sample_->setHeight(ColorPickerStyle::rectHeight(p).get());
+                sample_->setX(ColorPickerStyle::rectX(p).get());
+                sample_->setY(ColorPickerStyle::rectY(p).get());
                 control().requestLayout();
             }
             std::shared_ptr<Label> label_;
@@ -548,6 +577,10 @@ namespace cnaui::scene::control
     }
 
     ColorPicker::ColorPicker(Color color)
+        // the first values of JavaFX 21's skin (ColorPickerCssLab)
+        : colorLabelVisible_(this, this, "colorLabelVisible", "-fx-color-label-visible", true), colorRectWidth_(this, this, "colorRectWidth", "-fx-color-rect-width", 12.0),
+          colorRectHeight_(this, this, "colorRectHeight", "-fx-color-rect-height", 12.0), colorRectX_(this, this, "colorRectX", "-fx-color-rect-x", 0.0),
+          colorRectY_(this, this, "colorRectY", "-fx-color-rect-y", 0.0)
     {
         getStyleClass().add("color-picker");
         setValue(color);
