@@ -2,6 +2,8 @@
 // Small helpers the pages share: a button with its action, a row and a flow of nodes, a titled group.
 #pragma once
 
+#include <cmath>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -12,6 +14,7 @@
 #include <CNAUI/scene/layout/FlowPane.hpp>
 #include <CNAUI/scene/layout/HBox.hpp>
 #include <CNAUI/scene/layout/VBox.hpp>
+#include <CNAUI/scene/paint/Color.hpp>
 
 namespace samples
 {
@@ -36,6 +39,12 @@ namespace samples
         for (auto& node : nodes)
             pane->getChildren().add(std::move(node));
         return pane;
+    }
+    /// A color as CSS writes it, #rrggbb: CSS does not take the 0xrrggbbaa of Color::toString(), in JavaFX neither.
+    inline std::string css(const cnaui::scene::paint::Color& color)
+    {
+        const auto part = [](double value) { return static_cast<int>(std::lround(value * 255)); };
+        return std::format("#{:02x}{:02x}{:02x}", part(color.getRed()), part(color.getGreen()), part(color.getBlue()));
     }
     /// A heading over a group of nodes, for pages that show several cases.
     inline std::shared_ptr<cnaui::scene::layout::VBox> group(const std::string& heading, std::vector<cnaui::scene::NodePtr> nodes)
