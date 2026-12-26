@@ -1,0 +1,69 @@
+css -fx-progress-color initial null
+css -fx-indeterminate-segment-count initial 8
+css -fx-spin-enabled initial false
+== '' size 52.00x53.00 pref 51.96x52.73 paths 0.00,0.00 52.00x52.54 rotate 355.60
+    segment segment0 shape 41.98,11.74 6.96x7.00 op 1.000
+    segment segment1 shape 33.75,3.51 6.96x7.00 op 1.000
+    segment segment2 shape 22.49,0.50 6.96x7.00 op 1.000
+    segment segment3 shape 11.24,3.51 6.96x7.00 op 1.000
+    segment segment4 shape 3.01,11.74 6.96x7.00 op 1.000
+    segment segment5 shape 0.00,23.00 6.96x7.00 op 1.000
+    segment segment6 shape 3.01,34.25 6.96x7.00 op 1.000
+    segment segment7 shape 11.25,42.48 6.96x7.00 op 1.000
+    segment segment8 shape 22.50,45.50 6.96x7.00 op 1.000
+    segment segment9 shape 33.75,42.48 6.96x7.00 op 1.000
+    segment segment10 shape 41.98,34.25 6.96x7.00 op 1.000
+    segment segment11 shape 45.00,23.00 6.96x7.00 op 1.000
+== '-fx-indeterminate-segment-count: 8;' size 49.00x50.00 pref 48.94x49.71 paths 0.00,0.00 49.00x49.54 rotate 356.37
+    segment segment0 shape 41.98,11.74 6.96x7.00 op 1.000
+    segment segment1 shape 33.75,3.51 6.96x7.00 op 1.000
+    segment segment2 shape 22.49,0.50 6.96x7.00 op 1.000
+    segment segment3 shape 11.24,3.51 6.96x7.00 op 1.000
+    segment segment4 shape 3.01,11.74 6.96x7.00 op 1.000
+    segment segment5 shape 0.00,23.00 6.96x7.00 op 1.000
+    segment segment6 shape 3.01,34.25 6.96x7.00 op 1.000
+    segment segment7 shape 11.25,42.48 6.96x7.00 op 1.000
+== '-fx-indeterminate-segment-count: 5;' size 49.00x19.00 pref 48.94x18.86 paths 0.00,0.00 49.00x18.76 rotate 357.23
+    segment segment0 shape 41.98,11.74 6.96x7.00 op 1.000
+    segment segment1 shape 33.75,3.51 6.96x7.00 op 1.000
+    segment segment2 shape 22.49,0.50 6.96x7.00 op 1.000
+    segment segment3 shape 11.24,3.51 6.96x7.00 op 1.000
+    segment segment4 shape 3.01,11.74 6.96x7.00 op 1.000
+== '-fx-indeterminate-segment-count: 16;' size 52.00x53.00 pref 51.96x52.73 paths 0.00,0.00 52.00x52.54 rotate 357.57
+    segment segment0 shape 41.98,11.74 6.96x7.00 op 1.000
+    segment segment1 shape 33.75,3.51 6.96x7.00 op 1.000
+    segment segment2 shape 22.49,0.50 6.96x7.00 op 1.000
+    segment segment3 shape 11.24,3.51 6.96x7.00 op 1.000
+    segment segment4 shape 3.01,11.74 6.96x7.00 op 1.000
+    segment segment5 shape 0.00,23.00 6.96x7.00 op 1.000
+    segment segment6 shape 3.01,34.25 6.96x7.00 op 1.000
+    segment segment7 shape 11.25,42.48 6.96x7.00 op 1.000
+    segment segment8 shape 22.50,45.50 6.96x7.00 op 1.000
+    segment segment9 shape 33.75,42.48 6.96x7.00 op 1.000
+    segment segment10 shape 41.98,34.25 6.96x7.00 op 1.000
+    segment segment11 shape 45.00,23.00 6.96x7.00 op 1.000
+    segment segment12 shape none op 1.000
+    segment segment13 shape none op 1.000
+    segment segment14 shape none op 1.000
+    segment segment15 shape none op 1.000
+== '-fx-spin-enabled: false;' size 52.00x53.00 pref 51.96x52.73 paths 0.00,0.00 52.00x52.54 rotate 0.00
+    segment segment0 shape 41.98,11.74 6.96x7.00 op 1.000
+    segment segment1 shape 33.75,3.51 6.96x7.00 op 1.000
+    segment segment2 shape 22.49,0.50 6.96x7.00 op 1.000
+    segment segment3 shape 11.24,3.51 6.96x7.00 op 1.000
+    segment segment4 shape 3.01,11.74 6.96x7.00 op 1.000
+    segment segment5 shape 0.00,23.00 6.96x7.00 op 1.000
+    segment segment6 shape 3.01,34.25 6.96x7.00 op 1.000
+    segment segment7 shape 11.25,42.48 6.96x7.00 op 1.000
+    segment segment8 shape 22.50,45.50 6.96x7.00 op 1.000
+    segment segment9 shape 33.75,42.48 6.96x7.00 op 1.000
+    segment segment10 shape 41.98,34.25 6.96x7.00 op 1.000
+    segment segment11 shape 45.00,23.00 6.96x7.00 op 1.000
+spin off: rotate 0.00 ops 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000
+eight: rotate 329.10 ops 0.657 0.543 0.429 0.314 0.200 1.000 0.886 0.771
+spin off: rotate 0.00 ops 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000
+eight: rotate 307.11 ops 0.429 0.314 0.200 1.000 0.886 0.771 0.657 0.543
+spin off: rotate 0.00 ops 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000
+eight: rotate 284.15 ops 1.000 0.886 0.771 0.657 0.543 0.429 0.314 0.200
+spin off: rotate 0.00 ops 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000
+eight: rotate 259.62 ops 0.771 0.657 0.543 0.429 0.314 0.200 1.000 0.886

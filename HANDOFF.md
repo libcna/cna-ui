@@ -226,8 +226,6 @@ They are in `docs/api-compatibility/differences.md` and in the tests. The ones t
 Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`different`) and `FilledSizeTests.cpp`
 (`known`); ours first, JavaFX second, font DejaVu Sans 13:
 
-- The turning `ProgressIndicator` is 52.73 by 52.5; JavaFX 21 itself tells 51.96 by 52.73 or 52.73 by 52.5 for the same
-  indicator, depending on what else is in the scene (`SpinnerSizeLab` against `IndicatorLab`); the rule was not found.
 - `TextLayout::lineHeight()` is still used in places where JavaFX uses the line of a control; find them with grep
   and measure each before changing it.
 
@@ -237,7 +235,7 @@ Behaviour and structure:
   `PublicSkins.DISABLED_PrintStructure`): the text of a text input is a node `content`, not `text`;
   no hidden `arrow-button` in the titles of a menu bar.
 - CSS properties that are not read yet: the label and the rectangle of `ColorPicker`, the animations of progress bars
-  and tabs, the segment count and spinning of the progress indicator, `-fx-opaque-insets`.
+  and tabs, `-fx-opaque-insets`.
 - A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run
   (differences.md). Moving it needs the part of the flow to be drawn from that place.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.

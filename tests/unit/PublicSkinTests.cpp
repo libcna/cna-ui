@@ -1207,7 +1207,8 @@ TEST_F(PublicSkins, SizesOfJavaFX)
     frame();
     // name -> {preferred width and height, minimal width and height} here, where one of them is not that of JavaFX
     const std::map<std::string, std::array<double, 4>> different{
-        {"ProgressIndicator indeterminate", {52.73, 52.5, 0.0, 0.0}},
+        // as large as the dots unturned; JavaFX tells the size of the ring as it is turned at the time (IndicatorSegmentsLab)
+        {"ProgressIndicator indeterminate", {51.96, 52.5, 0.0, 0.0}},
     };
     int exact = 0;
     for (const auto& [name, k] : c)
@@ -1630,8 +1631,8 @@ TEST_F(PublicSkins, AProgressIndicatorHasThePartsOfJavaFX)
         return std::format("{:.0f}x{:.0f} | ring at {:.2f},{:.2f} {:.2f}x{:.2f} | segment0 at {:.2f},{:.2f}", indicator->getWidth(), indicator->getHeight(), paths->getLayoutX(), paths->getLayoutY(), b.getWidth(),
                            b.getHeight(), dot->getLayoutX(), dot->getLayoutY());
     };
-    // 53 by 53, CNAUI's preferred size being 52.73 by 52.5; JavaFX's changes as its ring turns
-    EXPECT_EQ(ring(unknown.first), "53x53 | ring at 0.27,0.00 52.46x53.00 | segment0 at 42.39,11.86");
+    // as large as the dots unturned, 51.96 by 52.5; JavaFX tells the size of the ring as it is turned at the time
+    EXPECT_EQ(ring(unknown.first), "52x53 | ring at 0.00,0.23 52.00x52.54 | segment0 at 42.01,11.76");
     EXPECT_EQ(ring(unknown40.first), "40x60 | ring at 0.00,9.79 40.00x40.41 | segment0 at 32.32,9.04");
     // no background, although the part has the class of a Spinner
     const auto* spinner = dynamic_cast<const cnaui::scene::layout::Region*>(unknown.first->lookup(".spinner").get());
@@ -1736,4 +1737,58 @@ TEST_F(PublicSkins, ThePropertiesOfAPaginationsSkinLikeJavaFX)
     EXPECT_EQ(parts(all[5]), "184x27 min 88 | box 9,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 166,4 18x19 | tooltips 12345");
     EXPECT_EQ(parts(all[6]), "166x46 min 70 | box 0,0 166x27 | left 0,5 22x22 | first 24 | right 144,5 22x22 | info 74,27 18x19 | tooltips ");
     EXPECT_EQ(parts(all[7]), "206x46 min 110 | box 0,0 206x27 | left 0,5 22x22 | first 44 | right 184,5 22x22 | info 94,27 18x19 | tooltips 12345");
+}
+
+// JavaFX 21, tools/javafx-probes/IndicatorSegmentsLab-fx.txt: fewer segments take the first places of the ring and make it
+// smaller, more have no place; without spinning nothing moves and every dot is bright; with 8 dots each behind the brightest is
+// dimmer by 0.8 / 7.
+TEST_F(PublicSkins, TheSegmentsOfASpinnerLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const std::vector<std::string> styles{"-fx-indeterminate-segment-count: 8;", "-fx-indeterminate-segment-count: 5;", "-fx-indeterminate-segment-count: 16;",
+                                          "-fx-spin-enabled: false;"};
+    auto root = std::make_shared<cnaui::scene::layout::HBox>();
+    std::vector<std::shared_ptr<ProgressIndicator>> all;
+    for (const auto& style : styles)
+    {
+        auto indicator = std::make_shared<ProgressIndicator>();
+        indicator->setStyle(style);
+        root->getChildren().add(indicator);
+        all.push_back(indicator);
+    }
+    show(root, 400, 100);
+    const auto ring = [](const std::shared_ptr<ProgressIndicator>& indicator) {
+        const auto& paths = indicator->lookup(".spinner")->childNodes().at(0);
+        std::string text = std::format("segments {}", paths->childNodes().size());
+        for (const auto& segment : paths->childNodes())
+            if (const auto* region = dynamic_cast<const cnaui::scene::layout::Region*>(segment.get()); region->getWidth() == 0)
+                text += " " + segment->getStyleClass().get(1) + " empty";
+        return text;
+    };
+    EXPECT_EQ(ring(all[0]), "segments 8");
+    EXPECT_EQ(ring(all[1]), "segments 5");
+    EXPECT_EQ(ring(all[2]), "segments 16 segment12 empty segment13 empty segment14 empty segment15 empty");
+    // the extents of the dots unturned, to a hundredth: CNAUI's dots are circles of its own
+    for (const auto& [index, width, height] : std::vector<std::tuple<int, double, double>>{{0, 48.94, 49.48}, {1, 48.94, 18.74}, {2, 51.96, 52.5}})
+    {
+        EXPECT_NEAR(all[static_cast<std::size_t>(index)]->prefWidth(-1), width, 0.02);
+        EXPECT_NEAR(all[static_cast<std::size_t>(index)]->prefHeight(-1), height, 0.02);
+    }
+    auto& ui = cnaui::detail::UiThread::instance();
+    const auto start = cnaui::detail::UiThread::Clock::now();
+    for (const double seconds : {0.0, 0.25, 0.35})
+        ui.pump(start + std::chrono::duration_cast<cnaui::detail::UiThread::Clock::duration>(std::chrono::duration<double>(seconds)));
+    const auto motion = [](const std::shared_ptr<ProgressIndicator>& indicator) {
+        const auto& paths = indicator->lookup(".spinner")->childNodes().at(0);
+        std::string text = std::format("rotate {}", paths->getRotate() == 0 ? 0 : 1);
+        std::vector<double> opacities;
+        for (const auto& segment : paths->childNodes())
+            opacities.push_back(segment->getOpacity());
+        std::ranges::sort(opacities);
+        for (const double opacity : opacities)
+            text += std::format(" {:.3f}", opacity);
+        return text;
+    };
+    EXPECT_EQ(motion(all[3]), "rotate 0 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000");
+    EXPECT_EQ(motion(all[0]), "rotate 1 0.200 0.314 0.429 0.543 0.657 0.771 0.886 1.000");
 }

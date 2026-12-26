@@ -111,10 +111,16 @@ namespace cnaui::scene::control
             registerChangeListener(indicator.sceneProperty(), [this] { update(); });
             registerChangeListener(indicator.visibleProperty(), [this] { update(); });
             registerChangeListener(indicator.progressColor_, [&indicator] { indicator.requestLayout(); });
+            registerChangeListener(indicator.indeterminateSegmentCount_, [this] { segmentsChanged(); });
+            registerChangeListener(indicator.spinEnabled_, [this] { progressChanged(); });
         }
 
     protected:
         virtual void progressChanged() = 0;
+        virtual void segmentsChanged() {}
+        /// What style sheets tell the spinner, kept private in the control as in JavaFX's skin.
+        [[nodiscard]] int segmentCount() const { return std::max(0, getSkinnable().indeterminateSegmentCount_.get()); }
+        [[nodiscard]] bool spinEnabled() const { return getSkinnable().spinEnabled_.get(); }
         void update()
         {
             const auto& c = getSkinnable();
@@ -172,30 +178,20 @@ namespace cnaui::scene::control
                 spinner_->getStyleClass().setAll("spinner");
                 ring_->setManaged(false);
                 ring_->setSnapToPixel(false);
-                std::vector<NodePtr> dots;
-                for (int i = 0; i < SEGMENTS; ++i)
-                {
-                    auto dot = std::make_shared<layout::Region>();
-                    dot->getStyleClass().setAll("segment", std::format("segment{}", i));
-                    dot->setShape(std::make_shared<shape::Circle>(0, 0, 1));
-                    dot->setManaged(false);
-                    dot->setSnapToPixel(false);
-                    dots.push_back(dot);
-                    segments_.push_back(std::move(dot));
-                }
-                ring_->getChildren().setAll(std::move(dots));
                 spinner_->getChildren().setAll(ring_);
+                makeSegments();
                 update();
             }
             // As high as the circle, the text and 2 between them; the circle is as large as the paddings of the circle, the
-            // pie and the tick together, the text is as wide as "Done". Unknown progress: 52.73 by 52.5 whatever the font.
+            // pie and the tick together, the text is as wide as "Done". Unknown progress: as large as the dots unturned,
+            // whatever the font; JavaFX tells the size of the turned ring, which changes as it turns.
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
-                return left + (getSkinnable().isIndeterminate() ? 52.73 : std::max(2 * preferredRadius(), TextLayout::measure("Done", text_->getFont()))) + right;
+                return left + (getSkinnable().isIndeterminate() ? ringSize().first : std::max(2 * preferredRadius(), TextLayout::measure("Done", text_->getFont()))) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {
-                return top + (getSkinnable().isIndeterminate() ? 52.5 : 2 * preferredRadius() + 2 + textHeight()) + bottom;
+                return top + (getSkinnable().isIndeterminate() ? ringSize().second : 2 * preferredRadius() + 2 + textHeight()) + bottom;
             }
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 0; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 0; }
@@ -207,14 +203,13 @@ namespace cnaui::scene::control
                 if (getSkinnable().isIndeterminate())
                 {
                     spinner_->resizeRelocate(x, y, w, h);
-                    const double scale = std::max(0.0, std::min(w / RING_WIDTH, h / RING_HEIGHT));
-                    ring_->resizeRelocate((w - RING_WIDTH * scale) / 2, (h - RING_HEIGHT * scale) / 2, RING_WIDTH * scale, RING_HEIGHT * scale);
-                    constexpr double pi = 3.14159265358979323846, dotWidth = RING_WIDTH - 2 * RING_RADIUS;
-                    for (int i = 0; i < SEGMENTS; ++i)
+                    const auto [rw, rh] = ringSize();
+                    const double scale = std::max(0.0, std::min(w / rw, h / rh));
+                    ring_->resizeRelocate((w - rw * scale) / 2, (h - rh * scale) / 2, rw * scale, rh * scale);
+                    for (std::size_t i = 0; i < segments_.size(); ++i)
                     {
-                        // one every 30 degrees counterclockwise, the first 30 degrees above the right
-                        const double angle = (i + 1) * pi / 6, cx = RING_WIDTH / 2 + RING_RADIUS * std::cos(angle), cy = RING_CENTER_Y - RING_RADIUS * std::sin(angle);
-                        segments_[static_cast<std::size_t>(i)]->resizeRelocate((cx - dotWidth / 2) * scale, (cy - DOT_HEIGHT / 2) * scale, dotWidth * scale, DOT_HEIGHT * scale);
+                        const auto dot = this->dot(static_cast<int>(i));
+                        segments_[i]->resizeRelocate(dot.getMinX() * scale, dot.getMinY() * scale, dot.getWidth() * scale, dot.getHeight() * scale);
                     }
                     return;
                 }
@@ -236,6 +231,7 @@ namespace cnaui::scene::control
             }
 
         protected:
+            void segmentsChanged() override { makeSegments(); }
             void progressChanged() override
             {
                 const bool known = !getSkinnable().isIndeterminate();
@@ -258,18 +254,68 @@ namespace cnaui::scene::control
             }
 
         private:
-            static constexpr int SEGMENTS = 12;
-            /// The ring of dots at its own size, before it is scaled to the room: its dots are 22.5 from its centre.
-            static constexpr double RING_WIDTH = 51.9646, RING_HEIGHT = 52.5, RING_RADIUS = 22.5, RING_CENTER_Y = 26.5, DOT_HEIGHT = 7;
+            /// The ring of twelve places at its own size, before it is scaled to the room: the dots are 22.5 from its centre,
+            /// one every 30 degrees counterclockwise, the first 30 degrees above the right. As in JavaFX
+            /// (IndicatorSegmentsLab), fewer segments take the first places and leave the others empty; more have no place.
+            static constexpr int PLACES = 12;
+            static constexpr double RING_WIDTH = 51.9646, RING_RADIUS = 22.5, RING_CENTER_Y = 26.5, DOT_HEIGHT = 7;
+            [[nodiscard]] static geometry::Bounds dot(int index)
+            {
+                if (index >= PLACES)
+                    return {0, 0, 0, 0};
+                constexpr double pi = 3.14159265358979323846, dotWidth = RING_WIDTH - 2 * RING_RADIUS;
+                const double angle = (index + 1) * pi / 6, cx = RING_WIDTH / 2 + RING_RADIUS * std::cos(angle), cy = RING_CENTER_Y - RING_RADIUS * std::sin(angle);
+                return {cx - dotWidth / 2, cy - DOT_HEIGHT / 2, dotWidth, DOT_HEIGHT};
+            }
+            /// From the corner to the farthest dot.
+            [[nodiscard]] std::pair<double, double> ringSize() const
+            {
+                double w = 0, h = 0;
+                for (std::size_t i = 0; i < segments_.size(); ++i)
+                {
+                    const auto b = dot(static_cast<int>(i));
+                    w = std::max(w, b.getMaxX());
+                    h = std::max(h, b.getMaxY());
+                }
+                return {w, h};
+            }
+            void makeSegments()
+            {
+                const int count = segmentCount();
+                segments_.clear();
+                std::vector<NodePtr> dots;
+                for (int i = 0; i < count; ++i)
+                {
+                    auto segment = std::make_shared<layout::Region>();
+                    segment->getStyleClass().setAll("segment", std::format("segment{}", i));
+                    segment->setShape(std::make_shared<shape::Circle>(0, 0, 1));
+                    segment->setManaged(false);
+                    segment->setSnapToPixel(false);
+                    dots.push_back(segment);
+                    segments_.push_back(std::move(segment));
+                }
+                ring_->getChildren().setAll(std::move(dots));
+                turn();
+                control().requestLayout();
+            }
             /// The ring turns once counterclockwise in 3.9 seconds while the brightest dot moves on clockwise every tenth of
-            /// a second; the dots behind it are dimmer by 0.8 / 11 each.
+            /// a second; the dots behind it are dimmer by 0.8 / (segments - 1) each. Without spinning nothing moves and all
+            /// dots are bright.
             void turn()
             {
+                const int count = static_cast<int>(segments_.size());
+                if (!spinEnabled() || count == 0)
+                {
+                    ring_->setRotate(0);
+                    for (const auto& segment : segments_)
+                        segment->setOpacity(1);
+                    return;
+                }
                 const double seconds = elapsed();
                 ring_->setRotate(360 - std::fmod(seconds * 360 / 3.9, 360));
-                const int head = ((-static_cast<int>(std::floor(seconds / 0.1))) % SEGMENTS + SEGMENTS) % SEGMENTS;
-                for (int i = 0; i < SEGMENTS; ++i)
-                    segments_[static_cast<std::size_t>(i)]->setOpacity(1 - ((i - head + SEGMENTS) % SEGMENTS) * 0.8 / 11);
+                const int head = ((-static_cast<int>(std::floor(seconds / 0.1))) % count + count) % count;
+                for (int i = 0; i < count; ++i)
+                    segments_[static_cast<std::size_t>(i)]->setOpacity(count == 1 ? 1 : 1 - ((i - head + count) % count) * 0.8 / (count - 1));
             }
             void placePie()
             {
@@ -342,7 +388,9 @@ namespace cnaui::scene::control
                         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("indeterminate"), isIndeterminate());
                         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("determinate"), !isIndeterminate());
                     }),
-          indeterminate_(this, "indeterminate", true), progressColor_(this, this, "progressColor", "-fx-progress-color", paint::Color::DODGERBLUE)
+          indeterminate_(this, "indeterminate", true), progressColor_(this, this, "progressColor", "-fx-progress-color", paint::Color::DODGERBLUE),
+          // the first values of JavaFX 21's skin (IndicatorSegmentsLab); the style sheet asks for 12 turning dots, as JavaFX's does
+          indeterminateSegmentCount_(this, this, "indeterminateSegmentCount", "-fx-indeterminate-segment-count", 8), spinEnabled_(this, this, "spinEnabled", "-fx-spin-enabled", false)
     {
         getStyleClass().setAll("progress-indicator");
         setAccessibleRole(AccessibleRole::PROGRESS_INDICATOR);

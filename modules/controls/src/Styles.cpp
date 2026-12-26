@@ -140,7 +140,7 @@ namespace cnaui::scene::control
 }
 .separator:vertical > .line { -fx-border-width: 3; -fx-background-insets: 0 4 0 1; }
 
-.progress-indicator { -fx-progress-color: -fx-accent; }
+.progress-indicator { -fx-progress-color: -fx-accent; -fx-indeterminate-segment-count: 12; -fx-spin-enabled: true; }
 /* The parts of JavaFX 21 with its paddings, which make the sizes (IndicatorTickLab), in CNAUI's colours. */
 .progress-indicator > .determinate-indicator > .indicator { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 0.166667em; }
 .progress-indicator > .determinate-indicator > .progress { -fx-background-color: -fx-progress-color; -fx-padding: 0.083333em; }

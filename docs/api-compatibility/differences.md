@@ -331,9 +331,8 @@ page describes what is different although the name is the same.
   fit size that was set. Different: a plain path is taken as well as a URL, where JavaFX wants a scheme.
 - **Properties of style sheets.** Of the 175 properties that the nodes of JavaFX 21 list (`getCssMetaData()` of every node with
   its skin), these are not read here: `-fx-color-label-visible` and
-  `-fx-color-rect-*` of a `ColorPicker`, the animations of a progress bar, of a progress indicator and of tabs
-  (`-fx-indeterminate-bar-*`, `-fx-indeterminate-segment-count`, `-fx-spin-enabled`, `-fx-open-tab-animation`,
-  `-fx-close-tab-animation`), `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension
+  `-fx-color-rect-*` of a `ColorPicker`, the animations of a progress bar and of tabs (`-fx-indeterminate-bar-*`,
+  `-fx-open-tab-animation`, `-fx-close-tab-animation`), `-fx-opaque-insets`, `-fx-skin`, `-fx-use-system-menu-bar` and the third dimension
   (`-fx-scale-z`, `-fx-translate-z`). `-fx-cell-size` works as measured in JavaFX (`tests/unit/CssPropertyTests.cpp`): the cell
   of a list is at least that large, the row of a table exactly that high, the cells of trees and tables do not look at it, and
   a fixed cell size wins.
@@ -346,8 +345,10 @@ page describes what is different although the name is the same.
 - **The parts of a progress indicator** are those of JavaFX 21 with its geometry (`IndicatorTickLab.java` and the others
   among the probes, `PublicSkins.AProgressIndicatorHasThePartsOfJavaFX`): a circle, a pie, a tick and the percentage, or a
   ring of twelve dots that turns once in 3.9 seconds and lights up its dots one after another; the colours are CNAUI's and
-  the tick a figure of CNAUI's own. A ring is always of twelve dots; `-fx-indeterminate-segment-count` and
-  `-fx-spin-enabled` are not read (see below).
+  the tick a figure of CNAUI's own. `-fx-indeterminate-segment-count` and `-fx-spin-enabled` work as measured
+  (`IndicatorSegmentsLab.java`): fewer segments take the first of twelve places and make the ring smaller, more have no
+  place; without spinning nothing moves. The turning indicator wants the size of its dots unturned (51.96 by 52.5);
+  JavaFX tells the size of the ring as it is turned at the time (51.96 by 52.73 or 52.73 by 52.5).
 - **The text node of a labelled control** is placed by its top (`textOrigin` `TOP`, its `layoutY` the top of the line),
   where JavaFX places it by its baseline (`layoutY` the baseline); the text is drawn at the same place, as the baselines
   agree (`PublicSkins.TheTitleOfATitledPaneHoldsItsTextLikeJavaFX`), and its bounds are the height of the line in CNAUI's
@@ -368,7 +369,7 @@ page describes what is different although the name is the same.
   JavaFX, so a radio button is 17.2 high at 13 where a check box is 17.5.
 - **Sizes of controls.** With the same font, 38 of the 39 controls that were measured have exactly the preferred and the
   minimal size of JavaFX. `PublicSkins.SizesOfJavaFX` compares all of them to a hundredth of a pixel and names the one that
-  differs, the turning `ProgressIndicator`, for which JavaFX itself tells two sizes depending on what else is in the scene.
+  differs, the height of the turning `ProgressIndicator`, for which JavaFX tells the size of its ring as it is turned.
   A table can become as small as its insets and its header, which is as narrow as its hidden button for the columns and at
   least `-fx-size` high (2em, as in JavaFX), and while its placeholder shows, as that and a pixel more each way
   (`PublicSkins.TableMinimumLikeJavaFX`). A choice box is as wide as the
@@ -384,7 +385,7 @@ page describes what is different although the name is the same.
   (`PublicSkins.ColorPickerLikeJavaFX`, 152 colours). A labelled control without text is a line high, also
   at least. A scroll pane
   can become 36 by 36 and wants 100 by 100 with nothing in it; a menu bar can become as narrow as its titles cut to their dots. A combo box is at least 50 wide, the row of tabs wants 15 more than its tabs, a progress indicator
-  is as wide as the text "Done" (which it shows at 100 %) or 52.73 by 52.5 when its progress is not known, a scroll bar is 15
+  is as wide as the text "Done" (which it shows at 100 %) or 51.96 by 52.5 when its progress is not known, a scroll bar is 15
   thick and 14 inside a scroll pane or a list.
 - **Context menus** have the sizes of JavaFX 21, and their rows the parts of JavaFX at the same places
   (`Menus.SizesOfContextMenusLikeJavaFX`, 15 menus at 9, 13 and 20 pixels): a `.left-container` for the mark of a check or

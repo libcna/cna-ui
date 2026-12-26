@@ -27,5 +27,8 @@ namespace cnaui::scene::control
         css::OwnedProperty<double> progress_;
         css::StoredProperty<bool> indeterminate_;
         css::StyleableProperty<paint::Paint> progressColor_;
+        /// What JavaFX 21 keeps private in its skin and style sheets set: -fx-indeterminate-segment-count and -fx-spin-enabled.
+        css::StyleableProperty<int> indeterminateSegmentCount_;
+        css::StyleableProperty<bool> spinEnabled_;
     };
 }
