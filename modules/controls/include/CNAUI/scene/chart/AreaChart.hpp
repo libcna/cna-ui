@@ -43,7 +43,9 @@ namespace cnaui::scene::chart
         void layoutPlotChildren() override
         {
             const auto& axis = this->yBase();
-            const double zero = axis.numericPosition(axis.isNumericOnAxis(0) ? 0 : nearestToZero());
+            // the place of zero also beyond the plot, as in JavaFX 21 (tools/javafx-probes/AreaPathLab); the clip of the plot
+            // cuts it off
+            const double zero = axis.numericPosition(0);
             for (const auto& series : this->shown())
             {
                 std::vector<Place> top;
@@ -84,12 +86,6 @@ namespace cnaui::scene::chart
         }
 
     private:
-        /// The bound of the axis on the side of zero.
-        [[nodiscard]] double nearestToZero() const
-        {
-            const auto* axis = dynamic_cast<const ValueAxis<Y>*>(&this->yBase());
-            return axis == nullptr ? 0 : axis->getLowerBound() > 0 ? axis->getLowerBound() : axis->getUpperBound();
-        }
         css::StyleableProperty<bool> createSymbols_{this, this, "createSymbols", "-fx-create-symbols", true, [this] { this->dataChanged(); }};
     };
 }

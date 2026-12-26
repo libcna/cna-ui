@@ -242,10 +242,11 @@ Behaviour and structure:
   (differences.md). Moving it needs the part of the flow to be drawn from that place.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.
 - An axis without a chart tells side `BOTTOM` where JavaFX tells null.
-- Area charts whose range does not hold zero: JavaFX fills down to the place of zero beyond the plot (148.75 for a plot of
-  119 and a range of 20 to 100, `AreaPathLab-fx.txt`), CNAUI to the nearest bound; whether it shows depends on the clip
-  of the plot, which has a margin of 8 for symbols. The line of a `StackedAreaChart` moves over the bottom in JavaFX
-  (`MoveTo` there), CNAUI's line has only the top.
+- `StackedAreaChart` paths (`StackedAreaPathLab-fx.txt`): JavaFX builds the fill of a series along the top of the
+  series before it, with a vertical edge at its first and last own point, and back along the points of that series; its
+  line moves (`MoveTo`) everywhere but between its own points; where the range does not hold zero the bottom is the
+  lower bound. CNAUI takes every series at the x values of all series. The rule for points of one series inside the
+  range of the other is not measured yet; three series and such points are the next probe.
 - Native Wayland: an undecorated stage cannot be moved by a title bar of the application; leaving full screen puts
   the window at 0, 32; a stage as large as the visual bounds reaches below the screen at first. A size asked twice
   leaves stage and scene larger than the window when the window manager gave less.

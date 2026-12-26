@@ -1074,3 +1074,38 @@ TEST_F(ChartTest, TheLegendOfOneSeriesHasTheSizeOfJavaFX)
     EXPECT_EQ(legendOf(std::make_shared<OwnChart>(), "Prices"), "55x28");
     EXPECT_EQ(legendOf(std::make_shared<LineChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>()), ""), "22x28");
 }
+
+// JavaFX 21, tools/javafx-probes/AreaPathLab-fx.txt: where the range of the axis does not hold zero, the fill still goes down
+// (or up) to the place of zero beyond the plot; the clip of the plot cuts it off.
+TEST_F(ChartTest, AreaFillGoesToZeroBeyondTheRangeLikeJavaFX)
+{
+    const auto make = [](double lower, double upper, std::vector<std::pair<double, double>> points) {
+        auto chart = std::make_shared<AreaChart<double, double>>(std::make_shared<NumberAxis>(0, 10, 1), std::make_shared<NumberAxis>(lower, upper, 10));
+        auto series = std::make_shared<AreaChart<double, double>::Series>();
+        for (const auto& [x, y] : points)
+            series->getData().add(std::make_shared<AreaChart<double, double>::Data>(x, y));
+        chart->getData().add(series);
+        chart->setPrefSize(300, 200);
+        return std::pair{chart, series};
+    };
+    const auto above = make(20, 100, {{1, 50}, {4, 80}});
+    const auto below = make(-100, -10, {{1, -50}, {4, -80}});
+    show(std::make_shared<scene::layout::VBox>(above.first, below.first), 300, 400);
+    frame();
+    const auto fill = [](const std::shared_ptr<AreaChart<double, double>::Series>& series) {
+        std::string result;
+        const auto& group = static_cast<scene::Group&>(*series->getNode());
+        for (const auto& element : static_cast<scene::shape::Path&>(*group.getChildrenUnmodifiable().get(0)).getElements())
+        {
+            if (const auto* move = dynamic_cast<const scene::shape::MoveTo*>(element.get()))
+                result += std::format("M{:.2f},{:.2f} ", move->getX(), move->getY());
+            else if (const auto* line = dynamic_cast<const scene::shape::LineTo*>(element.get()))
+                result += std::format("L{:.2f},{:.2f} ", line->getX(), line->getY());
+            else
+                result += "Z";
+        }
+        return result;
+    };
+    EXPECT_EQ(fill(above.second), "M23.90,148.75 L23.90,74.38 L95.60,29.75 L95.60,148.75 Z");
+    EXPECT_EQ(fill(below.second), "M23.50,-13.22 L23.50,52.89 L94.00,92.56 L94.00,-13.22 Z");
+}
