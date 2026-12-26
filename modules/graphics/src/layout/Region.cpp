@@ -779,7 +779,12 @@ namespace cnaui::scene::layout
             double step = size, first = start - std::ceil(start / size) * size;
             if (repeat == BackgroundRepeat::ROUND)
             {
-                adjusted = step = area / std::max(1.0, std::round(area / size));
+                // As many whole tiles as fit, stretched to fill the area; none when not even one fits. JavaFX 21 rounds the count
+                // down, not to the nearest (tools/javafx-probes/RoundRepeatLab, BorderRoundLab: 6.84 tiles become 6, 0.93 none).
+                const double count = std::floor(area / size + 1e-9);
+                if (count < 1)
+                    return {};
+                adjusted = step = area / count;
                 first = 0;
             }
             else if (repeat == BackgroundRepeat::SPACE)

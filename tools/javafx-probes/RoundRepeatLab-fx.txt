@@ -1,0 +1,16 @@
+width 17: 130/w = 7.647, tiles 7, at x 5 0xff0000ff
+width 19: 130/w = 6.842, tiles 6, at x 5 0xff0000ff
+width 20: 130/w = 6.500, tiles 6, at x 5 0xff0000ff
+width 21: 130/w = 6.190, tiles 6, at x 5 0xff0000ff
+width 25: 130/w = 5.200, tiles 5, at x 5 0xff0000ff
+width 26: 130/w = 5.000, tiles 5, at x 5 0xff0000ff
+width 27: 130/w = 4.815, tiles 4, at x 5 0xff0000ff
+width 30: 130/w = 4.333, tiles 4, at x 5 0xff0000ff
+width 35: 130/w = 3.714, tiles 3, at x 5 0xff0000ff
+width 40: 130/w = 3.250, tiles 3, at x 5 0xff0000ff
+width 50: 130/w = 2.600, tiles 2, at x 5 0xff0000ff
+width 60: 130/w = 2.167, tiles 2, at x 5 0xff0000ff
+width 70: 130/w = 1.857, tiles 1, at x 5 0xff0000ff
+width 100: 130/w = 1.300, tiles 1, at x 5 0xff0000ff
+width 140: 130/w = 0.929, tiles 0, at x 5 0xffffffff
+width 300: 130/w = 0.433, tiles 0, at x 5 0xffffffff

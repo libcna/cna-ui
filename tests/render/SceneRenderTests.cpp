@@ -940,3 +940,122 @@ TEST_F(SceneRender, BlendsOfInputsLikeJavaFX)
             EXPECT_NEAR(picture.blue(x, 30), rgb & 255, 12) << "mode " << i << " at " << x;
         }
 }
+
+// JavaFX 21, tools/javafx-probes/BackgroundImageLab-fx.txt: an image of 20 by 20 (left half red, right half blue, its lowest row green)
+// as the background of a region of 130 by 70, in each repeat, position and size: one row (y = 5) and one column (x = 5), R, B and G for
+// the image, '.' for the white fill, '?' for a mixed pixel, where either is accepted.
+TEST_F(SceneRender, BackgroundImagesLikeJavaFX)
+{
+    using namespace cnaui::scene::layout;
+    auto image = std::make_shared<image::WritableImage>(20, 20);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 20; ++x)
+            image->getPixelWriter()->setColor(x, y, y == 19 ? Color::LIME : x < 10 ? Color::RED : Color::BLUE);
+    using R = BackgroundRepeat;
+    const auto sized = [](double w, double h, bool percentage, bool contain, bool cover) { return BackgroundSize{w, h, percentage, percentage, contain, cover}; };
+    const struct
+    {
+        const char* name;
+        BackgroundImage background;
+        const char* row;
+        const char* column;
+    } cases[] = {
+        {"REPEAT", {image, R::REPEAT, R::REPEAT, BackgroundPosition::DEFAULT, BackgroundSize::DEFAULT},
+         "RRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRR",
+         "RRRRRRRRRRRRRRRRRRRGRRRRRRRRRRRRRRRRRRRGRRRRRRRRRRRRRRRRRRRGRRRRRRRRRR"},
+        {"NO_REPEAT", {image, R::NO_REPEAT, R::NO_REPEAT, BackgroundPosition::DEFAULT, BackgroundSize::DEFAULT},
+         "RRRRRRRRRRBBBBBBBBBB..............................................................................................................",
+         "RRRRRRRRRRRRRRRRRRRG.................................................."},
+        {"SPACE", {image, R::SPACE, R::SPACE, BackgroundPosition::DEFAULT, BackgroundSize::DEFAULT},
+         "RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB",
+         "RRRRRRRRRRRRRRRRRRRG.....RRRRRRRRRRRRRRRRRRRG.....RRRRRRRRRRRRRRRRRRRG"},
+        {"ROUND", {image, R::ROUND, R::ROUND, BackgroundPosition::DEFAULT, BackgroundSize::DEFAULT},
+         "RRRRRRRRRRRBBBBBBBBBB?RRRRRRRRRR?BBBBBBBBBBRRRRRRRRRRRBBBBBBBBBBBRRRRRRRRRRRBBBBBBBBBB?RRRRRRRRRR?BBBBBBBBBBRRRRRRRRRRRBBBBBBBBBBB",
+         "RRRRRRRRRRRRRRRRRRRRRRGRRRRRRRRRRRRRRRRRRRRRR??RRRRRRRRRRRRRRRRRRRRRRG"},
+        {"REPEAT CENTER", {image, R::REPEAT, R::REPEAT, BackgroundPosition::CENTER, BackgroundSize::DEFAULT},
+         "RRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBBBBBBBRRRRRRRRRRBBBBB",
+         "BBBBGBBBBBBBBBBBBBBBBBBBGBBBBBBBBBBBBBBBBBBBGBBBBBBBBBBBBBBBBBBBGBBBBB"},
+        {"NO_REPEAT cover", {image, R::NO_REPEAT, R::NO_REPEAT, BackgroundPosition::DEFAULT, sized(BackgroundSize::AUTO, BackgroundSize::AUTO, true, false, true)},
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR??BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"},
+        {"NO_REPEAT contain", {image, R::NO_REPEAT, R::NO_REPEAT, BackgroundPosition::DEFAULT, sized(BackgroundSize::AUTO, BackgroundSize::AUTO, true, true, false)},
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB............................................................",
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR?GGG"},
+        {"REPEAT 30x10", {image, R::REPEAT, R::REPEAT, BackgroundPosition::DEFAULT, sized(30, 10, false, false, false)},
+         "RRRRRRRRRRRRRRRBBBBBBBBBBBBBBBRRRRRRRRRRRRRRRBBBBBBBBBBBBBBBRRRRRRRRRRRRRRRBBBBBBBBBBBBBBBRRRRRRRRRRRRRRRBBBBBBBBBBBBBBBRRRRRRRRRR",
+         "RRRRRRRRR?RRRRRRRRR?RRRRRRRRR?RRRRRRRRR?RRRRRRRRR?RRRRRRRRR?RRRRRRRRR?"},
+        {"REPEAT 50% auto", {image, R::REPEAT, R::REPEAT, BackgroundPosition::DEFAULT, sized(0.5, BackgroundSize::AUTO, true, false, false)},
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR?BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR?BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+         "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR?GGGRRRRR"},
+        {"SPACE x, ROUND y", {image, R::SPACE, R::ROUND, BackgroundPosition::DEFAULT, BackgroundSize::DEFAULT},
+         "RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB..RRRRRRRRRRBBBBBBBBBB",
+         "RRRRRRRRRRRRRRRRRRRRRRGRRRRRRRRRRRRRRRRRRRRRR??RRRRRRRRRRRRRRRRRRRRRRG"},
+    };
+    for (const auto& c : cases)
+    {
+        auto region = std::make_shared<Region>();
+        region->setBackground(Background(std::vector<BackgroundFill>{BackgroundFill(Color::WHITE, CornerRadii::EMPTY, cnaui::geometry::Insets::EMPTY)}, std::vector<BackgroundImage>{c.background}));
+        region->setPrefSize(130, 70);
+        auto pane = std::make_shared<layout::Pane>(region);
+        const auto picture = show(pane, 130, 70);
+        const auto code = [&](int x, int y) {
+            const int r = picture.red(x, y), g = picture.green(x, y), b = picture.blue(x, y);
+            return r > 153 && g < 102 && b < 102 ? 'R' : b > 153 && r < 102 && g < 102 ? 'B' : g > 102 && r < 102 && b < 102 ? 'G' : r > 230 && g > 230 && b > 230 ? '.' : '?';
+        };
+        std::string row, column;
+        for (int x = 0; x < 130; ++x)
+            row += code(x, 5);
+        for (int y = 0; y < 70; ++y)
+            column += code(5, y);
+        const auto agree = [](const std::string& ours, const char* theirs) {
+            for (std::size_t i = 0; i < ours.size(); ++i)
+                if (ours[i] != theirs[i] && ours[i] != '?' && theirs[i] != '?')
+                    return false;
+            return true;
+        };
+        EXPECT_TRUE(agree(row, c.row)) << c.name << "\n  ours   " << row << "\n  JavaFX " << c.row;
+        EXPECT_TRUE(agree(column, c.column)) << c.name << "\n  ours   " << column << "\n  JavaFX " << c.column;
+    }
+}
+
+// JavaFX 21, tools/javafx-probes/RoundRepeatLab-fx.txt and BorderRoundLab-fx.txt: ROUND fits as many whole tiles as fit, the count
+// rounded down, and draws none when not even one fits; the same for the edges of a border image.
+TEST_F(SceneRender, RoundRepeatsRoundDownLikeJavaFX)
+{
+    using namespace cnaui::scene::layout;
+    auto halves = std::make_shared<image::WritableImage>(20, 20);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 20; ++x)
+            halves->getPixelWriter()->setColor(x, y, x < 10 ? Color::RED : Color::BLUE);
+    const auto redRuns = [&](const auto& picture, int from, int to, int y) {
+        int runs = 0;
+        bool red = false;
+        for (int x = from; x < to; ++x)
+        {
+            const bool now = picture.red(x, y) > 153 && picture.blue(x, y) < 102;
+            runs += now && !red;
+            red = now;
+        }
+        return runs;
+    };
+    for (const auto& [width, tiles] : {std::pair{17.0, 7}, {19.0, 6}, {20.0, 6}, {26.0, 5}, {27.0, 4}, {35.0, 3}, {50.0, 2}, {70.0, 1}, {100.0, 1}, {140.0, 0}, {300.0, 0}})
+    {
+        auto region = std::make_shared<Region>();
+        region->setPrefSize(130, 20);
+        region->setBackground(Background(BackgroundImage{halves, BackgroundRepeat::ROUND, BackgroundRepeat::NO_REPEAT, BackgroundPosition::DEFAULT, BackgroundSize{width, 20, false, false, false, false}}));
+        const auto picture = show(std::make_shared<layout::Pane>(region), 130, 20);
+        EXPECT_EQ(redRuns(picture, 0, 130, 10), tiles) << "background tiles " << width << " wide";
+    }
+    auto frame = std::make_shared<image::WritableImage>(30, 30);
+    for (int y = 0; y < 30; ++y)
+        for (int x = 0; x < 30; ++x)
+            frame->getPixelWriter()->setColor(x, y, x >= 10 && x < 20 && y < 10 ? (x < 15 ? Color::RED : Color::BLUE) : Color::GRAY);
+    for (const auto& [width, tiles] : {std::pair{45, 2}, {50, 3}, {125, 10}, {127, 10}, {128, 10}, {130, 11}})
+    {
+        auto region = std::make_shared<Region>();
+        region->setPrefSize(width, 30);
+        region->setBorder(Border(BorderImage(frame, BorderWidths(10), cnaui::geometry::Insets::EMPTY, BorderWidths(10), false, BorderRepeat::ROUND, BorderRepeat::ROUND)));
+        const auto picture = show(std::make_shared<layout::Pane>(region), 140, 30);
+        EXPECT_EQ(redRuns(picture, 10, width - 10, 5), tiles) << "border " << width << " wide";
+    }
+}
