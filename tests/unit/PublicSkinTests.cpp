@@ -1896,8 +1896,8 @@ TEST_F(PublicSkins, TheTitlesOfAMenuBarLikeJavaFX)
     EXPECT_EQ(title(1), "menu-button 43,0 44x27 | label 9,4 26x19 | arrow-button 35,4 0x19");
 }
 
-// JavaFX 21, tools/javafx-probes/TabAnimationLab-fx.txt: in a pane on the screen the header of a new tab grows to its width
-// in 150 ms, cut to the width it has; the header of a closed tab keeps its place while it shrinks away, steadily, in 150 ms;
+// JavaFX 21, tools/javafx-probes/TabAnimationLab-fx.txt and TabGrowLab-fx.txt: in a pane on the screen the header of a new tab
+// grows steadily to its width in 150 ms, in whole pixels, cut to the width it has; the header of a closed tab keeps its place while it shrinks away, steadily, in 150 ms;
 // with NONE both come and go at once.
 TEST_F(PublicSkins, TabHeadersGrowAndShrinkLikeJavaFX)
 {
@@ -1922,7 +1922,7 @@ TEST_F(PublicSkins, TabHeadersGrowAndShrinkLikeJavaFX)
     EXPECT_EQ(headers(grow).at(2)->getWidth(), 0);
     EXPECT_NEAR(headers(none).at(2)->getWidth(), full, 0.01);
     pump(0.075);
-    EXPECT_NEAR(headers(grow).at(2)->getWidth(), full * 0.5, full * 0.1); // half way, eased at both ends
+    EXPECT_EQ(headers(grow).at(2)->getWidth(), std::ceil(full * 0.5)); // half way, steadily, in whole pixels (TabGrowLab)
     const auto* cut = dynamic_cast<const cnaui::scene::shape::Rectangle*>(headers(grow).at(2)->getClip().get());
     ASSERT_NE(cut, nullptr);
     EXPECT_EQ(cut->getWidth(), headers(grow).at(2)->getWidth());

@@ -237,8 +237,8 @@ Behaviour and structure:
   `PublicSkins.DISABLED_PrintStructure`): the text of a text input is a node `content`, not `text`; lists, trees and
   tables hold their cells without JavaFX's `virtual-flow > clipped-container > sheet`.
 - All CSS properties of JavaFX 21's nodes and skins are read but `-fx-skin`, `-fx-use-system-menu-bar` and the third
-  dimension (differences.md). The tab headers grow and shrink in 150 ms as in JavaFX; the
-  easing of the growing is JavaFX's EASE_BOTH, which `TabAnimationLab` did not pin down to the frame.
+  dimension (differences.md). The tab headers grow and shrink steadily in 150 ms as in JavaFX
+  (`TabGrowLab`, frame by frame).
 - A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run
   (differences.md). Moving it needs the part of the flow to be drawn from that place.
 - `Region::contains()` asks only for its own box, JavaFX also for children outside it; changing it changes picking.

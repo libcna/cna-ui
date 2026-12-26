@@ -215,8 +215,8 @@ namespace cnaui::scene::control
                 });
                 rebuild();
             }
-            /// As in JavaFX 21 (tools/javafx-probes/TabAnimationLab), with -fx-open-tab-animation GROW the header of a tab that
-            /// comes into a pane on the screen grows to its width, and with -fx-close-tab-animation GROW the header of one
+            /// As in JavaFX 21 (tools/javafx-probes/TabAnimationLab, TabGrowLab), with -fx-open-tab-animation GROW the header of
+            /// a tab that comes into a pane on the screen grows steadily to its width in 150 ms, and with -fx-close-tab-animation GROW the header of one
             /// that leaves keeps its place while it shrinks away.
             void rebuild()
             {
@@ -258,6 +258,12 @@ namespace cnaui::scene::control
                 update();
                 animate();
             }
+            /// The width of a header while it grows or shrinks: whole pixels, rounded up, as in JavaFX (TabGrowLab).
+            [[nodiscard]] double grownWidth(const TabNode& node) const
+            {
+                const double width = node.prefWidth(-1);
+                return node.grow >= 1 ? width : snapSize(width * node.grow);
+            }
             [[nodiscard]] bool isShownOnScreen() const
             {
                 const auto* scene = pane_.getScene();
@@ -270,8 +276,7 @@ namespace cnaui::scene::control
                 animating_ = true;
                 timer_ = cnaui::detail::UiThread::instance().addTimer([this](long long now) {
                     constexpr double DURATION = 0.15; // seconds
-                    // coming in eased at both ends (JavaFX's EASE_BOTH), going steadily
-                    const auto ease = [](double t) { return t < 0.2 ? 3.125 * t * t : t > 0.8 ? 1 - 3.125 * (1 - t) * (1 - t) : 1.25 * t - 0.125; };
+                    // steadily both ways, as measured frame by frame (tools/javafx-probes/TabGrowLab)
                     bool moving = false, gone = false;
                     for (const auto& node : nodes_)
                     {
@@ -279,7 +284,7 @@ namespace cnaui::scene::control
                             continue;
                         node->since = node->since < 0 ? now : node->since;
                         const double t = std::min(1.0, static_cast<double>(now - node->since) / 1e9 / DURATION);
-                        node->grow = node->growing > 0 ? ease(t) : 1 - t;
+                        node->grow = node->growing > 0 ? t : 1 - t;
                         if (t < 1)
                             moving = true;
                         else
@@ -341,7 +346,7 @@ namespace cnaui::scene::control
                 double at = 0;
                 for (const auto& node : nodes_)
                 {
-                    const double width = node->prefWidth(-1) * node->grow;
+                    const double width = grownWidth(*node);
                     if (reveal_ && node->tab->isSelected())
                         offset_ = std::max(std::min(offset_, w - at - width), -at); // the start matters more than the end
                     at += width;
@@ -351,7 +356,7 @@ namespace cnaui::scene::control
                 at = offset_;
                 for (const auto& node : nodes_)
                 {
-                    const double width = node->prefWidth(-1) * node->grow, height = node->prefHeight(-1);
+                    const double width = grownWidth(*node), height = node->prefHeight(-1);
                     node->resizeRelocate(mirrored ? w - at - width : at, pane_.getSide() == Side::BOTTOM ? 0 : h - height, width, height);
                     node->cut->setWidth(width);
                     node->cut->setHeight(height);
@@ -407,7 +412,7 @@ namespace cnaui::scene::control
             {
                 double width = 0;
                 for (const auto& node : nodes_)
-                    width += node->prefWidth(-1) * node->grow;
+                    width += grownWidth(*node);
                 return width;
             }
             void closeTab(const TabPtr& tab)
