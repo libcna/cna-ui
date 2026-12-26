@@ -48,6 +48,7 @@ class Samples final : public application::Application
                 owner_.write(line);
         }
         cnaui::stage::Stage& stage() override { return *owner_.stage_; }
+        const application::Application& application() override { return owner_; }
         bool live = true;
 
     private:

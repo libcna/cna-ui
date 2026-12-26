@@ -13,6 +13,10 @@ namespace cnaui::stage
 {
     class Stage;
 }
+namespace cnaui::application
+{
+    class Application;
+}
 
 namespace samples
 {
@@ -25,6 +29,8 @@ namespace samples
         virtual void log(const std::string& line) = 0;
         /// The window of the samples, as an owner of dialogs and popups.
         [[nodiscard]] virtual cnaui::stage::Stage& stage() = 0;
+        /// The application of the samples: its parameters and host services.
+        [[nodiscard]] virtual const cnaui::application::Application& application() = 0;
     };
 
     /// One page: a JavaFX class (or a group of small ones), what it shows, and how its content is made.
