@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "UiFixture.hpp"
 
+#include <format>
+
 #include "CNAUI/scene/control/Button.hpp"
 #include "CNAUI/scene/control/ContextMenu.hpp"
 #include "CNAUI/scene/control/MenuBar.hpp"
@@ -607,4 +609,40 @@ TEST_F(Menus, PlacesOfPopupsLikeJavaFX)
     EXPECT_NEAR(both[1].x, first.width - 1, 1.5);
     EXPECT_GT(both[1].y, first.y + 20); // beside the second item
     EXPECT_LT(both[1].y, first.y + first.height);
+}
+
+// JavaFX 21, tools/javafx-probes/MenuBarClickLab-fx.txt: a click on the title of a closed menu opens it, a click on the title of
+// the open menu closes it, a click elsewhere closes it and reaches what is there; the pointer on the way to another title opens
+// that menu, so the click there closes it.
+TEST_F(Menus, AClickOnTheTitleOfTheOpenMenuClosesItLikeJavaFX)
+{
+    auto file = std::make_shared<Menu>("File", nullptr, std::make_shared<MenuItem>("Open"), std::make_shared<MenuItem>("Save"));
+    auto edit = std::make_shared<Menu>("Edit", nullptr, std::make_shared<MenuItem>("Cut"), std::make_shared<MenuItem>("Copy"));
+    auto bar = std::make_shared<MenuBar>(file, edit);
+    auto gap = std::make_shared<Region>();
+    gap->setPrefHeight(120);
+    auto button = std::make_shared<Button>("Button");
+    int fired = 0;
+    button->setOnAction([&fired] { ++fired; });
+    show(std::make_shared<VBox>(bar, gap, button), 300, 250);
+    const auto titles = bar->lookupAll(".menu-button");
+    ASSERT_GE(titles.size(), 2U);
+    const auto state = [&] { return std::format("File {}, Edit {}, fired {}", file->isShowing() ? "open" : "closed", edit->isShowing() ? "open" : "closed", fired); };
+    const auto clickAndWait = [this](const cnaui::scene::Node& node) {
+        click(node);
+        frame();
+    };
+    clickAndWait(*titles[0]);
+    EXPECT_EQ(state(), "File open, Edit closed, fired 0");
+    clickAndWait(*titles[0]);
+    EXPECT_EQ(state(), "File closed, Edit closed, fired 0");
+    clickAndWait(*titles[0]);
+    EXPECT_EQ(state(), "File open, Edit closed, fired 0");
+    clickAndWait(*button);
+    EXPECT_EQ(state(), "File closed, Edit closed, fired 1");
+    clickAndWait(*titles[0]);
+    clickAndWait(*titles[1]);
+    EXPECT_EQ(state(), "File closed, Edit closed, fired 1");
+    clickAndWait(*button);
+    EXPECT_EQ(state(), "File closed, Edit closed, fired 2");
 }

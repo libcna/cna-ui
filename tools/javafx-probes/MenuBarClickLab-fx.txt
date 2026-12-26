@@ -1,0 +1,7 @@
+start: File closed, Edit closed, button fired 0
+click File: File open, Edit closed, button fired 0
+click File again: File closed, Edit closed, button fired 0
+click File a third time: File open, Edit closed, button fired 0
+click the button while File is open: File closed, Edit closed, button fired 1
+click File, then Edit: File closed, Edit closed, button fired 1
+click the button while Edit is open: File closed, Edit closed, button fired 2

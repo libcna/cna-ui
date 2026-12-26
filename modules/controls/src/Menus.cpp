@@ -681,6 +681,14 @@ namespace cnaui::scene::control
                 keep(popup_->showingProperty().subscribe([this] {
                     if (!popup_->isShowing() && open_ >= 0)
                     {
+                        // A press outside the menu closes it before it reaches what was pressed; if that is the title of
+                        // this menu, the press must not open it again (as in JavaFX, MenuBarClickLab). It is forgotten
+                        // once the press has been handled.
+                        closed_ = open_;
+                        detail::UiThread::instance().post([this, alive = std::weak_ptr<bool>(alive_)] {
+                            if (!alive.expired())
+                                closed_ = -1;
+                        });
                         const auto title = titles_[static_cast<std::size_t>(std::exchange(open_, -1))];
                         title->pseudoClassStateChanged(pseudo("showing"), false);
                         title->menu->setShowingInternal(false);
@@ -753,7 +761,11 @@ namespace cnaui::scene::control
                     auto title = std::make_shared<Title>(menu);
                     title->visibleProperty().bind(menu->visibleProperty());
                     title->addEventHandler(MouseEvent::MOUSE_PRESSED, [this, index](MouseEvent& event) {
-                        if (event.getButton() == MouseButton::PRIMARY)
+                        if (event.getButton() != MouseButton::PRIMARY)
+                            return;
+                        if (open_ == index)
+                            popup_->hide(); // the title of the open menu closes it
+                        else if (closed_ != index)
                             open(index, false);
                     });
                     title->addEventHandler(MouseEvent::MOUSE_ENTERED, [this, index](MouseEvent&) {
@@ -866,10 +878,13 @@ namespace cnaui::scene::control
                     title->menu->setOpener({});
             }
 
+            // Before the popup, which uses them while it is destroyed.
+            int open_ = -1;
+            int closed_ = -1; ///< the menu that the press being handled closed
+            std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< for what is posted
             std::vector<std::shared_ptr<Title>> titles_;
             std::shared_ptr<layout::Pane> container_ = std::make_shared<Holder>();
             std::shared_ptr<ContextMenu> popup_;
-            int open_ = -1;
             Scene* scene_ = nullptr; ///< valid: a scene leaves its nodes before it is destroyed
             std::set<input::KeyCombination> keys_;
             std::vector<util::ScopedSubscription> changes_;
