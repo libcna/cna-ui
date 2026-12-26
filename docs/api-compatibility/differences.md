@@ -143,7 +143,10 @@ page describes what is different although the name is the same.
   `PerspectiveCamera` or a depth buffer is drawn through them where JavaFX draws (`tests/unit/ProjectionTests.cpp`: within a pixel, two
   close to the eye; `tests/render/SceneRenderTests.cpp` on the graphics device): what lies in one plane, and a node with an effect or a
   clip, is painted into a picture by the processor and drawn in space by the device; what is transparent in it hides nothing, as in
-  JavaFX. A parent with children in space has its background and border in its own plane under them, and is picked there
+  JavaFX. Without antialiasing JavaFX draws flat nodes in space with hard edges, while CNAUI's picture of a plane has smoothed
+  edges, and the half-covered pixels at them write depth: where a nearer card that comes first in the list ends over a farther
+  one, a column a pixel wide shows what was behind both (`tools/javafx-probes/DepthSeamLab`, es2: the farther card at once).
+  A parent with children in space has its background and border in its own plane under them, and is picked there
   (`AParentKeepsItsBackgroundUnderShapesInSpace`, `AParentWithShapesInSpaceIsPickedOnItsBackgroundLikeJavaFX`). Blend modes of the parents that are gone through are left out. Without a perspective camera or a depth buffer a scene is drawn
   flat, also what JavaFX leaves out for being farther than half the larger side of the scene. A turned `SubScene` cuts its content to
   the box around it. A scene drawn through a camera or with anything out of its plane is picked along rays as JavaFX's

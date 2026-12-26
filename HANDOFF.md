@@ -282,7 +282,9 @@ on the CPU, was replaced the same day). The order of the steps:
    light without lights, computed per vertex (step 3), lights and the specular and self-illumination maps (step 4),
    `Node.depthTest`, `RotateTransition.axis` and cameras outside the graph (step 5a); the nine programs of chapter 16 of
    Learn JavaFX 17 run in learn-java-fx-17; picking along rays as JavaFX's (step 5b). Open: light of shapes scaled
-   unevenly, coordinates of events inside a sub-scene drawn through its camera (see differences.md).
+   unevenly, coordinates of events inside a sub-scene drawn through its camera (see differences.md), and hard edges of flat
+   nodes in space without antialiasing: the smoothed edge of a plane's picture writes depth and leaves a seam a pixel wide
+   over what lies behind (`DepthSeamLab`); it needs pictures painted without smoothing, which the rasterizer cannot yet do.
 2. Cameras (`ParallelCamera`, `PerspectiveCamera`) and `SubScene` with a depth buffer; `SceneAntialiasing`; 3D batches in the
    `DrawList`, drawn by CNA's renderer and by CNAUI's software renderer.
 3. `Shape3D`: `Box`, `Sphere`, `Cylinder`, `MeshView` with `TriangleMesh`; `CullFace`, `DrawMode`.
