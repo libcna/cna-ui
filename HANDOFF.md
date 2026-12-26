@@ -249,8 +249,8 @@ Behaviour and structure:
 - Left as they are on purpose (in `differences.md`): where the focused row of a tree goes when items change later, a
   cell edited with a combo box, `BLOCK_DECREMENT` of a scroll bar.
 - Not there at all: `MediaView` and video, `Preloader`, printing, `WebView`. 3D is there (decisions 18 and 19).
-- `AudioSpectrumListener` of `MediaPlayer`: CNA's `MediaPlayer::GetVisualizationData` gives 256 frequency bins, which
-  could feed it; Ensemble8's audio charts need it (and stream an MP4 from the network).
+- `AudioSpectrumListener` of `MediaPlayer` is there, made from CNA's last 256 samples (`SpectrumLab`); Ensemble8's audio
+  charts could use it, but they stream an MP4 from the network, which CNA does not play.
 
 The web (decision 20):
 

@@ -1,0 +1,23 @@
+defaults bands 128 interval 0.1 threshold -60 listener null
+call 1 at 0.046 (wall 0.014) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+call 2 at 0.146 (wall 0.016) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+call 3 at 0.246 (wall 0.019) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+call 4 at 0.346 (wall 0.021) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+call 5 at 0.446 (wall 0.023) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+-- 64 bands, 0.05 s, -40
+call 6 at 0.546 (wall 0.025) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.84 at 6 [0] -60.00/1.66 [1] -60.00/-0.14 [5] -27.55/-0.00 [6] -23.84/0.18 [7] -35.30/-0.00 [28] -34.03/-0.19 [29] -29.73/-0.01 [30] -40.54/-0.19 [127] -60.00/1.29
+call 7 at 0.646 (wall 0.026) duration 0.100 magnitudes 128 phases 128 min -60.00 max -60.00 at 0 [0] -60.00/0.00 [1] -60.00/0.00 [0] -60.00/0.00 [1] -60.00/0.00 [28] -60.00/0.00 [29] -60.00/0.00 [30] -60.00/0.00 [127] -60.00/1.29
+call 8 at 0.746 (wall 0.027) duration 0.100 magnitudes 128 phases 128 min -60.00 max -60.00 at 0 [0] -60.00/0.00 [1] -60.00/0.00 [0] -60.00/0.00 [1] -60.00/0.00 [28] -60.00/0.00 [29] -60.00/0.00 [30] -60.00/0.00 [127] -60.00/1.29
+call 9 at 0.846 (wall 0.027) duration 0.100 magnitudes 128 phases 128 min -60.00 max -60.00 at 0 [0] -60.00/0.00 [1] -60.00/0.00 [0] -60.00/0.00 [1] -60.00/0.00 [28] -60.00/0.00 [29] -60.00/0.00 [30] -60.00/0.00 [127] -60.00/1.29
+call 10 at 0.946 (wall 0.028) duration 0.100 magnitudes 128 phases 128 min -60.00 max -60.00 at 0 [0] -60.00/0.00 [1] -60.00/0.00 [0] -60.00/0.00 [1] -60.00/0.00 [28] -60.00/0.00 [29] -60.00/0.00 [30] -60.00/0.00 [127] -60.00/1.29
+call 11 at 1.046 (wall 0.029) duration 0.100 magnitudes 128 phases 128 min -60.00 max -60.00 at 0 [0] -60.00/0.00 [1] -60.00/0.00 [0] -60.00/0.00 [1] -60.00/0.00 [28] -60.00/0.00 [29] -60.00/0.00 [30] -60.00/0.00 [127] -60.00/1.29
+call 12 at 1.146 (wall 0.031) duration 0.100 magnitudes 128 phases 128 min -60.00 max -23.58 at 3 [0] -40.00/1.29 [1] -40.00/0.19 [2] -28.73/-0.03 [3] -23.58/0.15 [4] -33.30/-0.03 [28] -40.00/-0.04 [29] -40.00/-0.02 [30] -40.00/0.01 [127] -60.00/1.29
+second 1 at 0.046 duration 0.050 fx thread true volume 0.5 mute false status PLAYING [6] -29.86
+second 2 at 0.096 duration 0.050 fx thread true volume 0.5 mute false status PLAYING [6] -29.86
+second 3 at 0.146 duration 0.050 fx thread true volume 0.5 mute false status PLAYING [6] -29.86
+second 4 at 0.196 duration 0.050 fx thread true volume 0.5 mute true status PLAYING [6] -29.86
+second 5 at 0.246 duration 0.050 fx thread true volume 0.5 mute true status PLAYING [6] -29.86
+second 6 at 0.296 duration 0.050 fx thread true volume 0.5 mute true status PLAYING [6] -41.17
+second 7 at 0.346 duration 0.050 fx thread true volume 0.5 mute true status PLAYING [6] -60.00
+second 8 at 0.396 duration 0.050 fx thread true volume 0.5 mute true status PLAYING [6] -60.00
+paused for 0.5 s: calls 8 status PAUSED

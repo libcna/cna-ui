@@ -74,6 +74,10 @@ namespace
         }
         [[nodiscard]] double position() const override { return place; }
         [[nodiscard]] bool isActive() const override { return active; }
+        void listen(bool on) override { listening = on; }
+        [[nodiscard]] std::vector<float> heard() const override { return listening ? samples : std::vector<float>(); }
+        bool listening = false;
+        std::vector<float> samples;
         std::string playing;
         double place = 0, volume = 1;
         bool active = false, paused = false, muted = false;
@@ -421,4 +425,82 @@ TEST(SoundFiles, TellTheirLength)
     EXPECT_EQ(readSoundFile(write("a.txt", "This is no sound.")).kind, SoundFileKind::Unknown);
     EXPECT_EQ(readSoundFile((directory / "none").string()).kind, SoundFileKind::Unknown);
     std::filesystem::remove_all(directory);
+}
+
+// JavaFX 21, tools/javafx-probes/SpectrumLab-fx.txt and SpectrumLimitsLab-fx.txt: 128 bands, 0.1 s and -60 dB by default, any
+// value kept; while it plays the listener hears every interval of the playback, on the UI thread, the magnitudes of the bands
+// from 0 to half the rate in decibels, and their phases; a sine of 1000 Hz of amplitude 0.5 and one of 5000 Hz of 0.25 played
+// at 44100 Hz give these magnitudes. Paused, it hears nothing.
+TEST_F(AudioClips, TheSpectrumOfAMediaPlayerLikeJavaFX)
+{
+    const auto media = std::make_shared<Media>("file:" + (directory / "a.wav").string());
+    MediaPlayer player(media);
+    EXPECT_EQ(player.getAudioSpectrumNumBands(), 128);
+    EXPECT_EQ(player.getAudioSpectrumInterval(), 0.1);
+    EXPECT_EQ(player.getAudioSpectrumThreshold(), -60);
+    EXPECT_FALSE(player.getAudioSpectrumListener());
+    player.setAudioSpectrumNumBands(1);
+    EXPECT_EQ(player.getAudioSpectrumNumBands(), 1);
+    player.setAudioSpectrumNumBands(128);
+    for (int i = 0; i < 256; ++i)
+    {
+        constexpr double pi = 3.14159265358979323846;
+        music.samples.push_back(static_cast<float>(0.5 * std::sin(2 * pi * 1000 * i / 44100) + 0.25 * std::sin(2 * pi * 5000 * i / 44100)));
+    }
+    std::vector<std::pair<double, double>> times;
+    std::vector<float> magnitudes, phases;
+    player.setAudioSpectrumListener([&](double timestamp, double duration, const std::vector<float>& m, const std::vector<float>& p) {
+        times.emplace_back(timestamp, duration);
+        magnitudes = m;
+        phases = p;
+    });
+    player.play();
+    frame();
+    frame();
+    ASSERT_EQ(player.getStatus(), Status::PLAYING);
+    EXPECT_TRUE(music.listening);
+    for (const double place : {0.02, 0.07, 0.11, 0.15, 0.19, 0.23, 0.33})
+    {
+        music.place = place;
+        frame();
+    }
+    ASSERT_EQ(times.size(), 3U); // at 0.11, 0.23 and 0.33: one on each step of 0.1 s of the playback
+    EXPECT_DOUBLE_EQ(times[0].first, 0.11);
+    EXPECT_DOUBLE_EQ(times[1].first, 0.23);
+    EXPECT_DOUBLE_EQ(times[0].second, 0.1);
+    ASSERT_EQ(magnitudes.size(), 128U);
+    ASSERT_EQ(phases.size(), 128U);
+    const std::vector<std::pair<int, double>> seen{{0, -60}, {1, -60}, {5, -27.55}, {6, -23.84}, {7, -35.30}, {28, -34.03}, {29, -29.73}, {30, -40.54}, {127, -60}};
+    for (const auto& [band, decibels] : seen)
+        EXPECT_NEAR(magnitudes[static_cast<std::size_t>(band)], decibels, 0.3) << "band " << band;
+    EXPECT_EQ(*std::ranges::max_element(magnitudes), magnitudes[6]);
+    // 64 bands and a threshold of -40
+    player.setAudioSpectrumNumBands(64);
+    player.setAudioSpectrumThreshold(-40);
+    music.place = 0.45;
+    frame();
+    ASSERT_EQ(magnitudes.size(), 64U);
+    EXPECT_NEAR(magnitudes[2], -28.73, 0.3);
+    EXPECT_NEAR(magnitudes[3], -23.58, 0.3);
+    EXPECT_NEAR(magnitudes[4], -33.30, 0.3);
+    EXPECT_EQ(magnitudes[0], -40);
+    // paused: nothing
+    const auto heard = times.size();
+    player.pause();
+    frame();
+    music.place = 0.8;
+    frame();
+    EXPECT_EQ(times.size(), heard);
+    // without a listener the output keeps nothing
+    player.play();
+    frame();
+    player.setAudioSpectrumListener(nullptr);
+    music.place = 0.9;
+    frame();
+    EXPECT_FALSE(music.listening);
+    player.setAudioSpectrumListener([&](double, double, const std::vector<float>&, const std::vector<float>&) {});
+    frame();
+    EXPECT_TRUE(music.listening);
+    player.dispose();
+    EXPECT_FALSE(music.listening);
 }

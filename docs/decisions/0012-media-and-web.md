@@ -14,7 +14,7 @@ CNA and may use only its public API.
 | `AudioClip` | `SoundEffect::FromStream`, `SoundEffectInstance` with volume, pan, pitch | `rate` changes the pitch in both, but only from 0.5 to 2; no gapless repetition with a count |
 | `Media`, `MediaPlayer` with sound | `Song`, `MediaPlayer` | one static player for the process, which the game uses for its music; no seeking, no rate |
 | `Media`, `MediaPlayer`, `MediaView` with video | `Video`, `VideoPlayer::GetTexture()` | needs a CNA built with FFmpeg; no seeking except back to the start, no rate, no markers |
-| `AudioSpectrumListener`, `AudioEqualizer` | `GetVisualizationData` for the static player | no equalizer |
+| `AudioSpectrumListener`, `AudioEqualizer` | `GetVisualizationData` for the static player: the last 256 samples of the mix | no equalizer; `AudioSpectrumListener` is made from the samples (2026-12) |
 | `WebView`, `WebEngine` | nothing | everything |
 
 A video frame is a texture of CNA, whereas the draw list takes pixels that CNAUI owns. A `MediaView` needs a new kind of batch in the

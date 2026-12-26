@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// A small piano: one AudioClip that is played faster for higher notes, and a MediaPlayer with music behind it.
+// A small piano: one AudioClip that is played faster for higher notes, and a MediaPlayer with music behind it, whose
+// spectrum is shown below the keys.
 // Click the keys or press A S D F G H J K, and W E T Z U for the black ones.
 #include <array>
 #include <cmath>
@@ -8,6 +9,7 @@
 #include <fstream>
 #include <map>
 #include <numbers>
+#include <vector>
 
 #include <CNAUI/application/Application.hpp>
 #include <CNAUI/beans/binding/Bindings.hpp>
@@ -131,9 +133,27 @@ public:
         time->textProperty().bind(beans::binding::Bindings::createStringBinding(
             [this] { return music_->getStatus() == media::MediaPlayer::Status::PLAYING ? std::format("{:.1f} s, round {}", music_->getCurrentTime().toSeconds(), music_->getCurrentCount() + 1) : std::string(); },
             music_->currentTimeProperty(), music_->currentCountProperty(), music_->statusProperty()));
+        // The spectrum of what plays, 32 bands from 0 to half the rate of the samples, every 0.05 s.
+        auto bars = std::make_shared<layout::HBox>(2);
+        bars->setAlignment(geometry::Pos::BOTTOM_LEFT);
+        bars->setMinHeight(60);
+        bars->setPrefHeight(60);
+        std::vector<std::shared_ptr<shape::Rectangle>> heights;
+        for (int i = 0; i < 32; ++i)
+        {
+            heights.push_back(std::make_shared<shape::Rectangle>(13, 1, Color::web("#3a7bd5")));
+            bars->getChildren().add(heights.back());
+        }
+        music_->setAudioSpectrumNumBands(32);
+        music_->setAudioSpectrumInterval(0.05);
+        music_->setAudioSpectrumListener([heights, this](double, double, const std::vector<float>& magnitudes, const std::vector<float>&) {
+            const double threshold = music_->getAudioSpectrumThreshold();
+            for (std::size_t i = 0; i < heights.size() && i < magnitudes.size(); ++i)
+                heights[i]->setHeight(std::max(1.0, (magnitudes[i] - threshold) / -threshold * 60));
+        });
         auto row = std::make_shared<layout::HBox>(10, std::make_shared<control::Label>("Volume"), volume, music, time);
         row->setAlignment(geometry::Pos::CENTER_LEFT);
-        auto root = std::make_shared<layout::VBox>(16, piano, row, std::make_shared<control::Label>("Click, or press A S D F G H J K and W E T Z U."));
+        auto root = std::make_shared<layout::VBox>(16, piano, bars, row, std::make_shared<control::Label>("Click, or press A S D F G H J K and W E T Z U."));
         root->setPadding(geometry::Insets(20));
         auto scene = std::make_shared<Scene>(root);
         const auto pass = [this](input::KeyEvent& event, bool down) {

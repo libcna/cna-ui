@@ -35,8 +35,8 @@ Intentionally omitted | beans\.property\..*PropertyBase | property classes are c
 Intentionally omitted | beans\.binding\..*Expression | the methods are part of beans::value::ObservableValue
 Intentionally omitted | beans\.value\.(Observable|Writable)(Boolean|Double|Float|Integer|Long|Number|Object|String|List|Map|Set)?Value | one template, beans::value::ObservableValue
 Intentionally omitted | print\..* | outside the scope of a user interface inside a game library
-Unsupported | scene\.media\.(MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Spectrum|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track)(\..*)? | CNA plays the sound of one song at a time; video, tracks, spectrum and equalizer are not there, see docs/decisions/0012-media-and-web.md
-Unsupported | scene\.media\.MediaPlayer#.*([rR]ate|[bB]alance|[sS]tartTime|[sS]topTime|[aA]udioSpectrum|AudioEqualizer|[bB]ufferProgressTime|Marker|Stalled).* | CNA's player of music plays a file from its beginning to its end, with a volume
+Unsupported | scene\.media\.(MediaView|MediaMarkerEvent|MediaErrorEvent|Audio(Equalizer|Track).*|EqualizerBand|SubtitleTrack|VideoTrack|Track)(\..*)? | CNA plays the sound of one song at a time; video, tracks and equalizer are not there, see docs/decisions/0012-media-and-web.md
+Unsupported | scene\.media\.MediaPlayer#.*([rR]ate|[bB]alance|[sS]tartTime|[sS]topTime|AudioEqualizer|[bB]ufferProgressTime|Marker|Stalled).* | CNA's player of music plays a file from its beginning to its end, with a volume
 Unsupported | scene\.media\.Media#(getMetadata|getTracks) | tags and tracks of a file are not read
 Unsupported | application\.(Preloader.*|Application#notifyPreloader) | an application starts at once
 # Members

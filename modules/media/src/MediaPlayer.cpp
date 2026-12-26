@@ -3,6 +3,7 @@
 #include "CNAUI/scene/media/MediaPlayer.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <utility>
 
@@ -20,6 +21,40 @@ namespace cnaui::scene::media
         {
             static MediaPlayer* player = nullptr;
             return player;
+        }
+
+        /// The spectrum of the last 2·(bands − 1) samples through a Hamming window, which is what JavaFX 21 was seen to
+        /// give (tools/javafx-probes/SpectrumLab): a band k is the frequency k·rate/(2·(bands − 1)), its magnitude
+        /// 20·log10(|X|/(4·(bands − 1))) decibels, so that a sine of amplitude a in the middle of a band has
+        /// 20·log10(a·0.54/4). Fewer samples than that are taken as if zeros came before them.
+        void measure(const std::vector<float>& samples, int bands, int threshold, std::vector<float>& magnitudes, std::vector<float>& phases)
+        {
+            constexpr double pi = 3.14159265358979323846;
+            bands = std::max(2, bands);
+            const std::size_t size = 2 * static_cast<std::size_t>(bands - 1), count = std::min(size, samples.size());
+            std::vector<double> weighted(size, 0.0), cosines(size), sines(size);
+            for (std::size_t n = size - count, i = samples.size() - count; n < size; ++n, ++i)
+                weighted[n] = samples[i] * (0.54 - 0.46 * std::cos(2 * pi * static_cast<double>(n) / static_cast<double>(size - 1)));
+            for (std::size_t j = 0; j < size; ++j)
+            {
+                cosines[j] = std::cos(2 * pi * static_cast<double>(j) / static_cast<double>(size));
+                sines[j] = -std::sin(2 * pi * static_cast<double>(j) / static_cast<double>(size));
+            }
+            magnitudes.assign(static_cast<std::size_t>(bands), static_cast<float>(threshold));
+            phases.assign(static_cast<std::size_t>(bands), 0.0F);
+            for (std::size_t k = 0; k < static_cast<std::size_t>(bands); ++k)
+            {
+                double re = 0, im = 0;
+                for (std::size_t n = size - count, j = (k * n) % size; n < size; ++n, j = (j + k) % size)
+                {
+                    re += weighted[n] * cosines[j];
+                    im += weighted[n] * sines[j];
+                }
+                const double magnitude = std::hypot(re, im) / (2.0 * static_cast<double>(size));
+                if (magnitude > 0)
+                    magnitudes[k] = static_cast<float>(std::max<double>(threshold, 20 * std::log10(magnitude)));
+                phases[k] = static_cast<float>(std::atan2(im, re));
+            }
         }
     }
 
@@ -95,6 +130,8 @@ namespace cnaui::scene::media
 
     void MediaPlayer::released()
     {
+        if (std::exchange(listening_, false) && detail::musicOutput() != nullptr)
+            detail::musicOutput()->listen(false);
         if (owns())
             detail::musicOutput()->stop();
         if (sounding() == this)
@@ -214,7 +251,10 @@ namespace cnaui::scene::media
             now = length;
         const bool end = output == nullptr || !active || (!length.isUnknown() && now.greaterThanOrEqualTo(length));
         if (!end)
-            return currentTime_.store(now);
+        {
+            currentTime_.store(now);
+            return spectrum(now.toSeconds());
+        }
         // The end of the media: told every time, then it either begins again or stays at its end, still PLAYING.
         if (!length.isUnknown())
             currentTime_.store(length);
@@ -242,5 +282,29 @@ namespace cnaui::scene::media
         if (sounding() == this)
             sounding() = nullptr;
         sounding_ = false;
+    }
+
+    /// Every interval of the playback, as JavaFX does while it plays, the spectrum of what was played last. The spectra
+    /// fall on the steps of the interval from the beginning of the media.
+    void MediaPlayer::spectrum(double seconds)
+    {
+        auto* output = detail::musicOutput();
+        const auto listener = getAudioSpectrumListener();
+        const double interval = getAudioSpectrumInterval();
+        const double step = interval > 0 ? interval * std::floor(seconds / interval + 1e-9) : seconds;
+        if (listening_ != static_cast<bool>(listener))
+        {
+            output->listen(listening_ = static_cast<bool>(listener));
+            lastSpectrum_ = step;
+            return;
+        }
+        if (!listener || (seconds >= lastSpectrum_ && seconds - lastSpectrum_ < interval - 1e-9))
+            return;
+        lastSpectrum_ = step;
+        const auto samples = output->heard();
+        if (samples.empty())
+            return;
+        measure(samples, getAudioSpectrumNumBands(), getAudioSpectrumThreshold(), magnitudes_, phases_);
+        listener(seconds, interval, magnitudes_, phases_);
     }
 }

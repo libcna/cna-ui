@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace cnaui::detail
 {
@@ -49,6 +50,10 @@ namespace cnaui::detail
         [[nodiscard]] virtual double position() const = 0;
         /// False when the file has come to its end or was stopped; true also while it is paused.
         [[nodiscard]] virtual bool isActive() const = 0;
+        /// Starts or ends keeping the last samples of all that the platform plays, for heard().
+        virtual void listen(bool on) = 0;
+        /// The last samples played, mono from -1 to 1, oldest first; none while nothing is kept or nothing was played.
+        [[nodiscard]] virtual std::vector<float> heard() const = 0;
     };
     /// Null if the computer has no sound. Implemented like loadSound().
     [[nodiscard]] MusicOutput* musicOutput();

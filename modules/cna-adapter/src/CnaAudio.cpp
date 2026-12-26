@@ -102,6 +102,16 @@ namespace cnaui::cna
             }
             [[nodiscard]] double position() const override { return Player::getPlayPositionProperty().getTotalSecondsProperty(); }
             [[nodiscard]] bool isActive() const override { return song_ != nullptr && Player::getStateProperty() != Microsoft::Xna::Framework::Media::MediaState::Stopped; }
+            void listen(bool on) override { Player::setIsVisualizationEnabledProperty(on); }
+            [[nodiscard]] std::vector<float> heard() const override
+            {
+                if (!Player::getIsVisualizationEnabledProperty())
+                    return {};
+                Microsoft::Xna::Framework::Media::VisualizationData data;
+                Player::GetVisualizationData(data);
+                const auto& samples = data.getSamplesProperty();
+                return {samples.begin(), samples.end()};
+            }
 
         private:
             std::unique_ptr<Song> song_; ///< must live as long as it plays

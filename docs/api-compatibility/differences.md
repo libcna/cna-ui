@@ -442,9 +442,18 @@ page describes what is different although the name is the same.
   moments as in JavaFX: ready a moment after it was made, `PLAYING` also at the end of the media, `onEndOfMedia` and `onRepeat` for
   every cycle. CNA has one player of music, so only one `MediaPlayer` sounds at a time: playing another one stops the first, and in
   a game the music of the game and a `MediaPlayer` take the player from each other. `seek()` only goes back to the beginning. There
-  is no rate, balance, start or stop time, marker event, spectrum or equalizer, and no video: `MediaView` does not exist, see
+  is no rate, balance, start or stop time, marker event or equalizer, and no video: `MediaView` does not exist, see
   [decision 12](../decisions/0012-media-and-web.md). A player is made with `std::make_shared` or as a member and stops with its object,
   as a player of JavaFX stops when it is collected.
+- **The spectrum** (`AudioSpectrumListener`) is made as JavaFX's was seen to be made (`SpectrumLab.java`,
+  `AudioClips.TheSpectrumOfAMediaPlayerLikeJavaFX`): the bands from 0 to half the rate of the samples, the magnitudes of a
+  Hamming window of 2·(bands − 1) samples in decibels, within 0.1 dB of JavaFX's for the same sound, after the volume. It
+  differs where CNA's player differs: the samples are those of all that CNA mixes, at the rate of its mixer (often 48000 where
+  the file has 44100, which moves the bands), and only the last 256 samples are kept, so that more than 129 bands see fewer
+  samples. The listener hears on the steps of the interval of the playback, as often as frames come; JavaFX's first
+  timestamp is 0.046 s and its steps follow from there. A new interval counts at once, where JavaFX keeps the old one while
+  it plays, and the arrays have as many values as there are bands, where JavaFX keeps arrays of 128 values after a change to
+  64 bands.
 - **3D in FXML.** Shapes, `PhongMaterial`, the four lights, both cameras, `SubScene` (with its arguments `root`, `width`,
   `height`, `depthBuffer` and `antiAliasing`), `Point3D` and the axes of `Rotate` are known to FXML, as are the z values, the axis of
   rotation and the depth test of nodes and the camera of a scene (`Fxml.ThreeDimensionalTypes`). Not known: `TriangleMesh`, whose

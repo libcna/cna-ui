@@ -2,7 +2,9 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
+#include "CNAUI/scene/media/AudioSpectrumListener.hpp"
 #include "CNAUI/scene/media/Media.hpp"
 #include "CNAUI/util/Subscription.hpp"
 
@@ -43,6 +45,16 @@ namespace cnaui::scene::media
         CNAUI_PROPERTY(int, CycleCount, cycleCount)
         /// Whether it plays as soon as it is ready.
         CNAUI_BOOL_PROPERTY(AutoPlay, autoPlay)
+        /// Hears the spectrum of what is played, while it plays; none by default. The spectrum is that of all that the
+        /// platform plays, after the volume, as JavaFX's is after the volume.
+        CNAUI_PROPERTY(media::AudioSpectrumListener, AudioSpectrumListener, audioSpectrumListener)
+        /// The number of bands of the spectrum, from 0 to half the rate of the samples; 128 by default. Any value is kept;
+        /// at least 2 are used.
+        CNAUI_PROPERTY(int, AudioSpectrumNumBands, audioSpectrumNumBands)
+        /// Seconds between two spectra; 0.1 by default.
+        CNAUI_PROPERTY(double, AudioSpectrumInterval, audioSpectrumInterval)
+        /// The magnitude in decibels below which a band is given this value; -60 by default.
+        CNAUI_PROPERTY(int, AudioSpectrumThreshold, audioSpectrumThreshold)
         CNAUI_PROPERTY(std::function<void()>, OnReady, onReady)
         CNAUI_PROPERTY(std::function<void()>, OnPlaying, onPlaying)
         CNAUI_PROPERTY(std::function<void()>, OnPaused, onPaused)
@@ -68,6 +80,7 @@ namespace cnaui::scene::media
         void set(Status status, const css::OwnedProperty<std::function<void()>>& handler);
         void start();
         void frame();
+        void spectrum(double seconds);
         void released();
         [[nodiscard]] bool owns() const;
 
@@ -78,6 +91,9 @@ namespace cnaui::scene::media
         bool wanted_ = false; ///< play() before the player was ready
         bool sounding_ = false; ///< the output is playing or pausing this media
         bool ended_ = false;
+        bool listening_ = false; ///< the output keeps what it plays, for the spectrum
+        double lastSpectrum_ = 0; ///< the playback time of the last spectrum
+        std::vector<float> magnitudes_, phases_;
         css::StoredProperty<Status> status_{this, "status", Status::UNKNOWN};
         css::StoredProperty<std::shared_ptr<MediaException>> error_{this, "error", nullptr};
         css::StoredProperty<util::Duration> currentTime_{this, "currentTime", util::Duration::ZERO};
@@ -88,6 +104,10 @@ namespace cnaui::scene::media
         css::OwnedProperty<bool> mute_;
         css::OwnedProperty<int> cycleCount_;
         css::OwnedProperty<bool> autoPlay_{this, "autoPlay", false};
+        css::OwnedProperty<media::AudioSpectrumListener> audioSpectrumListener_{this, "audioSpectrumListener", nullptr};
+        css::OwnedProperty<int> audioSpectrumNumBands_{this, "audioSpectrumNumBands", 128};
+        css::OwnedProperty<double> audioSpectrumInterval_{this, "audioSpectrumInterval", 0.1};
+        css::OwnedProperty<int> audioSpectrumThreshold_{this, "audioSpectrumThreshold", -60};
         css::OwnedProperty<std::function<void()>> onReady_{this, "onReady", nullptr}, onPlaying_{this, "onPlaying", nullptr}, onPaused_{this, "onPaused", nullptr},
             onStopped_{this, "onStopped", nullptr}, onEndOfMedia_{this, "onEndOfMedia", nullptr}, onRepeat_{this, "onRepeat", nullptr}, onHalted_{this, "onHalted", nullptr},
             onError_{this, "onError", nullptr};
