@@ -111,6 +111,7 @@ namespace cnaui::detail
         batches.clear();
         views.clear();
         meshes.clear();
+        pictures.clear();
     }
 
     DrawBatch& DrawList::batchFor(const TexturePtr& texture, std::size_t vertexCount, DrawMode mode)

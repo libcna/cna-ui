@@ -34,6 +34,13 @@ and 30 after a second without a change. What remains at rest, about 1 % of a cor
 every frame polls SDL and takes and returns the OpenGL context, also when nothing is drawn. CNA's public API has no way to wait for an
 event.
 
+## CNA inside the user interface
+
+A `cna::CnaView` is a region that the application draws with CNA: `setOnRender()` gets the graphics device, with a render target of the
+size of the region bound, and draws whatever it likes. The picture is kept until `requestRender()`. The device is to be used only in that
+function. Works in the primary window of a standalone application and in a `UiComponent`; elsewhere the area is grey. See
+[decision 21](../decisions/0021-cna-view.md).
+
 ## Gaps in CNA and what they mean
 
 | Gap | Consequence | What would help |

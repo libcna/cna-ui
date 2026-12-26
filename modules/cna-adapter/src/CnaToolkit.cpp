@@ -182,8 +182,10 @@ namespace cnaui::cna
                     renderer_ = std::make_unique<CnaRenderer>(device);
                     host_.setMeshesLitByRenderer(renderer_->lightsMeshes()); // decision 19
                 }
-                renderer_->draw(host_.frame());
-                drawnFrame_ = host_.frameNumber();
+                const detail::DrawList& picture = host_.frame();
+                const std::uint64_t number = host_.frameNumber(); // a CnaView may ask for the next one while it draws
+                renderer_->draw(picture);
+                drawnFrame_ = number;
                 Game::Draw(time);
             }
             void UnloadContent() override { renderer_.reset(); }

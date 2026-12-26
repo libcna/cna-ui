@@ -13,6 +13,8 @@ batches with `BasicEffect` and `DrawUserIndexedPrimitives`. It knows nothing abo
   painted into a layer. The processor draws the layer into memory, applies the effect and hands the picture to the renderer as a texture.
   A layer whose content stays the same is kept, so fading or moving a complicated group costs nothing per frame. See
   [decision 13](../decisions/0013-layers-by-the-processor.md).
+- **Pictures of the application.** A `cna::CnaView` is one quad in the list that names a picture; the renderer has the application draw the
+  picture into a target first, if it is out of date. See [decision 21](../decisions/0021-cna-view.md).
 
 ## Limits
 

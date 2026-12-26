@@ -234,6 +234,8 @@ namespace cnaui::detail
         [[nodiscard]] stage::Window* mainWindow() const { return main_; }
         [[nodiscard]] const std::vector<stage::Window*>& layers() const { return layers_; }
         void requestFrame() { dirty_ = true; }
+        /// The picture of the user interface stays, but a DevicePicture in it has changed: it is drawn once more.
+        void requestRedraw() { ++frameNumber_; }
         /// The main window has another place: the other windows of the host go with it, and so does the
         /// native window.
         void mainMoved();

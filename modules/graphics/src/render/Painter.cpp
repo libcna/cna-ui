@@ -1099,6 +1099,18 @@ namespace cnaui::detail
         state_.mode.smooth = before;
     }
 
+    void Painter::drawPicture(std::shared_ptr<DevicePicture> picture, const Bounds& target)
+    {
+        if (!picture || target.isEmpty() || isHidden(target))
+            return;
+        static const auto placeholder = std::make_shared<TextureSource>(1, 1, std::vector<Pixel>{packPixel(192, 192, 192, 255)});
+        const DrawMode before = state_.mode;
+        state_.mode.picture = static_cast<std::int32_t>(target_.pictures.size());
+        target_.pictures.push_back(std::move(picture));
+        drawImage(placeholder, Bounds(0, 0, 1, 1), target);
+        state_.mode = before;
+    }
+
     void Painter::drawGlyph(const std::shared_ptr<FontFace>& face, std::uint32_t glyph, double size, double x, double baseline, const Paint& paint, const Bounds& paintBounds)
     {
         const double scale = deviceScale(), pixelSize = size * scale;

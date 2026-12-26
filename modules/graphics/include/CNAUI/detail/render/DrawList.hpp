@@ -55,6 +55,17 @@ namespace cnaui::detail
     };
     using TexturePtr = std::shared_ptr<const TextureSource>;
 
+    /// A picture that something other than CNAUI draws with the graphics device, as cnaui::cna::CnaView does. Only the
+    /// backend knows what is behind it; whoever has no graphics device shows the texture of the batch instead.
+    class DevicePicture
+    {
+    public:
+        DevicePicture() = default;
+        virtual ~DevicePicture() = default;
+        DevicePicture(const DevicePicture&) = delete;
+        DevicePicture& operator=(const DevicePicture&) = delete;
+    };
+
     struct Vertex
     {
         float x, y; ///< device pixels; (0, 0) is the top left corner of the target
@@ -111,6 +122,7 @@ namespace cnaui::detail
         bool depthTest = false; ///< hidden by what is nearer in the depth buffer, and hides what is farther
         bool lines = false;     ///< in a view: lines a pixel wide, two indices each, instead of triangles
         std::int32_t mesh = -1; ///< a MeshDraw of the list, lit by the renderer; the batch has no vertices then
+        std::int32_t picture = -1; ///< a DevicePicture of the list, which takes the place of the texture
         friend bool operator==(const DrawMode&, const DrawMode&) = default;
     };
 
@@ -166,6 +178,7 @@ namespace cnaui::detail
         std::vector<DrawBatch> batches;
         std::vector<View3D> views;
         std::vector<MeshDraw> meshes;
+        std::vector<std::shared_ptr<DevicePicture>> pictures;
         /// Set by a renderer that lights meshes itself: shapes in space then become MeshDraws instead of lit triangles.
         /// clear() keeps it.
         bool litMeshes = false;
