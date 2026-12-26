@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "CNAUI/beans/Observable.hpp"
+#include "CNAUI/detail/ValueText.hpp"
 
 namespace cnaui::collections
 {
@@ -48,6 +49,8 @@ namespace cnaui::collections
             return it == items_.end() ? nullptr : &it->second;
         }
         [[nodiscard]] auto begin() const { return items_.begin(); }
+        /// The entries as Java writes a map: "{a=1, b=2}", in the order of the keys.
+        [[nodiscard]] std::string toString() const { return detail::rangeText(*this); }
         [[nodiscard]] auto end() const { return items_.end(); }
 
         /// Stores a value and returns the previous one. Storing an equal value reports nothing.

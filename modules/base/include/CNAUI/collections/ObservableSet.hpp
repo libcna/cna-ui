@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "CNAUI/beans/Observable.hpp"
+#include "CNAUI/detail/ValueText.hpp"
 
 namespace cnaui::collections
 {
@@ -44,6 +45,8 @@ namespace cnaui::collections
         [[nodiscard]] bool isEmpty() const { return items_.empty(); }
         [[nodiscard]] bool contains(const T& item) const { return items_.contains(item); }
         [[nodiscard]] auto begin() const { return items_.begin(); }
+        /// The elements as Java writes a set: "[1, 2, 3]", in their order here.
+        [[nodiscard]] std::string toString() const { return detail::rangeText(*this); }
         [[nodiscard]] auto end() const { return items_.end(); }
 
         bool add(const T& item)

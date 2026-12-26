@@ -13,6 +13,7 @@
 
 #include "CNAUI/beans/Observable.hpp"
 #include "CNAUI/collections/ListChangeListener.hpp"
+#include "CNAUI/detail/ValueText.hpp"
 
 namespace cnaui::collections
 {
@@ -47,6 +48,8 @@ namespace cnaui::collections
         [[nodiscard]] const_iterator begin() const { return items_.begin(); }
         [[nodiscard]] const_iterator end() const { return items_.end(); }
         [[nodiscard]] const std::vector<T>& asVector() const { return items_; }
+        /// The elements as Java writes a list: "[1, 2, 3]".
+        [[nodiscard]] std::string toString() const { return detail::rangeText(*this); }
 
         /// Index of the first equal element, or -1. Elements are compared as Java's equals() does (NaN is found).
         [[nodiscard]] int indexOf(const T& item) const

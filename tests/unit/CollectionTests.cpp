@@ -596,3 +596,22 @@ TEST(ObservableSets, AllAtOnceLikeJava)
     EXPECT_EQ(set->size(), 1);
     EXPECT_TRUE(set->contains("four"));
 }
+
+// toString() of observable collections writes what Java writes for a list, a set and a map, as Ensemble8's ObservableList
+// sample shows it: "[1, 2, 3]", numbers with a decimal point as Java writes them, "{a=1, b=2}".
+TEST(CollectionText, ObservableCollectionsAreWrittenAsJavaWritesThem)
+{
+    using cnaui::collections::FXCollections;
+    EXPECT_EQ(FXCollections::observableArrayList<int>(1, 2, 3)->toString(), "[1, 2, 3]");
+    EXPECT_EQ(FXCollections::observableArrayList<int>()->toString(), "[]");
+    EXPECT_EQ(FXCollections::observableArrayList<std::string>("a", "b c")->toString(), "[a, b c]");
+    EXPECT_EQ(FXCollections::observableArrayList<double>(1.0, 2.5)->toString(), "[1.0, 2.5]");
+    ObservableSet<int> set;
+    set.add(2);
+    set.add(1);
+    EXPECT_EQ(set.toString(), "[1, 2]");
+    ObservableMap<std::string, int> map;
+    map.put("b", 2);
+    map.put("a", 1);
+    EXPECT_EQ(map.toString(), "{a=1, b=2}");
+}
