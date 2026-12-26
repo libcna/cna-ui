@@ -1,0 +1,11 @@
+Font[name=DejaVu Sans, family=DejaVu Sans, style=Book, size=13.0]
+label empty: 0.0x16.0 min 0.0x16.0
+label A: 8.89306640625x16.0 min 8.89306640625x16.0
+label empty + 10: 10.0x10.0 min 10.0x15.1328125
+label A + 10: 22.89306640625x16.0 min 22.89306640625x16.0
+label empty + 0: 0.0x0.0 min 0.0x15.1328125
+label graphic only 10: 10.0x10.0 min 10.0x15.1328125
+button empty: 18.0x24.0 min 18.0x24.0
+button A: 26.89306640625x24.0 min 26.89306640625x24.0
+check empty: 18.0x17.5 min 18.0x17.5
+check A: 32.89306640625x17.5 min 32.89306640625x17.5

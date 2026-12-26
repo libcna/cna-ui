@@ -1055,3 +1055,22 @@ TEST_F(ChartTest, TheLegendSymbolOfAChartOfItsOwnIsBareLikeJavaFX)
     EXPECT_EQ(symbolOf(std::make_shared<ScatterChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>())),
               "chart-legend-item-symbol chart-symbol series0 default-color0 ");
 }
+
+// The size of the legend with one series, as in JavaFX (tools/javafx-probes/CustomLegendLab-fx.txt): 12 by 28 for a chart of its
+// own and a series without a name, 55 by 28 with the name "Prices", 22 by 28 for a line chart.
+TEST_F(ChartTest, TheLegendOfOneSeriesHasTheSizeOfJavaFX)
+{
+    const auto legendOf = [this](const std::shared_ptr<XYChart<double, double>>& chart, const std::string& name) {
+        auto series = std::make_shared<XYChart<double, double>::Series>();
+        series->setName(name);
+        series->getData().add(std::make_shared<XYChart<double, double>::Data>(1, 2));
+        chart->getData().add(series);
+        show(chart, 500, 400);
+        frame();
+        const auto legend = chart->lookup(".chart-legend");
+        return legend ? std::format("{}x{}", legend->getLayoutBounds().getWidth(), legend->getLayoutBounds().getHeight()) : std::string("none");
+    };
+    EXPECT_EQ(legendOf(std::make_shared<OwnChart>(), ""), "12x28");
+    EXPECT_EQ(legendOf(std::make_shared<OwnChart>(), "Prices"), "55x28");
+    EXPECT_EQ(legendOf(std::make_shared<LineChart<double, double>>(std::make_shared<NumberAxis>(), std::make_shared<NumberAxis>()), ""), "22x28");
+}

@@ -121,10 +121,12 @@ namespace cnaui::scene::chart
             const bool vertical = side == Side::LEFT || side == Side::RIGHT;
             items_->setOrientation(vertical ? geometry::Orientation::VERTICAL : geometry::Orientation::HORIZONTAL);
             double tileWidth = 0, tileHeight = 0;
+            // An item is as large as it prefers, bounded by its least and largest size as a pane bounds its children: a
+            // label without text keeps a line (CustomLegendLab, EmptyLabel2Lab).
             for (const auto& item : items_->getChildren())
             {
-                tileWidth = std::max(tileWidth, std::ceil(item->prefWidth(-1)));
-                tileHeight = std::max(tileHeight, std::ceil(item->prefHeight(-1)));
+                tileWidth = std::max(tileWidth, std::ceil(std::max(item->minWidth(-1), std::min(item->prefWidth(-1), item->maxWidth(-1)))));
+                tileHeight = std::max(tileHeight, std::ceil(std::max(item->minHeight(-1), std::min(item->prefHeight(-1), item->maxHeight(-1)))));
             }
             const int count = items_->getChildren().size();
             const double insetsWidth = items_->snappedLeftInset() + items_->snappedRightInset(), insetsHeight = items_->snappedTopInset() + items_->snappedBottomInset();

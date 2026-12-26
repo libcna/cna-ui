@@ -264,9 +264,10 @@ namespace cnaui::scene::control::skin
         const auto& l = getSkinnable();
         const auto text = displayedText();
         // As measured in JavaFX 21 (tools/javafx-probes/EmptyLabelLab.java), a label without text and graphic is still a
-        // line high, at least as at most.
+        // line high, at least as at most. With a graphic and no text it keeps the line, not rounded, as its least height,
+        // though it prefers the height of the graphic (EmptyLabel2Lab): a layout gives it the line, as to a legend item.
         const auto shown = shownGraphic();
-        double height = text.empty() && shown ? 0 : TextLayout::controlLine(l.getFont()).height;
+        double height = text.empty() && shown ? TextLayout::lineHeight(l.getFont()) : TextLayout::controlLine(l.getFont()).height;
         if (const auto& graphic = shown)
         {
             const double g = graphic->minHeight(-1);

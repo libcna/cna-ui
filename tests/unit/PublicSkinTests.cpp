@@ -1387,3 +1387,30 @@ TEST_F(PublicSkins, SelectorsOfJavaFXFindTheParts)
     // The buttons of a bar keep the size the bar gives them.
     EXPECT_GE(root->lookup(".button-bar > .container > .button")->getLayoutBounds().getWidth(), 70);
 }
+
+// JavaFX 21, tools/javafx-probes/EmptyLabel2Lab-fx.txt: a label with an empty text and a graphic prefers the size of the graphic
+// and keeps a line as its least height; a layout gives it the larger of the two, so a legend item is a line high.
+TEST_F(PublicSkins, EmptyLabelsWithAGraphicLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    const auto box = [](double size) {
+        auto r = std::make_shared<Region>();
+        r->setPrefSize(size, size);
+        r->setMinSize(size, size);
+        r->setMaxSize(size, size);
+        return r;
+    };
+    auto withTen = std::make_shared<Label>("", box(10)), textAndTen = std::make_shared<Label>("A", box(10)), withNothing = std::make_shared<Label>("", box(0)),
+         graphicOnly = std::make_shared<Label>("", box(10));
+    graphicOnly->setContentDisplay(ContentDisplay::GRAPHIC_ONLY);
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    for (const auto& c : std::vector<std::shared_ptr<Control>>{withTen, textAndTen, withNothing, graphicOnly})
+        root->getChildren().add(c);
+    show(root, 300, 400);
+    const auto m = [](const Region& r) { return std::format("{:.2f}x{:.2f} min {:.2f}x{:.2f}", r.prefWidth(-1), r.prefHeight(-1), r.minWidth(-1), r.minHeight(-1)); };
+    EXPECT_EQ(m(*withTen), "10.00x10.00 min 10.00x15.13");
+    EXPECT_EQ(m(*textAndTen), "22.89x16.00 min 22.89x16.00");
+    EXPECT_EQ(m(*withNothing), "0.00x0.00 min 0.00x15.13");
+    EXPECT_EQ(m(*graphicOnly), "10.00x10.00 min 10.00x15.13");
+}
