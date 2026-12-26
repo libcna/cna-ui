@@ -1,0 +1,10 @@
+boundsInLocal BoundingBox [minX:170.0, minY:40.0, minZ:0.0, width:120.0, height:70.0, depth:0.0, maxX:290.0, maxY:110.0, maxZ:0.0]
+boundsInParent BoundingBox [minX:170.0, minY:40.0, minZ:0.0, width:120.0, height:70.0, depth:0.0, maxX:290.0, maxY:110.0, maxZ:0.0]
+layoutBounds BoundingBox [minX:170.0, minY:30.0, minZ:0.0, width:120.0, height:120.0, depth:0.0, maxX:290.0, maxY:150.0, maxZ:0.0]
+pixel 230,90: 0xff6347ff
+pixel 289,80: 0xb28f89ff
+pixel 293,80: 0xffffffff
+pixel 296,108: 0xffffffff
+pixel 240,112: 0xffffffff
+pixel 240,115: 0xffffffff
+pixel 175,115: 0xffffffff

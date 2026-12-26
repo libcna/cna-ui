@@ -885,3 +885,24 @@ TEST_F(SceneRender, ARepeatingRadialGradientLikeJavaFX)
         EXPECT_NEAR(picture.blue(point.x, point.y), point.rgb & 255, 16) << point.x << "," << point.y;
     }
 }
+
+// JavaFX 21, tools/javafx-probes/ClipEffectLab-fx.txt: the effect of a node is drawn before its clip cuts it, so the shadow of a
+// clipped circle stays inside the clip.
+TEST_F(SceneRender, AClipCutsTheEffectLikeJavaFX)
+{
+    auto circle = std::make_shared<shape::Circle>(230, 90, 60, Color::TOMATO);
+    circle->setClip(std::make_shared<shape::Rectangle>(170, 40, 120, 70));
+    circle->setEffect(std::make_shared<effect::DropShadow>(10, 4, 4, Color::rgb(0, 0, 0, 0.5)));
+    auto pane = std::make_shared<layout::Pane>(circle);
+    pane->setStyle("-fx-background-color: white;");
+    const auto picture = show(pane, 400, 200);
+    EXPECT_EQ(circle->getBoundsInLocal(), cnaui::geometry::Bounds(170, 40, 120, 70));
+    for (const auto& [x, y] : {std::pair{293, 80}, std::pair{296, 108}, std::pair{240, 112}, std::pair{240, 115}, std::pair{175, 115}})
+    {
+        EXPECT_GT(picture.red(x, y), 245) << x << "," << y;
+        EXPECT_GT(picture.green(x, y), 245) << x << "," << y;
+        EXPECT_GT(picture.blue(x, y), 245) << x << "," << y;
+    }
+    EXPECT_GT(picture.red(230, 90), 245); // the circle itself, tomato
+    EXPECT_LT(picture.blue(230, 90), 90);
+}
