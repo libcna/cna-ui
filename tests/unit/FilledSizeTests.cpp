@@ -105,8 +105,6 @@ TEST_F(FilledSizesLikeJavaFX, ControlsThatHoldSomething)
         // The arrow of a row is as high as the row leaves it, 16; in JavaFX it reaches a pixel over it.
         {"TreeView of two", "TreeView of two                  pref  247.21 x  400.00  min    2.00 x    2.00  size  248.00 x  400.00 | .tree-cell 246.00x22.00 | .tree-disclosure-node 20.00x16.00 | "
                             ".tree-disclosure-node > .arrow 6.00x9.00"},
-        // The titles are 26 high and the bar has a line of 1 below them.
-        {"MenuBar of three", "MenuBar of three                 pref  155.00 x   27.00  min  115.00 x   27.00  size  155.00 x   27.00 | .menu-button 41.00x26.00 | .container 137.00x26.00"},
     };
     const auto put = [&](const char* name, std::shared_ptr<Control> control, std::vector<std::string> wanted = {}) {
         c.emplace_back(name, std::move(control));

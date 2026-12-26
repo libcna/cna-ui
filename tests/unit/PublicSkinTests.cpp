@@ -1871,3 +1871,27 @@ TEST_F(PublicSkins, TheBarOfAnUnknownProgressMovesLikeJavaFX)
     EXPECT_NEAR(std::get<1>(bar(all[3])), -60 + 260 * 0.0977, 3);
     EXPECT_EQ(std::get<2>(bar(all[3])), -1);
 }
+
+// JavaFX 21, tools/javafx-probes/MenuBarArrowLab-fx.txt: the title of a menu in a bar holds its label and after it an arrow
+// button as narrow as nothing, which makes the title 27 high.
+TEST_F(PublicSkins, TheTitlesOfAMenuBarLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto bar = std::make_shared<MenuBar>();
+    bar->getMenus().addAll(std::make_shared<Menu>("File"), std::make_shared<Menu>("Edit"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(bar), 300, 100);
+    const auto title = [&](int index) {
+        const auto& titles = bar->lookup(".container")->childNodes();
+        const auto& node = titles.at(static_cast<std::size_t>(index));
+        const auto box = [](const cnaui::scene::NodePtr& part) {
+            const auto* region = dynamic_cast<const cnaui::scene::layout::Region*>(part.get());
+            return std::format("{} {:.0f},{:.0f} {:.0f}x{:.0f}", part->getStyleClass().get(0), part->getLayoutX(), part->getLayoutY(), region->getWidth(), region->getHeight());
+        };
+        std::string text = box(node);
+        for (const auto& part : node->childNodes())
+            text += " | " + box(part);
+        return text;
+    };
+    EXPECT_EQ(title(0), "menu-button 0,0 41x27 | label 9,4 23x19 | arrow-button 32,4 0x19");
+    EXPECT_EQ(title(1), "menu-button 43,0 44x27 | label 9,4 26x19 | arrow-button 35,4 0x19");
+}

@@ -12,7 +12,6 @@ const std::map<std::string, std::string>& cnaui::test::StyledLikeJavaFX::knownSt
         {"* tickLabelFill", "0x313e4bff"},
         // The padding is at the control where JavaFX has it at a part inside, or the other way round.
         {"DateCell padding", "Insets [top=4.3, right=7.6, bottom=4.3, left=7.6]"},
-        {"MenuBar padding", "Insets [top=0.0, right=8.7, bottom=1.0, left=8.7]"},
         {"TextArea padding", "Insets [top=1.0, right=1.0, bottom=1.0, left=1.0]"},
         // A date cell is in the middle as in a date picker.
         {"DateCell alignment", "CENTER"},

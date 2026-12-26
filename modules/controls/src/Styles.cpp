@@ -186,9 +186,9 @@ namespace cnaui::scene::control
 .menu-item > .accelerator-text { -fx-opacity: 0.65; }
 .separator-menu-item { -fx-padding: 0; }
 
-.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 1 0.667em; -fx-spacing: 2; }
+.menu-bar { -fx-background-color: -fx-box-border, derive(-fx-base, 20%); -fx-background-insets: 0, 0 0 1 0; -fx-padding: 0 0.667em 0 0.667em; -fx-spacing: 2; }
 .menu-bar > .container > .menu-button {
-    -fx-padding: 0.385em 0.667em 0.385em 0.667em; -fx-background: derive(-fx-base, 20%);
+    -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-background: derive(-fx-base, 20%);
     -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0;
 }
 .menu-bar > .container > .menu-button:hover { -fx-background-color: derive(-fx-base, -6%); }
@@ -214,6 +214,9 @@ namespace cnaui::scene::control
 .menu-button { -fx-alignment: center; }
 .menu-button > .label, .split-menu-button > .label { -fx-padding: 0.333333em 0.666667em 0.333333em 0.666667em; -fx-text-fill: -fx-text-base-color; }
 .menu-bar > .container > .menu-button > .label { -fx-padding: 0; -fx-text-fill: -fx-text-background-color; }
+/* as in JavaFX 21 (MenuBarArrowLab): an arrow button as narrow as nothing, which makes the title 27 high */
+.menu-bar > .container > .menu-button > .arrow-button { -fx-padding: 0.5em 0 0.5em 0; }
+.menu-bar > .container > .menu-button > .arrow-button > .arrow { -fx-padding: 0.166667em 0 0.25em 0; -fx-background-color: transparent; }
 .menu-button:hover, .split-menu-button:hover { -fx-color: -fx-hover-base; }
 .menu-button:armed, .menu-button:showing, .split-menu-button:armed { -fx-color: -fx-pressed-base; }
 .menu-button:focused, .split-menu-button:focused { -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -fx-color; -fx-background-insets: -2, 0, 1; }

@@ -621,9 +621,11 @@ namespace cnaui::scene::control
             {
                 void layoutChildren() override {}
             };
-            struct Title final : layout::StackPane
+            /// As in JavaFX 21 (tools/javafx-probes/MenuBarArrowLab): the label and after it an arrow button, which style
+            /// sheets make as narrow as nothing.
+            struct Title final : layout::Region
             {
-                explicit Title(const MenuPtr& forMenu) : menu(forMenu), label(std::make_shared<Label>())
+                explicit Title(const MenuPtr& forMenu) : menu(forMenu), label(std::make_shared<Label>()), arrow(std::make_shared<layout::StackPane>())
                 {
                     // As in JavaFX, the title of a menu in a bar is a menu-button with the classes of its menu.
                     auto classes = menu->getStyleClass().asVector();
@@ -636,13 +638,38 @@ namespace cnaui::scene::control
                     label->setGraphic(menu->getGraphic());
                     label->setMouseTransparent(true);
                     disableProperty().bind(menu->disableProperty());
-                    getChildren().add(label);
+                    auto mark = std::make_shared<layout::StackPane>();
+                    mark->getStyleClass().setAll("arrow");
+                    arrow->getStyleClass().setAll("arrow-button");
+                    arrow->getChildren().add(mark);
+                    arrow->setMouseTransparent(true);
+                    getChildren().setAll(label, arrow);
                 }
                 void mnemonicFired() override { opened(); }
                 std::function<void()> opened;
                 std::shared_ptr<input::Mnemonic> mnemonic;
                 MenuPtr menu;
                 std::shared_ptr<Label> label;
+                std::shared_ptr<layout::StackPane> arrow;
+
+            protected:
+                [[nodiscard]] double computePrefWidth(double) const override
+                {
+                    return snappedLeftInset() + label->prefWidth(-1) + arrow->prefWidth(-1) + snappedRightInset();
+                }
+                [[nodiscard]] double computePrefHeight(double) const override
+                {
+                    return snappedTopInset() + std::max(label->prefHeight(-1), arrow->prefHeight(-1)) + snappedBottomInset();
+                }
+                [[nodiscard]] double computeMinWidth(double) const override { return snappedLeftInset() + label->minWidth(-1) + arrow->minWidth(-1) + snappedRightInset(); }
+                [[nodiscard]] double computeMinHeight(double width) const override { return computePrefHeight(width); }
+                void layoutChildren() override
+                {
+                    const double x = snappedLeftInset(), y = snappedTopInset(), h = getHeight() - y - snappedBottomInset();
+                    const double aw = snapSize(arrow->prefWidth(-1)), lw = std::max(0.0, getWidth() - x - snappedRightInset() - aw);
+                    label->resizeRelocate(x, y, lw, h);
+                    arrow->resizeRelocate(x + lw, y, aw, h);
+                }
             };
 
         public:

@@ -1,0 +1,12 @@
+MenuBar menu-bar 0.00,0.00 300.00x27.00 padding Insets [top=0.0, right=8.7, bottom=0.0, left=8.7] pref 105.00x27.00
+  HBox container 9.00,0.00 282.00x27.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] pref 87.00x27.00
+    MenuBarButton menu-button menu 0.00,0.00 41.00x27.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] pref 40.70x27.00 text 'File'
+      MenuLabeledImpl label 9.00,4.00 23.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] pref 22.70x16.00 text 'File'
+        LabeledText text 0.00,2.00 22.70x16.00
+      StackPane arrow-button 32.00,4.00 0.00x19.00 padding Insets [top=6.5, right=0.0, bottom=6.5, left=0.0] pref 0.00x19.00
+        StackPane arrow 0.00,7.00 0.00x7.00 padding Insets [top=2.2, right=0.0, bottom=3.3, left=0.0] pref 0.00x5.50
+    MenuBarButton menu-button menu 43.00,0.00 44.00x27.00 padding Insets [top=4.3, right=8.7, bottom=4.3, left=8.7] pref 43.17x27.00 text 'Edit'
+      MenuLabeledImpl label 9.00,4.00 26.00x19.00 padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] pref 25.17x16.00 text 'Edit'
+        LabeledText text 0.00,2.00 25.17x16.00
+      StackPane arrow-button 35.00,4.00 0.00x19.00 padding Insets [top=6.5, right=0.0, bottom=6.5, left=0.0] pref 0.00x19.00
+        StackPane arrow 0.00,7.00 0.00x7.00 padding Insets [top=2.2, right=0.0, bottom=3.3, left=0.0] pref 0.00x5.50
