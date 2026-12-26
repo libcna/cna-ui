@@ -2023,3 +2023,33 @@ TEST_F(PublicSkins, TheOverrunStylesCutTheTextLikeJavaFX)
         EXPECT_EQ(text->getText(), expected[i]) << "style " << i / 3 + 1 << " width " << widths[i % 3];
     }
 }
+
+// JavaFX 21, tools/javafx-probes/CssHexTitledLab-fx.txt: the content of a TitledPane has no padding and a border of 1 at the right,
+// the bottom and the left; a label in it keeps its size and stands in the middle (98 in a pane 300 wide, 108,55 in a content of
+// 300 by 126). Seen on the page TitledPane of samples/, where CNAUI put it at the top left.
+TEST_F(PublicSkins, TheContentOfATitledPaneLikeJavaFX)
+{
+    auto inside = std::make_shared<cnaui::scene::control::Label>("collapsible false");
+    auto pane = std::make_shared<cnaui::scene::control::TitledPane>("Title", inside);
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(pane);
+    root->setStyle("-fx-font-family: 'DejaVu Sans'; -fx-font-size: 13px;");
+    show(root, 300, 300);
+    const auto* content = dynamic_cast<const cnaui::scene::layout::Region*>(pane->lookup(".content").get());
+    ASSERT_NE(content, nullptr);
+    EXPECT_EQ(content->getPadding(), cnaui::geometry::Insets(0));
+    EXPECT_EQ(content->getInsets(), cnaui::geometry::Insets(0, 1, 1, 1));
+    EXPECT_EQ(inside->getLayoutX(), 98);
+    EXPECT_EQ(inside->getLayoutY(), 0);
+    // in a pane higher than its content, the content stands in the middle both ways
+    auto tall = std::make_shared<cnaui::scene::control::Label>("in a tall pane");
+    auto high = std::make_shared<cnaui::scene::control::TitledPane>("High", tall);
+    high->setPrefHeight(150);
+    root->getChildren().add(high);
+    frame();
+    const auto* highContent = dynamic_cast<const cnaui::scene::layout::Region*>(high->lookup(".content").get());
+    ASSERT_NE(highContent, nullptr);
+    EXPECT_EQ(highContent->getWidth(), 300);
+    EXPECT_EQ(highContent->getHeight(), 126);
+    EXPECT_EQ(tall->getLayoutX(), 108);
+    EXPECT_EQ(tall->getLayoutY(), 55);
+}

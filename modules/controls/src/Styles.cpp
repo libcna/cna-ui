@@ -242,7 +242,9 @@ namespace cnaui::scene::control
 .titled-pane:focused > .title { -fx-background-color: -fx-focus-color, -fx-color; }
 .titled-pane > .title > .arrow-button { -fx-padding: 0 0.583em 0 0; }
 .titled-pane > .title > .arrow-button > .arrow { -fx-shape: "M0,0 L8,0 L4,4 z"; -fx-padding: 0.25em 0.3125em 0.25em 0.3125em; }
-.titled-pane > .content { -fx-background-color: -fx-box-border, -fx-background; -fx-background-insets: 0, 0 1 1 1; -fx-padding: 0 1 1 1; -fx-alignment: top-left; }
+/* As measured in JavaFX 21 (tools/javafx-probes/CssHexTitledLab): no padding, a border of 1 at the right, the bottom and the left,
+   the content in the middle. */
+.titled-pane > .content { -fx-background-color: -fx-background; -fx-border-color: -fx-box-border; -fx-border-width: 0 1 1 1; -fx-padding: 0; }
 /* A layout pane that is the content gets room around its children, as seen in JavaFX; other contents do not. */
 .titled-pane > .content > AnchorPane, .titled-pane > .content > BorderPane, .titled-pane > .content > FlowPane,
 .titled-pane > .content > GridPane, .titled-pane > .content > HBox, .titled-pane > .content > Pane,

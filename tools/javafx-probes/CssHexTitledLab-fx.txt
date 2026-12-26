@@ -1,0 +1,7 @@
+Dec 26, 2026 3:31:47 PM javafx.css.CssParser term
+WARNING: CSS Error parsing '*{-fx-background-color: 0xe6e6faff;}: Unexpected token '0xe' at [1,24]
+Color.LAVENDER.toString() = 0xe6e6faff
+0x style background: none
+# style background: 0xe6e6faff
+content padding Insets [top=0.0, right=0.0, bottom=0.0, left=0.0] insets Insets [top=0.0, right=1.0, bottom=1.0, left=1.0] label at 98.0,0.0 in parent  content
+tall pane: content 300.0x126.0 label at 108.0,55.0 size 85.0x16.0 alignment of the content CENTER
