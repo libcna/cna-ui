@@ -939,13 +939,14 @@ namespace cnaui::detail
             sharedWidth_ = -2; // to be shared at this layout
     }
 
-    // As measured in JavaFX 21 (TablePrefWidthLab): the preferred widths of the visible columns and the insets, but at
-    // least as wide as a list, whatever the rows make of the columns.
+    // As measured in JavaFX 21 (TablePrefWidthLab, TablePrefWidth2Lab): the preferred widths of the visible columns, each
+    // bounded by its least and largest width, and the insets, but at least as wide as a list, whatever the rows make of
+    // the columns.
     double TableSkin::computePrefWidth(double, double, double right, double, double left) const
     {
         double columns = 0;
         for (const auto& column : getSkinnable().leaves())
-            columns += column->getPrefWidth();
+            columns += std::max(column->getMinWidth(), std::min(column->getPrefWidth(), column->getMaxWidth()));
         return std::max(cnaui::detail::LIST_WIDTH, left + columns + right);
     }
     double TableSkin::computePrefHeight(double, double, double, double, double) const { return 400; }

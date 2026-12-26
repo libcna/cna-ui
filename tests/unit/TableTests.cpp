@@ -2,6 +2,7 @@
 // The expected results were observed in JavaFX 21.
 #include "UiFixture.hpp"
 
+#include <array>
 #include <format>
 
 #include "CNAUI/beans/property/SimpleObjectProperty.hpp"
@@ -15,6 +16,7 @@
 #include "CNAUI/scene/control/cell/ComboBoxTableCell.hpp"
 #include "CNAUI/scene/control/cell/TextFieldTableCell.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
 
@@ -721,4 +723,32 @@ TEST_F(Tables, ItemsBoundToNullShowNone)
     EXPECT_TRUE(tableView->getItems().isEmpty());
     EXPECT_EQ(tableView->getSelectionModel()->getSelectedIndex(), -1);
     EXPECT_TRUE(choice->getItems().isEmpty());
+}
+
+// JavaFX 21 (tools/javafx-probes/TablePrefWidth2Lab-fx.txt): each column counts with its preferred width bounded by its least
+// and largest one, as Ensemble8's Task sample shows with a column at least 240 wide.
+TEST_F(Tables, PrefWidthOfBoundedColumnsLikeJavaFX)
+{
+    const auto makeTable = [](const std::vector<std::array<double, 3>>& spec) {
+        auto t = std::make_shared<TableView<std::string>>();
+        for (const auto& [pref, least, most] : spec)
+        {
+            auto column = std::make_shared<TableColumn<std::string, std::string>>("c");
+            if (pref >= 0)
+                column->setPrefWidth(pref);
+            if (least >= 0)
+                column->setMinWidth(least);
+            if (most >= 0)
+                column->setMaxWidth(most);
+            t->getColumns().add(column);
+        }
+        return t;
+    };
+    auto task = makeTable({{32, -1, -1}, {60, -1, -1}, {-1, 240, -1}}), narrow = makeTable({{100, -1, 20}, {60, -1, -1}}),
+         wide = makeTable({{300, -1, -1}, {300, -1, -1}, {300, -1, -1}});
+    show(std::make_shared<HBox>(task, narrow, wide), 1600, 600);
+    EXPECT_NEAR(task->prefWidth(-1), 334, 0.01);
+    EXPECT_NEAR(narrow->prefWidth(-1), 247.2135948, 0.01);
+    EXPECT_NEAR(wide->prefWidth(-1), 902, 0.01);
+    EXPECT_NEAR(task->getColumns().get(2)->getWidth(), 240, 0.01);
 }
