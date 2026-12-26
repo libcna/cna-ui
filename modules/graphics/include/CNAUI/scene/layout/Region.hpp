@@ -175,7 +175,7 @@ namespace cnaui::scene::layout
         css::StyleableProperty<bool> snapToPixel_;
         css::StyleableProperty<std::shared_ptr<shape::Shape>> shape_;
         css::StyleableProperty<bool> scaleShape_, centerShape_, cacheShape_;
-        css::OwnedProperty<std::optional<geometry::Insets>> opaqueInsets_{this, "opaqueInsets", std::nullopt};
+        css::StyleableProperty<std::optional<geometry::Insets>> opaqueInsets_{this, this, "opaqueInsets", "-fx-opaque-insets", std::nullopt}; ///< as in JavaFX 21 (OpaqueInsetsLab)
         std::unique_ptr<css::StoredProperty<geometry::Insets>> insets_; ///< made when asked for
         util::ScopedSubscription shapeWatch_;
         detail::Path2D outline_;

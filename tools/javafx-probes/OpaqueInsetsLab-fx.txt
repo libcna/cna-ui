@@ -1,0 +1,4 @@
+'' -> null
+'-fx-opaque-insets: 2;' -> Insets [top=2.0, right=2.0, bottom=2.0, left=2.0]
+'-fx-opaque-insets: 1 2 3 4;' -> Insets [top=1.0, right=2.0, bottom=3.0, left=4.0]
+'-fx-opaque-insets: 1em;' -> Insets [top=13.0, right=13.0, bottom=13.0, left=13.0]

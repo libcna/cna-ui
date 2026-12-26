@@ -176,3 +176,26 @@ TEST_F(CssProperties, LengthsLikeJavaFX)
     EXPECT_NEAR(arc->getArcWidth(), 4.3, 1e-9);
     EXPECT_NEAR(arc->getStrokeWidth(), 4.3, 1e-9);
 }
+
+// JavaFX 21, tools/javafx-probes/OpaqueInsetsLab-fx.txt: -fx-opaque-insets sets the opaque insets of a region, one to four sizes.
+TEST_F(CssProperties, OpaqueInsetsLikeJavaFX)
+{
+    const std::vector<std::string> styles{"", "-fx-opaque-insets: 2;", "-fx-opaque-insets: 1 2 3 4;", "-fx-opaque-insets: 1em;"};
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    root->setStyle("-fx-font-size: 13px;");
+    for (const auto& style : styles)
+    {
+        auto region = std::make_shared<cnaui::scene::layout::Region>();
+        region->setStyle(style);
+        root->getChildren().add(region);
+    }
+    show(root, 100, 100);
+    std::vector<std::string> got;
+    for (const auto& child : root->getChildren())
+    {
+        const auto& insets = static_cast<cnaui::scene::layout::Region&>(*child).getOpaqueInsets();
+        got.push_back(insets ? insets->toString() : "null");
+    }
+    EXPECT_EQ(got, (std::vector<std::string>{"null", "Insets [top=2.0, right=2.0, bottom=2.0, left=2.0]", "Insets [top=1.0, right=2.0, bottom=3.0, left=4.0]",
+                                              "Insets [top=13.0, right=13.0, bottom=13.0, left=13.0]"}));
+}

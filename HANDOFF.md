@@ -31,7 +31,7 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
   programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 648 of
   648. The unit suite ran clean under valgrind after the last change of focus handling.
 - The style sheet properties that JavaFX 21 keeps private in skins are read (Pagination, ColorPicker, ProgressIndicator,
-  ProgressBar, TabPane), held as private members of their controls; only `-fx-opaque-insets` is not.
+  ProgressBar, TabPane), held as private members of their controls.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 416 classes
   implemented, 179 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 7078 of 7643 members.
 - Ensemble8 in `cna-ui-samples` is ported but for what CNAUI has not (media, Swing, WebView and HTMLEditor) and the two audio
@@ -191,7 +191,7 @@ Tools worth knowing:
 | `echo shot \| tools/shot.sh pickers /some/prefix` | a picture of an example in a private X server |
 | `tools/run_in_window.sh` | several windows, a window manager, Wayland (its head comment lists the commands) |
 | `valgrind -q build/tests/cnaui_unit_tests --gtest_filter=...` | when a test aborts or the next one crashes |
-| `tools/check_headers.sh build` | compiles every public header alone (some minutes); after adding or changing headers |
+| `tools/check_headers.sh build [headers]` | compiles every public header alone (15 minutes), or only those named (seconds); the named ones after a change, all of them every few commits |
 
 Conventions of the code that are not obvious: properties are declared with `CNAUI_PROPERTY`,
 `CNAUI_BOOL_PROPERTY`, `CNAUI_READ_ONLY_PROPERTY`; styleable ones are `css::StyleableProperty<T>(owner, bean, name,
@@ -236,7 +236,8 @@ Behaviour and structure:
 - Style classes of parts that differ from JavaFX (`StructureLab.java`, the disabled test
   `PublicSkins.DISABLED_PrintStructure`): the text of a text input is a node `content`, not `text`; lists, trees and
   tables hold their cells without JavaFX's `virtual-flow > clipped-container > sheet`.
-- CSS properties that are not read yet: `-fx-opaque-insets`. The tab headers grow and shrink in 150 ms as in JavaFX; the
+- All CSS properties of JavaFX 21's nodes and skins are read but `-fx-skin`, `-fx-use-system-menu-bar` and the third
+  dimension (differences.md). The tab headers grow and shrink in 150 ms as in JavaFX; the
   easing of the growing is JavaFX's EASE_BOTH, which `TabAnimationLab` did not pin down to the frame.
 - A `Text` in a `TextFlow` keeps its place at the corner of the flow; JavaFX moves it to its first run
   (differences.md). Moving it needs the part of the flow to be drawn from that place.

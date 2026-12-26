@@ -336,6 +336,13 @@ namespace cnaui::css
         return color ? std::optional<Paint>(*color) : std::nullopt;
     }
 
+    std::optional<std::optional<geometry::Insets>> StyleConverter<std::optional<geometry::Insets>>::convert(const CssValue& value, const Units& units)
+    {
+        if (auto insets = StyleConverter<geometry::Insets>::convert(value, units))
+            return std::optional<geometry::Insets>(*insets);
+        return std::nullopt;
+    }
+
     std::optional<geometry::Insets> StyleConverter<geometry::Insets>::convert(const CssValue& value, const Units& units)
     {
         std::vector<double> n;

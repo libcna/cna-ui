@@ -107,6 +107,12 @@ namespace cnaui::css
         static std::optional<geometry::Insets> convert(const CssValue& value, const Units& units);
     };
     template <>
+    struct StyleConverter<std::optional<geometry::Insets>>
+    {
+        /// One to four sizes, as for insets: -fx-opaque-insets.
+        static std::optional<std::optional<geometry::Insets>> convert(const CssValue& value, const Units& units);
+    };
+    template <>
     struct StyleConverter<util::Duration>
     {
         static std::optional<util::Duration> convert(const CssValue& value, const Units&);
