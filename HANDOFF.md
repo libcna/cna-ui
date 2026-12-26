@@ -27,11 +27,13 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 669 of 669 tests pass (624 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 624 of
-  624. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 682 of 682 tests pass (636 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
+  programs; two more are disabled on purpose, they print tables for comparing by hand); `ctest --preset asan` 634 of
+  634. The unit suite ran clean under valgrind after the last change of focus handling.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 414 classes
-  implemented, 179 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 7049 of 7643 members.
+  implemented, 179 partially, 16 unsupported (Preloader and media), 189 left out on purpose; 7078 of 7643 members.
+- Ensemble8 in `cna-ui-samples` is ported but for what CNAUI has not (media, Swing, WebView and HTMLEditor) and the two audio
+  charts; each sample was compared with JavaFX 21 by pictures, and what they showed was fixed here.
 - The web: the examples build as pages with CNA's `WEBGL2` renderer (decision 20, `docs/development/building.md`) and were
   played in headless Chromium through `tools/run_in_browser.js`.
 - Compared with JavaFX by generated tests: 1313 getters of new objects, 2142 setter calls, 1407 styled values, the
