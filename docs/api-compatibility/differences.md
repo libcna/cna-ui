@@ -89,6 +89,10 @@ page describes what is different although the name is the same.
 - **No value.** Items of `ListView<T>`, `ComboBox<T>` and others are values, not references. Where JavaFX has `null` (no selected
   item, an empty cell, a combo box without value) CNAUI has a default constructed `T`, for example `""`. Where `T()` is an ordinary
   value too, such as the number 0, ask `getSelectedIndex()` or `isEmpty()`.
+- **`Bindings.select`** takes typed steps, member functions that give a property of the object before
+  (`Bindings::select(person, &Person::addressProperty, &Address::streetProperty)`), where JavaFX takes names and reflection.
+  It follows every link as JavaFX does (`SelectLab.java`); where a link holds nothing the value is the default of its type:
+  JavaFX gives null there, also for `selectString`, here an empty text.
 - **`select(int)`** always means an index. In a control with `int` items, `selectItem(value)` selects a value.
 - **Controls with a value** (`Spinner`, `Slider`, `ScrollBar`, `Pagination`, `ProgressBar`) do what those of JavaFX 21 do, step by step
   (`tests/unit/ValueControlTests.cpp`): limits that pass each other, values outside of them, steps and blocks, another number of

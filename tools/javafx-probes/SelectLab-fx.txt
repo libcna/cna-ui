@@ -1,0 +1,13 @@
+select Main | string 'Main' | double 7.0 | boolean true | invalidations 0
+-- street set to Side
+select Side | string 'Side' | double 7.0 | boolean true | invalidations 1
+-- address replaced
+select Other | string 'Other' | double 7.0 | boolean true | invalidations 2
+-- address null
+select null | string 'null' | double 0.0 | boolean false | invalidations 3
+-- person null
+select null | string 'null' | double 0.0 | boolean false | invalidations 4
+-- person back
+select Main | string 'Main' | double 7.0 | boolean true | invalidations 5
+-- old address changed (must not count)
+select Main | string 'Main' | double 7.0 | boolean true | invalidations 5

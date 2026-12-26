@@ -943,3 +943,60 @@ TEST(Property, ABindingOfOnesOwnBehavesLikeJavaFX)
         "bound property: <d> computed 4 invalidating 3 valid true StringBinding [value: <d>]"};
     EXPECT_EQ(log, javafx);
 }
+
+namespace
+{
+    struct SelectAddress
+    {
+        cnaui::beans::property::SimpleStringProperty street{"Main"};
+        cnaui::beans::property::SimpleDoubleProperty number{7};
+        cnaui::beans::property::SimpleBooleanProperty valid{true};
+        cnaui::beans::property::SimpleStringProperty& streetProperty() { return street; }
+        cnaui::beans::property::SimpleDoubleProperty& numberProperty() { return number; }
+        cnaui::beans::property::SimpleBooleanProperty& validProperty() { return valid; }
+    };
+    struct SelectPerson
+    {
+        cnaui::beans::property::SimpleObjectProperty<std::shared_ptr<SelectAddress>> address{std::make_shared<SelectAddress>()};
+        cnaui::beans::property::SimpleObjectProperty<std::shared_ptr<SelectAddress>>& addressProperty() { return address; }
+    };
+}
+
+// JavaFX 21, tools/javafx-probes/SelectLab-fx.txt: a select binding follows every link of a.b.c; where a link holds nothing it
+// has the default value (JavaFX: null, 0, false; selectString null, here an empty text); a link that left is no longer followed.
+TEST(Property, SelectFollowsAChainLikeJavaFX)
+{
+    using cnaui::beans::binding::Bindings;
+    cnaui::beans::property::SimpleObjectProperty<std::shared_ptr<SelectPerson>> person{std::make_shared<SelectPerson>()};
+    auto street = Bindings::select(person, &SelectPerson::addressProperty, &SelectAddress::streetProperty);
+    auto streetString = Bindings::selectString(person, &SelectPerson::addressProperty, &SelectAddress::streetProperty);
+    auto number = Bindings::selectDouble(person, &SelectPerson::addressProperty, &SelectAddress::numberProperty);
+    auto valid = Bindings::selectBoolean(person, &SelectPerson::addressProperty, &SelectAddress::validProperty);
+    static_assert(std::is_same_v<std::decay_t<decltype(street->get())>, std::string>);
+    int invalidations = 0;
+    auto counting = streetString->subscribe([&invalidations] { ++invalidations; });
+    const auto show = [&] {
+        return std::format("select {} | string '{}' | double {} | boolean {} | invalidations {}", street->get(), streetString->get(), number->get(), valid->get(), invalidations);
+    };
+    EXPECT_EQ(show(), "select Main | string 'Main' | double 7 | boolean true | invalidations 0");
+    person.get()->address.get()->street.set("Side");
+    EXPECT_EQ(show(), "select Side | string 'Side' | double 7 | boolean true | invalidations 1");
+    auto other = std::make_shared<SelectAddress>();
+    other->street.set("Other");
+    person.get()->address.set(other);
+    EXPECT_EQ(show(), "select Other | string 'Other' | double 7 | boolean true | invalidations 2");
+    person.get()->address.set(nullptr);
+    EXPECT_EQ(show(), "select  | string '' | double 0 | boolean false | invalidations 3");
+    person.set(nullptr);
+    EXPECT_EQ(show(), "select  | string '' | double 0 | boolean false | invalidations 4");
+    person.set(std::make_shared<SelectPerson>());
+    EXPECT_EQ(show(), "select Main | string 'Main' | double 7 | boolean true | invalidations 5");
+    other->street.set("Gone"); // no longer a link
+    EXPECT_EQ(show(), "select Main | string 'Main' | double 7 | boolean true | invalidations 5");
+    // from an object rather than an observable
+    auto fixed = std::make_shared<SelectPerson>();
+    auto fromObject = Bindings::select(fixed, &SelectPerson::addressProperty, &SelectAddress::streetProperty);
+    EXPECT_EQ(fromObject->get(), "Main");
+    fixed->address.get()->street.set("Elsewhere");
+    EXPECT_EQ(fromObject->get(), "Elsewhere");
+}

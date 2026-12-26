@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <concepts>
 #include <format>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -16,6 +17,81 @@
 #include "CNAUI/collections/ObservableList.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/collections/ObservableSet.hpp"
+
+namespace cnaui::beans::binding::detail
+{
+    /// The type of the value at the end of a chain of select steps.
+    template <typename Object, typename Step, typename... Rest>
+    struct SelectResult
+    {
+        using Link = std::remove_reference_t<std::invoke_result_t<const Step&, Object&>>;
+        using Held = std::decay_t<decltype(std::declval<Link&>().getValue())>;
+        using type = typename SelectResult<typename Held::element_type, Rest...>::type;
+    };
+    template <typename Object, typename Step>
+    struct SelectResult<Object, Step>
+    {
+        using Link = std::remove_reference_t<std::invoke_result_t<const Step&, Object&>>;
+        using type = std::decay_t<decltype(std::declval<Link&>().getValue())>;
+    };
+
+    /// What a select binding follows: the observables of the chain and the objects that hold them, which it keeps alive.
+    struct SelectChain
+    {
+        std::vector<Observable*> links;
+        std::vector<std::shared_ptr<const void>> objects;
+        template <typename O>
+        void follow(const O& observable)
+        {
+            // Listening does not change the observable's value, hence the const_cast.
+            links.push_back(const_cast<Observable*>(static_cast<const Observable*>(&observable))); // NOLINT(cppcoreguidelines-pro-type-const-cast)
+        }
+    };
+
+    /// Walks a chain from an object to the observable at its end; none where a link holds no object.
+    template <typename Object, typename Step, typename... Rest>
+    auto selectWalk(Object& object, SelectChain& chain, const Step& step, const Rest&... rest)
+    {
+        auto& link = std::invoke(step, object);
+        chain.follow(link);
+        if constexpr (sizeof...(Rest) == 0)
+            return &link;
+        else
+        {
+            using End = decltype(selectWalk(*link.getValue(), chain, rest...));
+            const auto next = link.getValue();
+            if (!next)
+                return End(nullptr);
+            chain.objects.push_back(next);
+            return selectWalk(*next, chain, rest...);
+        }
+    }
+
+    /// Follows the links of a chain as they are when it is computed.
+    template <typename T>
+    class SelectBinding final : public Binding<T>
+    {
+    public:
+        explicit SelectBinding(std::function<std::optional<T>(SelectChain&)> walk) : walk_(std::move(walk)) {}
+
+    protected:
+        [[nodiscard]] T computeValue() const override
+        {
+            SelectChain chain;
+            auto value = walk_(chain);
+            links_.clear();
+            for (auto* link : chain.links)
+                links_.emplace_back(link->subscribe([this] { const_cast<SelectBinding*>(this)->invalidate(); })); // NOLINT(cppcoreguidelines-pro-type-const-cast)
+            objects_ = std::move(chain.objects);
+            return value ? std::move(*value) : T();
+        }
+
+    private:
+        std::function<std::optional<T>(SelectChain&)> walk_;
+        mutable std::vector<util::ScopedSubscription> links_;
+        mutable std::vector<std::shared_ptr<const void>> objects_;
+    };
+}
 
 namespace cnaui::beans::binding
 {
@@ -50,6 +126,38 @@ namespace cnaui::beans::binding
         [[nodiscard]] static BindingPtr<bool> createBooleanBinding(F f, const D&... d) { return make<bool>(std::move(f), d...); }
         template <typename F, typename... D>
         [[nodiscard]] static BindingPtr<std::string> createStringBinding(F f, const D&... d) { return make<std::string>(std::move(f), d...); }
+        /// The value at the end of a chain of properties, a.b.c, as `Bindings.select` of JavaFX 21 gives it
+        /// (tools/javafx-probes/SelectLab): each step takes the object that the step before holds and gives a property of
+        /// it, `&Person::addressProperty`; the binding follows every link, and where one holds no object it has the
+        /// default value of its type, where JavaFX has null. JavaFX names the properties by strings and finds them by
+        /// reflection; here the steps are typed.
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static auto select(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps)
+        {
+            using T = typename detail::SelectResult<Root, Steps...>::type;
+            return selectAs<T>(root, std::move(steps)...);
+        }
+        /// The same from an object.
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static auto select(std::shared_ptr<Root> root, Steps... steps)
+        {
+            using T = typename detail::SelectResult<Root, Steps...>::type;
+            return selectFrom<T>(std::move(root), std::move(steps)...);
+        }
+        /// `select` for the types of JavaFX's selectBoolean, selectDouble, selectFloat, selectInteger, selectLong and
+        /// selectString: false, 0 or an empty text where a link holds no object (JavaFX's selectString gives null there).
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<bool> selectBoolean(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<bool>(root, std::move(steps)...); }
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<double> selectDouble(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<double>(root, std::move(steps)...); }
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<float> selectFloat(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<float>(root, std::move(steps)...); }
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<int> selectInteger(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<int>(root, std::move(steps)...); }
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<long long> selectLong(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<long long>(root, std::move(steps)...); }
+        template <typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<std::string> selectString(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps) { return selectAs<std::string>(root, std::move(steps)...); }
 
         /// Combines two values with a function.
         template <typename A, typename B, typename F>
@@ -434,6 +542,29 @@ namespace cnaui::beans::binding
         }
 
     private:
+        template <typename T, typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<T> selectAs(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps)
+        {
+            return std::make_shared<detail::SelectBinding<T>>([start = &root, steps...](detail::SelectChain& chain) -> std::optional<T> {
+                chain.follow(*start);
+                const auto object = start->getValue();
+                if (!object)
+                    return std::nullopt;
+                chain.objects.push_back(object);
+                const auto* end = detail::selectWalk(*object, chain, steps...);
+                return end != nullptr ? std::optional<T>(static_cast<T>(end->getValue())) : std::nullopt;
+            });
+        }
+        template <typename T, typename Root, typename... Steps>
+        [[nodiscard]] static BindingPtr<T> selectFrom(std::shared_ptr<Root> root, Steps... steps)
+        {
+            return std::make_shared<detail::SelectBinding<T>>([root = std::move(root), steps...](detail::SelectChain& chain) -> std::optional<T> {
+                if (!root)
+                    return std::nullopt;
+                const auto* end = detail::selectWalk(*root, chain, steps...);
+                return end != nullptr ? std::optional<T>(static_cast<T>(end->getValue())) : std::nullopt;
+            });
+        }
         template <typename F>
         static void once(bool& busy, F action)
         {

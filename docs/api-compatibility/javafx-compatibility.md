@@ -11,7 +11,7 @@ those are described in [differences.md](differences.md). “Implemented” here 
 | Partially implemented | 177 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 7096 of 7643 (92 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7103 of 7643 (92 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -70,7 +70,7 @@ Of the members of the classes that exist in CNAUI, 7096 of 7643 (92 %) exist by 
 | Class | Status | Details |
 |---|---|---|
 | Binding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
-| Bindings | Partially implemented | `and`, `not`, `or`: C++ keywords, therefore and_, or_ and not_; `booleanValueAt`, `doubleValueAt`, `floatValueAt`, `integerValueAt`, `longValueAt`, `stringValueAt`: valueAt works for all types; `select`, `selectBoolean`, `selectDouble`, `selectFloat`, `selectInteger`, `selectLong`, `selectString`: builds on Java reflection; use flatMap; `unbindContent`, `unbindContentBidirectional`: ends with the subscription that the binding function returns |
+| Bindings | Partially implemented | `and`, `not`, `or`: C++ keywords, therefore and_, or_ and not_; `booleanValueAt`, `doubleValueAt`, `floatValueAt`, `integerValueAt`, `longValueAt`, `stringValueAt`: valueAt works for all types; `unbindContent`, `unbindContentBidirectional`: ends with the subscription that the binding function returns |
 | BooleanBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |
 | BooleanExpression | Intentionally omitted | the methods are part of beans::value::ObservableValue |
 | DoubleBinding | Partially implemented | `getDependencies`: not subclassable; create bindings with Bindings::createXxxBinding |

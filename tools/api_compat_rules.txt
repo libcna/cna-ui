@@ -69,7 +69,6 @@ Intentionally omitted | scene\.Parent#updateBounds | bounds are computed when so
 Intentionally omitted | .*#(getClassCssMetaData|getCssMetaData|getControlCssMetaData) | not needed, properties register themselves
 Intentionally omitted | beans\.binding\..*Binding#.* | not subclassable; create bindings with Bindings::createXxxBinding
 Intentionally omitted | beans\.binding\.Bindings#(and|or|not) | C++ keywords, therefore and_, or_ and not_
-Intentionally omitted | beans\.binding\.Bindings#select.* | builds on Java reflection; use flatMap
 Intentionally omitted | beans\.binding\.Bindings#(boolean|double|float|integer|long|string)ValueAt | valueAt works for all types
 Intentionally omitted | beans\.property\..*#(asObject|(readOnly)?(boolean|double|float|integer|long)Property) | C++ has no boxed types
 Intentionally omitted | util\.Subscription#and | C++ keyword, therefore and_
