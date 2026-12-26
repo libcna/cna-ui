@@ -203,6 +203,7 @@ TEST(PlatformTest, Features)
     using cnaui::application::ConditionalFeature;
     EXPECT_TRUE(Platform::isSupported(ConditionalFeature::FXML));
     EXPECT_FALSE(Platform::isSupported(ConditionalFeature::WEB));
+    EXPECT_TRUE(Platform::isSupported(ConditionalFeature::MEDIA)); // the package is there, as JavaFX's javadoc defines MEDIA
     EXPECT_FALSE(Platform::canStartNestedEventLoop());
     EXPECT_FALSE(Platform::isKeyLocked(cnaui::scene::input::KeyCode::CAPS).has_value());
     EXPECT_THROW((void)Platform::isKeyLocked(cnaui::scene::input::KeyCode::A), std::invalid_argument);

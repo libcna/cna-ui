@@ -67,7 +67,8 @@ namespace cnaui::application
         case ConditionalFeature::SHAPE_CLIP:
         case ConditionalFeature::INPUT_METHOD:
         case ConditionalFeature::INPUT_POINTER:
-        case ConditionalFeature::SCENE3D: return true; // drawn by CNA's graphics device and on the processor (decision 18)
+        case ConditionalFeature::SCENE3D: // drawn by CNA's graphics device and on the processor (decision 18)
+        case ConditionalFeature::MEDIA: return true; // javafx.scene.media is there: sound played by CNA, no video (decision 12)
         default: return false;
         }
     }
