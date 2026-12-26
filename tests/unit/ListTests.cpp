@@ -676,3 +676,38 @@ down 9.5: One at 0.0000,0.0000 size 398.0000x15.0000 pref 31.3433x15.0000 Two at
 across 9.5: One at 0.0000,0.0000 size 31.3433x118.0000 pref 31.3433x15.0000 Two at 31.0000,0.0000 size 31.3850x118.0000 pref 31.3850x15.0000 Three at 63.0000,0.0000 size 39.4192x118.0000 pref 39.4192x15.0000 Four at 102.0000,0.0000 size 33.2034x118.0000 pref 33.2034x15.0000
 )fx");
 }
+
+namespace
+{
+    using Name = std::shared_ptr<cnaui::beans::property::SimpleStringProperty>;
+    int nameUpdates = 0;
+    class NameCell : public ListCell<Name>
+    {
+    protected:
+        void updateItem(const Name& item, bool empty) override
+        {
+            ListCell::updateItem(item, empty);
+            ++nameUpdates;
+            setText(empty || !item ? "" : item->get());
+        }
+    };
+}
+
+// JavaFX 21, tools/javafx-probes/ExtractorCellLab-fx.txt: the cell of an item that changes inside, as a list with an extractor tells,
+// shows it again at once; updateItem runs once for it, though the item is the same object.
+TEST_F(Lists, ACellShowsAnUpdatedItemLikeJavaFX)
+{
+    auto people = FXCollections::observableArrayList<Name>([](const Name& name) { return std::vector<cnaui::beans::Observable*>{name.get()}; });
+    for (const char* name : {"Ada", "Grace", "Linus"})
+        people->add(std::make_shared<cnaui::beans::property::SimpleStringProperty>(name));
+    auto view = std::make_shared<ListView<Name>>(people);
+    view->setCellFactory([](ListView<Name>&) { return std::make_shared<NameCell>(); });
+    show(std::make_shared<VBox>(view));
+    frame();
+    const int before = nameUpdates;
+    people->get(1)->set("Barbara");
+    frame();
+    EXPECT_EQ(cell(*view, 1)->getText(), "Barbara");
+    EXPECT_EQ(nameUpdates - before, 1);
+    EXPECT_EQ(cell(*view, 0)->getText(), "Ada");
+}

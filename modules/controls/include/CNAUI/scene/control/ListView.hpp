@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <algorithm>
+
 #include "CNAUI/scene/control/ScrollToEvent.hpp"
 #include "CNAUI/collections/FXCollections.hpp"
 #include "CNAUI/detail/ListModels.hpp"
@@ -185,6 +187,22 @@ namespace cnaui::scene::control
         {
             size_ = getItems().size();
             changes_ = getItems().addListener([this](typename collections::ObservableList<T>::Change& change) {
+                // Updates of items that a list hears through its extractor; their cells show them again.
+                std::vector<std::pair<int, int>> updated;
+                bool other = false;
+                while (change.next())
+                    if (change.wasUpdated())
+                        updated.emplace_back(change.getFrom(), change.getTo());
+                    else
+                        other = true;
+                change.reset();
+                if (!other)
+                {
+                    // Nothing moved: no other cell is touched, as in JavaFX.
+                    if (auto* skin = listSkin())
+                        skin->itemsUpdated(updated);
+                    return;
+                }
                 const auto shift = detail::IndexShift::of(change, std::exchange(size_, getItems().size()));
                 if (getEditingIndex() >= 0)
                     edit(-1);
@@ -193,6 +211,8 @@ namespace cnaui::scene::control
                 if (auto* selection = dynamic_cast<detail::RowSelectionModel<T>*>(getSelectionModel().get()))
                     selection->itemsChanged(shift);
                 itemsChanged();
+                if (auto* skin = listSkin(); skin != nullptr && !updated.empty())
+                    skin->itemsUpdated(updated);
             });
             if (getSelectionModel())
                 getSelectionModel()->clearSelection();
@@ -280,6 +300,19 @@ namespace cnaui::scene::control
             {
                 empty_->setVisible(getSkinnable().getItems().isEmpty() && getSkinnable().getPlaceholder() != nullptr);
                 flow_->setVisible(!empty_->isVisible());
+            }
+            /// The cells of items that changed inside, as a list with an extractor tells, show them again: updateItem runs
+            /// once for each, though the item is the same object (JavaFX 21, tools/javafx-probes/ExtractorCellLab).
+            void itemsUpdated(const std::vector<std::pair<int, int>>& ranges)
+            {
+                auto& items = getSkinnable().getItems();
+                for (const auto& cell : std::vector<VirtualFlow::CellPtr>(flow_->cells()))
+                {
+                    const int index = cell->getIndex();
+                    auto* list = dynamic_cast<ListCell<T>*>(cell.get());
+                    if (list != nullptr && index >= 0 && index < items.size() && std::ranges::any_of(ranges, [index](const auto& r) { return index >= r.first && index < r.second; }))
+                        list->showValue(items.get(index), false);
+                }
             }
             /// Shows selection and focus without another layout.
             void updateCells()
