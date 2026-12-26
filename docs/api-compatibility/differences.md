@@ -95,6 +95,9 @@ page describes what is different although the name is the same.
 - **Spinner value factories** are classes of their own (`IntegerSpinnerValueFactory`), not members of `SpinnerValueFactory`.
 - **Editors.** In an editable `ComboBox` and in a `Spinner` the text field itself has the focus, so `isFocusWithin()` of the control
   is true and `isFocused()` is not. Text that the converter cannot read is replaced by the last value; `commitValue()` throws.
+- **Items that are null.** `setItems(nullptr)` of a table, list, combo box or choice box gives it an empty list. A binding can
+  still give the items null: the control then shows none and `getItems()` is an empty list, where JavaFX gives null
+  (`NullItemsLab`). JavaFX's choice box throws for such items, and its table throws when they become null again; CNAUI's do not.
 - **Tables.** `TableColumn<S>` stands for `TableColumn<S, ?>`. A cell value factory may return a property, a shared observable or
   just a value; a lambda that returns a property needs the return type `auto&`. `TableColumnBase` has no type parameters. Columns
   belong to the table, so a column cannot be in two tables. With `cellSelectionEnabled`, Shift and the arrow keys select a

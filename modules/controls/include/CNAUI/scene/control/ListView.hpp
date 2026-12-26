@@ -88,7 +88,9 @@ namespace cnaui::scene::control
             });
         }
         [[nodiscard]] beans::property::Property<ItemsPtr>& itemsProperty() { return items_; }
-        [[nodiscard]] collections::ObservableList<T>& getItems() const { return *items_.get(); }
+        /// The items; an empty list while a binding gives the items null, for which JavaFX gives null and shows no items
+        /// (tools/javafx-probes/NullItemsLab).
+        [[nodiscard]] collections::ObservableList<T>& getItems() const { return items_.get() ? *items_.get() : *noItems_; }
         void setItems(ItemsPtr items) { items_.set(items ? std::move(items) : std::make_shared<collections::ObservableList<T>>()); }
         CNAUI_PROPERTY(std::shared_ptr<MultipleSelectionModel<T>>, SelectionModel, selectionModel)
         CNAUI_PROPERTY(std::shared_ptr<FocusModel<T>>, FocusModel, focusModel)
@@ -201,6 +203,8 @@ namespace cnaui::scene::control
         void itemsChanged();
 
         css::OwnedProperty<ItemsPtr> items_;
+
+        std::shared_ptr<collections::ObservableList<T>> noItems_ = std::make_shared<collections::ObservableList<T>>(); ///< what getItems() gives for null items
         css::OwnedProperty<std::shared_ptr<MultipleSelectionModel<T>>> selectionModel_;
         css::OwnedProperty<std::shared_ptr<FocusModel<T>>> focusModel_;
         css::OwnedProperty<CellFactory> cellFactory_;

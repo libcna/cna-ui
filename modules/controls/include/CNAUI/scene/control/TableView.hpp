@@ -120,7 +120,9 @@ namespace cnaui::scene::control
             setItems(std::move(items));
         }
         [[nodiscard]] beans::property::Property<ItemsPtr>& itemsProperty() { return items_; }
-        [[nodiscard]] collections::ObservableList<S>& getItems() const { return *items_.get(); }
+        /// The items; an empty list while a binding gives the items null, for which JavaFX gives null and shows no items
+        /// (tools/javafx-probes/NullItemsLab).
+        [[nodiscard]] collections::ObservableList<S>& getItems() const { return items_.get() ? *items_.get() : *noItems_; }
         /// Another list is not sorted, unless it is a SortedList: then the sort order stays.
         void setItems(ItemsPtr items) { items_.set(items ? std::move(items) : std::make_shared<collections::ObservableList<S>>()); }
         using Core::scrollTo;
@@ -166,6 +168,7 @@ namespace cnaui::scene::control
             this->rowsChanged();
         }
         css::OwnedProperty<ItemsPtr> items_;
+        std::shared_ptr<collections::ObservableList<S>> noItems_ = std::make_shared<collections::ObservableList<S>>(); ///< what getItems() gives for null items
         int size_ = 0;
         util::ScopedSubscription changes_;
     };

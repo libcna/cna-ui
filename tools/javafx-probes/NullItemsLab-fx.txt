@@ -1,0 +1,27 @@
+bound to null: table null list null combo null
+table placeholder visible true
+table cells 0
+bound to a list: table [x, y] list [x, y] combo [x, y]
+null again: table null selected -1
+Exception in thread "JavaFX Application Thread" java.lang.NullPointerException: Cannot invoke "javafx.collections.ObservableList.size()" because the return value of "javafx.scene.control.TableView.getItems()" is null
+	at javafx.controls@21.0.5/javafx.scene.control.skin.TableSkinUtils.getItemCount(TableSkinUtils.java:212)
+	at javafx.controls@21.0.5/javafx.scene.control.skin.TableViewSkinBase.updateContentWidth(TableViewSkinBase.java:910)
+	at javafx.controls@21.0.5/javafx.scene.control.skin.TableViewSkinBase.checkContentWidthState(TableViewSkinBase.java:595)
+	at javafx.controls@21.0.5/javafx.scene.control.skin.TableViewSkinBase.layoutChildren(TableViewSkinBase.java:515)
+	at javafx.controls@21.0.5/javafx.scene.control.Control.layoutChildren(Control.java:612)
+	at javafx.graphics@21.0.5/javafx.scene.Parent.layout(Parent.java:1208)
+	at javafx.graphics@21.0.5/javafx.scene.Parent.layout(Parent.java:1215)
+	at javafx.graphics@21.0.5/javafx.scene.Scene.doLayoutPass(Scene.java:594)
+	at javafx.graphics@21.0.5/javafx.scene.Scene$ScenePulseListener.pulse(Scene.java:2600)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.Toolkit.lambda$runPulse$2(Toolkit.java:401)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.Toolkit.runPulse(Toolkit.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.Toolkit.firePulse(Toolkit.java:430)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.quantum.QuantumToolkit.pulse(QuantumToolkit.java:592)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.quantum.QuantumToolkit.pulse(QuantumToolkit.java:572)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.quantum.QuantumToolkit.pulseFromQueue(QuantumToolkit.java:565)
+	at javafx.graphics@21.0.5/com.sun.javafx.tk.quantum.QuantumToolkit.lambda$runToolkit$11(QuantumToolkit.java:352)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication._runLoop(Native Method)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication.lambda$runLoop$10(GtkApplication.java:263)
+	at java.base/java.lang.Thread.run(Thread.java:1583)

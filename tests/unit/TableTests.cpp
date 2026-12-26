@@ -4,7 +4,11 @@
 
 #include <format>
 
+#include "CNAUI/beans/property/SimpleObjectProperty.hpp"
 #include "CNAUI/collections/transformation/FilteredList.hpp"
+#include "CNAUI/scene/control/ChoiceBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
 #include "CNAUI/scene/control/TableView.hpp"
 #include "CNAUI/scene/control/TreeTableView.hpp"
 #include "CNAUI/scene/control/cell/MapValueFactory.hpp"
@@ -677,4 +681,44 @@ TEST_F(Tables, ConstrainedColumnsFitWhenTheWindowIsShown)
     for (const auto& column : t->getColumns())
         widths += std::format("{} ", column->getWidth());
     EXPECT_EQ(widths, "240 174 173 180 185 ");
+}
+
+
+// Items bound to a property that holds null, as Ensemble8's Task sample binds a table to the value of a task before it has
+// one: the controls show no items and getItems() is an empty list (JavaFX: null, tools/javafx-probes/NullItemsLab-fx.txt),
+// then the items of the list that the property gets, and none again when it holds null again, where JavaFX's table throws.
+TEST_F(Tables, ItemsBoundToNullShowNone)
+{
+    using Items = std::shared_ptr<cnaui::collections::ObservableList<std::string>>;
+    cnaui::beans::property::SimpleObjectProperty<Items> source;
+    auto tableView = std::make_shared<TableView<std::string>>();
+    tableView->getColumns().add(std::make_shared<TableColumn<std::string, std::string>>("A"));
+    auto list = std::make_shared<ListView<std::string>>();
+    auto combo = std::make_shared<ComboBox<std::string>>();
+    auto choice = std::make_shared<ChoiceBox<std::string>>();
+    tableView->itemsProperty().bind(source);
+    list->itemsProperty().bind(source);
+    combo->itemsProperty().bind(source);
+    choice->itemsProperty().bind(source);
+    show(std::make_shared<VBox>(tableView, list, combo, choice), 300, 500);
+    frame();
+    EXPECT_TRUE(tableView->getItems().isEmpty());
+    EXPECT_TRUE(list->getItems().isEmpty());
+    EXPECT_TRUE(combo->getItems().isEmpty());
+    EXPECT_TRUE(choice->getItems().isEmpty());
+    const auto placeholder = tableView->lookup(".placeholder");
+    ASSERT_TRUE(placeholder);
+    EXPECT_TRUE(placeholder->isVisible());
+    source.set(FXCollections::observableArrayList<std::string>("x", "y"));
+    frame();
+    EXPECT_EQ(tableView->getItems().toString(), "[x, y]");
+    EXPECT_EQ(list->getItems().toString(), "[x, y]");
+    EXPECT_EQ(combo->getItems().toString(), "[x, y]");
+    EXPECT_EQ(choice->getItems().toString(), "[x, y]");
+    tableView->getSelectionModel()->select(1);
+    source.set(nullptr);
+    frame();
+    EXPECT_TRUE(tableView->getItems().isEmpty());
+    EXPECT_EQ(tableView->getSelectionModel()->getSelectedIndex(), -1);
+    EXPECT_TRUE(choice->getItems().isEmpty());
 }
