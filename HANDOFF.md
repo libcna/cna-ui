@@ -27,14 +27,17 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 709 of 709 tests pass (660 in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run whole
-  programs, `SamplesShowEveryPage` among them; two more are disabled on purpose, they print tables for comparing by hand);
-  `ctest --preset asan` 660 of 660. The unit suite ran clean under valgrind after the last change of focus handling.
+- `ctest`: 718 of 718 tests pass (the unit tests in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run
+  whole programs, `SamplesShowEveryPage` among them; two more are disabled on purpose, they print tables for comparing by
+  hand); `ctest --preset asan` 664 of 664 before the last two fixes of properties. The unit suite ran clean under valgrind
+  after the last change of focus handling.
 - `samples/` (README there): CNAUI's own samples, one program with a page for each JavaFX class, made to show the API
-  that CNAUI has in all its cases. 77 pages; `tools/samples_coverage.py` writes `samples/COVERAGE.md` (313 of 594
-  classes, 2125 of 7115 members used by name). Clicking through them found faults that were fixed (labels cut with CLIP,
-  word ellipses, the content of a TitledPane, repeating radial gradients, a menu that a click on its title reopened).
-  Go on with the packages that COVERAGE.md lists as least shown.
+  that CNAUI has in all its cases. 92 pages; `tools/samples_coverage.py` writes `samples/COVERAGE.md` (416 of 594
+  classes, 2406 of 7115 members used by name). Writing and clicking through them found faults that were measured in
+  JavaFX and fixed: labels cut with CLIP, word ellipses, the content of a TitledPane, repeating radial gradients, a menu
+  that a click on its title reopened, style sheets as base64 data URIs, the count of ROUND tiles of background and border
+  images, the value of a list spinner when its items change, `Binding.unbind` of one dependency, and a list property's
+  report of an empty list put in place of an empty one. Go on with the packages that COVERAGE.md lists as least shown.
 - The style sheet properties that JavaFX 21 keeps private in skins are read (Pagination, ColorPicker, ProgressIndicator,
   ProgressBar, TabPane), held as private members of their controls.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 416 classes
