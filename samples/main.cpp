@@ -86,7 +86,7 @@ public:
         auto split = std::make_shared<SplitPane>(tree_, page);
         split->setDividerPositions(0.27);
         stage.setTitle("CNAUI samples");
-        stage.setScene(std::make_shared<Scene>(split, 1100, 760));
+        stage.setScene(std::make_shared<Scene>(split, 1000, 720));
         stage.show();
 
         if (every)
