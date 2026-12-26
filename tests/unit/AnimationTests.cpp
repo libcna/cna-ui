@@ -470,3 +470,46 @@ TEST_F(Animations, OrderOfReportsLikeJavaFX)
         EXPECT_EQ(take(), "indefinite total INDEFINITE cycle 60; playFrom half time=30 p=5; jumpTo mine time=45 p=5; jumpTo end time=60 p=10; jumpTo start time=0 p=0;");
     }
 }
+
+// JavaFX 21, tools/javafx-probes/TransitionZLab-fx.txt: the Z axis of translate and scale transitions works as X and Y; a
+// transition that names only X leaves Z as it is.
+TEST_F(Animations, TransitionsOnTheZAxisLikeJavaFX)
+{
+    const auto at = [](cnaui::animation::Animation& animation, const cnaui::scene::Node& node) {
+        std::string text;
+        for (const double time : {0.0, 500.0, 1000.0})
+        {
+            animation.jumpTo(ms(time));
+            text += std::format("|t {:.1f},{:.1f} s {:.2f}", node.getTranslateX(), node.getTranslateZ(), node.getScaleZ());
+        }
+        return text;
+    };
+    auto a = std::make_shared<cnaui::scene::shape::Rectangle>(10, 10), b = std::make_shared<cnaui::scene::shape::Rectangle>(10, 10),
+         c = std::make_shared<cnaui::scene::shape::Rectangle>(10, 10), d = std::make_shared<cnaui::scene::shape::Rectangle>(10, 10);
+    a->setTranslateZ(7);
+    b->setTranslateZ(7);
+    d->setScaleZ(3);
+    auto onlyX = std::make_shared<cnaui::animation::TranslateTransition>(ms(1000), a);
+    onlyX->setToX(100);
+    auto toZ = std::make_shared<cnaui::animation::TranslateTransition>(ms(1000), b);
+    toZ->setToZ(50);
+    auto fromByZ = std::make_shared<cnaui::animation::TranslateTransition>(ms(1000), c);
+    fromByZ->setFromZ(10);
+    fromByZ->setByZ(-20);
+    auto scaleZ = std::make_shared<cnaui::animation::ScaleTransition>(ms(1000), d);
+    scaleZ->setByZ(1);
+    for (cnaui::animation::Transition* t : std::initializer_list<cnaui::animation::Transition*>{onlyX.get(), toZ.get(), fromByZ.get(), scaleZ.get()})
+    {
+        t->setInterpolator(Interpolator::LINEAR);
+        t->play();
+        t->pause();
+    }
+    EXPECT_EQ(at(*onlyX, *a), "|t 0.0,7.0 s 1.00|t 50.0,7.0 s 1.00|t 100.0,7.0 s 1.00");
+    EXPECT_EQ(at(*toZ, *b), "|t 0.0,7.0 s 1.00|t 0.0,28.5 s 1.00|t 0.0,50.0 s 1.00");
+    EXPECT_EQ(at(*fromByZ, *c), "|t 0.0,10.0 s 1.00|t 0.0,0.0 s 1.00|t 0.0,-10.0 s 1.00");
+    EXPECT_EQ(at(*scaleZ, *d), "|t 0.0,0.0 s 3.00|t 0.0,0.0 s 3.50|t 0.0,0.0 s 4.00");
+    const cnaui::animation::TranslateTransition fresh;
+    EXPECT_TRUE(std::isnan(fresh.getFromZ()));
+    EXPECT_TRUE(std::isnan(fresh.getToZ()));
+    EXPECT_EQ(fresh.getByZ(), 0);
+}

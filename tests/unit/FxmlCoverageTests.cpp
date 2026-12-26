@@ -39,8 +39,7 @@ namespace
     // Members that FXML cannot set here.
     const std::set<std::string> NOT_SET{
         // the third dimension of transforms and transitions, not described yet
-        "Affine mxz", "Affine myz", "Affine mzx", "Affine mzy", "Affine mzz", "Affine tz", "RotateTransition axis", "ScaleTransition byZ", "ScaleTransition fromZ",
-        "ScaleTransition toZ", "TranslateTransition byZ", "TranslateTransition fromZ", "TranslateTransition toZ",
+        "Affine mxz", "Affine myz", "Affine mzx", "Affine mzy", "Affine mzz", "Affine tz", "RotateTransition axis",
         // objects that a program makes: factories, models, converters, skins and the like
         "Affine toTransform", "ChoiceBox converter", "ChoiceBox selectionModel", "ComboBox buttonCell", "ComboBox cellFactory", "ComboBox converter", "ComboBox selectionModel",
         "Control skin", "DatePicker converter", "DatePicker dayCellFactory", "ListView cellFactory", "ListView focusModel", "ListView selectionModel", "Node eventDispatcher",

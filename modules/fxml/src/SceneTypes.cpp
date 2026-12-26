@@ -404,9 +404,9 @@ namespace cnaui::fxml
         TypeRegistry::add<animation::RotateTransition>("javafx.animation.RotateTransition").base<animation::Transition>()
             P(node) P(duration) P(fromAngle) P(toAngle) P(byAngle);
         TypeRegistry::add<animation::ScaleTransition>("javafx.animation.ScaleTransition").base<animation::Transition>()
-            P(node) P(duration) P(fromX) P(fromY) P(toX) P(toY) P(byX) P(byY);
+            P(node) P(duration) P(fromX) P(fromY) P(toX) P(toY) P(byX) P(byY) P(fromZ) P(toZ) P(byZ);
         TypeRegistry::add<animation::TranslateTransition>("javafx.animation.TranslateTransition").base<animation::Transition>()
-            P(node) P(duration) P(fromX) P(fromY) P(toX) P(toY) P(byX) P(byY);
+            P(node) P(duration) P(fromX) P(fromY) P(toX) P(toY) P(byX) P(byY) P(fromZ) P(toZ) P(byZ);
         TypeRegistry::add<animation::ParentAnimation>("javafx.animation.ParentAnimation").base<animation::Transition>()
             P(node) L(children, Children);
         TypeRegistry::add<animation::SequentialTransition>("javafx.animation.SequentialTransition").base<animation::ParentAnimation>();

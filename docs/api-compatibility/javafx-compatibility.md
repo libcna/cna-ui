@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 416 |
+| Implemented | 418 |
 | Intentionally omitted | 189 |
-| Partially implemented | 179 |
+| Partially implemented | 177 |
 | Unsupported | 16 |
 
-Of the members of the classes that exist in CNAUI, 7078 of 7643 (92 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7096 of 7643 (92 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -31,12 +31,12 @@ Of the members of the classes that exist in CNAUI, 7078 of 7643 (92 %) exist by 
 | PathTransition.OrientationType | Implemented |  |
 | PauseTransition | Implemented |  |
 | RotateTransition | Implemented |  |
-| ScaleTransition | Partially implemented | `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty`: two dimensions only |
+| ScaleTransition | Implemented |  |
 | SequentialTransition | Implemented |  |
 | StrokeTransition | Implemented |  |
 | Timeline | Implemented |  |
 | Transition | Implemented |  |
-| TranslateTransition | Partially implemented | `byZProperty`, `fromZProperty`, `getByZ`, `getFromZ`, `getToZ`, `setByZ`, `setFromZ`, `setToZ`, `toZProperty`: two dimensions only |
+| TranslateTransition | Implemented |  |
 
 ## javafx.application → cnaui::application (5 of 11)
 

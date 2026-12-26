@@ -91,22 +91,25 @@ namespace cnaui::animation
         target_->setRotate(between(start_, end_, fraction));
     }
 
-#define CNAUI_XY_TRANSITION(Name, X, Y)                                                                                                                                            \
+#define CNAUI_XYZ_TRANSITION(Name, X, Y, Z)                                                                                                                                       \
     Name##Transition::Name##Transition(Duration duration, NodePtr node)                                                                                                            \
         : node_(this, "node", std::move(node)), duration_(this, "duration", duration, [this] { setCycleDuration(getDuration()); }), fromX_(this, "fromX", NONE), fromY_(this, "fromY", NONE), \
-          toX_(this, "toX", NONE), toY_(this, "toY", NONE), byX_(this, "byX", 0, [this] { if (std::isnan(getByX())) setByX(0); }), byY_(this, "byY", 0, [this] { if (std::isnan(getByY())) setByY(0); })                                                                             \
+          toX_(this, "toX", NONE), toY_(this, "toY", NONE), byX_(this, "byX", 0, [this] { if (std::isnan(getByX())) setByX(0); }), byY_(this, "byY", 0, [this] { if (std::isnan(getByY())) setByY(0); }), \
+          fromZ_(this, "fromZ", NONE), toZ_(this, "toZ", NONE), byZ_(this, "byZ", 0, [this] { if (std::isnan(getByZ())) setByZ(0); })                                              \
     {                                                                                                                                                                              \
         setCycleDuration(duration);                                                                                                                                                \
     }                                                                                                                                                                              \
     void Name##Transition::prepare()                                                                                                                                               \
     {                                                                                                                                                                              \
-        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;                                                                                                                   \
+        target_ = getNode() ? getNode() : getParentTargetNode(); startable_ = target_ != nullptr;                                                                                  \
         if (!target_)                                                                                                                                                              \
             return;                                                                                                                                                                \
         startX_ = startOf(getFromX(), target_->get##X());                                                                                                                          \
         startY_ = startOf(getFromY(), target_->get##Y());                                                                                                                          \
+        startZ_ = startOf(getFromZ(), target_->get##Z());                                                                                                                          \
         endX_ = endOf(startX_, getToX(), getByX());                                                                                                                                \
         endY_ = endOf(startY_, getToY(), getByY());                                                                                                                                \
+        endZ_ = endOf(startZ_, getToZ(), getByZ());                                                                                                                                \
     }                                                                                                                                                                              \
     void Name##Transition::interpolate(double fraction)                                                                                                                            \
     {                                                                                                                                                                              \
@@ -116,10 +119,12 @@ namespace cnaui::animation
             target_->set##X(between(startX_, endX_, fraction));                                                                                                                    \
         if (startY_ != endY_ || !std::isnan(getFromY()))                                                                                                                           \
             target_->set##Y(between(startY_, endY_, fraction));                                                                                                                    \
+        if (startZ_ != endZ_ || !std::isnan(getFromZ()))                                                                                                                           \
+            target_->set##Z(between(startZ_, endZ_, fraction));                                                                                                                    \
     }
-    CNAUI_XY_TRANSITION(Translate, TranslateX, TranslateY)
-    CNAUI_XY_TRANSITION(Scale, ScaleX, ScaleY)
-#undef CNAUI_XY_TRANSITION
+    CNAUI_XYZ_TRANSITION(Translate, TranslateX, TranslateY, TranslateZ)
+    CNAUI_XYZ_TRANSITION(Scale, ScaleX, ScaleY, ScaleZ)
+#undef CNAUI_XYZ_TRANSITION
 
 #define CNAUI_COLOR_TRANSITION(Name)                                                                                                                                       \
     Name##Transition::Name##Transition(Duration duration, ShapePtr shape, std::optional<Color> fromValue, std::optional<Color> toValue)                                    \
