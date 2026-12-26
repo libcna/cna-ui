@@ -1,0 +1,62 @@
+room 18x35: circle 18 pie 14.00 tick 10.00 at 4.00,4.00 text 15.00 font 11.90 notext
+room 21x38: circle 20 pie 16.00 tick 10.00 at 6.00,5.00 text 15.00 font 11.90 notext
+room 24x41: circle 24 pie 20.00 tick 14.00 at 5.00,5.00 text 15.00 font 11.90 notext
+room 27x44: circle 26 pie 22.00 tick 16.00 at 6.00,5.00 text 15.00 font 11.90 notext
+room 30x47: circle 30 pie 26.00 tick 18.00 at 6.00,6.00 text 15.00 font 11.90 notext
+room 33x50: circle 32 pie 28.00 tick 20.00 at 7.00,6.00 text 15.00 font 11.90
+room 36x53: circle 36 pie 32.00 tick 22.00 at 7.00,7.00 text 15.00 font 11.90
+room 39x56: circle 38 pie 34.00 tick 24.00 at 8.00,7.00 text 15.00 font 11.90
+room 42x59: circle 42 pie 38.00 tick 26.00 at 8.00,8.00 text 15.00 font 11.90
+room 45x62: circle 44 pie 40.00 tick 28.00 at 9.00,8.00 text 15.00 font 11.90
+room 48x65: circle 48 pie 44.00 tick 30.00 at 9.00,9.00 text 15.00 font 11.90
+room 51x68: circle 50 pie 46.00 tick 32.00 at 10.00,9.00 text 15.00 font 11.90
+room 54x71: circle 54 pie 50.00 tick 34.00 at 10.00,10.00 text 15.00 font 11.90
+room 57x74: circle 56 pie 52.00 tick 36.00 at 11.00,10.00 text 15.00 font 11.90
+room 60x77: circle 60 pie 56.00 tick 40.00 at 10.00,10.00 text 15.00 font 11.90
+room 63x80: circle 62 pie 58.00 tick 40.00 at 12.00,11.00 text 15.00 font 11.90
+room 66x83: circle 66 pie 62.00 tick 44.00 at 11.00,11.00 text 15.00 font 11.90
+room 69x86: circle 68 pie 64.00 tick 44.00 at 13.00,12.00 text 15.00 font 11.90
+room 72x89: circle 72 pie 68.00 tick 48.00 at 12.00,12.00 text 15.00 font 11.90
+room 75x92: circle 74 pie 70.00 tick 50.00 at 13.00,12.00 text 15.00 font 11.90
+room 78x95: circle 78 pie 74.00 tick 52.00 at 13.00,13.00 text 15.00 font 11.90
+room 81x98: circle 80 pie 76.00 tick 54.00 at 14.00,13.00 text 15.00 font 11.90
+room 84x101: circle 84 pie 80.00 tick 56.00 at 14.00,14.00 text 15.00 font 11.90
+room 87x104: circle 86 pie 82.00 tick 58.00 at 15.00,14.00 text 15.00 font 11.90
+room 90x107: circle 90 pie 86.00 tick 60.00 at 15.00,15.00 text 15.00 font 11.90
+room 93x110: circle 92 pie 88.00 tick 62.00 at 16.00,15.00 text 15.00 font 11.90
+room 96x113: circle 96 pie 92.00 tick 64.00 at 16.00,16.00 text 15.00 font 11.90
+room 99x116: circle 98 pie 94.00 tick 66.00 at 17.00,16.00 text 15.00 font 11.90
+room 102x119: circle 102 pie 98.00 tick 68.00 at 17.00,17.00 text 15.00 font 11.90
+room 105x122: circle 104 pie 100.00 tick 70.00 at 18.00,17.00 text 15.00 font 11.90
+room 108x125: circle 108 pie 104.00 tick 74.00 at 17.00,17.00 text 15.00 font 11.90
+room 111x128: circle 110 pie 106.00 tick 74.00 at 19.00,18.00 text 15.00 font 11.90
+room 114x131: circle 114 pie 110.00 tick 78.00 at 18.00,18.00 text 15.00 font 11.90
+room 117x134: circle 116 pie 112.00 tick 78.00 at 20.00,19.00 text 15.00 font 11.90
+room 120x137: circle 120 pie 116.00 tick 82.00 at 19.00,19.00 text 15.00 font 11.90
+font 6: circle 12 pie 10.00 tick 6.00 at 5.00,3.00 text 8.00 font 5.50
+font 7: circle 14 pie 12.00 tick 8.00 at 5.00,3.00 text 9.00 font 6.40
+font 8: circle 14 pie 12.00 tick 8.00 at 6.00,3.00 text 10.00 font 7.30
+font 9: circle 18 pie 14.00 tick 10.00 at 6.00,4.00 text 10.00 font 8.30
+font 10: circle 20 pie 16.00 tick 10.00 at 8.00,5.00 text 11.00 font 9.20
+font 11: circle 20 pie 16.00 tick 10.00 at 9.00,5.00 text 14.00 font 10.10
+font 12: circle 22 pie 18.00 tick 12.00 at 9.00,5.00 text 14.00 font 11.00
+font 13: circle 24 pie 20.00 tick 14.00 at 9.00,5.00 text 15.00 font 11.90
+font 14: circle 24 pie 20.00 tick 14.00 at 10.00,5.00 text 16.00 font 12.80
+font 15: circle 28 pie 22.00 tick 16.00 at 11.00,6.00 text 18.00 font 13.80
+font 16: circle 30 pie 24.00 tick 16.00 at 12.00,7.00 text 19.00 font 14.70
+font 17: circle 30 pie 24.00 tick 16.00 at 13.00,7.00 text 20.00 font 15.60
+font 18: circle 34 pie 28.00 tick 18.00 at 13.00,8.00 text 20.00 font 16.50
+font 19: circle 36 pie 30.00 tick 20.00 at 13.00,8.00 text 21.00 font 17.40
+font 20: circle 36 pie 30.00 tick 20.00 at 15.00,8.00 text 24.00 font 18.30
+font 21: circle 40 pie 32.00 tick 20.00 at 16.00,10.00 text 24.00 font 19.30
+font 22: circle 42 pie 34.00 tick 22.00 at 16.00,10.00 text 25.00 font 20.20
+font 23: circle 42 pie 34.00 tick 22.00 at 17.00,10.00 text 26.00 font 21.10
+font 24: circle 44 pie 36.00 tick 24.00 at 17.00,10.00 text 26.00 font 22.00
+font 25: circle 46 pie 38.00 tick 26.00 at 18.00,10.00 text 29.00 font 22.90
+font 26: circle 46 pie 38.00 tick 26.00 at 19.00,10.00 text 30.00 font 23.80
+font 27: circle 50 pie 40.00 tick 26.00 at 20.00,12.00 text 30.00 font 24.80
+font 28: circle 52 pie 42.00 tick 28.00 at 20.00,12.00 text 31.00 font 25.70
+font 29: circle 52 pie 42.00 tick 28.00 at 21.00,12.00 text 34.00 font 26.60
+font 30: circle 56 pie 46.00 tick 30.00 at 22.00,13.00 text 34.00 font 27.50
+font 31: circle 58 pie 48.00 tick 30.00 at 23.00,14.00 text 35.00 font 28.40
+font 32: circle 58 pie 48.00 tick 30.00 at 24.00,14.00 text 36.00 font 29.30

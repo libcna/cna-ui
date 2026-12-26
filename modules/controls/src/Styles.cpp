@@ -141,7 +141,15 @@ namespace cnaui::scene::control
 .separator:vertical > .line { -fx-border-width: 3; -fx-background-insets: 0 4 0 1; }
 
 .progress-indicator { -fx-progress-color: -fx-accent; }
-.progress-indicator > .percentage { -fx-fill: -fx-text-background-color; -fx-font-size: 0.917em; }
+/* The parts of JavaFX 21 with its paddings, which make the sizes (IndicatorTickLab), in CNAUI's colours. */
+.progress-indicator > .determinate-indicator > .indicator { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 0.166667em; }
+.progress-indicator > .determinate-indicator > .progress { -fx-background-color: -fx-progress-color; -fx-padding: 0.083333em; }
+.progress-indicator > .determinate-indicator > .tick { -fx-background-color: white; -fx-padding: 0.666667em; -fx-shape: "M0,4.6 L1.5,3.1 L3.8,5.4 L8.5,0.7 L10,2.2 L3.8,8.4 z"; }
+.progress-indicator > .determinate-indicator > .percentage { -fx-fill: -fx-text-background-color; -fx-font-size: 0.916667em; }
+/* the part shares its class with the Spinner control; as in JavaFX it has no background (IndicatorPartsLab) */
+.progress-indicator > .spinner, .progress-indicator > .spinner:focus-within { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0; }
+.progress-indicator > .spinner:disabled { -fx-opacity: 1; }
+.progress-indicator > .spinner .segment { -fx-background-color: -fx-progress-color; }
 .progress-bar { -fx-padding: 0; }
 .progress-bar > .track { -fx-background-color: -fx-box-border, derive(-fx-background, -6%); -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
 .progress-bar > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 2; -fx-background-radius: 3; -fx-padding: 0.754em; }

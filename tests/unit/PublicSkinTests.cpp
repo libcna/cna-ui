@@ -27,7 +27,9 @@
 #include "CNAUI/scene/control/skin/TreeTableViewSkin.hpp"
 #include "CNAUI/scene/layout/VBox.hpp"
 #include "CNAUI/scene/text/Text.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
 #include "CNAUI/scene/shape/Rectangle.hpp"
+#include "CNAUI/detail/UiThread.hpp"
 #include "../support/UiFixture.hpp"
 
 using namespace cnaui::scene;
@@ -1553,4 +1555,113 @@ TEST_F(PublicSkins, TheTitleOfATitledPaneHoldsItsTextLikeJavaFX)
     const auto* fill = dynamic_cast<const cnaui::scene::text::Text*>(red->lookup(".title > .text").get());
     ASSERT_NE(fill, nullptr);
     EXPECT_EQ(fill->getFill(), cnaui::scene::paint::Paint(Color::RED));
+}
+
+// JavaFX 21, tools/javafx-probes/IndicatorPartsLab, IndicatorSizeLab, IndicatorTickLab and IndicatorSpinLab: the parts of a
+// progress indicator and where they are; a circle as large as the paddings of its parts together, the pie within the
+// circle's padding, the tick in the square within the pie's padding, the text 2 below the circle where there is room for it.
+TEST_F(PublicSkins, AProgressIndicatorHasThePartsOfJavaFX)
+{
+    using namespace cnaui::scene::control;
+    const auto make = [](double progress, double width = -1, double height = -1) {
+        auto indicator = std::make_shared<ProgressIndicator>(progress);
+        if (width < 0)
+            return std::pair<std::shared_ptr<ProgressIndicator>, cnaui::scene::NodePtr>{indicator, indicator};
+        indicator->setMaxSize(cnaui::scene::layout::Region::MAX_VALUE, cnaui::scene::layout::Region::MAX_VALUE);
+        auto box = std::make_shared<cnaui::scene::layout::StackPane>(indicator);
+        box->setMinSize(width, height);
+        box->setPrefSize(width, height);
+        box->setMaxSize(width, height);
+        return std::pair<std::shared_ptr<ProgressIndicator>, cnaui::scene::NodePtr>{indicator, box};
+    };
+    const auto zero = make(0), part = make(0.4), done = make(1), big = make(0.4), preferred = make(0.4);
+    big.first->setStyle("-fx-font-size: 20px;");
+    preferred.first->setPrefSize(100, 100);
+    const auto room40 = make(1, 40, 60), room100 = make(1, 100, 100), wide = make(1, 100, 41), narrow = make(0.4, 26, 60), fits = make(0.4, 27, 60);
+    const auto unknown = make(-1), unknown40 = make(-1, 40, 60);
+    auto root = std::make_shared<cnaui::scene::layout::HBox>();
+    for (const auto& one : {zero, part, done, big, preferred, room40, room100, wide, narrow, fits, unknown, unknown40})
+        root->getChildren().add(one.second);
+    show(root, 1000, 200);
+    const auto box = [](const cnaui::scene::Node* node) {
+        if (node == nullptr)
+            return std::string("?");
+        const auto b = node->getBoundsInParent();
+        return std::format("{:.0f},{:.0f} {:.0f}x{:.0f}", b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
+    };
+    const auto parts = [&](const std::shared_ptr<ProgressIndicator>& indicator) {
+        const auto* text = indicator->lookup(".percentage").get();
+        return std::format("{:.0f}x{:.0f} | indicator {} | progress {} | tick {}{} | text {} at {:.0f},{:.0f}{}", indicator->getWidth(), indicator->getHeight(), box(indicator->lookup(".indicator").get()),
+                           box(indicator->lookup(".progress").get()), box(indicator->lookup(".tick").get()), indicator->lookup(".tick")->isVisible() ? "" : " hidden",
+                           dynamic_cast<const cnaui::scene::text::Text*>(text)->getText(), text->getLayoutX(), text->getLayoutY(), text->isVisible() ? "" : " hidden");
+    };
+    EXPECT_EQ(parts(zero.first), "32x41 | indicator 4,0 24x24 | progress 6,2 20x20 | tick 9,5 14x14 hidden | text 0% at 7,26");
+    EXPECT_EQ(parts(part.first), "32x41 | indicator 4,0 24x24 | progress 6,2 20x20 | tick 9,5 14x14 hidden | text 40% at 3,26");
+    EXPECT_EQ(parts(done.first), "32x41 | indicator 4,0 24x24 | progress 6,2 20x20 | tick 9,5 14x14 | text Done at 0,26");
+    EXPECT_EQ(parts(big.first), "49x62 | indicator 7,0 36x36 | progress 10,3 30x30 | tick 15,8 20x20 hidden | text 40% at 5,38");
+    EXPECT_EQ(parts(preferred.first), "32x41 | indicator 4,0 24x24 | progress 6,2 20x20 | tick 9,5 14x14 hidden | text 40% at 3,26"); // no larger than it wants
+    EXPECT_EQ(parts(room40.first), "40x60 | indicator 0,0 40x40 | progress 2,2 36x36 | tick 7,7 26x26 | text Done at 4,42");
+    EXPECT_EQ(parts(room100.first), "100x100 | indicator 9,0 82x82 | progress 11,2 78x78 | tick 23,14 54x54 | text Done at 34,84");
+    EXPECT_EQ(parts(wide.first), "100x41 | indicator 38,0 24x24 | progress 40,2 20x20 | tick 43,5 14x14 | text Done at 34,26");
+    EXPECT_FALSE(narrow.first->lookup(".percentage")->isVisible()); // 40% is 26.45 wide
+    EXPECT_TRUE(fits.first->lookup(".percentage")->isVisible());
+    // the pie goes clockwise from the top
+    const auto* pie = dynamic_cast<const cnaui::scene::layout::Region*>(part.first->lookup(".progress").get());
+    ASSERT_NE(pie, nullptr);
+    const auto* arc = dynamic_cast<const cnaui::scene::shape::Arc*>(pie->getShape().get());
+    ASSERT_NE(arc, nullptr);
+    EXPECT_EQ(std::format("{} {} {}", arc->getStartAngle(), arc->getLength(), arc->getRadiusX()), "90 -144 10");
+    // -fx-progress-color colours the pie and the dots, as in JavaFX
+    part.first->setStyle("-fx-progress-color: red;");
+    unknown.first->setStyle("-fx-progress-color: red;");
+    root->applyCss();
+    EXPECT_EQ(pie->getBackground().getFills().at(0).fill, cnaui::scene::paint::Paint(cnaui::scene::paint::Color::RED));
+    const auto* segment = dynamic_cast<const cnaui::scene::layout::Region*>(unknown.first->lookup(".segment3").get());
+    ASSERT_NE(segment, nullptr);
+    EXPECT_EQ(segment->getBackground().getFills().at(0).fill, cnaui::scene::paint::Paint(cnaui::scene::paint::Color::RED));
+
+    // Unknown progress: a ring of twelve dots scaled to the room, the first 30 degrees above the right.
+    const auto ring = [&](const std::shared_ptr<ProgressIndicator>& indicator) {
+        const auto spinner = indicator->lookup(".spinner");
+        const auto& paths = spinner->childNodes().at(0);
+        const auto* dot = indicator->lookup(".segment0").get();
+        const auto b = paths->getLayoutBounds();
+        return std::format("{:.0f}x{:.0f} | ring at {:.2f},{:.2f} {:.2f}x{:.2f} | segment0 at {:.2f},{:.2f}", indicator->getWidth(), indicator->getHeight(), paths->getLayoutX(), paths->getLayoutY(), b.getWidth(),
+                           b.getHeight(), dot->getLayoutX(), dot->getLayoutY());
+    };
+    // 53 by 53, CNAUI's preferred size being 52.73 by 52.5; JavaFX's changes as its ring turns
+    EXPECT_EQ(ring(unknown.first), "53x53 | ring at 0.27,0.00 52.46x53.00 | segment0 at 42.39,11.86");
+    EXPECT_EQ(ring(unknown40.first), "40x60 | ring at 0.00,9.79 40.00x40.41 | segment0 at 32.32,9.04");
+    // no background, although the part has the class of a Spinner
+    const auto* spinner = dynamic_cast<const cnaui::scene::layout::Region*>(unknown.first->lookup(".spinner").get());
+    ASSERT_NE(spinner, nullptr);
+    for (const auto& fill : spinner->getBackground().getFills())
+        EXPECT_EQ(fill.fill, cnaui::scene::paint::Paint(cnaui::scene::paint::Color::TRANSPARENT));
+    EXPECT_EQ(unknown.first->lookup(".determinate-indicator"), nullptr);
+    EXPECT_EQ(done.first->lookup(".spinner"), nullptr);
+}
+
+// JavaFX 21, tools/javafx-probes/IndicatorSpinLab-fx.txt: the ring turns counterclockwise once in 3.9 seconds, its brightest
+// dot moves on clockwise every tenth of a second, and every dot behind it is dimmer by 0.8 / 11.
+TEST_F(PublicSkins, TheSpinnerTurnsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto indicator = std::make_shared<ProgressIndicator>();
+    show(indicator, 100, 100);
+    auto& ui = cnaui::detail::UiThread::instance();
+    const auto start = cnaui::detail::UiThread::Clock::now();
+    const auto at = [&](double seconds) {
+        ui.pump(start + std::chrono::duration_cast<cnaui::detail::UiThread::Clock::duration>(std::chrono::duration<double>(seconds)));
+        const auto& paths = indicator->lookup(".spinner")->childNodes().at(0);
+        std::string text = std::format("rotate {:.2f}", paths->getRotate());
+        for (int i = 0; i < 12; ++i)
+            text += std::format(" {:.3f}", indicator->lookup(std::format(".segment{}", i))->getOpacity());
+        return text;
+    };
+    // the times are in the middle of the steps, as the animation starts with a frame of the fixture
+    const auto early = at(0.25), late = at(1.35);
+    EXPECT_EQ(early.substr(early.find(' ', 7)), " 0.855 0.782 0.709 0.636 0.564 0.491 0.418 0.345 0.273 0.200 1.000 0.927");
+    EXPECT_EQ(late.substr(late.find(' ', 7)), " 0.927 0.855 0.782 0.709 0.636 0.564 0.491 0.418 0.345 0.273 0.200 1.000");
+    const auto rotation = [](const std::string& text) { return std::stod(text.substr(7)); };
+    EXPECT_NEAR(std::fmod(rotation(early) - rotation(late) + 360, 360), 1.1 * 360 / 3.9, 0.01);
 }

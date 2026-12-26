@@ -344,6 +344,11 @@ page describes what is different although the name is the same.
 - **Lengths of style sheets.** As measured in JavaFX 21, a length in `em` or `ex` is rounded to tenths of a pixel, also the
   size of a font; the other units are not rounded. So the padding of a button is 4.3 and 8.7 with a font of 13 pixels, as in
   JavaFX.
+- **The parts of a progress indicator** are those of JavaFX 21 with its geometry (`IndicatorTickLab.java` and the others
+  among the probes, `PublicSkins.AProgressIndicatorHasThePartsOfJavaFX`): a circle, a pie, a tick and the percentage, or a
+  ring of twelve dots that turns once in 3.9 seconds and lights up its dots one after another; the colours are CNAUI's and
+  the tick a figure of CNAUI's own. A ring is always of twelve dots; `-fx-indeterminate-segment-count` and
+  `-fx-spin-enabled` are not read (see below).
 - **The text node of a labelled control** is placed by its top (`textOrigin` `TOP`, its `layoutY` the top of the line),
   where JavaFX places it by its baseline (`layoutY` the baseline); the text is drawn at the same place, as the baselines
   agree (`PublicSkins.TheTitleOfATitledPaneHoldsItsTextLikeJavaFX`), and its bounds are the height of the line in CNAUI's

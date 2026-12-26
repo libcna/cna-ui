@@ -235,8 +235,7 @@ Behaviour and structure:
 
 - Style classes of parts that differ from JavaFX (`StructureLab.java`, the disabled test
   `PublicSkins.DISABLED_PrintStructure`): the text of a text input is a node `content`, not `text`;
-  the parts of a progress indicator; no hidden `arrow-button` in the titles of a
-  menu bar.
+  no hidden `arrow-button` in the titles of a menu bar.
 - CSS properties that are not read yet: those of `Pagination`, the label and the rectangle of `ColorPicker`, the
   animations of progress bars and tabs, `-fx-opaque-insets`.
 - The lines of `GridPane.setGridLinesVisible(true)` lie as in JavaFX but are blue; JavaFX draws them grey (136 on a

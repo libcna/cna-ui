@@ -1,0 +1,149 @@
+width 18.0 progress 0.05: text hidden width 18.88
+width 18.0 progress 0.4: text hidden width 26.45
+width 18.0 progress 1.0: text hidden width 31.31
+width 20.0 progress 0.05: text shown width 18.88
+width 20.0 progress 0.4: text hidden width 26.45
+width 20.0 progress 1.0: text hidden width 31.31
+width 24.0 progress 0.05: text shown width 18.88
+width 24.0 progress 0.4: text hidden width 26.45
+width 24.0 progress 1.0: text hidden width 31.31
+width 26.0 progress 0.05: text shown width 18.88
+width 26.0 progress 0.4: text hidden width 26.45
+width 26.0 progress 1.0: text hidden width 31.31
+width 27.0 progress 0.05: text shown width 18.88
+width 27.0 progress 0.4: text shown width 26.45
+width 27.0 progress 1.0: text hidden width 31.31
+width 28.0 progress 0.05: text shown width 18.88
+width 28.0 progress 0.4: text shown width 26.45
+width 28.0 progress 1.0: text hidden width 31.31
+width 30.0 progress 0.05: text shown width 18.88
+width 30.0 progress 0.4: text shown width 26.45
+width 30.0 progress 1.0: text hidden width 31.31
+width 31.0 progress 0.05: text shown width 18.88
+width 31.0 progress 0.4: text shown width 26.45
+width 31.0 progress 1.0: text hidden width 31.31
+width 32.0 progress 0.05: text shown width 18.88
+width 32.0 progress 0.4: text shown width 26.45
+width 32.0 progress 1.0: text shown width 31.31
+t 0.000 rotate 338.76 head 10
+t 0.041 rotate 335.01 head 10
+t 0.147 rotate 325.18 head 9
+t 0.176 rotate 322.53 head 8
+t 0.210 rotate 319.39 head 8
+t 0.243 rotate 316.36 head 8
+t 0.275 rotate 313.37 head 7
+t 0.308 rotate 310.33 head 7
+t 0.341 rotate 307.23 head 7
+t 0.375 rotate 304.15 head 6
+t 0.407 rotate 301.14 head 6
+t 0.441 rotate 298.01 head 6
+t 0.475 rotate 294.94 head 5
+t 0.508 rotate 291.87 head 5
+t 0.548 rotate 288.12 head 5
+t 0.581 rotate 285.07 head 4
+t 0.621 rotate 281.46 head 4
+t 0.653 rotate 278.47 head 4
+t 0.686 rotate 275.44 head 3
+t 0.719 rotate 272.38 head 3
+t 0.740 rotate 270.39 head 3
+t 0.776 rotate 267.08 head 2
+t 0.808 rotate 264.18 head 2
+t 0.828 rotate 262.27 head 2
+t 0.860 rotate 259.31 head 2
+t 0.892 rotate 256.36 head 1
+t 0.932 rotate 252.66 head 1
+t 0.968 rotate 249.34 head 1
+t 1.001 rotate 246.37 head 0
+t 1.037 rotate 243.02 head 0
+t 1.070 rotate 239.98 head 11
+t 1.104 rotate 236.86 head 11
+t 1.124 rotate 234.94 head 11
+t 1.157 rotate 231.95 head 11
+t 1.190 rotate 228.86 head 10
+t 1.223 rotate 225.84 head 10
+t 1.256 rotate 222.75 head 10
+t 1.290 rotate 219.66 head 9
+t 1.325 rotate 216.44 head 9
+t 1.358 rotate 213.33 head 9
+t 1.391 rotate 210.28 head 8
+t 1.424 rotate 207.30 head 8
+t 1.458 rotate 204.13 head 8
+t 1.491 rotate 201.11 head 7
+t 1.529 rotate 197.62 head 7
+t 1.557 rotate 195.02 head 7
+t 1.596 rotate 191.36 head 6
+t 1.630 rotate 188.29 head 6
+t 1.663 rotate 185.23 head 6
+t 1.695 rotate 182.23 head 5
+t 1.728 rotate 179.22 head 5
+t 1.761 rotate 176.14 head 5
+t 1.795 rotate 173.04 head 4
+t 1.832 rotate 169.58 head 4
+t 1.861 rotate 166.90 head 4
+t 1.895 rotate 163.83 head 3
+t 1.928 rotate 160.73 head 3
+t 1.964 rotate 157.38 head 3
+t 1.984 rotate 155.53 head 2
+t 2.021 rotate 152.16 head 2
+t 2.060 rotate 148.53 head 2
+t 2.092 rotate 145.56 head 1
+t 2.122 rotate 142.87 head 1
+t 2.155 rotate 139.79 head 1
+t 2.177 rotate 137.79 head 0
+t 2.208 rotate 134.85 head 0
+t 2.239 rotate 132.06 head 0
+t 2.272 rotate 129.00 head 11
+t 2.308 rotate 125.62 head 11
+t 2.341 rotate 122.59 head 11
+t 2.375 rotate 119.51 head 10
+t 2.407 rotate 116.48 head 10
+t 2.440 rotate 113.43 head 10
+t 2.473 rotate 110.43 head 9
+t 2.506 rotate 107.35 head 9
+t 2.543 rotate 103.95 head 9
+t 2.571 rotate 101.36 head 8
+t 2.604 rotate 98.30 head 8
+t 2.637 rotate 95.26 head 8
+t 2.676 rotate 91.64 head 7
+t 2.704 rotate 89.13 head 7
+t 2.736 rotate 86.13 head 7
+t 2.769 rotate 83.05 head 6
+t 2.803 rotate 79.96 head 6
+t 2.836 rotate 76.90 head 6
+t 2.869 rotate 73.83 head 5
+t 2.902 rotate 70.79 head 5
+t 2.935 rotate 67.77 head 5
+t 2.956 rotate 65.80 head 5
+t 2.985 rotate 63.15 head 4
+t 3.018 rotate 60.12 head 4
+t 3.051 rotate 57.09 head 4
+t 3.083 rotate 54.09 head 3
+t 3.116 rotate 51.11 head 3
+t 3.149 rotate 48.03 head 3
+t 3.181 rotate 45.03 head 2
+t 3.215 rotate 41.92 head 2
+t 3.248 rotate 38.86 head 2
+t 3.282 rotate 35.76 head 1
+t 3.314 rotate 32.75 head 1
+t 3.347 rotate 29.75 head 1
+t 3.380 rotate 26.70 head 0
+t 3.413 rotate 23.67 head 0
+t 3.446 rotate 20.59 head 0
+t 3.479 rotate 17.51 head 11
+t 3.512 rotate 14.51 head 11
+t 3.532 rotate 12.62 head 11
+t 3.564 rotate 9.66 head 11
+t 3.594 rotate 6.91 head 10
+t 3.627 rotate 3.91 head 10
+t 3.660 rotate 0.83 head 10
+t 3.693 rotate 357.91 head 9
+t 3.726 rotate 354.84 head 9
+t 3.764 rotate 351.29 head 9
+t 3.792 rotate 348.77 head 8
+t 3.828 rotate 345.38 head 8
+t 3.856 rotate 342.78 head 8
+t 3.889 rotate 339.79 head 7
+t 3.921 rotate 336.78 head 7
+t 3.955 rotate 333.70 head 7
+t 3.992 rotate 330.24 head 6
+t 4.021 rotate 327.62 head 6

@@ -13,7 +13,10 @@
 #include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/Skin.hpp"
 #include "CNAUI/scene/control/Slider.hpp"
+#include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
+#include "CNAUI/scene/shape/Arc.hpp"
+#include "CNAUI/scene/shape/Circle.hpp"
 #include "CNAUI/scene/shape/Shape.hpp"
 #include "CNAUI/scene/text/Text.hpp"
 #include "CNAUI/scene/control/skin/SeparatorSkin.hpp"
@@ -117,7 +120,9 @@ namespace cnaui::scene::control
             const auto& c = getSkinnable();
             const bool run = c.isIndeterminate() && c.getScene() != nullptr && c.isVisible();
             if (run && !running_)
-                timer_ = detail::UiThread::instance().addTimer([this](long long now) {
+                timer_ = detail::UiThread::instance().addTimer([this, start = -1LL](long long now) mutable {
+                    start = start < 0 ? now : start;
+                    elapsed_ = static_cast<double>(now - start) / 1e9;
                     phase_ = std::fmod(static_cast<double>(now) / 1e9, PERIOD) / PERIOD;
                     progressChanged();
                 });
@@ -127,111 +132,165 @@ namespace cnaui::scene::control
             progressChanged();
         }
         [[nodiscard]] double shown() const { return std::clamp(getSkinnable().getProgress(), 0.0, 1.0); }
-        [[nodiscard]] const paint::Paint& color() const { return getSkinnable().progressColor_.get(); }
+        /// Seconds since the animation started.
+        [[nodiscard]] double elapsed() const { return elapsed_; }
         double phase_ = 0;
 
     private:
         static constexpr double PERIOD = 1.6;
         bool running_ = false;
+        double elapsed_ = 0;
         util::ScopedSubscription timer_;
     };
 
     namespace
     {
-        class RingSkin final : public ProgressSkin
+        /// The parts of JavaFX 21 (tools/javafx-probes/IndicatorPartsLab, IndicatorSizeLab, IndicatorTickLab and
+        /// IndicatorSpinLab), in CNAUI's colours. While the progress is known a `determinate-indicator` holds a circle
+        /// `indicator`, a pie `progress` on it, the `percentage` text below it and a `tick` on the pie when done; while it
+        /// is unknown a `spinner` holds an unnamed ring of twelve dots `segment segmentN` that turns and lights its dots up
+        /// one after another.
+        class IndicatorSkin final : public ProgressSkin
         {
-            class Ring final : public layout::Region
-            {
-            public:
-                explicit Ring(const RingSkin& skin) : skin_(skin) { setMouseTransparent(true); }
-                using Region::requestRepaint;
-
-            protected:
-                void paint(detail::Painter& painter) const override
-                {
-                    const double size = std::min(getWidth(), getHeight()), width = std::max(2.0, size / 9), r = (size - width) / 2;
-                    if (r <= 0)
-                        return;
-                    detail::StrokeStyle style;
-                    style.width = width;
-                    style.cap = shape::StrokeLineCap::ROUND;
-                    const Bounds box(0, 0, size, size);
-                    const auto arc = [&](double start, double length, const paint::Paint& paint) {
-                        detail::Path2D path;
-                        path.addArc(size / 2, size / 2, r, r, start, length);
-                        painter.stroke(path, style, paint, box);
-                    };
-                    {
-                        detail::Painter::Scope scope(painter);
-                        painter.multiplyOpacity(0.2);
-                        detail::Path2D whole;
-                        whole.addEllipse(size / 2, size / 2, r, r);
-                        painter.stroke(whole, style, skin_.color(), box);
-                    }
-                    if (skin_.getSkinnable().isIndeterminate())
-                        arc(90 - skin_.phase_ * 360, -90, skin_.color());
-                    else if (skin_.shown() > 0)
-                        arc(90, -359.9 * skin_.shown(), skin_.color());
-                }
-
-            private:
-                const RingSkin& skin_;
-            };
-
         public:
-            explicit RingSkin(ProgressIndicator& indicator) : ProgressSkin(indicator), ring_(std::make_shared<Ring>(*this)), text_(std::make_shared<text::Text>())
+            explicit IndicatorSkin(ProgressIndicator& indicator)
+                : ProgressSkin(indicator), determinate_(std::make_shared<layout::Pane>()), circle_(part("indicator")), pie_(part("progress")), tick_(part("tick")),
+                  text_(std::make_shared<text::Text>()), spinner_(std::make_shared<layout::Pane>()), ring_(std::make_shared<layout::Pane>())
             {
+                determinate_->getStyleClass().setAll("determinate-indicator");
+                circle_->setShape(std::make_shared<shape::Circle>(0, 0, 1));
+                pie_->setScaleShape(false);
+                pie_->setCenterShape(false);
                 text_->getStyleClass().setAll("text", "percentage");
                 text_->setTextOrigin(VPos::TOP);
-                getChildren().setAll(ring_, text_);
+                for (const NodePtr& node : std::initializer_list<NodePtr>{circle_, pie_, text_, tick_})
+                {
+                    node->setManaged(false); // placed by the skin
+                    node->setMouseTransparent(true);
+                }
+                determinate_->getChildren().setAll(circle_, pie_, text_, tick_);
+                spinner_->getStyleClass().setAll("spinner");
+                ring_->setManaged(false);
+                ring_->setSnapToPixel(false);
+                std::vector<NodePtr> dots;
+                for (int i = 0; i < SEGMENTS; ++i)
+                {
+                    auto dot = std::make_shared<layout::Region>();
+                    dot->getStyleClass().setAll("segment", std::format("segment{}", i));
+                    dot->setShape(std::make_shared<shape::Circle>(0, 0, 1));
+                    dot->setManaged(false);
+                    dot->setSnapToPixel(false);
+                    dots.push_back(dot);
+                    segments_.push_back(std::move(dot));
+                }
+                ring_->getChildren().setAll(std::move(dots));
+                spinner_->getChildren().setAll(ring_);
                 update();
             }
-            // The sizes of JavaFX 21 (IndicatorLab.java among the probes): an indicator that knows its progress is as wide
-            // as the text "Done" and as high as its circle and its text; one that does not is 52.73 by 52.5 whatever its font.
+            // As high as the circle, the text and 2 between them; the circle is as large as the paddings of the circle, the
+            // pie and the tick together, the text is as wide as "Done". Unknown progress: 52.73 by 52.5 whatever the font.
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
-                return left + (getSkinnable().isIndeterminate() ? 52.73 : TextLayout::measure("Done", text_->getFont())) + right;
+                return left + (getSkinnable().isIndeterminate() ? 52.73 : std::max(2 * preferredRadius(), TextLayout::measure("Done", text_->getFont()))) + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {
-                return top + (getSkinnable().isIndeterminate() ? 52.5 : 2 * radius() + textHeight()) + bottom;
+                return top + (getSkinnable().isIndeterminate() ? 52.5 : 2 * preferredRadius() + 2 + textHeight()) + bottom;
             }
             [[nodiscard]] double computeMinWidth(double, double, double, double, double) const override { return 0; }
             [[nodiscard]] double computeMinHeight(double, double, double, double, double) const override { return 0; }
-            [[nodiscard]] double computeMaxWidth(double, double, double, double, double) const override { return control().prefWidth(-1); }
-            [[nodiscard]] double computeMaxHeight(double, double, double, double, double) const override { return control().prefHeight(-1); }
+            // its own preferred size, also when the program has set another, as in JavaFX
+            [[nodiscard]] double computeMaxWidth(double h, double t, double r, double b, double l) const override { return computePrefWidth(h, t, r, b, l); }
+            [[nodiscard]] double computeMaxHeight(double w, double t, double r, double b, double l) const override { return computePrefHeight(w, t, r, b, l); }
             void layoutChildren(double x, double y, double w, double h) override
             {
-                const double size = std::max(0.0, std::min(w, h - textHeight()));
-                ring_->resizeRelocate(x + (w - size) / 2, y + (h - textHeight() - size) / 2, size, size);
-                text_->relocate(std::round(x + (w - text_->getLayoutBounds().getWidth()) / 2), std::round(y + h - textHeight() + 2));
+                if (getSkinnable().isIndeterminate())
+                {
+                    spinner_->resizeRelocate(x, y, w, h);
+                    const double scale = std::max(0.0, std::min(w / RING_WIDTH, h / RING_HEIGHT));
+                    ring_->resizeRelocate((w - RING_WIDTH * scale) / 2, (h - RING_HEIGHT * scale) / 2, RING_WIDTH * scale, RING_HEIGHT * scale);
+                    constexpr double pi = 3.14159265358979323846, dotWidth = RING_WIDTH - 2 * RING_RADIUS;
+                    for (int i = 0; i < SEGMENTS; ++i)
+                    {
+                        // one every 30 degrees counterclockwise, the first 30 degrees above the right
+                        const double angle = (i + 1) * pi / 6, cx = RING_WIDTH / 2 + RING_RADIUS * std::cos(angle), cy = RING_CENTER_Y - RING_RADIUS * std::sin(angle);
+                        segments_[static_cast<std::size_t>(i)]->resizeRelocate((cx - dotWidth / 2) * scale, (cy - DOT_HEIGHT / 2) * scale, dotWidth * scale, DOT_HEIGHT * scale);
+                    }
+                    return;
+                }
+                determinate_->resizeRelocate(x, y, w, h);
+                const auto& c = control();
+                const double r = std::max(0.0, std::floor(std::min(w, h - textHeight() - 2) / 2)), cx = c.snapPosition(w / 2), cy = r;
+                circle_->resizeRelocate(cx - r, 0, 2 * r, 2 * r);
+                radius_ = r - c.snapSpace(circle_->getPadding().getLeft());
+                pie_->setVisible(radius_ > 0);
+                if (radius_ > 0)
+                    pie_->resizeRelocate(cx - radius_, cy - radius_, 2 * radius_, 2 * radius_);
+                placePie();
+                // the tick fills the square in the pie within its padding
+                const double half = std::max(0.0, std::ceil((radius_ - c.snapSpace(pie_->getPadding().getLeft())) / std::sqrt(2.0)));
+                tick_->resizeRelocate(cx - half, cy - half, 2 * half, 2 * half);
+                const double textWidth = text_->getLayoutBounds().getWidth();
+                text_->setVisible(w >= textWidth); // when there is room for it, as in JavaFX
+                text_->relocate(std::round(cx - textWidth / 2), 2 * r + 2);
             }
 
         protected:
             void progressChanged() override
             {
                 const bool known = !getSkinnable().isIndeterminate();
-                text_->setVisible(known);
-                const std::string text = !known ? "" : shown() >= 1 ? "Done" : std::format("{}%", static_cast<int>(std::round(shown() * 100))); // as JavaFX writes it
+                const auto& shownPart = known ? determinate_ : spinner_;
+                if (getChildren().size() != 1 || getChildren().get(0) != shownPart)
+                {
+                    getChildren().setAll(shownPart);
+                    control().requestLayout();
+                }
+                if (!known)
+                    return turn();
+                const std::string text = shown() >= 1 ? "Done" : std::format("{}%", static_cast<int>(std::round(shown() * 100))); // as JavaFX writes it
                 if (text != text_->getText())
                 {
                     text_->setText(text);
                     control().requestLayout();
                 }
-                ring_->requestRepaint();
+                tick_->setVisible(shown() >= 1);
+                placePie();
             }
 
         private:
-            /// The size of the font of the control, of which the text has 0.917.
-            [[nodiscard]] double em() const { return text_->getFont().getSize() / 0.917; }
-            [[nodiscard]] double radius() const { return std::round(0.85 * em()); }
-            /// The text with 2 above and 2 below it.
-            [[nodiscard]] double textHeight() const
+            static constexpr int SEGMENTS = 12;
+            /// The ring of dots at its own size, before it is scaled to the room: its dots are 22.5 from its centre.
+            static constexpr double RING_WIDTH = 51.9646, RING_HEIGHT = 52.5, RING_RADIUS = 22.5, RING_CENTER_Y = 26.5, DOT_HEIGHT = 7;
+            /// The ring turns once counterclockwise in 3.9 seconds while the brightest dot moves on clockwise every tenth of
+            /// a second; the dots behind it are dimmer by 0.8 / 11 each.
+            void turn()
             {
-                return getSkinnable().isIndeterminate() ? 0 : std::round(TextLayout::lineHeight(text::Font::font(text_->getFont().getFamily(), em()))) + 4;
+                const double seconds = elapsed();
+                ring_->setRotate(360 - std::fmod(seconds * 360 / 3.9, 360));
+                const int head = ((-static_cast<int>(std::floor(seconds / 0.1))) % SEGMENTS + SEGMENTS) % SEGMENTS;
+                for (int i = 0; i < SEGMENTS; ++i)
+                    segments_[static_cast<std::size_t>(i)]->setOpacity(1 - ((i - head + SEGMENTS) % SEGMENTS) * 0.8 / 11);
             }
-            std::shared_ptr<Ring> ring_;
+            void placePie()
+            {
+                if (radius_ <= 0)
+                    return;
+                auto arc = std::make_shared<shape::Arc>(radius_, radius_, radius_, radius_, 90, -360 * shown());
+                arc->setType(shape::ArcType::ROUND);
+                pie_->setShape(std::move(arc));
+            }
+            [[nodiscard]] double preferredRadius() const
+            {
+                const auto& c = control();
+                return c.snapSpace(circle_->getPadding().getLeft()) + c.snapSpace(pie_->getPadding().getLeft()) + c.snapSpace(tick_->getPadding().getLeft());
+            }
+            [[nodiscard]] double textHeight() const { return TextLayout::controlLine(text_->getFont()).height; }
+            std::shared_ptr<layout::Pane> determinate_;
+            std::shared_ptr<layout::StackPane> circle_, pie_, tick_;
             std::shared_ptr<text::Text> text_;
+            std::shared_ptr<layout::Pane> spinner_, ring_;
+            std::vector<std::shared_ptr<layout::Region>> segments_;
+            double radius_ = 0; ///< of the pie
         };
 
         class BarSkin final : public ProgressSkin
@@ -290,7 +349,7 @@ namespace cnaui::scene::control
         pseudoClassStateChanged(css::PseudoClass::getPseudoClass("indeterminate"), true);
         setProgress(progress);
     }
-    skin::ProgressIndicatorSkin::ProgressIndicatorSkin(ProgressIndicator& control) : PublicSkin(control, [&control] { return std::make_shared<control::RingSkin>(control); }) {}
+    skin::ProgressIndicatorSkin::ProgressIndicatorSkin(ProgressIndicator& control) : PublicSkin(control, [&control] { return std::make_shared<control::IndicatorSkin>(control); }) {}
     SkinPtr ProgressIndicator::createDefaultSkin() { return std::make_shared<skin::ProgressIndicatorSkin>(*this); }
     ProgressBar::ProgressBar(double progress) : ProgressIndicator(progress) { getStyleClass().setAll("progress-bar"); }
     skin::ProgressBarSkin::ProgressBarSkin(ProgressBar& control) : PublicSkin(control, [&control] { return std::make_shared<control::BarSkin>(control); }) {}
