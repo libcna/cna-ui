@@ -50,9 +50,11 @@ namespace cnaui::beans::property
         {
             if (!valid_)
             {
-                valid_ = true;
+                // The value is valid only once the binding has given it: if reading it throws, the next read tries again, as
+                // in JavaFX, rather than giving the old value.
                 if (binding_ && binding_->read)
                     value_ = binding_->read();
+                valid_ = true;
             }
             return value_;
         }

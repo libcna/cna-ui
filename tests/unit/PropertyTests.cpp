@@ -1353,3 +1353,51 @@ set retainAll(a, d) again -> returns false, now [a, d], events
 set clear() -> returns , now [], events inv -a inv -d
 )");
 }
+
+// Review: a binding whose last value throws does not end the program when a dependency is destroyed; the error is kept and thrown
+// when the value is asked for.
+TEST(ReviewOfBindings, ABindingThatThrowsSurvivesItsDependencies)
+{
+    using cnaui::beans::binding::Bindings;
+    cnaui::beans::binding::BindingPtr<int> quotient;
+    {
+        cnaui::beans::property::SimpleIntegerProperty numerator(1), denominator(0);
+        quotient = Bindings::divide(numerator, denominator);
+    }
+    EXPECT_THROW((void)quotient->get(), std::domain_error);
+    EXPECT_THROW((void)quotient->get(), std::domain_error);
+}
+
+// Review: a property whose binding throws tries again at the next read, as in JavaFX, rather than giving its old value.
+TEST(ReviewOfBindings, APropertyReadsAgainAfterItsBindingThrew)
+{
+    using cnaui::beans::binding::Bindings;
+    cnaui::beans::property::SimpleIntegerProperty numerator(1), denominator(0), result(99);
+    result.bind(Bindings::divide(numerator, denominator));
+    EXPECT_THROW((void)result.get(), std::domain_error);
+    EXPECT_THROW((void)result.get(), std::domain_error);
+    denominator.set(1);
+    EXPECT_EQ(result.get(), 1);
+}
+
+// Review: integer arithmetic of bindings wraps around as Java's does, with no undefined behaviour.
+TEST(ReviewOfBindings, IntegerArithmeticWrapsAroundLikeJava)
+{
+    using cnaui::beans::binding::Bindings;
+    constexpr int MAX = std::numeric_limits<int>::max(), MIN = std::numeric_limits<int>::min();
+    cnaui::beans::property::SimpleIntegerProperty big(MAX), least(MIN), minusOne(-1);
+    EXPECT_EQ(Bindings::add(big, 1)->get(), MIN);
+    EXPECT_EQ(Bindings::add(1, big)->get(), MIN);
+    EXPECT_EQ(Bindings::subtract(least, 1)->get(), MAX);
+    EXPECT_EQ(Bindings::multiply(big, 2)->get(), -2);
+    EXPECT_EQ(Bindings::multiply(big, big)->get(), 1);
+    EXPECT_EQ(Bindings::divide(least, minusOne)->get(), MIN);
+    EXPECT_EQ(Bindings::divide(least, -1)->get(), MIN);
+    EXPECT_EQ(Bindings::negate(least)->get(), MIN);
+    EXPECT_EQ(big.add(1)->get(), MIN);
+    EXPECT_EQ(least.subtract(1)->get(), MAX);
+    EXPECT_EQ(big.multiply(3)->get(), static_cast<int>(static_cast<unsigned>(MAX) * 3U));
+    cnaui::beans::property::SimpleLongProperty longest(std::numeric_limits<long long>::max());
+    EXPECT_EQ(Bindings::add(longest, 1LL)->get(), std::numeric_limits<long long>::min());
+    EXPECT_EQ(Bindings::add(1.5, big)->get(), MAX + 1.5);
+}

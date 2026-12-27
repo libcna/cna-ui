@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <exception>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -59,6 +60,8 @@ namespace cnaui::beans::binding
         {
             if (!valid_)
             {
+                if (frozen_ && error_) // what computing threw when the binding was frozen
+                    std::rethrow_exception(error_);
                 if (!frozen_ || !value_)
                     value_ = computeValue();
                 valid_ = true;
@@ -121,7 +124,16 @@ namespace cnaui::beans::binding
     private:
         void freeze()
         {
-            (void)getValue();
+            // This is called while a dependency is destroyed, so nothing may be thrown out of it: what computing the last value
+            // throws is kept and thrown when the value is asked for.
+            try
+            {
+                (void)getValue();
+            }
+            catch (...)
+            {
+                error_ = std::current_exception();
+            }
             frozen_ = true; // the dependencies stay: this may be called while one of them tells that it goes away
             compute_ = nullptr;
         }
@@ -131,6 +143,7 @@ namespace cnaui::beans::binding
         Dependencies dependencies_;
         mutable std::optional<T> value_;
         mutable bool valid_ = false;
+        std::exception_ptr error_; ///< what computing threw when the binding was frozen
     };
 
     using BooleanBinding = Binding<bool>;

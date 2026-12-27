@@ -175,17 +175,17 @@ namespace cnaui::beans::binding
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto add(const value::ObservableValue<A>& a, const value::ObservableValue<B>& b)
         {
-            return combine(a, b, [](A x, B y) { return static_cast<std::common_type_t<A, B>>(x + y); });
+            return combine(a, b, [](A x, B y) { return addValues(x, y); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto subtract(const value::ObservableValue<A>& a, const value::ObservableValue<B>& b)
         {
-            return combine(a, b, [](A x, B y) { return static_cast<std::common_type_t<A, B>>(x - y); });
+            return combine(a, b, [](A x, B y) { return subtractValues(x, y); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto multiply(const value::ObservableValue<A>& a, const value::ObservableValue<B>& b)
         {
-            return combine(a, b, [](A x, B y) { return static_cast<std::common_type_t<A, B>>(x * y); });
+            return combine(a, b, [](A x, B y) { return multiplyValues(x, y); });
         }
         /// Integer division by zero throws std::domain_error when the value is computed.
         template <Numeric A, Numeric B>
@@ -212,32 +212,32 @@ namespace cnaui::beans::binding
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto add(const value::ObservableValue<A>& a, B b)
         {
-            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x + b); });
+            return map(a, [b](A x) { return addValues(x, b); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto add(A a, const value::ObservableValue<B>& b)
         {
-            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a + y); });
+            return map(b, [a](B y) { return addValues(a, y); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto subtract(const value::ObservableValue<A>& a, B b)
         {
-            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x - b); });
+            return map(a, [b](A x) { return subtractValues(x, b); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto subtract(A a, const value::ObservableValue<B>& b)
         {
-            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a - y); });
+            return map(b, [a](B y) { return subtractValues(a, y); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto multiply(const value::ObservableValue<A>& a, B b)
         {
-            return map(a, [b](A x) { return static_cast<std::common_type_t<A, B>>(x * b); });
+            return map(a, [b](A x) { return multiplyValues(x, b); });
         }
         template <Numeric A, Numeric B>
         [[nodiscard]] static auto multiply(A a, const value::ObservableValue<B>& b)
         {
-            return map(b, [a](B y) { return static_cast<std::common_type_t<A, B>>(a * y); });
+            return map(b, [a](B y) { return multiplyValues(a, y); });
         }
         /// Integer division by zero throws std::domain_error when the value is computed.
         template <Numeric A, Numeric B>
@@ -531,17 +531,60 @@ namespace cnaui::beans::binding
                 return textOf(value);
         }
 
+        /// Arithmetic as Java's: integers wrap around when they overflow (Integer.MAX_VALUE + 1 is Integer.MIN_VALUE), which in
+        /// C++ would be undefined for signed integers, so they are computed as unsigned numbers and turned back.
+        /// @{
+        template <typename A, typename B>
+        [[nodiscard]] static auto addValues(A x, B y)
+        {
+            return wrapped<std::common_type_t<A, B>>(x, y, [](auto u, auto v) { return u + v; }, [](auto u, auto v) { return u + v; });
+        }
+        template <typename A, typename B>
+        [[nodiscard]] static auto subtractValues(A x, B y)
+        {
+            return wrapped<std::common_type_t<A, B>>(x, y, [](auto u, auto v) { return u - v; }, [](auto u, auto v) { return u - v; });
+        }
+        template <typename A, typename B>
+        [[nodiscard]] static auto multiplyValues(A x, B y)
+        {
+            return wrapped<std::common_type_t<A, B>>(x, y, [](auto u, auto v) { return u * v; }, [](auto u, auto v) { return u * v; });
+        }
+        template <typename A>
+        [[nodiscard]] static A negateValue(A x)
+        {
+            if constexpr (std::is_integral_v<A>)
+                return static_cast<A>(0ULL - static_cast<unsigned long long>(x));
+            else
+                return -x;
+        }
+        /// Integer division by zero throws std::domain_error; the least integer divided by -1 is itself, as in Java.
         template <typename A, typename B>
         [[nodiscard]] static auto divideValues(A x, B y)
         {
             using C = std::common_type_t<A, B>;
             if constexpr (std::is_integral_v<C>)
+            {
                 if (y == 0)
                     throw std::domain_error("Division by zero in a binding");
-            return static_cast<C>(x / y);
+                if constexpr (std::is_signed_v<C>)
+                    if (static_cast<C>(y) == C(-1))
+                        return negateValue(static_cast<C>(x));
+                return static_cast<C>(static_cast<C>(x) / static_cast<C>(y));
+            }
+            else
+                return static_cast<C>(x / y);
         }
+        /// @}
 
     private:
+        template <typename C, typename A, typename B, typename Integers, typename Others>
+        [[nodiscard]] static C wrapped(A x, B y, Integers integers, Others others)
+        {
+            if constexpr (std::is_integral_v<C>)
+                return static_cast<C>(integers(static_cast<unsigned long long>(static_cast<C>(x)), static_cast<unsigned long long>(static_cast<C>(y))));
+            else
+                return static_cast<C>(others(static_cast<C>(x), static_cast<C>(y)));
+        }
         template <typename T, typename Root, typename... Steps>
         [[nodiscard]] static BindingPtr<T> selectAs(const value::ObservableValue<std::shared_ptr<Root>>& root, Steps... steps)
         {
@@ -837,9 +880,9 @@ namespace cnaui::beans::value
         return binding::detail::apply(*this, other, [](const auto& x, const auto& y) { return body; });                    \
     }
 #define CNAUI_DETAIL_COMMA ,
-    CNAUI_DETAIL_EXPRESSION(add, requires NumericValue<T>, x + y)
-    CNAUI_DETAIL_EXPRESSION(subtract, requires NumericValue<T>, x - y)
-    CNAUI_DETAIL_EXPRESSION(multiply, requires NumericValue<T>, x * y)
+    CNAUI_DETAIL_EXPRESSION(add, requires NumericValue<T>, binding::Bindings::addValues(x CNAUI_DETAIL_COMMA y))
+    CNAUI_DETAIL_EXPRESSION(subtract, requires NumericValue<T>, binding::Bindings::subtractValues(x CNAUI_DETAIL_COMMA y))
+    CNAUI_DETAIL_EXPRESSION(multiply, requires NumericValue<T>, binding::Bindings::multiplyValues(x CNAUI_DETAIL_COMMA y))
     CNAUI_DETAIL_EXPRESSION(divide, requires NumericValue<T>, binding::Bindings::divideValues(x CNAUI_DETAIL_COMMA y))
     CNAUI_DETAIL_EXPRESSION(greaterThan, requires(NumericValue<T> || TextValue<T>), x > y)
     CNAUI_DETAIL_EXPRESSION(greaterThanOrEqualTo, requires(NumericValue<T> || TextValue<T>), x >= y)
@@ -852,7 +895,7 @@ namespace cnaui::beans::value
 #undef CNAUI_DETAIL_EXPRESSION
 
     template <typename T>
-    auto ObservableValue<T>::negate() const requires NumericValue<T> { return map([](T x) { return static_cast<T>(-x); }); }
+    auto ObservableValue<T>::negate() const requires NumericValue<T> { return map([](T x) { return binding::Bindings::negateValue(x); }); }
     template <typename T>
     auto ObservableValue<T>::asString() const { return map([](const T& x) { return binding::Bindings::textOf(x); }); }
     template <typename T>
