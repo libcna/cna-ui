@@ -59,8 +59,8 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
   25 are done; what they found was fixed here step by step (slider ticks and axes, chart and pie layout, the UI thread,
   window sizes, stroked bounds, empty image views).
 - What differs on purpose or is not done is in `docs/api-compatibility/differences.md`. Keep it true.
-- An untracked file `glyphs.ppm` lies in the root of the checkout of the hosted session. It is not CNAUI's: it was never
-  committed or deleted, and the owner has not yet said what to do with it (keep, delete or ignore). Leave it alone.
+- A file `glyphs.ppm` in the root of the checkout of the hosted session is not CNAUI's; on the owner's word it is in
+  `.gitignore` (not committed, not deleted).
 
 ### Last steps (hosted session, 2026-12-26 and 27)
 
