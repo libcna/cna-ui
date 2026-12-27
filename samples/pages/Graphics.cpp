@@ -5,6 +5,7 @@
 
 #include <CNAUI/animation/FadeTransition.hpp>
 #include <CNAUI/animation/FillTransition.hpp>
+#include <CNAUI/animation/Interpolatable.hpp>
 #include <CNAUI/animation/Interpolator.hpp>
 #include <CNAUI/animation/ParallelTransition.hpp>
 #include <CNAUI/animation/PathTransition.hpp>
@@ -14,9 +15,11 @@
 #include <CNAUI/animation/SequentialTransition.hpp>
 #include <CNAUI/animation/StrokeTransition.hpp>
 #include <CNAUI/animation/Timeline.hpp>
+#include <CNAUI/animation/Transition.hpp>
 #include <CNAUI/animation/TranslateTransition.hpp>
 #include <CNAUI/scene/Group.hpp>
 #include <CNAUI/scene/canvas/Canvas.hpp>
+#include <CNAUI/beans/property/Properties.hpp>
 #include <CNAUI/scene/control/Slider.hpp>
 #include <CNAUI/scene/effect/Effects.hpp>
 #include <CNAUI/scene/layout/Pane.hpp>
@@ -172,6 +175,70 @@ CNAUI_SAMPLE("javafx.animation", "Timeline",
                  return std::make_shared<layout::VBox>(10, pane,
                                                        row({button("play", [all] { all("play"); }), button("pause", [all] { all("pause"); }), button("stop", [all] { all("stop"); }),
                                                             button("up and down twice", [once] { once->playFromStart(); }), std::make_shared<Label>("rate of the race"), rate}));
+             })
+
+namespace
+{
+    /// A transition of one's own: types its text letter by letter. It sets its cycle duration and shows each fraction in
+    /// interpolate().
+    class Typewriter : public Transition
+    {
+    public:
+        Typewriter(std::shared_ptr<text::Text> target, std::string words) : target_(std::move(target)), words_(std::move(words))
+        {
+            setCycleDuration(Duration::millis(60.0 * static_cast<double>(words_.size())));
+            setInterpolator(Interpolator::LINEAR);
+        }
+
+    protected:
+        void interpolate(double fraction) override { target_->setText(words_.substr(0, static_cast<std::size_t>(std::lround(fraction * static_cast<double>(words_.size()))))); }
+
+    private:
+        std::shared_ptr<text::Text> target_;
+        std::string words_;
+    };
+
+    /// A value of one's own that a Timeline can animate: a place and a size, Interpolatable towards another one.
+    struct Spot : Interpolatable<Spot>
+    {
+        double x = 0, y = 0, radius = 10;
+        Spot() = default;
+        Spot(double x_, double y_, double r) : x(x_), y(y_), radius(r) {}
+        [[nodiscard]] Spot interpolate(const Spot& end, double t) const override { return {x + (end.x - x) * t, y + (end.y - y) * t, radius + (end.radius - radius) * t}; }
+        bool operator==(const Spot& other) const { return x == other.x && y == other.y && radius == other.radius; }
+    };
+}
+
+CNAUI_SAMPLE("javafx.animation", "Transition",
+             "Animations of one's own: a Transition subclass that types its text in interpolate(), and a Timeline that animates a property of a "
+             "value type of one's own because it is Interpolatable (a place and a size together).",
+             [](samples::Context& context) -> NodePtr {
+                 auto typed = std::make_shared<text::Text>();
+                 typed->setFont(text::Font(18));
+                 auto writer = std::make_shared<Typewriter>(typed, "Every transition of one's own is a Transition with an interpolate().");
+                 writer->setOnFinished([&context] { context.log("typed"); });
+                 struct State
+                 {
+                     beans::property::ObjectProperty<Spot> spot{Spot(40, 60, 10)};
+                     util::ScopedSubscription moving;
+                 };
+                 auto pane = std::make_shared<layout::Pane>();
+                 pane->setPrefSize(600, 140);
+                 auto state = samples::keep(*pane, std::make_shared<State>());
+                 auto ball = std::make_shared<shape::Circle>(40, 60, 10, Color::MEDIUMPURPLE);
+                 pane->getChildren().add(ball);
+                 state->moving = state->spot.subscribe([state, ball] {
+                     const Spot& now = state->spot.get();
+                     ball->setCenterX(now.x);
+                     ball->setCenterY(now.y);
+                     ball->setRadius(now.radius);
+                 });
+                 auto travel = std::make_shared<Timeline>(KeyFrame(Duration::seconds(1.5), KeyValue(state->spot, Spot(540, 70, 40), Interpolator::EASE_BOTH)));
+                 travel->setAutoReverse(true);
+                 travel->setCycleCount(2);
+                 samples::keep(*pane, travel);
+                 return std::make_shared<layout::VBox>(10, typed, row({button("type", [writer] { writer->playFromStart(); })}), pane,
+                                                       row({button("move the Interpolatable spot", [travel] { travel->playFromStart(); })}));
              })
 
 CNAUI_SAMPLE("javafx.scene.canvas", "Canvas",
