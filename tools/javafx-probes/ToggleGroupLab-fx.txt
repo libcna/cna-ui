@@ -1,0 +1,16 @@
+made -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events
+t1.fire() -> group t1, t1 true t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events null->t1
+t1.fire() again -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events t1->null
+r1.fire() -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events null->r1
+r1.fire() again -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events
+t2.setSelected(true) -> group t2, t1 false t2 true r1 false r2 false, toggles [t1, t2, r1, r2], events r1->t2
+t2.setSelected(false) -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events t2->null
+r2.setSelected(true), r1.setSelected(true) -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events null->r2 r2->r1
+selectToggle(outsider) -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events
+outsider selected? -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events false false
+r1.setToggleGroup(null) -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2, r2], events r1->null
+r2.fire(), remove r2 from the toggles -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2], events null->r2 r2->null
+r2 group? -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2], events null false
+add r1 to the toggles, selected -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1], events null->r1
+t1 to another group -> group null, t1 true t2 false r1 false r2 false, toggles [t2, r1], events r1->t1 t1->null
+selectToggle(null) -> group null, t1 true t2 false r1 false r2 false, toggles [t2, r1], events

@@ -160,6 +160,9 @@ namespace cnaui::scene::control
     {
         if (changing_)
             return;
+        // A toggle of another group, or of none, is not selected, as in JavaFX 21 (tools/javafx-probes/ToggleGroupLab).
+        if (toggle != nullptr && !toggles_.contains(toggle) && toggle->getToggleGroup().get() != this)
+            return;
         // The order of the reports is that of JavaFX: the toggles that go off, the group, the toggle that goes on;
         // without a new toggle the group comes first.
         if (toggle != nullptr && !toggle->isSelected() && toggles_.contains(toggle))
@@ -170,7 +173,7 @@ namespace cnaui::scene::control
         for (Toggle* other : std::vector<Toggle*>(toggles_.asVector()))
             if (other != toggle && other->isSelected())
                 other->setSelected(false);
-        if (toggle != nullptr && !toggle->isSelected()) // one of another group, or of none
+        if (toggle != nullptr && !toggle->isSelected()) // one that is joining
             toggle->setSelected(true);
         changing_ = false;
         selectedToggle_.store(toggle);

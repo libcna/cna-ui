@@ -3359,3 +3359,64 @@ clearSelection() -> a b c/out, events sel(a-)
 clearSelection(), select(b) -> a b* c/out, events sel(b+)
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/ToggleGroupLab-fx.txt: the selected toggle of a group and the selected state of its buttons through
+// fire(), setSelected, selectToggle with an outsider, and buttons leaving and joining the group.
+TEST_F(PublicSkins, ToggleGroupStepByStepLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto g = std::make_shared<ToggleGroup>();
+    std::string events;
+    const auto name = [](Toggle* t) { return t ? dynamic_cast<Labeled&>(*t).getText() : std::string("null"); };
+    auto watch = g->selectedToggleProperty().subscribe([&](Toggle* const& a, Toggle* const& b) { events += " " + name(a) + "->" + name(b); });
+    auto t1 = std::make_shared<ToggleButton>("t1"), t2 = std::make_shared<ToggleButton>("t2");
+    auto r1 = std::make_shared<RadioButton>("r1"), r2 = std::make_shared<RadioButton>("r2");
+    for (Toggle* t : std::initializer_list<Toggle*>{t1.get(), t2.get(), r1.get(), r2.get()})
+        t->setToggleGroup(g);
+    show(std::make_shared<cnaui::scene::layout::VBox>(t1, t2, r1, r2), 300, 200);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        events.clear();
+        action();
+        std::string toggles;
+        for (Toggle* t : g->getToggles())
+            toggles += (toggles.empty() ? "" : ", ") + name(t);
+        log += std::format("{} -> group {}, t1 {} t2 {} r1 {} r2 {}, toggles [{}], events{}\n", what, name(g->getSelectedToggle()), t1->isSelected(), t2->isSelected(), r1->isSelected(),
+                           r2->isSelected(), toggles, events);
+    };
+    s("made", [] {});
+    s("t1.fire()", [&] { t1->fire(); });
+    s("t1.fire() again", [&] { t1->fire(); });
+    s("r1.fire()", [&] { r1->fire(); });
+    s("r1.fire() again", [&] { r1->fire(); });
+    s("t2.setSelected(true)", [&] { t2->setSelected(true); });
+    s("t2.setSelected(false)", [&] { t2->setSelected(false); });
+    s("r2.setSelected(true), r1.setSelected(true)", [&] { r2->setSelected(true); r1->setSelected(true); });
+    auto outsider = std::make_shared<ToggleButton>("out");
+    s("selectToggle(outsider)", [&] { g->selectToggle(outsider.get()); });
+    s("outsider selected?", [&] { events += std::format(" {} {}", outsider->isSelected(), outsider->getToggleGroup() == g); });
+    s("r1.setToggleGroup(null)", [&] { r1->setToggleGroup(nullptr); });
+    s("r2.fire(), remove r2 from the toggles", [&] { r2->fire(); g->getToggles().remove(static_cast<Toggle*>(r2.get())); });
+    s("r2 group?", [&] { events += std::string(" ") + (r2->getToggleGroup() ? "g" : "null") + " " + (r2->isSelected() ? "true" : "false"); });
+    s("add r1 to the toggles, selected", [&] { r1->setSelected(true); g->getToggles().add(r1.get()); });
+    s("t1 to another group", [&] { t1->setSelected(true); t1->setToggleGroup(std::make_shared<ToggleGroup>()); });
+    s("selectToggle(null)", [&] { g->selectToggle(nullptr); });
+    EXPECT_EQ(log, R"(made -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events
+t1.fire() -> group t1, t1 true t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events null->t1
+t1.fire() again -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events t1->null
+r1.fire() -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events null->r1
+r1.fire() again -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events
+t2.setSelected(true) -> group t2, t1 false t2 true r1 false r2 false, toggles [t1, t2, r1, r2], events r1->t2
+t2.setSelected(false) -> group null, t1 false t2 false r1 false r2 false, toggles [t1, t2, r1, r2], events t2->null
+r2.setSelected(true), r1.setSelected(true) -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events null->r2 r2->r1
+selectToggle(outsider) -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events
+outsider selected? -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1, r2], events false false
+r1.setToggleGroup(null) -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2, r2], events r1->null
+r2.fire(), remove r2 from the toggles -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2], events null->r2 r2->null
+r2 group? -> group null, t1 false t2 false r1 true r2 false, toggles [t1, t2], events null false
+add r1 to the toggles, selected -> group r1, t1 false t2 false r1 true r2 false, toggles [t1, t2, r1], events null->r1
+t1 to another group -> group null, t1 true t2 false r1 false r2 false, toggles [t2, r1], events r1->t1 t1->null
+selectToggle(null) -> group null, t1 true t2 false r1 false r2 false, toggles [t2, r1], events
+)");
+}
