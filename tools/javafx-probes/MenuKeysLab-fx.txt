@@ -1,0 +1,77 @@
+F10: showing [] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+DOWN: showing [_File, Recent] marked [Recent, b] hover [_File] owner Button
+LEFT: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+ENTER: showing [] marked [] hover [] owner Button fired a
+F10: showing [] marked [] hover [_File] owner Button
+RIGHT: showing [] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+SPACE: showing [] marked [] hover [] owner Button fired Cut
+ESCAPE: showing [] marked [] hover [] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+LEFT: showing [] marked [] hover [Help] owner Button
+LEFT: showing [] marked [] hover [_Edit] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+UP: showing [_File] marked [Recent] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+E: showing [_Edit] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Wrap] hover [_Edit] owner Button
+ENTER: showing [] marked [] hover [] owner Button fired Wrap=true
+F10: showing [] marked [] hover [_File] owner Button
+F10: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+RIGHT: showing [_Edit] marked [] hover [_Edit] owner Button
+RIGHT: showing [Help] marked [] hover [Help] owner Button
+DOWN: showing [Help] marked [About] hover [Help] owner Button
+LEFT: showing [_Edit] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Wrap] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+END: showing [_File] marked [] hover [_File] owner Button
+HOME: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+DOWN: showing [_File] marked [Exit] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+ESCAPE: showing [_File] marked [Recent] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+ENTER: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+SPACE: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+UP: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+ENTER: showing [_File] marked [Disabled] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+END: showing [_File] marked [New] hover [_File] owner Button
+HOME: showing [_File] marked [New] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+PAGE_DOWN: showing [_File] marked [Exit] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button

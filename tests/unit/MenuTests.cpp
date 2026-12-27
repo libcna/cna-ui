@@ -243,7 +243,10 @@ TEST_F(Menus, ContextMenuByMouseAndKeyboard)
     EXPECT_EQ(log, "open ");
     click(*button, MouseButton::SECONDARY);
     type(KeyCode::DOWN);
-    type(KeyCode::DOWN); // over the disabled item and the separator
+    type(KeyCode::DOWN); // the disabled item is marked too, as in JavaFX 21 (MenuKeysLab); Enter there does nothing
+    type(KeyCode::ENTER);
+    EXPECT_TRUE(menu->isShowing());
+    type(KeyCode::DOWN); // over the separator
     type(KeyCode::ENTER);
     EXPECT_TRUE(check->isSelected());
     EXPECT_EQ(log, "open check ");
@@ -281,8 +284,9 @@ TEST_F(Menus, BarWithSubmenuAndAccelerators)
     type(KeyCode::P, {.control = true});
     EXPECT_EQ(log, "Save Print ");
     log.clear();
-    type(KeyCode::F, {.alt = true});
+    type(KeyCode::F, {.alt = true}); // opens the menu with no item marked, as in JavaFX 21 (MenuKeysLab)
     EXPECT_TRUE(file->isShowing());
+    type(KeyCode::DOWN);
     type(KeyCode::DOWN);
     type(KeyCode::RIGHT);
     EXPECT_TRUE(recent->isShowing());
@@ -655,4 +659,169 @@ TEST_F(Menus, AClickOnTheTitleOfTheOpenMenuClosesItLikeJavaFX)
     EXPECT_EQ(state(), "File closed, Edit closed, fired 1");
     clickAndWait(*button);
     EXPECT_EQ(state(), "File closed, Edit closed, fired 2");
+}
+
+#include "CNAUI/scene/control/CheckMenuItem.hpp"
+#include "CNAUI/scene/control/SeparatorMenuItem.hpp"
+
+// The keyboard in a menu bar, as tools/javafx-probes/MenuKeysLab.java finds in JavaFX 21: F10 and Alt with a mnemonic, arrows
+// through the bar, the items and a submenu (disabled items are marked too), Enter and Space, Escape. After each key: the menus
+// that show, the marked item of each open menu, the bar button that is lit (:hover), the focus owner and what was fired.
+TEST_F(Menus, KeyboardInTheBarLikeJavaFX)
+{
+    std::string fired;
+    const auto item = [&fired](const std::string& text) {
+        auto made = std::make_shared<MenuItem>(text);
+        made->setOnAction([&fired, text] { fired += text + " "; });
+        return made;
+    };
+    auto disabled = item("Disabled");
+    disabled->setDisable(true);
+    auto recent = std::make_shared<Menu>("Recent", nullptr, item("a"), item("b"));
+    auto file = std::make_shared<Menu>("_File", nullptr, item("New"), disabled, std::make_shared<SeparatorMenuItem>(), recent, item("Exit"));
+    auto wrap = std::make_shared<CheckMenuItem>("Wrap");
+    wrap->setOnAction([&fired, raw = wrap.get()] { fired += std::string("Wrap=") + (raw->isSelected() ? "true" : "false") + " "; });
+    auto edit = std::make_shared<Menu>("_Edit", nullptr, item("Cut"), wrap);
+    auto help = std::make_shared<Menu>("Help", nullptr, item("About"));
+    const std::vector<Menu*> menus = {file.get(), recent.get(), edit.get(), help.get()};
+    auto bar = std::make_shared<MenuBar>(file, edit, help);
+    auto below = std::make_shared<Button>("below");
+    show(std::make_shared<VBox>(bar, below), 400, 300);
+    below->requestFocus();
+    frame();
+    const auto state = [&] {
+        std::string s = "showing [";
+        for (const auto* menu : menus)
+            if (menu->isShowing())
+                s += (s.back() == '[' ? "" : ", ") + menu->getText();
+        s += "] marked [";
+        bool first = true;
+        for (auto* window : cnaui::stage::Window::getWindows())
+            if (dynamic_cast<ContextMenu*>(window) != nullptr && window->isShowing())
+                for (const auto& row : window->getScene()->getRoot()->lookupAll(".menu-item"))
+                    if (row->isFocused() || row->hasPseudoClass(cnaui::css::PseudoClass::getPseudoClass("focused")))
+                    {
+                        const auto label = std::dynamic_pointer_cast<Label>(row->lookup(".label"));
+                        s += (first ? "" : ", ") + (label ? label->getText() : std::string("?"));
+                        first = false;
+                    }
+        s += "] hover [";
+        first = true;
+        for (const auto& button : bar->lookupAll(".menu-button"))
+            if (button->hasPseudoClass(cnaui::css::PseudoClass::getPseudoClass("hover")))
+            {
+                const auto label = std::dynamic_pointer_cast<Label>(button->lookup(".label"));
+                s += (first ? "" : ", ") + (label ? label->getText() : std::string("?"));
+                first = false;
+            }
+        s += "] owner " + (scene->getFocusOwner() ? std::string(scene->getFocusOwner()->getTypeSelector()) : std::string("null"));
+        if (!fired.empty())
+        {
+            fired.pop_back();
+            s += " fired " + fired;
+            fired.clear();
+        }
+        return s;
+    };
+    const std::vector<std::string> keys = {"F10", "DOWN", "DOWN", "DOWN", "RIGHT", "DOWN", "LEFT", "RIGHT", "ENTER",
+                                           "F10", "RIGHT", "DOWN", "SPACE", "ESCAPE", "ESCAPE", "F10", "LEFT", "LEFT", "ESCAPE",
+                                           "ALT+F", "UP", "UP", "ESCAPE", "ALT+E", "DOWN", "DOWN", "ENTER", "F10", "F10",
+                                           "ALT+F", "RIGHT", "RIGHT", "DOWN", "LEFT", "DOWN", "DOWN", "DOWN", "ESCAPE",
+                                           "ALT+F", "END", "HOME", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "RIGHT", "ESCAPE", "ESCAPE", "ESCAPE",
+                                           "F10", "ENTER", "ESCAPE", "F10", "SPACE", "ESCAPE", "F10", "UP", "ESCAPE", "ALT+F", "DOWN", "DOWN", "ENTER", "ESCAPE",
+                                           "ALT+F", "DOWN", "END", "HOME", "UP", "PAGE_DOWN", "ESCAPE", "F10", "DOWN", "UP", "ESCAPE"};
+    std::string log;
+    for (const auto& key : keys)
+    {
+        if (key == "ALT+F")
+            type(KeyCode::F, {.alt = true});
+        else if (key == "ALT+E")
+            type(KeyCode::E, {.alt = true});
+        else
+            type(key == "F10" ? KeyCode::F10 : key == "DOWN" ? KeyCode::DOWN : key == "UP" ? KeyCode::UP : key == "LEFT" ? KeyCode::LEFT : key == "RIGHT" ? KeyCode::RIGHT
+                 : key == "ENTER" ? KeyCode::ENTER : key == "SPACE" ? KeyCode::SPACE : key == "HOME" ? KeyCode::HOME : key == "END" ? KeyCode::END
+                 : key == "PAGE_DOWN" ? KeyCode::PAGE_DOWN : KeyCode::ESCAPE);
+        frame();
+        log += key + ": " + state() + "\n";
+    }
+    // As in JavaFX but for one line: F10 and Down mark the first item every time here; JavaFX marked it the first time and
+    // not the last ("DOWN: showing [_File] marked [] hover [_File] owner Button" near the end), see differences.md.
+    EXPECT_EQ(log, R"(F10: showing [] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+DOWN: showing [_File, Recent] marked [Recent, b] hover [_File] owner Button
+LEFT: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+ENTER: showing [] marked [] hover [] owner Button fired a
+F10: showing [] marked [] hover [_File] owner Button
+RIGHT: showing [] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+SPACE: showing [] marked [] hover [] owner Button fired Cut
+ESCAPE: showing [] marked [] hover [] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+LEFT: showing [] marked [] hover [Help] owner Button
+LEFT: showing [] marked [] hover [_Edit] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+UP: showing [_File] marked [Recent] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+E: showing [_Edit] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Wrap] hover [_Edit] owner Button
+ENTER: showing [] marked [] hover [] owner Button fired Wrap=true
+F10: showing [] marked [] hover [_File] owner Button
+F10: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+RIGHT: showing [_Edit] marked [] hover [_Edit] owner Button
+RIGHT: showing [Help] marked [] hover [Help] owner Button
+DOWN: showing [Help] marked [About] hover [Help] owner Button
+LEFT: showing [_Edit] marked [] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Wrap] hover [_Edit] owner Button
+DOWN: showing [_Edit] marked [Cut] hover [_Edit] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+END: showing [_File] marked [] hover [_File] owner Button
+HOME: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+DOWN: showing [_File] marked [Exit] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+DOWN: showing [_File] marked [Recent] hover [_File] owner Button
+RIGHT: showing [_File, Recent] marked [Recent, a] hover [_File] owner Button
+ESCAPE: showing [_File] marked [Recent] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+ENTER: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+SPACE: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+UP: showing [] marked [] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+DOWN: showing [_File] marked [Disabled] hover [_File] owner Button
+ENTER: showing [_File] marked [Disabled] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+ALT+F: showing [_File] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+END: showing [_File] marked [New] hover [_File] owner Button
+HOME: showing [_File] marked [New] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+PAGE_DOWN: showing [_File] marked [Exit] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+F10: showing [] marked [] hover [_File] owner Button
+DOWN: showing [_File] marked [New] hover [_File] owner Button
+UP: showing [_File] marked [Exit] hover [_File] owner Button
+ESCAPE: showing [] marked [] hover [] owner Button
+)");
 }

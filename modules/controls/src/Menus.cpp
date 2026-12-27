@@ -442,6 +442,8 @@ namespace cnaui::scene::control
             return !item->isDisable() && dynamic_cast<const SeparatorMenuItem*>(item.get()) == nullptr;
         }
         [[nodiscard]] Menu* submenuAt(int index) const { return index < 0 ? nullptr : dynamic_cast<Menu*>(rows_[static_cast<std::size_t>(index)]->item.get()); }
+        /// The arrow keys mark disabled items too, as in JavaFX 21 (MenuKeysLab), though those do nothing; separators they pass.
+        [[nodiscard]] bool markable(int index) const { return dynamic_cast<const SeparatorMenuItem*>(rows_[static_cast<std::size_t>(index)]->item.get()) == nullptr; }
         void step(int by)
         {
             const int count = static_cast<int>(rows_.size());
@@ -449,7 +451,7 @@ namespace cnaui::scene::control
             for (int i = 0; i < count; ++i)
             {
                 at = (at + by + count) % count;
-                if (selectable(at))
+                if (markable(at))
                     return select(at);
             }
         }
@@ -470,11 +472,11 @@ namespace cnaui::scene::control
             {
             case KeyCode::DOWN: step(1); return true;
             case KeyCode::UP: step(-1); return true;
-            case KeyCode::HOME: selectFirst(); return true;
+            // As in JavaFX 21 (MenuKeysLab), Home, End and the page keys move nothing.
+            case KeyCode::HOME:
             case KeyCode::END:
-                select(-1);
-                step(-1);
-                return true;
+            case KeyCode::PAGE_UP:
+            case KeyCode::PAGE_DOWN: return true;
             case KeyCode::ENTER:
             case KeyCode::SPACE: activate(true); return true;
             case KeyCode::RIGHT:
@@ -701,6 +703,7 @@ namespace cnaui::scene::control
                         });
                         const auto title = titles_[static_cast<std::size_t>(std::exchange(open_, -1))];
                         title->pseudoClassStateChanged(pseudo("showing"), false);
+                        title->pseudoClassStateChanged(pseudo("hover"), title->isHover());
                         title->menu->setShowingInternal(false);
                     }
                 }));
@@ -782,7 +785,7 @@ namespace cnaui::scene::control
                         if (open_ >= 0 && open_ != index)
                             open(index, false);
                     });
-                    title->opened = [this, index] { open(index, true); };
+                    title->opened = [this, index] { open(index, false); }; // by its mnemonic: no item marked, as in JavaFX 21
                     menu->setOpener({[this, index] { open(index, false); }, [this] { popup_->hide(); }});
                     titles_.push_back(std::move(title));
                 }
@@ -791,7 +794,7 @@ namespace cnaui::scene::control
                 getChildren().setAll(container_);
                 updateAccelerators();
             }
-            void open(int index, bool byKey)
+            void open(int index, bool markFirst)
             {
                 const auto title = titles_[static_cast<std::size_t>(index)];
                 if (title->menu->isDisable() || !title->menu->isVisible() || title->getScene() == nullptr)
@@ -800,22 +803,82 @@ namespace cnaui::scene::control
                 title->menu->setShowingInternal(true); // may fill the menu
                 if (title->menu->getItems().isEmpty())
                     return title->menu->setShowingInternal(false);
+                unlight();
                 open_ = index;
+                // The title of the open menu is lit, as in JavaFX 21 (MenuKeysLab), also when the keyboard opened it.
                 title->pseudoClassStateChanged(pseudo("showing"), true);
+                title->pseudoClassStateChanged(pseudo("hover"), true);
                 popup_->showItemsOf(title->menu->getItems());
                 popup_->show(*title, Side::BOTTOM, 0, 0);
-                if (byKey)
+                if (markFirst)
                     popup_->selectFirst();
             }
-            void neighbour(int by)
+            /// The next menu that can open, from @p from by @p by, round the bar; -1 if there is none.
+            [[nodiscard]] int next(int from, int by) const
             {
                 const int count = static_cast<int>(titles_.size());
-                for (int i = 1, at = open_; i <= count && open_ >= 0; ++i)
+                for (int i = 1, at = from; i <= count; ++i)
                 {
                     at = (at + by + count) % count;
-                    if (!titles_[static_cast<std::size_t>(at)]->menu->isDisable() && titles_[static_cast<std::size_t>(at)]->menu->isVisible())
-                        return open(at, true);
+                    if (const auto& title = titles_[static_cast<std::size_t>(at)]; !title->menu->isDisable() && title->menu->isVisible())
+                        return at;
                 }
+                return -1;
+            }
+            /// To the menu beside the open one, with no item marked, as in JavaFX 21 (MenuKeysLab).
+            void neighbour(int by)
+            {
+                if (const int at = open_ >= 0 ? next(open_, by) : -1; at >= 0)
+                    open(at, false);
+            }
+            // F10 lights the first title without opening its menu, as in JavaFX 21 (MenuKeysLab): left and right light
+            // another, down opens the lit one with its first item marked, F10 again, Escape or a press of the mouse leave.
+            // The focus stays where it was.
+            void light(int index)
+            {
+                unlight();
+                if (index < 0)
+                    return;
+                lit_ = index;
+                titles_[static_cast<std::size_t>(index)]->pseudoClassStateChanged(pseudo("hover"), true);
+            }
+            void unlight()
+            {
+                if (lit_ < 0)
+                    return;
+                const auto& title = titles_[static_cast<std::size_t>(std::exchange(lit_, -1))];
+                title->pseudoClassStateChanged(pseudo("hover"), title->isHover());
+            }
+            void barKey(KeyEvent& event)
+            {
+                if (open_ >= 0)
+                    return;
+                const bool plain = !event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown();
+                const KeyCode code = event.getCode();
+                if (code == KeyCode::F10 && plain)
+                {
+                    lit_ >= 0 ? unlight() : light(next(-1, 1));
+                    event.consume();
+                    return;
+                }
+                if (lit_ < 0 || !plain)
+                    return;
+                switch (detail::logicalKey(control(), code))
+                {
+                case KeyCode::LEFT:
+                case KeyCode::KP_LEFT: light(next(lit_, -1)); break;
+                case KeyCode::RIGHT:
+                case KeyCode::KP_RIGHT: light(next(lit_, 1)); break;
+                case KeyCode::DOWN:
+                case KeyCode::KP_DOWN: open(lit_, true); break;
+                case KeyCode::ESCAPE: unlight(); break;
+                case KeyCode::UP:
+                case KeyCode::KP_UP:
+                case KeyCode::ENTER:
+                case KeyCode::SPACE: break;
+                default: return;
+                }
+                event.consume();
             }
 
             // Accelerators of all items and Alt+letter for the menus, as long as the bar is in a scene.
@@ -827,6 +890,8 @@ namespace cnaui::scene::control
                 if (scene == nullptr)
                     return;
                 scene_ = scene;
+                barKeys_ = scene->addEventFilter(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) { barKey(event); });
+                barPresses_ = scene->addEventFilter(MouseEvent::MOUSE_PRESSED, [this](MouseEvent&) { unlight(); });
                 for (const auto& title : titles_)
                 {
                     if (const detail::MnemonicText text(title->menu->getText(), title->menu->isMnemonicParsing()); !text.key.isNull())
@@ -871,6 +936,9 @@ namespace cnaui::scene::control
             }
             void removeAccelerators()
             {
+                unlight();
+                barKeys_ = {};
+                barPresses_ = {};
                 if (auto* scene = std::exchange(scene_, nullptr))
                 {
                     for (const auto& key : keys_)
@@ -890,6 +958,7 @@ namespace cnaui::scene::control
 
             // Before the popup, which uses them while it is destroyed.
             int open_ = -1;
+            int lit_ = -1;    ///< the title that F10 lit while no menu is open
             int closed_ = -1; ///< the menu that the press being handled closed
             std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< for what is posted
             std::vector<std::shared_ptr<Title>> titles_;
@@ -898,7 +967,7 @@ namespace cnaui::scene::control
             Scene* scene_ = nullptr; ///< valid: a scene leaves its nodes before it is destroyed
             std::set<input::KeyCombination> keys_;
             std::vector<util::ScopedSubscription> changes_;
-            util::ScopedSubscription later_;
+            util::ScopedSubscription later_, barKeys_, barPresses_;
         };
     }
 

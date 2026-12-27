@@ -615,6 +615,10 @@ page describes what is different although the name is the same.
   code (`tools/javafx-probes/TabEventsLab`); a tab removed by code is not closed. `clearSelection()` of a tab pane deselects its
   tab; JavaFX empties the selection model but leaves the tab selected without telling, so that after `select(b)` two tabs are
   selected there.
+- **Keyboard in a menu bar.** F10 lights the first menu, the arrow keys go through the menus, items and submenus, disabled
+  items are marked, Home and End do nothing, Escape closes one level, as in JavaFX 21 (`tools/javafx-probes/MenuKeysLab`). F10
+  and Down then open the lit menu with its first item marked; JavaFX did so the first time in the probe and marked nothing the
+  last time, after other menus had been used, which CNAUI does not copy.
 - **Focus of cells.** The cell that the focus model of a list, tree or table marks has `:focused` whether or not the control has
   the keyboard, as in JavaFX (`tools/javafx-probes/PseudoClassLab`). JavaFX makes that cell a focused node, so it and its control
   also say `:focus-within` while another node has the keyboard; in CNAUI `:focus-within` follows the keyboard only.
