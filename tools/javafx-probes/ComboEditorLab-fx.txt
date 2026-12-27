@@ -1,0 +1,8 @@
+value b, not editable -> editor []
+setEditable(true) -> editor [b]
+setValue(c) -> editor [c]
+setEditable(false), setValue(a) -> editor [c]
+setEditable(true) again -> editor [c]
+not shown, editable, setValue(b) -> editor []
+value zz not an item, setItems(q, r) -> combo zz -1; choice zz -1
+value zz not an item, setItems(zz, r) -> combo zz 0; choice zz 0

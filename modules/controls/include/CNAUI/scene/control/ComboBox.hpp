@@ -31,6 +31,11 @@ namespace cnaui::scene::control
             this->setAccessibleRole(AccessibleRole::COMBO_BOX);
             setSelectionModel(std::make_shared<Selection>(*this));
             setItems(std::move(items));
+            replacing_ = true;
+            editable_ = this->editableProperty().subscribe([this] {
+                if (this->isEditable())
+                    showInEditor();
+            });
         }
         [[nodiscard]] beans::property::Property<ItemsPtr>& itemsProperty() { return items_; }
         /// The items; an empty list while a binding gives the items null, for which JavaFX gives null and shows no items
@@ -53,7 +58,11 @@ namespace cnaui::scene::control
             if (this->isEditable() && getConverter())
                 this->setValue(getConverter()->fromString(getEditor()->getText()));
         }
-        void cancelEdit() { showInEditor(); }
+        void cancelEdit()
+        {
+            if (getConverter())
+                editor_->setText(getConverter()->toString(this->getValue()));
+        }
         void requestFocus() override { this->isEditable() ? editor_->requestFocus() : ComboBoxBase<T>::requestFocus(); }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "ComboBox"; }
 
@@ -91,9 +100,10 @@ namespace cnaui::scene::control
                     return i;
             return -1;
         }
+        /// The editor follows the value while the combo box is editable, as in JavaFX 21 (tools/javafx-probes/ComboEditorLab).
         void showInEditor()
         {
-            if (getConverter())
+            if (this->isEditable() && getConverter())
                 editor_->setText(getConverter()->toString(this->getValue()));
         }
         void watchSelection()
@@ -106,7 +116,17 @@ namespace cnaui::scene::control
         {
             size_ = getItems().size();
             changes_ = getItems().addListener([this](typename collections::ObservableList<T>::Change& change) { itemsChanged(detail::IndexShift::of(change, std::exchange(size_, getItems().size()))); });
-            keepValue();
+            if (!replacing_)
+                return keepValue();
+            // Another list: a selected value stays if it is in it and goes if not; a value that was not selected is selected if it
+            // is in it (JavaFX 21, tools/javafx-probes/ComboItemsLab, ComboEditorLab).
+            const auto model = getSelectionModel();
+            if (!model)
+                return;
+            if (model->getSelectedIndex() >= 0)
+                indexOf(this->getValue()) >= 0 ? model->selectItem(this->getValue()) : model->clearSelection();
+            else if (!detail::valuesEqual(this->getValue(), T()) && indexOf(this->getValue()) >= 0)
+                model->selectItem(this->getValue());
         }
         /// After other items altogether: the value stays, as in JavaFX, and is selected again if it is among them.
         void keepValue()
@@ -153,7 +173,8 @@ namespace cnaui::scene::control
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
         css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
         int size_ = 0;
-        util::ScopedSubscription selection_, changes_;
+        bool replacing_ = false; ///< false while the constructor sets the first items
+        util::ScopedSubscription selection_, changes_, editable_;
     };
 
     namespace skin

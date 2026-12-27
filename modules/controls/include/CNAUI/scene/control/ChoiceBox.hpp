@@ -109,13 +109,24 @@ namespace cnaui::scene::control
         }
         void itemsReplaced()
         {
-            changes_ = getItems().subscribe([this] {
-                // The value stays, whether it still belongs to the items or not.
+            changes_ = getItems().addListener([this](typename collections::ObservableList<T>::Change& change) {
+                // The value stays, whether it still belongs to the items or not, but for the last item going when it is the
+                // value (JavaFX 21, tools/javafx-probes/ComboItemsLab: clear() or removing the last item c ends the value c).
+                bool valueGone = false;
+                while (change.next())
+                    if (change.wasRemoved())
+                        for (const auto& removed : change.getRemoved())
+                            valueGone = valueGone || detail::valuesEqual(removed, getValue());
+                if (valueGone && getItems().isEmpty())
+                    return setValue(T());
                 if (const auto model = getSelectionModel(); model && !detail::valuesEqual(getValue(), T()))
                     model->selectItem(T(getValue()));
             });
+            // Another list ends a selected value and selects one that was not selected if it is in it (ComboEditorLab).
             if (const auto model = getSelectionModel(); model && model->getSelectedIndex() >= 0)
                 model->clearSelection();
+            else if (model && !detail::valuesEqual(getValue(), T()))
+                model->selectItem(T(getValue()));
         }
         css::OwnedProperty<ItemsPtr> items_;
         std::shared_ptr<collections::ObservableList<T>> noItems_ = std::make_shared<collections::ObservableList<T>>(); ///< what getItems() gives for null items

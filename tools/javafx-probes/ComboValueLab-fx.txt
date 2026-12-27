@@ -1,0 +1,23 @@
+made -> combo value null index -1 item null editor []; choice value null index -1 item null
+setValue(c) -> combo value c index 2 item c editor []; choice value c index 2 item c
+setValue(zz), not an item -> combo value zz index -1 item zz editor []; choice value zz index -1 item zz
+select(1) -> combo value b index 1 item b editor []; choice value b index 1 item b
+remove item 0 -> combo value b index 0 item b editor []; choice value b index 0 item b
+insert x at 0 -> combo value b index 1 item b editor []; choice value b index 1 item b
+remove the selected b -> combo value x index 0 item x editor []; choice value b index -1 item b
+select(d) -> combo value d index 2 item d editor []; choice value d index 2 item d
+set item of d to e -> combo value d index 2 item d editor []; choice value d index -1 item d
+setValue(null) -> combo value null index -1 item null editor []; choice value null index -1 item null
+setValue(c), setAll(p, c, q) -> combo value null index -1 item null editor []; choice value null index -1 item null
+setItems(new list r, s) -> combo value null index -1 item null editor []; choice value null index -1 item null
+select(5) -> combo value null index -1 item null editor []; choice value null index -1 item null
+clearSelection() -> combo value null index -1 item null editor []; choice value null index -1 item null
+setValue(s), clear items -> combo value null index -1 item null editor []; choice value null index -1 item null
+add s back -> combo value null index -1 item null editor []; choice value null index -1 item null
+combo setEditable(true) -> combo value null index -1 item null editor []; choice value null index -1 item null
+combo setValue(t) -> combo value t index -1 item t editor [t]; choice value null index -1 item null
+combo editor text u -> combo value t index -1 item t editor [u]; choice value null index -1 item null
+combo commitValue() -> combo value u index -1 item u editor [u]; choice value null index -1 item null
+combo editor text s, commitValue() -> combo value s index 0 item s editor [s]; choice value null index -1 item null
+combo cancelEdit() -> combo value s index 0 item s editor [s]; choice value null index -1 item null
+combo setEditable(false) -> combo value s index 0 item s editor [s]; choice value null index -1 item null

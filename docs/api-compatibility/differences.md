@@ -603,6 +603,14 @@ page describes what is different although the name is the same.
   gap takes the width that is left, and without one the buttons stand in the middle; a button whose kind has no letter in the
   order stands with the others. JavaFX puts a region into each gap; CNAUI leaves the room empty, so the container holds the
   buttons alone.
+- **Combo and choice boxes whose items change.** CNAUI follows JavaFX 21 where JavaFX ends in a consistent state
+  (`tools/javafx-probes/ComboItemsLab`, `ComboEditorLab`, `PublicSkins.ItemsChangeUnderAComboAndChoiceValueLikeJavaFX`): a combo
+  box whose selected item goes selects the one before, a choice box keeps the value unselected and drops it when its last item
+  goes with it, and other item lists keep or drop the value as JavaFX does. It does not take over JavaFX's other states: replacing
+  the selected item with `set` keeps the old value at an index that now shows the new item, `set` of the same item or `setAll` with
+  the value among the new items drops the value but may keep the index, and `setAll` without it can leave the index past the end.
+  In CNAUI the selection and the value stay consistent: a replaced item becomes the value, and items that keep the value keep it
+  selected. The editor of a combo box shows the value whenever the box becomes editable; JavaFX does so only the first time.
 - **Split panes.** Dividers are placed as JavaFX 21 places them (`tools/javafx-probes/SplitTabLab`, `SplitRemoveLab2`): a divider
   moved before the one after it stays where it was, dividers that overlap push the later ones on, and when an item goes the last
   divider goes and the one at the item's place starts again at the middle. One case differs: removing the first item of five with

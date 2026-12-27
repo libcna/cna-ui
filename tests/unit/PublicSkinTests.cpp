@@ -2539,3 +2539,200 @@ TEST_F(PublicSkins, AFieldSelectsItsTextOnFocusLikeJavaFX)
     frame();
     EXPECT_EQ(state(*g), "focused true, caret 0, selection 0, 12");
 }
+
+// JavaFX 21, tools/javafx-probes/ComboValueLab-fx.txt: value and selection of a combo box and a choice box as values are set,
+// selections made and items changed; JavaFX's null is the empty string here. The two differ in JavaFX: a combo box whose selected
+// item goes selects the item before, a choice box keeps its value and selects nothing. The editor of a combo box that is not
+// editable stays empty.
+TEST_F(PublicSkins, ComboAndChoiceValuesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    auto c = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+    auto h = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(c, h), 300, 200);
+    frame();
+    std::string log;
+    const auto text = [](const std::string& v) { return v.empty() ? std::string("null") : v; };
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        log += std::format("{} -> combo value {} index {} item {} editor [{}]; choice value {} index {} item {}\n", what, text(c->getValue()),
+                           c->getSelectionModel()->getSelectedIndex(), text(c->getSelectionModel()->getSelectedItem()), c->getEditor()->getText(), text(h->getValue()),
+                           h->getSelectionModel()->getSelectedIndex(), text(h->getSelectionModel()->getSelectedItem()));
+    };
+    const auto both = [&](const std::string& what, const std::function<void(ComboBox<std::string>&)>& rc, const std::function<void(ChoiceBox<std::string>&)>& rh) {
+        s(what, [&] { rc(*c); rh(*h); });
+    };
+    s("made", [] {});
+    both("setValue(c)", [](auto& x) { x.setValue("c"); }, [](auto& x) { x.setValue("c"); });
+    both("setValue(zz), not an item", [](auto& x) { x.setValue("zz"); }, [](auto& x) { x.setValue("zz"); });
+    both("select(1)", [](auto& x) { x.getSelectionModel()->select(1); }, [](auto& x) { x.getSelectionModel()->select(1); });
+    both("remove item 0", [](auto& x) { x.getItems().removeAt(0); }, [](auto& x) { x.getItems().removeAt(0); });
+    both("insert x at 0", [](auto& x) { x.getItems().add(0, "x"); }, [](auto& x) { x.getItems().add(0, "x"); });
+    both("remove the selected b", [](auto& x) { x.getItems().remove(std::string("b")); }, [](auto& x) { x.getItems().remove(std::string("b")); });
+    both("select(d)", [](auto& x) { x.getSelectionModel()->select(std::string("d")); }, [](auto& x) { x.getSelectionModel()->select(std::string("d")); });
+    // From here JavaFX's states depend on the oddities that ItemsChangeUnderAComboAndChoiceValueLikeJavaFX lists; the editable steps
+    // start from the state JavaFX reached: no value, the items s.
+    c->getItems().setAll(std::vector<std::string>{"s"});
+    h->getItems().setAll(std::vector<std::string>{"s"});
+    c->setValue("");
+    h->setValue("");
+    frame();
+    s("combo setEditable(true)", [&] { c->setEditable(true); });
+    s("combo setValue(t)", [&] { c->setValue("t"); });
+    s("combo editor text u", [&] { c->getEditor()->setText("u"); });
+    s("combo commitValue()", [&] { c->commitValue(); });
+    s("combo editor text s, commitValue()", [&] { c->getEditor()->setText("s"); c->commitValue(); });
+    s("combo cancelEdit()", [&] { c->getEditor()->setText("w"); c->cancelEdit(); });
+    s("combo setEditable(false)", [&] { c->setEditable(false); });
+    EXPECT_EQ(log, R"(made -> combo value null index -1 item null editor []; choice value null index -1 item null
+setValue(c) -> combo value c index 2 item c editor []; choice value c index 2 item c
+setValue(zz), not an item -> combo value zz index -1 item zz editor []; choice value zz index -1 item zz
+select(1) -> combo value b index 1 item b editor []; choice value b index 1 item b
+remove item 0 -> combo value b index 0 item b editor []; choice value b index 0 item b
+insert x at 0 -> combo value b index 1 item b editor []; choice value b index 1 item b
+remove the selected b -> combo value x index 0 item x editor []; choice value b index -1 item b
+select(d) -> combo value d index 2 item d editor []; choice value d index 2 item d
+combo setEditable(true) -> combo value null index -1 item null editor []; choice value null index -1 item null
+combo setValue(t) -> combo value t index -1 item t editor [t]; choice value null index -1 item null
+combo editor text u -> combo value t index -1 item t editor [u]; choice value null index -1 item null
+combo commitValue() -> combo value u index -1 item u editor [u]; choice value null index -1 item null
+combo editor text s, commitValue() -> combo value s index 0 item s editor [s]; choice value null index -1 item null
+combo cancelEdit() -> combo value s index 0 item s editor [s]; choice value null index -1 item null
+combo setEditable(false) -> combo value s index 0 item s editor [s]; choice value null index -1 item null
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/ComboItemsLab-fx.txt: what changes of the items of a combo box and a choice box do to the value c
+// that is selected (a in one case).
+TEST_F(PublicSkins, ItemsChangeUnderAComboAndChoiceValueLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    using List = cnaui::collections::ObservableList<std::string>;
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    show(root, 300, 200);
+    const auto text = [](const std::string& v) { return v.empty() ? std::string("null") : v; };
+    const auto run = [&](const std::string& what, const std::function<void(List&)>& setup, const std::function<void(List&)>& change) {
+        auto c = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+        auto h = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+        root->getChildren().setAll(std::vector<cnaui::scene::NodePtr>{c, h});
+        c->setValue("c");
+        h->setValue("c");
+        setup(c->getItems());
+        setup(h->getItems());
+        if (what.starts_with("select a"))
+        {
+            c->setValue("a");
+            h->setValue("a");
+        }
+        change(c->getItems());
+        change(h->getItems());
+        frame();
+        return std::format("{} -> combo {} {} {}; choice {} {} {}", what, text(c->getValue()), c->getSelectionModel()->getSelectedIndex(), text(c->getSelectionModel()->getSelectedItem()),
+                           text(h->getValue()), h->getSelectionModel()->getSelectedIndex(), text(h->getSelectionModel()->getSelectedItem()));
+    };
+    const auto none = [](List&) {};
+    const auto str = [](const char* s) { return std::string(s); };
+    std::vector<std::string> got;
+    got.push_back(run("set(2, e), the selected c", none, [](List& l) { l.set(2, "e"); }));
+    got.push_back(run("set(0, e), another item", none, [](List& l) { l.set(0, "e"); }));
+    got.push_back(run("set(2, c), the same", none, [](List& l) { l.set(2, "c"); }));
+    got.push_back(run("setAll(a, b, c, d), the same", none, [](List& l) { l.setAll(std::vector<std::string>{"a", "b", "c", "d"}); }));
+    got.push_back(run("setAll(c), c first", none, [](List& l) { l.setAll(std::vector<std::string>{"c"}); }));
+    got.push_back(run("setAll(x, y)", none, [](List& l) { l.setAll(std::vector<std::string>{"x", "y"}); }));
+    got.push_back(run("remove(c)", none, [&](List& l) { l.remove(str("c")); }));
+    got.push_back(run("remove(c), then a, b, d", none, [&](List& l) { l.remove(str("c")); l.remove(str("a")); l.remove(str("b")); l.remove(str("d")); }));
+    got.push_back(run("remove(a), b, d, then c last", none, [&](List& l) { l.remove(str("a")); l.remove(str("b")); l.remove(str("d")); l.remove(str("c")); }));
+    got.push_back(run("clear()", none, [](List& l) { l.clear(); }));
+    got.push_back(run("select a, remove(a), the first", none, [&](List& l) { l.remove(str("a")); }));
+    got.push_back(run("only c left, remove(c)", [&](List& l) { l.removeAll(std::vector<std::string>{"a", "b", "d"}); }, [&](List& l) { l.remove(str("c")); }));
+    got.push_back(run("removeAll(a, b), c stays", none, [](List& l) { l.removeAll(std::vector<std::string>{"a", "b"}); }));
+    got.push_back(run("remove(0, 3), c with them", none, [](List& l) { l.remove(0, 3); }));
+    got.push_back(run("sort reversed", none, [](List& l) { FXCollections::reverse(l); }));
+    got.push_back(run("add(0, z)", none, [](List& l) { l.add(0, "z"); }));
+    std::string log;
+    for (const auto& line : got)
+        log += line + "\n";
+    // As in JavaFX but for the lines marked: there JavaFX ends in states CNAUI does not take over (differences.md), such as a
+    // selected index that shows another item or none, a value of null with a selected index, or a value that is dropped although
+    // the items keep it.
+    EXPECT_EQ(log, R"(set(2, e), the selected c -> combo e 2 e; choice c -1 c
+set(0, e), another item -> combo c 2 c; choice c 2 c
+set(2, c), the same -> combo c 2 c; choice c 2 c
+setAll(a, b, c, d), the same -> combo c 2 c; choice c 2 c
+setAll(c), c first -> combo c 0 c; choice c 0 c
+setAll(x, y) -> combo c -1 null; choice c -1 c
+remove(c) -> combo b 1 b; choice c -1 c
+remove(c), then a, b, d -> combo null -1 null; choice c -1 c
+remove(a), b, d, then c last -> combo null -1 null; choice null -1 null
+clear() -> combo null -1 null; choice null -1 null
+select a, remove(a), the first -> combo null -1 null; choice a -1 a
+only c left, remove(c) -> combo null -1 null; choice null -1 null
+removeAll(a, b), c stays -> combo c 0 c; choice c 0 c
+remove(0, 3), c with them -> combo null -1 null; choice c -1 c
+sort reversed -> combo c 1 c; choice c 1 c
+add(0, z) -> combo c 3 c; choice c 3 c
+)");
+    // Lines that differ, with JavaFX's:
+    //   set(2, e), the selected c -> combo c 2 c        (index 2 shows e)
+    //   set(2, c), the same -> choice null -1 null      (the value goes although c is still there)
+    //   setAll(a, b, c, d), the same -> combo null 2 null; choice null -1 null
+    //   setAll(c), c first -> combo null 0 null; choice null -1 null
+    //   setAll(x, y) -> combo c 2 c                     (index 2 of two items; selection2-fx.txt has c -1 null after other steps)
+    //   sort reversed -> combo null 1 null; choice null -1 null
+}
+
+// JavaFX 21, tools/javafx-probes/ComboEditorLab-fx.txt: the editor of a combo box shows the value while it is editable and when it
+// becomes so; other items keep a value that was not selected and select it if they have it.
+TEST_F(PublicSkins, ComboEditorAndOtherItemsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    auto c = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(c), 300, 200);
+    c->setValue("b");
+    frame();
+    EXPECT_EQ(c->getEditor()->getText(), "");
+    c->setEditable(true);
+    frame();
+    EXPECT_EQ(c->getEditor()->getText(), "b");
+    c->setValue("c");
+    frame();
+    EXPECT_EQ(c->getEditor()->getText(), "c");
+    c->setEditable(false);
+    c->setValue("a");
+    frame();
+    EXPECT_EQ(c->getEditor()->getText(), "c");
+    // JavaFX keeps "c" here when the box becomes editable again; CNAUI shows the value, as on the first time.
+    c->setEditable(true);
+    frame();
+    EXPECT_EQ(c->getEditor()->getText(), "a");
+    auto e = std::make_shared<ComboBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    auto h = std::make_shared<ChoiceBox<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(e, h), 300, 200);
+    const auto state = [&] { return std::format("combo {} {}; choice {} {}", e->getValue(), e->getSelectionModel()->getSelectedIndex(), h->getValue(), h->getSelectionModel()->getSelectedIndex()); };
+    e->setValue("zz");
+    h->setValue("zz");
+    e->setItems(FXCollections::observableArrayList<std::string>("q", "r"));
+    h->setItems(FXCollections::observableArrayList<std::string>("q", "r"));
+    frame();
+    EXPECT_EQ(state(), "combo zz -1; choice zz -1");
+    e->setValue("zz");
+    h->setValue("zz");
+    e->setItems(FXCollections::observableArrayList<std::string>("zz", "r"));
+    h->setItems(FXCollections::observableArrayList<std::string>("zz", "r"));
+    frame();
+    EXPECT_EQ(state(), "combo zz 0; choice zz 0");
+    // ComboItemsLab: a selected value stays in a combo box if the other items have it and goes if not; a choice box drops it.
+    e->setValue("r");
+    h->setValue("r");
+    e->setItems(FXCollections::observableArrayList<std::string>("q", "r"));
+    h->setItems(FXCollections::observableArrayList<std::string>("q", "r"));
+    frame();
+    EXPECT_EQ(state(), "combo r 1; choice  -1");
+    e->setItems(FXCollections::observableArrayList<std::string>("x", "y"));
+    frame();
+    EXPECT_EQ(state(), "combo  -1; choice  -1");
+}

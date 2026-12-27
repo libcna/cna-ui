@@ -1,0 +1,19 @@
+set(2, e), the selected c -> combo c 2 c; choice c -1 c
+set(0, e), another item -> combo c 2 c; choice c 2 c
+set(2, c), the same -> combo c 2 c; choice null -1 null
+setAll(a, b, c, d), the same -> combo null 2 null; choice null -1 null
+setAll(c), c first -> combo null 0 null; choice null -1 null
+setAll(x, y) -> combo c 2 c; choice c -1 c
+remove(c) -> combo b 1 b; choice c -1 c
+remove(c), then a, b, d -> combo null -1 null; choice c -1 c
+remove(a), b, d, then c last -> combo null -1 null; choice null -1 null
+clear() -> combo null -1 null; choice null -1 null
+select a, remove(a), the first -> combo null -1 null; choice a -1 a
+only c left, remove(c) -> combo null -1 null; choice null -1 null
+removeAll(a, b), c stays -> combo c 0 c; choice c 0 c
+remove(0, 3), c with them -> combo null -1 null; choice c -1 c
+sort reversed -> combo null 1 null; choice null -1 null
+add(0, z) -> combo c 3 c; choice c 3 c
+setItems(list with c) -> combo c 1 c; choice null -1 null
+setItems(list without c) -> combo null -1 null; choice null -1 null
+setItems(empty list) -> combo null -1 null; choice null -1 null
