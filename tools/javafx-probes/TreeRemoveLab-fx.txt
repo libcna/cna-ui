@@ -1,0 +1,14 @@
+Note: TreeRemoveLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+select b1, remove b -> selected 4 c, focused 5 b1
+select b1, remove b1 -> selected 4 b, focused 4 b
+select a1, clear a's children -> selected 0 root, focused 0 root
+select a2, remove a1 -> selected 2 a2, focused 3 a2
+select a1, remove a2 -> selected 2 a1, focused 2 a1
+select c, remove a -> selected 5 null, focused 6 c
+select c, remove b -> selected 5 null, focused 6 c
+select a1, remove a -> selected 1 b, focused 2 a1
+select a, remove a -> selected 0 root, focused 0 root
+select c, remove c -> selected 5 b1, focused 5 b1
+select b, add x at 0 -> selected 5 b, focused 4 b
+select b1, add x to a -> selected 6 b1, focused 5 b1

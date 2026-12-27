@@ -611,6 +611,12 @@ page describes what is different although the name is the same.
   the value among the new items drops the value but may keep the index, and `setAll` without it can leave the index past the end.
   In CNAUI the selection and the value stay consistent: a replaced item becomes the value, and items that keep the value keep it
   selected. The editor of a combo box shows the value whenever the box becomes editable; JavaFX does so only the first time.
+- **Trees whose items go.** The selection of a tree goes where JavaFX 21 puts it (`tools/javafx-probes/TreeRemoveLab`,
+  `PublicSkins.TreeRemovalsMoveTheSelectionLikeJavaFX`): a removed selected item hands it to the row before, a removed branch
+  with the selection inside to the row that takes its place, and to nobody if none does. CNAUI's focus goes with the selection;
+  JavaFX often leaves the focus at its number while rows come and go above it, and keeps the selected number for an item that
+  has gone when a branch above it goes (selected index 5, item null). Clearing the children of an item whose child is selected
+  selects that item in CNAUI and the root in JavaFX.
 - **Split panes.** Dividers are placed as JavaFX 21 places them (`tools/javafx-probes/SplitTabLab`, `SplitRemoveLab2`): a divider
   moved before the one after it stays where it was, dividers that overlap push the later ones on, and when an item goes the last
   divider goes and the one at the item's place starts again at the middle. One case differs: removing the first item of five with

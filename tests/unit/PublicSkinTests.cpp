@@ -2940,3 +2940,126 @@ setEditable(true), edit(2), setItems(new) -> editing 2, items [p, q, r], events
 edit(1), clear() -> editing -1, items [], events start(1) cancel(2) cancel(1)
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/TreeSelectLab-fx.txt: selection, focus, rows and levels of a tree view as branches collapse, expand,
+// come and go.
+TEST_F(PublicSkins, TreeSelectionThroughBranchesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using Item = TreeItem<std::string>;
+    const auto item = [](const char* v, std::vector<std::shared_ptr<Item>> children = {}) {
+        auto i = std::make_shared<Item>(v);
+        for (auto& c : children)
+            i->getChildren().add(c);
+        i->setExpanded(true);
+        return i;
+    };
+    auto a1 = item("a1"), a2 = item("a2"), a = item("a", {a1, a2}), b1 = item("b1"), b = item("b", {b1}), c = item("c"), root = item("root", {a, b, c});
+    auto t = std::make_shared<TreeView<std::string>>(root);
+    show(std::make_shared<cnaui::scene::layout::VBox>(t), 300, 400);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        const auto sel = t->getSelectionModel()->getSelectedItem();
+        const auto foc = t->getFocusModel()->getFocusedItem();
+        log += std::format("{} -> selected {} {}, focused {} {}, rows {}, row(a2) {}, row(b1) {}, level(a2) {}\n", what, t->getSelectionModel()->getSelectedIndex(),
+                           sel ? sel->getValue() : "null", t->getFocusModel()->getFocusedIndex(), foc ? foc->getValue() : "null", t->getExpandedItemCount(), t->getRow(a2), t->getRow(b1),
+                           TreeView<std::string>::getTreeItemLevel(a2));
+    };
+    s("made", [] {});
+    s("select a2", [&] { t->getSelectionModel()->select(a2); });
+    s("collapse a", [&] { a->setExpanded(false); });
+    s("expand a", [&] { a->setExpanded(true); });
+    s("select b1, collapse root", [&] { t->getSelectionModel()->select(b1); root->setExpanded(false); });
+    s("expand root", [&] { root->setExpanded(true); });
+    s("select c, remove a", [&] { t->getSelectionModel()->select(c); root->getChildren().remove(a); });
+    s("add a back at 0", [&] { root->getChildren().add(0, a); });
+    s("select b1, remove b", [&] { t->getSelectionModel()->select(b1); root->getChildren().remove(b); });
+    s("select a1, a.getChildren().clear()", [&] { t->getSelectionModel()->select(a1); a->getChildren().clear(); });
+    s("setShowRoot(false)", [&] { t->setShowRoot(false); });
+    s("select(0)", [&] { t->getSelectionModel()->select(0); });
+    s("setRoot(null)", [&] { t->setRoot(nullptr); });
+    // As in JavaFX but for four lines (differences.md); JavaFX's:
+    //   select c, remove a -> selected 5 null, focused 6 c            (the index stays, the item goes)
+    //   add a back at 0 -> selected 5 null, focused 6 c
+    //   select b1, remove b -> selected 4 c, focused 5 b1             (the focus stays at its number)
+    //   select a1, a.getChildren().clear() -> selected 0 root, focused 0 root
+    EXPECT_EQ(log, R"(made -> selected -1 null, focused 0 root, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select a2 -> selected 3 a2, focused 3 a2, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+collapse a -> selected 1 a, focused 1 a, rows 5, row(a2) -1, row(b1) 3, level(a2) 2
+expand a -> selected 1 a, focused 1 a, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select b1, collapse root -> selected 0 root, focused 0 root, rows 1, row(a2) -1, row(b1) -1, level(a2) 2
+expand root -> selected 0 root, focused 0 root, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select c, remove a -> selected 3 c, focused 3 c, rows 4, row(a2) -1, row(b1) 2, level(a2) 1
+add a back at 0 -> selected 6 c, focused 6 c, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select b1, remove b -> selected 4 c, focused 4 c, rows 5, row(a2) 3, row(b1) -1, level(a2) 2
+select a1, a.getChildren().clear() -> selected 1 a, focused 1 a, rows 3, row(a2) -1, row(b1) -1, level(a2) 0
+setShowRoot(false) -> selected 0 a, focused 0 a, rows 2, row(a2) -1, row(b1) -1, level(a2) 0
+select(0) -> selected 0 a, focused 0 a, rows 2, row(a2) -1, row(b1) -1, level(a2) 0
+setRoot(null) -> selected -1 null, focused -1 null, rows 0, row(a2) -1, row(b1) -1, level(a2) 0
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/TreeRemoveLab-fx.txt: where selection and focus go when items are removed around the selected item,
+// each case on a fresh tree root(a(a1, a2), b(b1), c).
+TEST_F(PublicSkins, TreeRemovalsMoveTheSelectionLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using Item = TreeItem<std::string>;
+    using Items = std::map<std::string, std::shared_ptr<Item>>;
+    const auto item = [](const char* v, std::vector<std::shared_ptr<Item>> children = {}) {
+        auto i = std::make_shared<Item>(v);
+        for (auto& c : children)
+            i->getChildren().add(c);
+        i->setExpanded(true);
+        return i;
+    };
+    auto box = std::make_shared<cnaui::scene::layout::VBox>();
+    show(box, 300, 400);
+    std::string log;
+    const auto run = [&](const std::string& what, const std::string& select, const std::function<void(Items&)>& op) {
+        auto a1 = item("a1"), a2 = item("a2"), a = item("a", {a1, a2}), b1 = item("b1"), b = item("b", {b1}), c = item("c"), root = item("root", {a, b, c});
+        Items m{{"a1", a1}, {"a2", a2}, {"a", a}, {"b1", b1}, {"b", b}, {"c", c}, {"root", root}};
+        auto t = std::make_shared<TreeView<std::string>>(root);
+        box->getChildren().setAll(std::vector<cnaui::scene::NodePtr>{t});
+        frame();
+        t->getSelectionModel()->select(m[select]);
+        op(m);
+        frame();
+        const auto sel = t->getSelectionModel()->getSelectedItem();
+        const auto foc = t->getFocusModel()->getFocusedItem();
+        log += std::format("{} -> selected {} {}, focused {} {}\n", what, t->getSelectionModel()->getSelectedIndex(), sel ? sel->getValue() : "null", t->getFocusModel()->getFocusedIndex(),
+                           foc ? foc->getValue() : "null");
+    };
+    run("select b1, remove b", "b1", [](Items& m) { m["root"]->getChildren().remove(m["b"]); });
+    run("select b1, remove b1", "b1", [](Items& m) { m["b"]->getChildren().remove(m["b1"]); });
+    run("select a1, clear a's children", "a1", [](Items& m) { m["a"]->getChildren().clear(); });
+    run("select a2, remove a1", "a2", [](Items& m) { m["a"]->getChildren().remove(m["a1"]); });
+    run("select a1, remove a2", "a1", [](Items& m) { m["a"]->getChildren().remove(m["a2"]); });
+    run("select c, remove a", "c", [](Items& m) { m["root"]->getChildren().remove(m["a"]); });
+    run("select c, remove b", "c", [](Items& m) { m["root"]->getChildren().remove(m["b"]); });
+    run("select a1, remove a", "a1", [](Items& m) { m["root"]->getChildren().remove(m["a"]); });
+    run("select a, remove a", "a", [](Items& m) { m["root"]->getChildren().remove(m["a"]); });
+    run("select c, remove c", "c", [](Items& m) { m["root"]->getChildren().remove(m["c"]); });
+    run("select b, add x at 0", "b", [&](Items& m) { m["root"]->getChildren().add(0, item("x")); });
+    run("select b1, add x to a", "b1", [&](Items& m) { m["a"]->getChildren().add(item("x")); });
+    // The selection goes as in JavaFX: a removed item hands it to the row before, a removed branch to the row in its place. The
+    // focus goes with the selection here; JavaFX leaves it at its number in five cases (focused 5 b1, 3 a2, 2 a1, 4 b, 5 b1), and in
+    // two keeps the selected number for an item that is gone (select c, remove a or b -> selected 5 null). Clearing the children
+    // of a selects the root in JavaFX and a here.
+    EXPECT_EQ(log, R"(select b1, remove b -> selected 4 c, focused 4 c
+select b1, remove b1 -> selected 4 b, focused 4 b
+select a1, clear a's children -> selected 1 a, focused 1 a
+select a2, remove a1 -> selected 2 a2, focused 2 a2
+select a1, remove a2 -> selected 2 a1, focused 2 a1
+select c, remove a -> selected 3 c, focused 3 c
+select c, remove b -> selected 4 c, focused 4 c
+select a1, remove a -> selected 1 b, focused 1 b
+select a, remove a -> selected 0 root, focused 0 root
+select c, remove c -> selected 5 b1, focused 5 b1
+select b, add x at 0 -> selected 5 b, focused 5 b
+select b1, add x to a -> selected 6 b1, focused 6 b1
+)");
+}

@@ -63,9 +63,10 @@ namespace cnaui::detail
                 if (at < 0)
                 {
                     // A row under a collapsed item is taken over by that item; a row that was removed by itself, by
-                    // the row before; one that left with its parent, by nobody (-1), as in JavaFX.
+                    // the row before; one that left with its parent, by the row that takes the place of the branch, and
+                    // by nobody if none does, as in JavaFX 21 (tools/javafx-probes/TreeRemoveLab, SelectionLab3).
                     if (row.item->getParent())
-                        place = -1;
+                        place = before < size() ? before + 1 : -1;
                     for (auto above = row.item->getParent(); above; above = above->getParent())
                         if (const int found = indexOf(above.get()); found >= 0)
                         {

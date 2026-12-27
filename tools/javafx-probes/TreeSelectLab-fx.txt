@@ -1,0 +1,15 @@
+Note: TreeSelectLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+made -> selected -1 null, focused 0 root, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select a2 -> selected 3 a2, focused 3 a2, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+collapse a -> selected 1 a, focused 1 a, rows 5, row(a2) -1, row(b1) 3, level(a2) 2
+expand a -> selected 1 a, focused 1 a, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select b1, collapse root -> selected 0 root, focused 0 root, rows 1, row(a2) -1, row(b1) -1, level(a2) 2
+expand root -> selected 0 root, focused 0 root, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select c, remove a -> selected 5 null, focused 6 c, rows 4, row(a2) -1, row(b1) 2, level(a2) 1
+add a back at 0 -> selected 5 null, focused 6 c, rows 7, row(a2) 3, row(b1) 5, level(a2) 2
+select b1, remove b -> selected 4 c, focused 5 b1, rows 5, row(a2) 3, row(b1) -1, level(a2) 2
+select a1, a.getChildren().clear() -> selected 0 root, focused 0 root, rows 3, row(a2) -1, row(b1) -1, level(a2) 0
+setShowRoot(false) -> selected 0 a, focused 0 a, rows 2, row(a2) -1, row(b1) -1, level(a2) 0
+select(0) -> selected 0 a, focused 0 a, rows 2, row(a2) -1, row(b1) -1, level(a2) 0
+setRoot(null) -> selected -1 null, focused -1 null, rows 0, row(a2) -1, row(b1) -1, level(a2) 0
