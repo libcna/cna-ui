@@ -10,6 +10,13 @@
 #include <CNAUI/css/SimpleStyleableDoubleProperty.hpp>
 #include <CNAUI/css/SimpleStyleableFloatProperty.hpp>
 #include <CNAUI/css/SimpleStyleableIntegerProperty.hpp>
+#include <CNAUI/css/SimpleStyleableLongProperty.hpp>
+#include <CNAUI/css/SimpleStyleableObjectProperty.hpp>
+#include <CNAUI/css/SimpleStyleableStringProperty.hpp>
+#include <CNAUI/css/StyleableBooleanProperty.hpp>
+#include <CNAUI/css/StyleableFloatProperty.hpp>
+#include <CNAUI/css/StyleableIntegerProperty.hpp>
+#include <CNAUI/css/StyleableLongProperty.hpp>
 #include <CNAUI/css/StyleConverter.hpp>
 #include <CNAUI/css/Styleable.hpp>
 #include <CNAUI/css/StyleableObjectProperty.hpp>
@@ -66,6 +73,17 @@ namespace
         css::SimpleStyleableIntegerProperty ticks{TICKS, this, "ticks", 0};
         css::SimpleStyleableBooleanProperty rounded{ROUNDED, this, "rounded", false};
         css::SimpleStyleableFloatProperty start{START, this, "start", 90.0F};
+        // And the rest of the kinds: a dashed track made by the factory, the unit after the value, the color of the track, the font of
+        // the caption (read by FontConverter) and the number of steps the value is rounded to.
+        css::StyleableBooleanProperty dashed = FACTORY.createStyleableBooleanProperty(this, "dashed", "-dial-dashed", [](Dial& d) { return &d.dashed; }, false);
+        static inline const css::CssMetaData<Dial, std::string> UNIT{"-dial-unit", css::StyleConverter<>::getStringConverter(), "%", false};
+        static inline const css::CssMetaData<Dial, Color> TRACK{"-dial-track-color", css::StyleConverter<>::getColorConverter(), Color::web("#e9ecef"), false};
+        static inline const css::CssMetaData<Dial, text::Font> FONT{"-dial-font", css::converter::FontConverter::getInstance(), text::Font::getDefault(), false};
+        static inline const css::CssMetaData<Dial, long long> STEPS{"-dial-steps", css::StyleConverter<>::getSizeConverter(), 100LL, false};
+        css::SimpleStyleableStringProperty unit{UNIT, this, "unit", "%"};
+        css::SimpleStyleableObjectProperty<Color> trackColor{TRACK, this, "trackColor", Color::web("#e9ecef")};
+        css::SimpleStyleableObjectProperty<text::Font> font{FONT, this, "font", text::Font::getDefault()};
+        css::SimpleStyleableLongProperty steps{STEPS, this, "steps", 100LL};
 
         explicit Dial(double value) : value_(value)
         {
@@ -82,6 +100,8 @@ namespace
             watching_.emplace_back(ticks.subscribe([this] { requestLayout(); }));
             watching_.emplace_back(rounded.subscribe([this] { requestLayout(); }));
             watching_.emplace_back(start.subscribe([this] { requestLayout(); }));
+            for (beans::Observable* more : std::initializer_list<beans::Observable*>{&dashed, &unit, &trackColor, &font, &steps})
+                watching_.emplace_back(more->subscribe([this] { requestLayout(); }));
         }
 
     protected:
@@ -89,7 +109,9 @@ namespace
         double computePrefHeight(double) const override { return 140; }
         void layoutChildren() override
         {
-            text_->setText(caption.getValue());
+            const long long parts = std::max(1LL, steps.getValue());
+            text_->setText(std::format("{} {}{}", caption.getValue(), static_cast<long long>(std::lround(value_ * static_cast<double>(parts))) * 100 / parts, unit.getValue()));
+            text_->setFont(font.getValue());
             const double captionHeight = text_->getLayoutBounds().getHeight() + 4;
             const bool top = captionSide.getValue() == geometry::Side::TOP;
             const double size = std::min(getWidth(), getHeight() - captionHeight), radius = std::max(1.0, size / 2 - gap.getValue() - ringWidth.getValue() / 2);
@@ -102,6 +124,8 @@ namespace
                 arc->setRadiusY(radius);
                 arc->setStrokeWidth(ringWidth.getValue());
             }
+            track_->setStroke(trackColor.getValue());
+            track_->getStrokeDashArray().setAll(dashed.getValue() ? std::vector<double>{6, 4} : std::vector<double>{});
             track_->setStartAngle(0);
             track_->setLength(360);
             ring_->setStartAngle(start.getValue());
@@ -155,12 +179,13 @@ CNAUI_SAMPLE("javafx.css", "StyleablePropertyFactory",
              "A control of the program's own styled by CSS: four styleable properties made by a StyleablePropertyFactory, and four whose "
              "CssMetaData is written by hand with converters from StyleConverter: the gap (styled only while the dial is not fixed), the number "
              "of ticks, round ends and the angle where the ring starts. Edit the style sheet and put it to use, set a value in the program or "
-             "inline, and see where each value came from; the meta data and the converters of javafx.css.converter are listed in the log.",
+             "inline, and see where each value came from (#thin also styles the unit, steps, track color, dashes and font); the meta data and the converters of javafx.css.converter are listed in the log.",
              [](samples::Context& context) -> NodePtr {
                  auto sheet = std::make_shared<control::TextArea>(".dial { -dial-color: #1c7ed6; -dial-width: 10; -dial-caption: 'disk'; }\n"
                                                                   ".dial.warm { -dial-color: #e8590c; -dial-caption-side: top; -dial-gap: 1em; -dial-ticks: 12; -dial-rounded: true; }\n"
-                                                                  "#thin { -dial-width: 3; -dial-caption: 'thin'; -dial-start: 0; -dial-ticks: 4; }\n");
-                 sheet->setPrefRowCount(4);
+                                                                  "#thin { -dial-width: 3; -dial-caption: 'thin'; -dial-start: 0; -dial-ticks: 4; -dial-steps: 4; -dial-unit: ' pct';\n"
+                                                                  "        -dial-track-color: #ffe8cc; -dial-dashed: true; -dial-font: italic 11px serif; }\n");
+                 sheet->setPrefRowCount(5);
                  auto plain = std::make_shared<Dial>(0.35), warm = std::make_shared<Dial>(0.7), thin = std::make_shared<Dial>(0.9);
                  warm->getStyleClass().add("warm");
                  thin->setId("thin");
@@ -174,6 +199,13 @@ CNAUI_SAMPLE("javafx.css", "StyleablePropertyFactory",
                  apply();
                  const auto describe = [&context](const char* name, const Dial& dial) {
                      const css::Styleable& styleable = dial; // what CSS sees of the dial: its styleable properties
+                     // Seen through the abstract classes of JavaFX, as code that takes any styleable integer, float or long would.
+                     const css::StyleableIntegerProperty& ticks = dial.ticks;
+                     const css::StyleableFloatProperty& start = dial.start;
+                     const css::StyleableLongProperty& steps = dial.steps;
+                     context.log(std::format("{}: ticks {}, start {}, steps {} ({}), unit '{}', track {}, dashed {}, font {} {}", name, ticks.getValue(), start.getValue(), steps.getValue(),
+                                             originName(steps.getStyleOrigin()), dial.unit.getValue(), dial.trackColor.getValue().toString(), dial.dashed.getValue(), dial.font.getValue().getFamily(),
+                                             dial.font.getValue().getSize()));
                      context.log(std::format("{} has {} styleable properties; ticks {} ({}), rounded {}, start {}", name, styleable.styleableProperties().size(), dial.ticks.getValue(),
                                              originName(dial.ticks.getStyleOrigin()), dial.rounded.getValue(), dial.start.getValue()));
                      context.log(std::format("{}: color {} ({}), width {} ({}), caption '{}' ({}), gap {} ({})", name, dial.color.getValue().toString(), originName(dial.color.getStyleOrigin()),
