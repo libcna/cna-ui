@@ -6,3 +6,4 @@
 compile_commands.json
 /tools/javafx-probes/out*/
 /tools/__pycache__/
+/glyphs.ppm
