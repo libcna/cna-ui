@@ -1,0 +1,70 @@
+bind text to number -> text 7, number 7, events text start->7
+number = 42 -> text 42, number 42, events text 7->42 number 7->42
+text = 13 -> text 13, number 13, events number 42->13 text 42->13
+Dec 27, 2026 11:32:47 AM com.sun.javafx.binding.BidirectionalBinding$StringConversionBidirectionalBinding invalidated
+WARNING: Exception while parsing String in bidirectional binding
+java.lang.NumberFormatException: For input string: "abc"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)
+	at java.base/java.lang.Integer.valueOf(Integer.java:989)
+	at javafx.base@21.0.5/javafx.util.converter.IntegerStringConverter.fromString(IntegerStringConverter.java:56)
+	at javafx.base@21.0.5/javafx.util.converter.IntegerStringConverter.fromString(IntegerStringConverter.java:35)
+	at javafx.base@21.0.5/com.sun.javafx.binding.BidirectionalBinding$StringConverterBidirectionalBinding.fromString(BidirectionalBinding.java:892)
+	at javafx.base@21.0.5/com.sun.javafx.binding.BidirectionalBinding$StringConversionBidirectionalBinding.invalidated(BidirectionalBinding.java:832)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper$Generic.fireValueChangedEvent(ExpressionHelper.java:360)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.fireValueChangedEvent(StringPropertyBase.java:104)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.markInvalid(StringPropertyBase.java:111)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:145)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:50)
+	at BidiConverterLab.lambda$start$5(BidiConverterLab.java:37)
+	at BidiConverterLab.s(BidiConverterLab.java:21)
+	at BidiConverterLab.start(BidiConverterLab.java:37)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.LauncherImpl.lambda$launchApplication1$9(LauncherImpl.java:839)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runAndWait$12(PlatformImpl.java:483)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$10(PlatformImpl.java:456)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$11(PlatformImpl.java:455)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication._runLoop(Native Method)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication.lambda$runLoop$10(GtkApplication.java:263)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+text = abc -> text abc, number null, events number 13->null text 13->abc
+text = empty -> text , number null, events text abc->
+number = 5 -> text 5, number 5, events text ->5 number null->5
+number = null -> text , number null, events text 5-> number 5->null
+text = " 8 " -> text  8 , number 8, events number null->8 text -> 8 
+unbind, number = 99 -> text  8 , number 99, events number 8->99
+text = 1 after unbinding -> text 1, number 99, events text  8 ->1
+NumberStringConverter: bound -> text 1,234.5
+NumberStringConverter: text 2,500.75 -> number 2500.75
+Dec 27, 2026 11:32:47 AM com.sun.javafx.binding.BidirectionalBinding$StringConversionBidirectionalBinding invalidated
+WARNING: Exception while parsing String in bidirectional binding
+java.lang.RuntimeException: java.text.ParseException: Unparseable number: "nope"
+	at javafx.base@21.0.5/javafx.util.converter.NumberStringConverter.fromString(NumberStringConverter.java:120)
+	at javafx.base@21.0.5/javafx.util.converter.NumberStringConverter.fromString(NumberStringConverter.java:40)
+	at javafx.base@21.0.5/com.sun.javafx.binding.BidirectionalBinding$StringConverterBidirectionalBinding.fromString(BidirectionalBinding.java:892)
+	at javafx.base@21.0.5/com.sun.javafx.binding.BidirectionalBinding$StringConversionBidirectionalBinding.invalidated(BidirectionalBinding.java:832)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper$SingleInvalidation.fireValueChangedEvent(ExpressionHelper.java:147)
+	at javafx.base@21.0.5/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.fireValueChangedEvent(StringPropertyBase.java:104)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.markInvalid(StringPropertyBase.java:111)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:145)
+	at javafx.base@21.0.5/javafx.beans.property.StringPropertyBase.set(StringPropertyBase.java:50)
+	at BidiConverterLab.start(BidiConverterLab.java:51)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.LauncherImpl.lambda$launchApplication1$9(LauncherImpl.java:839)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runAndWait$12(PlatformImpl.java:483)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$10(PlatformImpl.java:456)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@21.0.5/com.sun.javafx.application.PlatformImpl.lambda$runLater$11(PlatformImpl.java:455)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication._runLoop(Native Method)
+	at javafx.graphics@21.0.5/com.sun.glass.ui.gtk.GtkApplication.lambda$runLoop$10(GtkApplication.java:263)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.text.ParseException: Unparseable number: "nope"
+	at java.base/java.text.NumberFormat.parse(NumberFormat.java:434)
+	at javafx.base@21.0.5/javafx.util.converter.NumberStringConverter.fromString(NumberStringConverter.java:118)
+	... 19 more
+
+NumberStringConverter: after nope -> text nope, number 0.0

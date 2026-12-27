@@ -10,6 +10,8 @@
 #include <string>
 #include <type_traits>
 
+#include "CNAUI/beans/binding/Bindings.hpp"
+#include "CNAUI/util/converter/IntegerStringConverter.hpp"
 #include "CNAUI/beans/property/Properties.hpp"
 #include "CNAUI/collections/ObservableMap.hpp"
 #include "CNAUI/detail/JavaFormat.hpp"
@@ -1152,4 +1154,50 @@ TEST(Property, AListInThePlaceOfAnotherLikeJavaFX)
     EXPECT_EQ(run(list("a", "b"), list("c")), " value [added [c] removed [a, b] from 0 to 1 replaced]");
     EXPECT_EQ(run(list("a"), list("b", "c")), " value [added [b, c] removed [a] from 0 to 2 replaced]");
     EXPECT_EQ(run(list("a", "b"), list()), " value [added [] removed [a, b] from 0 to 0]");
+}
+
+// JavaFX 21, tools/javafx-probes/BidiConverterLab-fx.txt: a text property bound both ways to a number through a converter. Text the
+// converter cannot read sets the number to its default (null for JavaFX's Integer, 0 for an int here) and leaves the text; JavaFX
+// also logs the exception. Text with spaces around a number is read. Steps with JavaFX's null Integer are left out.
+TEST(BidirectionalLikeJavaFX, ThroughAConverterLikeJavaFX)
+{
+    using cnaui::beans::property::SimpleIntegerProperty;
+    using cnaui::beans::property::SimpleStringProperty;
+    SimpleStringProperty text("start");
+    SimpleIntegerProperty number(7);
+    std::string events, log;
+    auto t = text.subscribe([&](const std::string& a, const std::string& b) { events += " text " + a + "->" + b; });
+    auto n = number.subscribe([&](const int& a, const int& b) { events += std::format(" number {}->{}", a, b); });
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        events.clear();
+        action();
+        log += std::format("{} -> text {}, number {}, events{}\n", what, text.get(), number.get(), events);
+    };
+    auto converter = std::make_shared<cnaui::util::converter::IntegerStringConverter>();
+    s("bind text to number", [&] { cnaui::beans::binding::Bindings::bindBidirectional(text, number, converter); });
+    s("number = 42", [&] { number.set(42); });
+    s("text = 13", [&] { text.set("13"); });
+    s("text = abc", [&] { text.set("abc"); });
+    s("number = 5", [&] { number.set(5); });
+    s("text = \" 8 \"", [&] { text.set(" 8 "); });
+    s("unbind, number = 99", [&] { cnaui::beans::binding::Bindings::unbindBidirectional(text, number); number.set(99); });
+    s("text = 1 after unbinding", [&] { text.set("1"); });
+    EXPECT_EQ(log, R"(bind text to number -> text 7, number 7, events text start->7
+number = 42 -> text 42, number 42, events text 7->42 number 7->42
+text = 13 -> text 13, number 13, events number 42->13 text 42->13
+text = abc -> text abc, number 0, events number 13->0 text 13->abc
+number = 5 -> text 5, number 5, events text abc->5 number 0->5
+text = " 8 " -> text  8 , number 8, events number 5->8 text 5-> 8 
+unbind, number = 99 -> text  8 , number 99, events number 8->99
+text = 1 after unbinding -> text 1, number 99, events text  8 ->1
+)");
+    cnaui::beans::property::SimpleDoubleProperty d(1234.5);
+    SimpleStringProperty t2("x");
+    cnaui::beans::binding::Bindings::bindBidirectional(t2, d, std::make_shared<cnaui::util::converter::NumberStringConverter>());
+    EXPECT_EQ(t2.get(), "1,234.5");
+    t2.set("2,500.75");
+    EXPECT_EQ(d.get(), 2500.75);
+    t2.set("nope");
+    EXPECT_EQ(t2.get(), "nope");
+    EXPECT_EQ(d.get(), 0.0);
 }

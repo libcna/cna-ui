@@ -157,12 +157,14 @@ namespace cnaui::beans::property
                 } reset{held->updating};
                 action();
             };
-            link->subscriptions[0] = this->addListener(value::ChangeListener<T>([once, converter, &other](const auto&, const T&, const T& now) {
+            // Invalidation comes before the change listeners: as in JavaFX 21 (tools/javafx-probes/BidiConverterLab), the
+            // other property and its listeners hear of a new value first.
+            link->subscriptions[0] = this->Observable::addListener(InvalidationListener([once, converter, &other, this](const Observable&) {
                 once([&] {
                     U value{};
                     try
                     {
-                        value = static_cast<U>(converter->fromString(now));
+                        value = static_cast<U>(converter->fromString(getValue()));
                     }
                     catch (const std::exception&) // the user may be in the middle of typing
                     {
@@ -170,7 +172,7 @@ namespace cnaui::beans::property
                     other.setValue(std::move(value));
                 });
             }));
-            link->subscriptions[1] = other.addListener(value::ChangeListener<U>([once, converter, this](const auto&, const U&, const U& now) { once([&] { setValue(converter->toString(now)); }); }));
+            link->subscriptions[1] = other.Observable::addListener(InvalidationListener([once, converter, &other, this](const Observable&) { once([&] { setValue(converter->toString(other.getValue())); }); }));
             conversions_.push_back(link);
             other.conversions_.push_back(link);
         }
