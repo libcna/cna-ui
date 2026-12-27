@@ -4,6 +4,9 @@
 #include <format>
 
 #include <CNAUI/css/CssParser.hpp>
+#include <CNAUI/css/Declaration.hpp>
+#include <CNAUI/css/Rule.hpp>
+#include <CNAUI/css/SimpleSelector.hpp>
 #include <CNAUI/css/Stylesheet.hpp>
 #include <CNAUI/scene/control/TextArea.hpp>
 #include <CNAUI/scene/layout/StackPane.hpp>
@@ -49,7 +52,7 @@ namespace
         std::string text;
         for (std::size_t i = 0; i < selector.compounds.size(); ++i)
         {
-            const auto& part = selector.compounds[i];
+            const css::SimpleSelector& part = selector.compounds[i];
             if (i > 0)
                 text += selector.child[i - 1] ? " > " : " ";
             text += part.getName();
@@ -77,13 +80,13 @@ CNAUI_SAMPLE("javafx.css", "CssParser",
                  auto parse = button("parse", [source, &context] {
                      const auto sheet = css::CssParser().parse(source->getText());
                      context.log(std::format("{} rules, {} errors", sheet->getRules().size(), sheet->getErrors().size()));
-                     for (const auto& rule : sheet->getRules())
+                     for (const css::Rule& rule : sheet->getRules())
                      {
                          std::string selectors;
                          for (const auto& selector : rule.getSelectors())
                              selectors += (selectors.empty() ? "" : ", ") + describe(selector);
                          context.log("rule " + selectors);
-                         for (const auto& declaration : rule.getDeclarations())
+                         for (const css::Declaration& declaration : rule.getDeclarations())
                              context.log(std::format("    {}: {}{}", declaration.getProperty(), declaration.getParsedValue().toString(), declaration.isImportant() ? " !important" : ""));
                      }
                      for (const auto& error : sheet->getErrors())
