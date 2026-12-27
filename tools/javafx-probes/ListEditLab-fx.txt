@@ -1,0 +1,12 @@
+made, not editable -> editing -1, items [a, b, c, d], events
+edit(1), not editable -> editing -1, items [a, b, c, d], events
+setEditable(true), edit(1) -> editing 1, items [a, b, c, d], events start(1)
+edit(1) again -> editing 1, items [a, b, c, d], events
+edit(2) -> editing 2, items [a, b, c, d], events cancel(1) start(2)
+edit(-1) -> editing -1, items [a, b, c, d], events cancel(2)
+edit(9) -> editing 9, items [a, b, c, d], events
+edit(0), insert x at 0 -> editing -1, items [x, a, b, c, d], events start(0) cancel(0)
+remove item 1 (edited) -> editing -1, items [x, b, c, d], events
+edit(2), setEditable(false) -> editing 2, items [x, b, c, d], events start(2)
+setEditable(true), edit(2), setItems(new) -> editing 2, items [p, q, r], events
+edit(1), clear() -> editing -1, items [], events start(1) cancel(2) cancel(1)

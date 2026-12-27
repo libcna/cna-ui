@@ -428,6 +428,7 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/Slider.hpp"
+#include "CNAUI/scene/control/cell/TextFieldListCell.hpp"
 #include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/scene/control/SplitMenuButton.hpp"
 #include "CNAUI/scene/control/SplitPane.hpp"
@@ -2882,5 +2883,60 @@ replaceAll(upper) -> [A, B, C, D, E, F] { [0,1) removed [a] added [A] } { [1,2) 
 clear() -> [] { [0,0) removed [a, b, c, d, e, f] }
 removeAll(), nothing -> [a, b, c, d, e, f]
 addAll(), nothing -> [a, b, c, d, e, f]
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/ListEditLab-fx.txt: the editing index of a list and the edit events it fires through edit(), item
+// changes and setEditable.
+TEST_F(PublicSkins, ListEditingStepByStepLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::collections::FXCollections;
+    using List = ListView<std::string>;
+    auto l = std::make_shared<List>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d"));
+    l->setCellFactory(cell::TextFieldListCell<std::string>::forListView());
+    std::string events;
+    l->setOnEditStart([&](List::EditEvent& e) { events += std::format(" start({})", e.getIndex()); });
+    l->setOnEditCommit([&](List::EditEvent& e) {
+        events += std::format(" commit({},{})", e.getIndex(), e.getNewValue());
+        l->getItems().set(e.getIndex(), e.getNewValue());
+    });
+    l->setOnEditCancel([&](List::EditEvent& e) { events += std::format(" cancel({})", e.getIndex()); });
+    show(std::make_shared<cnaui::scene::layout::VBox>(l), 300, 300);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        events.clear();
+        action();
+        frame();
+        std::string items;
+        for (const auto& each : l->getItems())
+            items += (items.empty() ? "" : ", ") + each;
+        log += std::format("{} -> editing {}, items [{}], events{}\n", what, l->getEditingIndex(), items, events);
+    };
+    s("made, not editable", [] {});
+    s("edit(1), not editable", [&] { l->edit(1); });
+    s("setEditable(true), edit(1)", [&] { l->setEditable(true); l->edit(1); });
+    s("edit(1) again", [&] { l->edit(1); });
+    s("edit(2)", [&] { l->edit(2); });
+    s("edit(-1)", [&] { l->edit(-1); });
+    s("edit(9)", [&] { l->edit(9); });
+    s("edit(0), insert x at 0", [&] { l->edit(0); l->getItems().add(0, "x"); });
+    s("remove item 1 (edited)", [&] { l->getItems().removeAt(1); });
+    s("edit(2), setEditable(false)", [&] { l->edit(2); l->setEditable(false); });
+    s("setEditable(true), edit(2), setItems(new)", [&] { l->setEditable(true); l->edit(2); l->setItems(FXCollections::observableArrayList<std::string>("p", "q", "r")); });
+    s("edit(1), clear()", [&] { l->edit(1); l->getItems().clear(); });
+    EXPECT_EQ(log, R"(made, not editable -> editing -1, items [a, b, c, d], events
+edit(1), not editable -> editing -1, items [a, b, c, d], events
+setEditable(true), edit(1) -> editing 1, items [a, b, c, d], events start(1)
+edit(1) again -> editing 1, items [a, b, c, d], events
+edit(2) -> editing 2, items [a, b, c, d], events cancel(1) start(2)
+edit(-1) -> editing -1, items [a, b, c, d], events cancel(2)
+edit(9) -> editing 9, items [a, b, c, d], events
+edit(0), insert x at 0 -> editing -1, items [x, a, b, c, d], events start(0) cancel(0)
+remove item 1 (edited) -> editing -1, items [x, b, c, d], events
+edit(2), setEditable(false) -> editing 2, items [x, b, c, d], events start(2)
+setEditable(true), edit(2), setItems(new) -> editing 2, items [p, q, r], events
+edit(1), clear() -> editing -1, items [], events start(1) cancel(2) cancel(1)
 )");
 }

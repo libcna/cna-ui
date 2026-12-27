@@ -460,21 +460,34 @@ namespace cnaui::scene::control
     template <typename T>
     void ListView<T>::edit(int index)
     {
-        if (!isEditable() || (index >= getItems().size()))
+        if (!isEditable())
             return;
         this->ensureSkin();
         auto* skin = listSkin();
         if (skin == nullptr || index == getEditingIndex())
             return;
-        if (const int old = getEditingIndex(); old >= 0)
-        {
+        const int old = getEditingIndex();
+        const auto cancelOld = [&] {
             editingIndex_.store(-1);
-            if (const auto cell = skin->flow().getVisibleCell(old))
+            if (const auto cell = old >= 0 ? skin->flow().getVisibleCell(old) : nullptr)
                 cell->cancelEdit();
+        };
+        // The cells take the change in the order of their rows, as in JavaFX 21 (tools/javafx-probes/ListEditLab: from row 2
+        // to row 1 the start comes before the cancel); an index past the items is kept, and nothing begins.
+        const auto cell = index >= 0 && index < getItems().size() ? skin->flow().getVisibleCell(index) : nullptr;
+        if (cell && old > index)
+        {
+            cell->startEdit();
+            cancelOld();
+            editingIndex_.store(index);
+            return;
         }
+        cancelOld();
         if (index < 0)
             return;
-        if (const auto cell = skin->flow().getVisibleCell(index))
+        if (index >= getItems().size())
+            return editingIndex_.store(index);
+        if (cell)
             return cell->startEdit();
         editingIndex_.store(index); // the cell begins when it comes into view
         skin->flow().scrollTo(index);
