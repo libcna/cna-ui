@@ -624,6 +624,12 @@ page describes what is different although the name is the same.
   no null value, so an empty editor commits 0 where JavaFX commits null. Without a value factory `increment()` and
   `decrement()` throw `std::logic_error` (JavaFX's `IllegalStateException`); the arrows and keys then do nothing, where JavaFX
   reports the exception and goes on.
+- **Scroll panes.** The values, their ranges and the content size follow JavaFX 21 (`tools/javafx-probes/ScrollPaneValueLab`,
+  `ScrollFitLab`): a value stays within its least and greatest (the least wins when it is above the greatest), it goes to its
+  least when the content fits in that direction, and fitting gives the content the viewport's size within the content's least
+  and greatest. The viewport bounds follow the values at once; JavaFX moves their corner only when sizes or ranges change, and
+  computes it from the value divided by the range without taking the least off. After fitting is switched off and on again
+  JavaFX leaves the content at its old size; CNAUI fits it again.
 - **Split panes.** Dividers are placed as JavaFX 21 places them (`tools/javafx-probes/SplitTabLab`, `SplitRemoveLab2`): a divider
   moved before the one after it stays where it was, dividers that overlap push the later ones on, and when an item goes the last
   divider goes and the one at the item's place starts again at the middle. One case differs: removing the first item of five with

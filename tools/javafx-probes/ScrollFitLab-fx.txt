@@ -1,0 +1,5 @@
+region pref 100x100, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 100x100 max MAX, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 100x100 max 150x120, fit both -> content 150.0x120.0, max 150.0x120.0, viewport 198.0x148.0
+vbox pref 100x100, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 400x600 max 300x500, fit both -> content 198.0x148.0, max 300.0x500.0, viewport 198.0x148.0

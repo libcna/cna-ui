@@ -217,7 +217,12 @@ namespace cnaui::scene::control
             vbar_->maxProperty().bind(pane.vmaxProperty());
             registerChangeListener(pane.contentProperty(), [this] { updateContent(); });
             for (auto* property : {&pane.hvalueProperty(), &pane.vvalueProperty()})
-                registerChangeListener(*property, [this] { place(); });
+                registerChangeListener(*property, [this] {
+                    keepInRange();
+                    place();
+                });
+            for (auto* property : {&pane.hminProperty(), &pane.hmaxProperty(), &pane.vminProperty(), &pane.vmaxProperty()})
+                registerChangeListener(*property, [this] { keepInRange(); });
             for (auto* property : {&pane.prefViewportWidthProperty(), &pane.prefViewportHeightProperty(), &pane.minViewportWidthProperty(), &pane.minViewportHeightProperty()})
                 registerChangeListener(*property, [&pane] { pane.requestLayout(); });
             for (auto* property : {&pane.fitToWidthProperty(), &pane.fitToHeightProperty()})
@@ -348,6 +353,12 @@ namespace cnaui::scene::control
             hbar_->resizeRelocate(x, y + vh, vw, barHeight);
             corner_->setVisible(vertical && horizontal);
             corner_->resizeRelocate(x + vw, y + vh, barWidth, barHeight);
+            // Content that fits in a direction is not scrolled there: the value goes to its least, as in JavaFX 21
+            // (tools/javafx-probes/ScrollPaneValueLab).
+            if (cw <= vw + 0.5 && p.getHvalue() != p.getHmin())
+                p.setHvalue(p.getHmin());
+            if (ch <= vh + 0.5 && p.getVvalue() != p.getVmin())
+                p.setVvalue(p.getVmin());
             place();
         }
 
@@ -393,11 +404,24 @@ namespace cnaui::scene::control
             const double forWidth = given < 0 ? -1 : cw;
             ch = p.isFitToHeight() ? limited(vh, content_->minHeight(forWidth), content_->maxHeight(forWidth)) : content_->prefHeight(forWidth);
         }
+        /// The values stay between their least and greatest, the greatest taken first, as in JavaFX 21 (ScrollPaneValueLab: a
+        /// least above the greatest wins).
+        void keepInRange()
+        {
+            auto& p = getSkinnable();
+            if (const double h = std::max(p.getHmin(), std::min(p.getHvalue(), p.getHmax())); h != p.getHvalue())
+                p.setHvalue(h);
+            if (const double v = std::max(p.getVmin(), std::min(p.getVvalue(), p.getVmax())); v != p.getVvalue())
+                p.setVvalue(v);
+        }
         [[nodiscard]] static double part(double value, double low, double high) { return high > low ? std::clamp((value - low) / (high - low), 0.0, 1.0) : 0; }
         void place()
         {
             auto& p = getSkinnable();
-            offset_ = {-std::round(freeWidth() * part(p.getHvalue(), p.getHmin(), p.getHmax())), -std::round(freeHeight() * part(p.getVvalue(), p.getVmin(), p.getVmax()))};
+            // The position is rounded as Java rounds it, halves up (-50.5 to -50, as JavaFX 21 places it: ScrollPaneValueLab);
+            // + 0.0: no negative zero.
+            const auto at = [](double free, double share) { return std::floor(-free * share + 0.5) + 0.0; };
+            offset_ = {at(freeWidth(), part(p.getHvalue(), p.getHmin(), p.getHmax())), at(freeHeight(), part(p.getVvalue(), p.getVmin(), p.getVmax()))};
             if (content_)
                 content_->relocate(offset_.getX(), offset_.getY());
             p.viewportBounds_.store({offset_.getX(), offset_.getY(), viewport_->getWidth(), viewport_->getHeight()});

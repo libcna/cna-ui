@@ -1,0 +1,16 @@
+made -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setVvalue(0.5) -> h 0.0 in 0.0..1.0, v 0.5 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setVvalue(2) -> h 0.0 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setVvalue(-1) -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setHvalue(0.25), setVvalue(1) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setVmax(10) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..10.0, viewport -54.0,-47.0 184.0x134.0, content 400.0x600.0
+setVvalue(5) -> h 0.25 in 0.0..1.0, v 5.0 in 0.0..10.0, viewport -54.0,-47.0 184.0x134.0, content 400.0x600.0
+setVmin(8) -> h 0.25 in 0.0..1.0, v 8.0 in 8.0..10.0, viewport -54.0,-1864.0 184.0x134.0, content 400.0x600.0
+setVmin(20), above max -> h 0.25 in 0.0..1.0, v 20.0 in 20.0..10.0, viewport -54.0,0.0 184.0x134.0, content 400.0x600.0
+setVmin(0), setVmax(1), setVvalue(1) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport -54.0,-466.0 184.0x134.0, content 400.0x600.0
+content 400x100 -> h 0.25 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport -50.0,0.0 198.0x134.0, content 400.0x100.0
+content 400x600 again -> h 0.25 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport -54.0,0.0 184.0x134.0, content 400.0x600.0
+fitToWidth -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x148.0, content 184.0x600.0
+fitToHeight -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 198.0x148.0
+not fitting, content min 50x50 pref 100x100 -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 100.0x100.0
+fit both -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 100.0x100.0

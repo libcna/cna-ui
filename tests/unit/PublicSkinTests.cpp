@@ -3201,3 +3201,107 @@ m1 items has plain? -> r1 false r2 false r3 false, group null, check false, plai
 r2 to another group, r2.fire() -> r1 false r2 false r3 false, group null, check false, plain in m2, actions r2
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/ScrollPaneValueLab-fx.txt: the values, ranges, viewport bounds and content size of a scroll pane
+// through values out of range, ranges moved, content resized and fitting.
+TEST_F(PublicSkins, ScrollPaneValuesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto content = std::make_shared<cnaui::scene::layout::Region>();
+    content->setPrefSize(400, 600);
+    auto p = std::make_shared<ScrollPane>(content);
+    p->setPrefSize(200, 150);
+    p->setMaxSize(200, 150);
+    show(std::make_shared<cnaui::scene::layout::VBox>(p), 300, 300);
+    frame();
+    std::string log;
+    const auto j = [](double v) { return cnaui::detail::javaText(v); };
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        const auto v = p->getViewportBounds();
+        log += what + " -> h " + j(p->getHvalue()) + " in " + j(p->getHmin()) + ".." + j(p->getHmax()) + ", v " + j(p->getVvalue()) + " in " + j(p->getVmin()) + ".." + j(p->getVmax()) +
+               ", viewport " + j(v.getMinX()) + "," + j(v.getMinY()) + " " + j(v.getWidth()) + "x" + j(v.getHeight()) + ", content " + j(content->getWidth()) + "x" + j(content->getHeight()) + "\n";
+    };
+    s("made", [] {});
+    s("setVvalue(0.5)", [&] { p->setVvalue(0.5); });
+    s("setVvalue(2)", [&] { p->setVvalue(2); });
+    s("setVvalue(-1)", [&] { p->setVvalue(-1); });
+    s("setHvalue(0.25), setVvalue(1)", [&] { p->setHvalue(0.25); p->setVvalue(1); });
+    s("setVmax(10)", [&] { p->setVmax(10); });
+    s("setVvalue(5)", [&] { p->setVvalue(5); });
+    s("setVmin(8)", [&] { p->setVmin(8); });
+    s("setVmin(20), above max", [&] { p->setVmin(20); });
+    s("setVmin(0), setVmax(1), setVvalue(1)", [&] { p->setVmin(0); p->setVmax(1); p->setVvalue(1); });
+    s("content 400x100", [&] { content->setPrefSize(400, 100); });
+    s("content 400x600 again", [&] { content->setPrefSize(400, 600); });
+    s("fitToWidth", [&] { p->setFitToWidth(true); });
+    s("fitToHeight", [&] { p->setFitToHeight(true); });
+    s("not fitting, content min 50x50 pref 100x100", [&] { p->setFitToWidth(false); p->setFitToHeight(false); content->setMinSize(50, 50); content->setPrefSize(100, 100); });
+    s("fit both", [&] { p->setFitToWidth(true); p->setFitToHeight(true); });
+    // The values, ranges and sizes are JavaFX's. The viewport bounds follow the values here at once; JavaFX moves them only when
+    // the sizes or ranges change, and divides by the range without taking the least off (setVmin(8) gives -1864 there). After
+    // fitting is switched off and on again JavaFX leaves the content 100x100; a pane that fits from the start gives it the
+    // viewport's size, as here (ScrollPaneFitsContentLikeJavaFX).
+    EXPECT_EQ(log, R"(made -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setVvalue(0.5) -> h 0.0 in 0.0..1.0, v 0.5 in 0.0..1.0, viewport 0.0,-233.0 184.0x134.0, content 400.0x600.0
+setVvalue(2) -> h 0.0 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport 0.0,-466.0 184.0x134.0, content 400.0x600.0
+setVvalue(-1) -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x134.0, content 400.0x600.0
+setHvalue(0.25), setVvalue(1) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport -54.0,-466.0 184.0x134.0, content 400.0x600.0
+setVmax(10) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..10.0, viewport -54.0,-47.0 184.0x134.0, content 400.0x600.0
+setVvalue(5) -> h 0.25 in 0.0..1.0, v 5.0 in 0.0..10.0, viewport -54.0,-233.0 184.0x134.0, content 400.0x600.0
+setVmin(8) -> h 0.25 in 0.0..1.0, v 8.0 in 8.0..10.0, viewport -54.0,0.0 184.0x134.0, content 400.0x600.0
+setVmin(20), above max -> h 0.25 in 0.0..1.0, v 20.0 in 20.0..10.0, viewport -54.0,0.0 184.0x134.0, content 400.0x600.0
+setVmin(0), setVmax(1), setVvalue(1) -> h 0.25 in 0.0..1.0, v 1.0 in 0.0..1.0, viewport -54.0,-466.0 184.0x134.0, content 400.0x600.0
+content 400x100 -> h 0.25 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport -50.0,0.0 198.0x134.0, content 400.0x100.0
+content 400x600 again -> h 0.25 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport -54.0,0.0 184.0x134.0, content 400.0x600.0
+fitToWidth -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 184.0x148.0, content 184.0x600.0
+fitToHeight -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 198.0x148.0
+not fitting, content min 50x50 pref 100x100 -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 100.0x100.0
+fit both -> h 0.0 in 0.0..1.0, v 0.0 in 0.0..1.0, viewport 0.0,0.0 198.0x148.0, content 198.0x148.0
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/ScrollFitLab-fx.txt: a scroll pane that fits its content gives it the viewport's size, within the
+// content's least and greatest sizes.
+TEST_F(PublicSkins, ScrollPaneFitsContentLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::Region;
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    std::vector<std::shared_ptr<Region>> contents;
+    std::vector<std::shared_ptr<ScrollPane>> panes;
+    const char* names[] = {"region pref 100x100", "region pref 100x100 max MAX", "region pref 100x100 max 150x120", "vbox pref 100x100", "region pref 400x600 max 300x500"};
+    for (int i = 0; i < 5; ++i)
+    {
+        auto c = i == 3 ? std::make_shared<cnaui::scene::layout::VBox>() : std::make_shared<Region>();
+        c->setPrefSize(i == 4 ? 400 : 100, i == 4 ? 600 : 100);
+        if (i == 1)
+            c->setMaxSize(Region::MAX_VALUE, Region::MAX_VALUE);
+        if (i == 2)
+            c->setMaxSize(150, 120);
+        if (i == 4)
+            c->setMaxSize(300, 500);
+        auto p = std::make_shared<ScrollPane>(c);
+        p->setPrefSize(200, 150);
+        p->setMaxSize(200, 150);
+        p->setFitToWidth(true);
+        p->setFitToHeight(true);
+        root->getChildren().add(p);
+        contents.push_back(c);
+        panes.push_back(p);
+    }
+    show(root, 300, 800);
+    frame();
+    std::string log;
+    const auto j = [](double v) { return cnaui::detail::javaText(v); };
+    for (std::size_t i = 0; i < 5; ++i)
+        log += std::string(names[i]) + ", fit both -> content " + j(contents[i]->getWidth()) + "x" + j(contents[i]->getHeight()) + ", max " + j(contents[i]->maxWidth(-1)) + "x" +
+               j(contents[i]->maxHeight(-1)) + ", viewport " + j(panes[i]->getViewportBounds().getWidth()) + "x" + j(panes[i]->getViewportBounds().getHeight()) + "\n";
+    EXPECT_EQ(log, R"(region pref 100x100, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 100x100 max MAX, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 100x100 max 150x120, fit both -> content 150.0x120.0, max 150.0x120.0, viewport 198.0x148.0
+vbox pref 100x100, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1.7976931348623157E308, viewport 198.0x148.0
+region pref 400x600 max 300x500, fit both -> content 198.0x148.0, max 300.0x500.0, viewport 198.0x148.0
+)");
+}
