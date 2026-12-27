@@ -1,0 +1,10 @@
+made, b1 focused -> outer(---) inner(---) b1(---) b2(---) f(---) other(---), focus b1, b1 focused true
+inner disabled -> outer(---) inner(Dd:) b1(-d:) b2(-d:) f(---) other(---), focus f, b1 focused false
+b1.requestFocus() while disabled -> outer(---) inner(Dd:) b1(-d:) b2(-d:) f(---) other(---), focus f, b1 focused false
+inner enabled, b1 focused, b1 disabled -> outer(---) inner(---) b1(Dd:) b2(---) f(---) other(---), focus b2, b1 focused false
+b1 enabled -> outer(---) inner(---) b1(---) b2(---) f(---) other(---), focus b2, b1 focused false
+other disabled, b2 moved there -> outer(---) inner(---) b1(---) b2(-d:) f(---) other(Dd:), focus b1, b1 focused true
+b2 moved back to inner -> outer(---) inner(---) b1(---) b2(---) f(---) other(Dd:), focus b1, b1 focused true
+outer disabled, f focused before -> outer(Dd:) inner(-d:) b1(-d:) b2(-d:) f(-d:) other(Dd:), focus null, b1 focused false
+b1 disabled too, outer enabled -> outer(---) inner(---) b1(Dd:) b2(---) f(---) other(Dd:), focus b2, b1 focused false
+b1 enabled, b1 removed from inner -> outer(Dd:) inner(-d:) b1(---) b2(-d:) f(-d:) other(Dd:), focus null, b1 focused false

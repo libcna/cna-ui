@@ -3420,3 +3420,54 @@ t1 to another group -> group null, t1 true t2 false r1 false r2 false, toggles [
 selectToggle(null) -> group null, t1 true t2 false r1 false r2 false, toggles [t2, r1], events
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/DisabledLab-fx.txt: disable and disabled of nodes as parents are disabled and nodes move under
+// disabled parents, the :disabled pseudo-class, and the focus, which leaves a node that is disabled or leaves the scene by the next
+// pulse (the probe lets pulses pass between the steps).
+TEST_F(PublicSkins, DisabledNodesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::VBox;
+    auto b1 = std::make_shared<Button>("b1"), b2 = std::make_shared<Button>("b2");
+    auto f = std::make_shared<TextField>("f");
+    auto inner = std::make_shared<VBox>(b1, b2);
+    auto outer = std::make_shared<VBox>(inner, f);
+    auto other = std::make_shared<VBox>();
+    show(std::make_shared<VBox>(outer, other), 300, 300);
+    frame();
+    const auto st = [](const cnaui::scene::Node& n, const std::string& name) {
+        const auto states = n.getPseudoClassStates();
+        const bool pseudo = std::ranges::find(states, cnaui::css::PseudoClass::getPseudoClass("disabled")) != states.end();
+        return name + "(" + (n.isDisable() ? "D" : "-") + (n.isDisabled() ? "d" : "-") + (pseudo ? ":" : "-") + ")";
+    };
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        const auto* fo = other->getScene()->getFocusOwner(); // b1 leaves the scene in the last step
+        const std::string focus = fo == b1.get() ? "b1" : fo == b2.get() ? "b2" : fo == f.get() ? "f" : fo == nullptr ? "null" : "other";
+        log += what + " -> " + st(*outer, "outer") + " " + st(*inner, "inner") + " " + st(*b1, "b1") + " " + st(*b2, "b2") + " " + st(*f, "f") + " " + st(*other, "other") + ", focus " +
+               focus + ", b1 focused " + (b1->isFocused() ? "true" : "false") + "\n";
+    };
+    s("made, b1 focused", [&] { b1->requestFocus(); });
+    s("inner disabled", [&] { inner->setDisable(true); });
+    s("b1.requestFocus() while disabled", [&] { b1->requestFocus(); });
+    s("inner enabled, b1 focused, b1 disabled", [&] { inner->setDisable(false); b1->requestFocus(); b1->setDisable(true); });
+    s("b1 enabled", [&] { b1->setDisable(false); });
+    s("other disabled, b2 moved there", [&] { other->setDisable(true); other->getChildren().add(b2); });
+    s("b2 moved back to inner", [&] { inner->getChildren().add(b2); });
+    s("outer disabled, f focused before", [&] { f->requestFocus(); outer->setDisable(true); });
+    s("b1 disabled too, outer enabled", [&] { b1->setDisable(true); outer->setDisable(false); });
+    s("b1 enabled, b1 removed from inner", [&] { b1->setDisable(false); outer->setDisable(true); inner->getChildren().remove(b1); });
+    EXPECT_EQ(log, R"(made, b1 focused -> outer(---) inner(---) b1(---) b2(---) f(---) other(---), focus b1, b1 focused true
+inner disabled -> outer(---) inner(Dd:) b1(-d:) b2(-d:) f(---) other(---), focus f, b1 focused false
+b1.requestFocus() while disabled -> outer(---) inner(Dd:) b1(-d:) b2(-d:) f(---) other(---), focus f, b1 focused false
+inner enabled, b1 focused, b1 disabled -> outer(---) inner(---) b1(Dd:) b2(---) f(---) other(---), focus b2, b1 focused false
+b1 enabled -> outer(---) inner(---) b1(---) b2(---) f(---) other(---), focus b2, b1 focused false
+other disabled, b2 moved there -> outer(---) inner(---) b1(---) b2(-d:) f(---) other(Dd:), focus b1, b1 focused true
+b2 moved back to inner -> outer(---) inner(---) b1(---) b2(---) f(---) other(Dd:), focus b1, b1 focused true
+outer disabled, f focused before -> outer(Dd:) inner(-d:) b1(-d:) b2(-d:) f(-d:) other(Dd:), focus null, b1 focused false
+b1 disabled too, outer enabled -> outer(---) inner(---) b1(Dd:) b2(---) f(---) other(Dd:), focus b2, b1 focused false
+b1 enabled, b1 removed from inner -> outer(Dd:) inner(-d:) b1(---) b2(-d:) f(-d:) other(Dd:), focus null, b1 focused false
+)");
+}
