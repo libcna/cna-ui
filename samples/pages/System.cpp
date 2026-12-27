@@ -165,7 +165,8 @@ CNAUI_SAMPLE("javafx.css", "PseudoClass",
 
 CNAUI_SAMPLE("javafx.concurrent", "Task",
              "Work on another thread: a Task reports its progress and message to the UI thread, can be cancelled, and ends SUCCEEDED, CANCELLED "
-             "or FAILED; a Service makes a new task each time it is started again.",
+             "or FAILED; a Service makes a new task each time it is started again. The bar and the label watch it through Worker, the "
+             "interface that Task and Service share.",
              [](samples::Context& context) -> NodePtr {
                  class Counting final : public concurrent::Task<int>
                  {
@@ -204,8 +205,10 @@ CNAUI_SAMPLE("javafx.concurrent", "Task",
                      if (state->task && state->task->isRunning())
                          return;
                      auto task = state->task = std::make_shared<Counting>(failing);
-                     bar->progressProperty().bind(task->progressProperty());
-                     message->textProperty().bind(task->messageProperty());
+                     // The bar and the label watch the task as a Worker, as code that shows any work (a Task or a Service) does.
+                     concurrent::Worker<int>& worker = *task;
+                     bar->progressProperty().bind(worker.progressProperty());
+                     message->textProperty().bind(worker.messageProperty());
                      task->stateProperty().addListener([&context](const auto&, auto, auto now) {
                          static const char* const names[] = {"READY", "SCHEDULED", "RUNNING", "SUCCEEDED", "CANCELLED", "FAILED"};
                          context.log(std::string("state ") + names[static_cast<int>(now)]);

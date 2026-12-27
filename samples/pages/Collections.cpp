@@ -9,6 +9,7 @@
 #include <CNAUI/collections/ObservableIntegerArray.hpp>
 #include <CNAUI/collections/SetChangeListener.hpp>
 #include <CNAUI/collections/transformation/FilteredList.hpp>
+#include <CNAUI/collections/transformation/TransformationList.hpp>
 #include <CNAUI/collections/transformation/SortedList.hpp>
 #include <CNAUI/scene/control/Button.hpp>
 #include <CNAUI/scene/control/CheckBox.hpp>
@@ -187,7 +188,8 @@ CNAUI_SAMPLE("javafx.collections", "ObservableIntegerArray",
 
 CNAUI_SAMPLE("javafx.collections.transformation", "FilteredList",
              "Lists that follow another: a FilteredList shows the items that its predicate lets through, a SortedList the items in the order of its "
-             "comparator. Both change when the list below them does.",
+             "comparator. Both change when the list below them does. Both are TransformationLists: select a shown name to see where it is "
+             "in the lists below.",
              [](samples::Context& context) -> NodePtr {
                  struct State
                  {
@@ -210,6 +212,14 @@ CNAUI_SAMPLE("javafx.collections.transformation", "FilteredList",
                      state->sorted->setComparator(on ? util::Comparator<std::string>([](const std::string& a, const std::string& b) { return a < b; }) : nullptr);
                  });
                  auto all = std::make_shared<ListView<std::string>>(state->names), shown = std::make_shared<ListView<std::string>>(state->sorted);
+                 // Both are TransformationLists: a row of the shown list knows its place in the list below, and in the names at the bottom.
+                 shown->getSelectionModel()->selectedIndexProperty().addListener([state, &context](const auto&, int, int index) {
+                     if (index < 0)
+                         return;
+                     const collections::transformation::TransformationList<std::string>& top = *state->sorted;
+                     context.log(std::format("row {} '{}': index {} in the filtered list (getSourceIndex), {} in the names (getSourceIndexFor)", index, top.get(index),
+                                             top.getSourceIndex(index), top.getSourceIndexFor(*state->names, index)));
+                 });
                  all->setPrefHeight(180);
                  shown->setPrefHeight(180);
                  root->getChildren().addAll(std::make_shared<layout::HBox>(8, filter, order), std::make_shared<layout::HBox>(8, all, shown),
