@@ -711,3 +711,71 @@ TEST_F(Keys, EventsCarryTheTextOfTheKeyLikeJavaFX)
     type(KeyCode::SHIFT);
     EXPECT_EQ(seen, "KEY_PRESSED A|KEY_RELEASED A|KEY_PRESSED |KEY_RELEASED |");
 }
+
+#include "CNAUI/scene/control/ToolBar.hpp"
+#include "CNAUI/scene/layout/HBox.hpp"
+
+// Where Tab and Shift+Tab take the focus through many kinds of nodes, as tools/javafx-probes/TraversalLab.java finds in
+// JavaFX 21: disabled, invisible and untraversable nodes and labels are passed, a group of radio buttons is one stop (its
+// selected button), the content of a closed titled pane is passed, an editable combo box and spinner are one stop each.
+TEST_F(Keys, TraversalLikeJavaFX)
+{
+    using cnaui::scene::layout::HBox;
+    const auto id = []<typename T>(std::shared_ptr<T> node, const char* name) {
+        node->setId(name);
+        return node;
+    };
+    auto disabled = id(std::make_shared<Button>("disabled"), "disabled");
+    disabled->setDisable(true);
+    auto hidden = id(std::make_shared<Button>("hidden"), "hidden");
+    hidden->setVisible(false);
+    auto skipped = id(std::make_shared<Button>("skipped"), "skipped");
+    skipped->setFocusTraversable(false);
+    auto radios = std::make_shared<ToggleGroup>();
+    auto radio1 = id(std::make_shared<RadioButton>("r1"), "r1"), radio2 = id(std::make_shared<RadioButton>("r2"), "r2"), radio3 = id(std::make_shared<RadioButton>("r3"), "r3");
+    for (const auto& r : {radio1, radio2, radio3})
+        r->setToggleGroup(radios);
+    radio2->setSelected(true);
+    auto tabs = id(std::make_shared<TabPane>(std::make_shared<Tab>("a", id(std::make_shared<TextField>("in a"), "inTabA")), std::make_shared<Tab>("b", id(std::make_shared<TextField>("in b"), "inTabB"))), "tabs");
+    tabs->setPrefHeight(80);
+    auto scroll = id(std::make_shared<ScrollPane>(id(std::make_shared<Button>("in scroll"), "inScroll")), "scroll");
+    scroll->setPrefHeight(50);
+    auto open = id(std::make_shared<TitledPane>("open", id(std::make_shared<Button>("in open"), "inOpen")), "open");
+    auto closed = id(std::make_shared<TitledPane>("closed", id(std::make_shared<Button>("in closed"), "inClosed")), "closed");
+    closed->setExpanded(false);
+    auto editable = id(std::make_shared<ComboBox<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("x")), "combo");
+    editable->setEditable(true);
+    auto numbers = id(std::make_shared<Spinner<int>>(0, 9, 1), "spinner");
+    numbers->setEditable(true);
+    auto list = id(std::make_shared<ListView<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("one")), "list");
+    list->setPrefHeight(50);
+    auto bar = id(std::make_shared<ToolBar>(id(std::make_shared<Button>("t1"), "t1"), id(std::make_shared<Button>("t2"), "t2")), "bar");
+    auto first = id(std::make_shared<TextField>("first"), "first");
+    auto root = std::make_shared<VBox>(first, std::make_shared<HBox>(disabled, id(std::make_shared<Button>("b"), "b"), hidden, skipped, id(std::make_shared<Label>("label"), "label")),
+                                       std::make_shared<HBox>(radio1, radio2, radio3), tabs, scroll, open, closed, std::make_shared<HBox>(editable, numbers), list, bar,
+                                       id(std::make_shared<Hyperlink>("link"), "link"), id(std::make_shared<Slider>(), "slider"));
+    show(root, 500, 700);
+    first->requestFocus();
+    frame();
+    const auto owner = [this] {
+        for (Node* at = scene->getFocusOwner(); at != nullptr; at = at->getParent())
+            if (!at->getId().empty())
+                return at->getId() + (at == scene->getFocusOwner() ? "" : " (inside)");
+        return std::string("null");
+    };
+    std::string forward, back;
+    for (int i = 0; i < 22; ++i)
+    {
+        type(KeyCode::TAB);
+        forward += (forward.empty() ? "" : ", ") + owner();
+    }
+    for (int i = 0; i < 22; ++i)
+    {
+        type(KeyCode::TAB, {.shift = true});
+        back += (back.empty() ? "" : ", ") + owner();
+    }
+    // As in JavaFX, but the editor of an editable combo box or spinner has the focus where JavaFX gives it to the control
+    // (differences.md, Editors): JavaFX's lines say "combo" and "spinner" for "combo (inside)" and "spinner (inside)".
+    EXPECT_EQ("Tab: " + forward, "Tab: b, r2, tabs, inTabA, inScroll, open, inOpen, closed, combo (inside), spinner (inside), list, t1, t2, link, slider, first, b, r2, tabs, inTabA, inScroll, open");
+    EXPECT_EQ("Shift+Tab: " + back, "Shift+Tab: inScroll, inTabA, tabs, r2, b, first, slider, link, t2, t1, list, spinner (inside), combo (inside), closed, inOpen, open, inScroll, inTabA, tabs, r2, b, first");
+}

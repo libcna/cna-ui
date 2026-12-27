@@ -1,0 +1,2 @@
+Tab: b, r2, tabs, inTabA, inScroll, open, inOpen, closed, combo, spinner, list, t1, t2, link, slider, first, b, r2, tabs, inTabA, inScroll, open
+Shift+Tab: inScroll, inTabA, tabs, r2, b, first, slider, link, t2, t1, list, spinner, combo, closed, inOpen, open, inScroll, inTabA, tabs, r2, b, first
