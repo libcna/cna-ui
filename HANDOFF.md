@@ -27,17 +27,18 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 - Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
   `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
   was measured and adopted.
-- `ctest`: 718 of 718 tests pass (the unit tests in `cnaui_unit_tests`, the rest draw with CNA's software renderer or run
-  whole programs, `SamplesShowEveryPage` among them; two more are disabled on purpose, they print tables for comparing by
-  hand); `ctest --preset asan` 664 of 664 before the last two fixes of properties. The unit suite ran clean under valgrind
-  after the last change of focus handling.
+- `ctest`: 763 tests, all pass since the text bounds test (8b69f5e) was finished (the unit tests in `cnaui_unit_tests`, the
+  rest draw with CNA's software renderer or run whole programs, `SamplesShowEveryPage` among them; two more are disabled on
+  purpose, they print tables for comparing by hand); `ctest --preset asan` (ASan and UBSan) 707 tests, no sanitizer report,
+  after the fixes of the review (3dd81c1, c21fdc8, 510de1c).
 - `samples/` (README there): CNAUI's own samples, one program with a page for each JavaFX class, made to show the API
-  that CNAUI has in all its cases. 92 pages; `tools/samples_coverage.py` writes `samples/COVERAGE.md` (416 of 594
-  classes, 2406 of 7115 members used by name). Writing and clicking through them found faults that were measured in
+  that CNAUI has in all its cases. 125 pages; `tools/samples_coverage.py` writes `samples/COVERAGE.md` (all 594
+  classes, 3007 of 7115 members used by name). Writing and clicking through them found faults that were measured in
   JavaFX and fixed: labels cut with CLIP, word ellipses, the content of a TitledPane, repeating radial gradients, a menu
   that a click on its title reopened, style sheets as base64 data URIs, the count of ROUND tiles of background and border
   images, the value of a list spinner when its items change, `Binding.unbind` of one dependency, and a list property's
-  report of an empty list put in place of an empty one. Go on with the packages that COVERAGE.md lists as least shown.
+  report of an empty list put in place of an empty one. Go on with the members of the packages that COVERAGE.md lists as least used (charts 17 %, media 27 %, animation
+  29 %, javafx.scene 31 %).
 - The style sheet properties that JavaFX 21 keeps private in skins are read (Pagination, ColorPicker, ProgressIndicator,
   ProgressBar, TabPane), held as private members of their controls.
 - API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 416 classes
