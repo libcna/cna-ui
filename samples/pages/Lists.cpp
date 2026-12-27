@@ -16,6 +16,7 @@
 #include <CNAUI/scene/control/TreeView.hpp>
 #include <CNAUI/scene/control/cell/CheckBoxListCell.hpp>
 #include <CNAUI/scene/control/cell/CheckBoxTableCell.hpp>
+#include <CNAUI/scene/control/cell/ChoiceBoxTableCell.hpp>
 #include <CNAUI/scene/control/cell/CheckBoxTreeCell.hpp>
 #include <CNAUI/scene/control/cell/ComboBoxTableCell.hpp>
 #include <CNAUI/scene/control/cell/ProgressBarTableCell.hpp>
@@ -233,4 +234,69 @@ CNAUI_SAMPLE("javafx.scene.control", "TreeTableView",
                          context.log(std::format("selected: {} ({} bytes)", now->getValue().name, now->getValue().size));
                  });
                  return std::make_shared<layout::VBox>(10, table, button("showRoot on and off", [raw = table.get()] { raw->setShowRoot(!raw->isShowRoot()); }));
+             })
+
+namespace
+{
+    /// A cell of a tree that shows the depth of its item and whether it is a leaf: TreeCell gives the item (getTreeItem()) and the
+    /// view (getTreeView()), IndexedCell the row (getIndex()), Cell the value and whether there is one (updateItem(item, empty)).
+    class DepthCell final : public TreeCell<std::string>
+    {
+    public:
+        void updateItem(const std::string& item, bool empty) override
+        {
+            TreeCell::updateItem(item, empty);
+            if (empty || !getTreeItem())
+            {
+                setText("");
+                setStyle("");
+                return;
+            }
+            const int depth = getTreeView() ? getTreeView()->getTreeItemLevel(getTreeItem()) : 0;
+            setText(std::format("{}{}  (row {}, depth {})", item, getTreeItem()->isLeaf() ? "" : "/", getIndex(), depth));
+            setStyle(getTreeItem()->isLeaf() ? "" : "-fx-font-weight: bold;");
+        }
+    };
+
+    struct Task
+    {
+        beans::property::SimpleStringProperty name, state;
+        Task(std::string n, std::string s) : name(std::move(n)), state(std::move(s)) {}
+    };
+    using TaskPtr = std::shared_ptr<Task>;
+}
+
+CNAUI_SAMPLE("javafx.scene.control", "TreeCell",
+             "A TreeView with a cell factory that makes a TreeCell of its own: updateItem() of Cell gives the value, TreeCell the TreeItem "
+             "and its view, IndexedCell the row. Open and close the branches: the rows change and the cells show it. Below, a table whose "
+             "state column is edited with a ChoiceBoxTableCell (double-click a state).",
+             [](samples::Context& context) -> NodePtr {
+                 const auto item = [](const char* name) { return std::make_shared<TreeItem<std::string>>(name); };
+                 auto root = item("project"), source = item("src"), tests = item("tests");
+                 source->getChildren().addAll(item("main.cpp"), item("Window.cpp"));
+                 tests->getChildren().addAll(item("WindowTests.cpp"));
+                 root->getChildren().addAll(source, tests, item("README.md"));
+                 root->setExpanded(true);
+                 source->setExpanded(true);
+                 auto tree = std::make_shared<TreeView<std::string>>(root);
+                 tree->setCellFactory([](TreeView<std::string>&) -> std::shared_ptr<TreeCell<std::string>> { return std::make_shared<DepthCell>(); });
+                 tree->setPrefHeight(170);
+                 auto tasks = FXCollections::observableArrayList<TaskPtr>(std::make_shared<Task>("write the parser", "done"), std::make_shared<Task>("test the parser", "doing"),
+                                                                          std::make_shared<Task>("write the manual", "to do"));
+                 auto table = std::make_shared<TableView<TaskPtr>>(tasks);
+                 auto name = std::make_shared<TableColumn<TaskPtr, std::string>>("Task");
+                 name->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->name; });
+                 name->setPrefWidth(180);
+                 auto state = std::make_shared<TableColumn<TaskPtr, std::string>>("State");
+                 state->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->state; });
+                 state->setCellFactory(cell::ChoiceBoxTableCell<TaskPtr, std::string>::forTableColumn("to do", "doing", "done"));
+                 state->setPrefWidth(110);
+                 state->setOnEditCommit([&context](auto& event) {
+                     event.getRowValue()->state.set(event.getNewValue());
+                     context.log(std::format("{}: {}", event.getRowValue()->name.get(), event.getNewValue()));
+                 });
+                 table->getColumns().addAll(name, state);
+                 table->setEditable(true);
+                 table->setPrefHeight(140);
+                 return std::make_shared<layout::VBox>(10, tree, table);
              })
