@@ -1,0 +1,16 @@
+map put(a, 1) -> returns null, now {a=1}, events inv [a +1]
+map put(a, 1) again -> returns 1, now {a=1}, events
+map put(a, 2) -> returns 1, now {a=2}, events inv [a -1 +2]
+map put(b, 3), put(c, 4) -> returns , now {a=2, b=3, c=4}, events inv [b +3] inv [c +4]
+map remove(z), missing -> returns null, now {a=2, b=3, c=4}, events
+map remove(b) -> returns 3, now {a=2, c=4}, events inv [b -3]
+map clear() -> returns , now {}, events inv [a -2] inv [c -4]
+map clear() empty -> returns , now {}, events
+set add(a) -> returns true, now [a], events inv +a
+set add(a) again -> returns false, now [a], events
+set addAll(a, b, c) -> returns true, now [a, b, c], events inv +b inv +c
+set remove(z), missing -> returns false, now [a, b, c], events
+set removeAll(b, z) -> returns true, now [a, c], events inv -b
+set addAll(d, e), retainAll(a, d) -> returns true, now [a, d], events inv +d inv +e inv -c inv -e
+set retainAll(a, d) again -> returns false, now [a, d], events
+set clear() -> returns , now [], events inv -a inv -d

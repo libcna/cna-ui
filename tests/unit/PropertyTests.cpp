@@ -10,6 +10,7 @@
 #include <string>
 #include <type_traits>
 
+#include "CNAUI/collections/ObservableSet.hpp"
 #include "CNAUI/beans/binding/Bindings.hpp"
 #include "CNAUI/util/converter/IntegerStringConverter.hpp"
 #include "CNAUI/beans/property/Properties.hpp"
@@ -1276,5 +1277,79 @@ invalidate() -> computes 0, valid false, events
 get() -> computes 1, valid true, events
 dispose(), a = 12 -> computes 0, valid false, events inv
 get() -> computes 1, valid true, events
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/MapSetLab-fx.txt: the change and invalidation reports of an observable map and set for put, remove,
+// clear and the bulk operations of sets: one report per element, none for what changes nothing.
+TEST(MapAndSetLikeJavaFX, ReportsLikeJavaFX)
+{
+    using cnaui::collections::ObservableMap;
+    using cnaui::collections::ObservableSet;
+    std::string log, all;
+    ObservableMap<std::string, int> m;
+    auto mi = m.addListener(cnaui::beans::InvalidationListener([&](const cnaui::beans::Observable&) { log += " inv"; }));
+    auto mc = m.addListener([&](const ObservableMap<std::string, int>::Change& c) {
+        log += " [" + c.getKey();
+        if (c.wasRemoved())
+            log += " -" + std::to_string(c.getValueRemoved());
+        if (c.wasAdded())
+            log += " +" + std::to_string(c.getValueAdded());
+        log += "]";
+    });
+    const auto text = [](const std::optional<int>& v) { return v ? std::to_string(*v) : std::string("null"); };
+    const auto mapStep = [&](const std::string& what, const std::function<std::string()>& action) {
+        log.clear();
+        const std::string returned = action();
+        std::string now;
+        for (const auto& [k, v] : m)
+            now += (now.empty() ? "" : ", ") + k + "=" + std::to_string(v);
+        all += "map " + what + " -> returns " + returned + ", now {" + now + "}, events" + log + "\n";
+    };
+    mapStep("put(a, 1)", [&] { return text(m.put("a", 1)); });
+    mapStep("put(a, 1) again", [&] { return text(m.put("a", 1)); });
+    mapStep("put(a, 2)", [&] { return text(m.put("a", 2)); });
+    mapStep("put(b, 3), put(c, 4)", [&] { m.put("b", 3); m.put("c", 4); return std::string(); });
+    mapStep("remove(z), missing", [&] { return text(m.remove("z")); });
+    mapStep("remove(b)", [&] { return text(m.remove("b")); });
+    mapStep("clear()", [&] { m.clear(); return std::string(); });
+    mapStep("clear() empty", [&] { m.clear(); return std::string(); });
+    ObservableSet<std::string> s;
+    auto si = s.addListener(cnaui::beans::InvalidationListener([&](const cnaui::beans::Observable&) { log += " inv"; }));
+    auto sc = s.addListener([&](const ObservableSet<std::string>::Change& c) { log += c.wasAdded() ? " +" + *c.getElementAdded() : " -" + *c.getElementRemoved(); });
+    const auto setStep = [&](const std::string& what, const std::function<std::string()>& action) {
+        log.clear();
+        const std::string returned = action();
+        std::string now;
+        for (const auto& e : s)
+            now += (now.empty() ? "" : ", ") + e;
+        all += "set " + what + " -> returns " + returned + ", now [" + now + "], events" + log + "\n";
+    };
+    const auto b = [](bool v) { return std::string(v ? "true" : "false"); };
+    using V = std::vector<std::string>;
+    setStep("add(a)", [&] { return b(s.add("a")); });
+    setStep("add(a) again", [&] { return b(s.add("a")); });
+    setStep("addAll(a, b, c)", [&] { return b(s.addAll(V{"a", "b", "c"})); });
+    setStep("remove(z), missing", [&] { return b(s.remove("z")); });
+    setStep("removeAll(b, z)", [&] { return b(s.removeAll(V{"b", "z"})); });
+    setStep("addAll(d, e), retainAll(a, d)", [&] { s.addAll(V{"d", "e"}); return b(s.retainAll(V{"a", "d"})); });
+    setStep("retainAll(a, d) again", [&] { return b(s.retainAll(V{"a", "d"})); });
+    setStep("clear()", [&] { s.clear(); return std::string(); });
+    EXPECT_EQ(all, R"(map put(a, 1) -> returns null, now {a=1}, events inv [a +1]
+map put(a, 1) again -> returns 1, now {a=1}, events
+map put(a, 2) -> returns 1, now {a=2}, events inv [a -1 +2]
+map put(b, 3), put(c, 4) -> returns , now {a=2, b=3, c=4}, events inv [b +3] inv [c +4]
+map remove(z), missing -> returns null, now {a=2, b=3, c=4}, events
+map remove(b) -> returns 3, now {a=2, c=4}, events inv [b -3]
+map clear() -> returns , now {}, events inv [a -2] inv [c -4]
+map clear() empty -> returns , now {}, events
+set add(a) -> returns true, now [a], events inv +a
+set add(a) again -> returns false, now [a], events
+set addAll(a, b, c) -> returns true, now [a, b, c], events inv +b inv +c
+set remove(z), missing -> returns false, now [a, b, c], events
+set removeAll(b, z) -> returns true, now [a, c], events inv -b
+set addAll(d, e), retainAll(a, d) -> returns true, now [a, d], events inv +d inv +e inv -c inv -e
+set retainAll(a, d) again -> returns false, now [a, d], events
+set clear() -> returns , now [], events inv -a inv -d
 )");
 }
