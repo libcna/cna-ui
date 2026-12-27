@@ -1029,3 +1029,80 @@ looked   size 13.0 fill #000000 underline false opacity 1.00
 inherits size 13.0 fill default underline false opacity 1.00
 )");
 }
+
+#include "CNAUI/scene/input/InputEvents.hpp"
+
+// A press on a button inside a sub scene passes the filters outside and inside, each with its own source and coordinates, and the
+// button keeps it to itself; Tab does not go into the sub scene, and inside it goes round the sub scene only. As tools/javafx-probes/SubSceneEventLab.java finds in JavaFX 21.
+TEST_F(Css, EventsAndTabAtASubSceneLikeJavaFX)
+{
+    using cnaui::scene::input::MouseEvent;
+    auto before = std::make_shared<Button>("before"), inside = std::make_shared<Button>("inside"), after = std::make_shared<Button>("after");
+    before->setId("before");
+    inside->setId("inside");
+    after->setId("after");
+    auto second = std::make_shared<Button>("second");
+    second->setId("second");
+    auto content = std::make_shared<VBox>(inside, second);
+    content->setId("content");
+    content->setStyle("-fx-padding: 10;");
+    auto sub = std::make_shared<SubScene>(content, 150, 90);
+    sub->setId("sub");
+    auto outer = std::make_shared<VBox>(before, sub, after);
+    outer->setId("outer");
+    outer->setStyle("-fx-padding: 5;");
+    show(outer, 300, 200);
+    std::string log;
+    const auto name = [](const cnaui::event::EventTarget* target) {
+        const auto* node = dynamic_cast<const Node*>(target);
+        return node != nullptr && !node->getId().empty() ? node->getId() : std::string(target == nullptr ? "null" : "?");
+    };
+    std::vector<cnaui::util::ScopedSubscription> keep;
+    for (const NodePtr& n : std::vector<NodePtr>{outer, sub, content, inside})
+    {
+        keep.emplace_back(n->addEventFilter(MouseEvent::MOUSE_PRESSED, [&log, &name, raw = n.get()](MouseEvent& e) {
+            log += std::format("filter  {:<8} source {:<8} target {:<8} x {:.0f} y {:.0f}\n", raw->getId(), name(e.getSource()), name(e.getTarget()), e.getX(), e.getY());
+        }));
+        keep.emplace_back(n->addEventHandler(MouseEvent::MOUSE_PRESSED, [&log, &name, raw = n.get()](MouseEvent& e) {
+            log += std::format("handler {:<8} source {:<8} target {:<8} x {:.0f} y {:.0f}\n", raw->getId(), name(e.getSource()), name(e.getTarget()), e.getX(), e.getY());
+        }));
+    }
+    keep.emplace_back(scene->addEventFilter(MouseEvent::MOUSE_PRESSED, [&log, &name](MouseEvent& e) {
+        log += std::format("filter  scene    target {:<8} x {:.0f} y {:.0f}\n", name(e.getTarget()), e.getX(), e.getY());
+    }));
+    const auto b = inside->localToScreen(inside->getLayoutBounds());
+    press({b.getMinX() + 7, b.getMinY() + 5});
+    release({b.getMinX() + 7, b.getMinY() + 5});
+    before->requestFocus();
+    frame();
+    const auto owner = [this] { return scene->getFocusOwner() ? scene->getFocusOwner()->getId() : std::string("null"); };
+    type(KeyCode::TAB);
+    log += "Tab -> " + owner() + "\n";
+    type(KeyCode::TAB);
+    log += "Tab -> " + owner() + "\n";
+    type(KeyCode::TAB, {.shift = true});
+    log += "Shift+Tab -> " + owner() + "\n";
+    // Inside, the focus goes round the nodes of the sub scene.
+    inside->requestFocus();
+    frame();
+    log += "inside asks -> " + owner() + "\n";
+    type(KeyCode::TAB);
+    log += "Tab -> " + owner() + "\n";
+    inside->requestFocus();
+    frame();
+    type(KeyCode::TAB, {.shift = true});
+    log += "Shift+Tab -> " + owner() + "\n";
+    EXPECT_EQ(log, R"(filter  scene    target inside   x 22 y 44
+filter  outer    source outer    target inside   x 22 y 44
+filter  sub      source sub      target inside   x 17 y 15
+filter  content  source content  target inside   x 17 y 15
+filter  inside   source inside   target inside   x 7 y 5
+handler inside   source inside   target inside   x 7 y 5
+Tab -> after
+Tab -> before
+Shift+Tab -> after
+inside asks -> inside
+Tab -> second
+Shift+Tab -> second
+)");
+}

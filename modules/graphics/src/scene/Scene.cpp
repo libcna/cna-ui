@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "CNAUI/detail/UiThread.hpp"
 #include "CNAUI/scene/Scene.hpp"
+#include "CNAUI/scene/SubScene.hpp"
 #include "CNAUI/scene/Camera.hpp"
 
 #include "SpaceRenderer.hpp"
@@ -799,18 +800,21 @@ namespace cnaui::scene
         requestFrame();
     }
 
-    std::vector<Node*> Scene::traversableNodes() const
+    std::vector<Node*> Scene::traversableNodes(Node* within) const
     {
         std::vector<Node*> result;
+        Node& top = within != nullptr ? *within : *attachedRoot_;
         const auto visit = [&](const auto& self, Node& node) -> void {
             if (!node.isVisible() || node.isDisabled())
                 return;
             if (node.isFocusTraversable())
                 result.push_back(&node);
+            if (dynamic_cast<const SubScene*>(&node) != nullptr && &node != &top)
+                return;
             for (const auto& child : node.childNodes())
                 self(self, *child);
         };
-        visit(visit, *attachedRoot_);
+        visit(visit, top);
         return result;
     }
 
@@ -818,7 +822,17 @@ namespace cnaui::scene
     {
         if (from == nullptr)
             from = getFocusOwner();
-        auto nodes = traversableNodes();
+        // Inside a sub scene the focus goes round the nodes of that sub scene only.
+        Node* within = nullptr;
+        if (from != nullptr)
+        {
+            Node* top = from;
+            while (top->getParent() != nullptr)
+                top = top->getParent();
+            if (const auto* root = dynamic_cast<const Parent*>(top); root != nullptr && root->getSubSceneHost() != nullptr)
+                within = top;
+        }
+        auto nodes = traversableNodes(within);
         if (direction == Direction::NEXT || direction == Direction::PREVIOUS)
             // A node may stay out of the order of Tab while the arrow keys still reach it, as a toggle of a group
             // in which another one is selected.
@@ -851,7 +865,7 @@ namespace cnaui::scene
                     for (const auto& child : node.childNodes())
                         self(self, *child);
                 };
-                visit(visit, *attachedRoot_);
+                visit(visit, within != nullptr ? *within : *attachedRoot_);
                 const auto place = std::ranges::find(all, from);
                 at = 0;
                 for (std::ptrdiff_t i = 0; i < count; ++i)

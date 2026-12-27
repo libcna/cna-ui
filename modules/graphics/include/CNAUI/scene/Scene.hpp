@@ -270,7 +270,9 @@ namespace cnaui::scene
         bool fireMnemonic(const input::KeyEvent& event);
         void requestContextMenu();
         [[nodiscard]] static bool canFocus(const Node& node);
-        [[nodiscard]] std::vector<Node*> traversableNodes() const;
+        /// The nodes that Tab reaches, in their order, below @p within (the root if null). A sub scene is a cycle of its own,
+        /// as in JavaFX 21 (SubSceneEventLab): the nodes inside one are left out of those around it.
+        [[nodiscard]] std::vector<Node*> traversableNodes(Node* within = nullptr) const;
 
         std::unique_ptr<detail::StyleEngine> styleEngine_;
         css::OwnedProperty<std::shared_ptr<Parent>> root_;

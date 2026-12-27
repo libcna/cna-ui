@@ -1,0 +1,12 @@
+filter  scene    target inside   x 22 y 44
+filter  outer    source outer    target inside   x 22 y 44
+filter  sub      source sub      target inside   x 17 y 15
+filter  content  source content  target inside   x 17 y 15
+filter  inside   source inside   target inside   x 7 y 5
+handler inside   source inside   target inside   x 7 y 5
+Tab -> after
+Tab -> before
+Shift+Tab -> after
+inside asks -> inside
+Tab -> second
+Shift+Tab -> second
