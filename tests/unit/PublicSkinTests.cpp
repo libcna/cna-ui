@@ -428,6 +428,7 @@ TEST_F(PublicSkins, DefaultSizesAreThoseOfJavaFX)
 #include "CNAUI/scene/control/ScrollPane.hpp"
 #include "CNAUI/scene/control/Separator.hpp"
 #include "CNAUI/scene/control/Slider.hpp"
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/scene/control/SplitMenuButton.hpp"
 #include "CNAUI/scene/control/SplitPane.hpp"
 #include "CNAUI/scene/control/TabPane.hpp"
@@ -2735,4 +2736,62 @@ TEST_F(PublicSkins, ComboEditorAndOtherItemsLikeJavaFX)
     e->setItems(FXCollections::observableArrayList<std::string>("x", "y"));
     frame();
     EXPECT_EQ(state(), "combo  -1; choice  -1");
+}
+
+// JavaFX 21, tools/javafx-probes/SliderValueLab-fx.txt: the value of a slider and a scroll bar through values out of range,
+// increments, adjustValue, snapping to ticks and changes of min and max under the value.
+TEST_F(PublicSkins, SliderAndScrollBarValuesLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto s = std::make_shared<Slider>(0, 100, 50);
+    auto b = std::make_shared<ScrollBar>();
+    show(std::make_shared<cnaui::scene::layout::VBox>(s, b), 300, 100);
+    frame();
+    std::string log;
+    const auto j = [](double v) { return cnaui::detail::javaText(v); };
+    const auto st = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        log += what + " -> slider " + j(s->getMin()) + ".." + j(s->getMax()) + " value " + j(s->getValue()) + "; scroll bar " + j(b->getMin()) + ".." + j(b->getMax()) + " value " + j(b->getValue()) + "\n";
+    };
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    st("made", [] {});
+    st("setValue(150)", [&] { s->setValue(150); b->setValue(150); });
+    st("setValue(-20)", [&] { s->setValue(-20); b->setValue(-20); });
+    st("setValue(NaN)", [&] { s->setValue(nan); b->setValue(nan); });
+    st("setValue(33.3)", [&] { s->setValue(33.3); b->setValue(33.3); });
+    st("increment()", [&] { s->increment(); b->increment(); });
+    st("decrement() twice", [&] { s->decrement(); s->decrement(); b->decrement(); b->decrement(); });
+    st("setBlockIncrement(30), increment()", [&] { s->setBlockIncrement(30); s->increment(); b->setUnitIncrement(30); b->increment(); });
+    st("adjustValue(77.7)", [&] { s->adjustValue(77.7); b->adjustValue(0.777); });
+    st("adjustValue(200)", [&] { s->adjustValue(200); b->adjustValue(2); });
+    st("setMajorTickUnit(25), snap, setValue(40)", [&] { s->setMajorTickUnit(25); s->setMinorTickCount(0); s->setSnapToTicks(true); s->setValue(40); b->setValue(40); });
+    st("adjustValue(40)", [&] { s->adjustValue(40); b->adjustValue(0.4); });
+    st("increment() snapping", [&] { s->increment(); b->increment(); });
+    st("setMinorTickCount(4), adjustValue(41)", [&] { s->setMinorTickCount(4); s->adjustValue(41); b->adjustValue(0.41); });
+    st("setMax(30)", [&] { s->setMax(30); b->setMax(30); });
+    st("setMin(50), above max", [&] { s->setMin(50); b->setMin(50); });
+    st("setMax(80)", [&] { s->setMax(80); b->setMax(80); });
+    st("setMin(0), setValue(10)", [&] { s->setMin(0); b->setMin(0); s->setValue(10); b->setValue(10); });
+    st("setMin(20)", [&] { s->setMin(20); b->setMin(20); });
+    EXPECT_EQ(log, R"(made -> slider 0.0..100.0 value 50.0; scroll bar 0.0..100.0 value 0.0
+setValue(150) -> slider 0.0..100.0 value 100.0; scroll bar 0.0..100.0 value 150.0
+setValue(-20) -> slider 0.0..100.0 value 0.0; scroll bar 0.0..100.0 value -20.0
+setValue(NaN) -> slider 0.0..100.0 value NaN; scroll bar 0.0..100.0 value NaN
+setValue(33.3) -> slider 0.0..100.0 value 33.3; scroll bar 0.0..100.0 value 33.3
+increment() -> slider 0.0..100.0 value 43.3; scroll bar 0.0..100.0 value 34.3
+decrement() twice -> slider 0.0..100.0 value 23.299999999999997; scroll bar 0.0..100.0 value 32.3
+setBlockIncrement(30), increment() -> slider 0.0..100.0 value 53.3; scroll bar 0.0..100.0 value 62.3
+adjustValue(77.7) -> slider 0.0..100.0 value 77.7; scroll bar 0.0..100.0 value 72.3
+adjustValue(200) -> slider 0.0..100.0 value 100.0; scroll bar 0.0..100.0 value 82.3
+setMajorTickUnit(25), snap, setValue(40) -> slider 0.0..100.0 value 40.0; scroll bar 0.0..100.0 value 40.0
+adjustValue(40) -> slider 0.0..100.0 value 50.0; scroll bar 0.0..100.0 value 40.0
+increment() snapping -> slider 0.0..100.0 value 75.0; scroll bar 0.0..100.0 value 70.0
+setMinorTickCount(4), adjustValue(41) -> slider 0.0..100.0 value 40.0; scroll bar 0.0..100.0 value 60.0
+setMax(30) -> slider 0.0..30.0 value 30.0; scroll bar 0.0..30.0 value 60.0
+setMin(50), above max -> slider 50.0..50.0 value 50.0; scroll bar 50.0..30.0 value 60.0
+setMax(80) -> slider 50.0..80.0 value 50.0; scroll bar 50.0..80.0 value 60.0
+setMin(0), setValue(10) -> slider 0.0..80.0 value 10.0; scroll bar 0.0..80.0 value 10.0
+setMin(20) -> slider 20.0..80.0 value 20.0; scroll bar 20.0..80.0 value 10.0
+)");
 }
