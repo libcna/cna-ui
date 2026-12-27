@@ -495,7 +495,8 @@ namespace cnaui::scene::control
     ScrollPane::ScrollPane(NodePtr content)
         : content_(this, "content", std::move(content)), hbarPolicy_(this, this, "hbarPolicy", "-fx-hbar-policy", ScrollBarPolicy::AS_NEEDED),
           vbarPolicy_(this, this, "vbarPolicy", "-fx-vbar-policy", ScrollBarPolicy::AS_NEEDED), hvalue_(this, "hvalue", 0), vvalue_(this, "vvalue", 0), hmin_(this, "hmin", 0), hmax_(this, "hmax", 1),
-          vmin_(this, "vmin", 0), vmax_(this, "vmax", 1), fitToWidth_(this, this, "fitToWidth", "-fx-fit-to-width", false), fitToHeight_(this, this, "fitToHeight", "-fx-fit-to-height", false),
+          vmin_(this, "vmin", 0), vmax_(this, "vmax", 1), fitToWidth_(this, this, "fitToWidth", "-fx-fit-to-width", false, [this] { pseudoClassStateChanged(css::PseudoClass::getPseudoClass("fitToWidth"), isFitToWidth()); }),
+          fitToHeight_(this, this, "fitToHeight", "-fx-fit-to-height", false, [this] { pseudoClassStateChanged(css::PseudoClass::getPseudoClass("fitToHeight"), isFitToHeight()); }),
           pannable_(this, this, "pannable", "-fx-pannable", false, [this] { pseudoClassStateChanged(css::PseudoClass::getPseudoClass("pannable"), isPannable()); }),
           prefViewportWidth_(this, "prefViewportWidth", 0), prefViewportHeight_(this, "prefViewportHeight", 0), minViewportWidth_(this, "minViewportWidth", 0),
           minViewportHeight_(this, "minViewportHeight", 0), viewportBounds_(this, "viewportBounds", Bounds())

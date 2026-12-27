@@ -6,8 +6,30 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <set>
 
 #include "CNAUI/css/CssValue.hpp"
+#include "CNAUI/collections/FXCollections.hpp"
+#include "CNAUI/scene/control/Accordion.hpp"
+#include "CNAUI/scene/control/Button.hpp"
+#include "CNAUI/scene/control/CheckBox.hpp"
+#include "CNAUI/scene/control/ComboBox.hpp"
+#include "CNAUI/scene/control/Hyperlink.hpp"
+#include "CNAUI/scene/control/ListView.hpp"
+#include "CNAUI/scene/control/ProgressBar.hpp"
+#include "CNAUI/scene/control/ProgressIndicator.hpp"
+#include "CNAUI/scene/control/RadioButton.hpp"
+#include "CNAUI/scene/control/ScrollBar.hpp"
+#include "CNAUI/scene/control/ScrollPane.hpp"
+#include "CNAUI/scene/control/Separator.hpp"
+#include "CNAUI/scene/control/Slider.hpp"
+#include "CNAUI/scene/control/SplitPane.hpp"
+#include "CNAUI/scene/control/TabPane.hpp"
+#include "CNAUI/scene/control/TextField.hpp"
+#include "CNAUI/scene/control/TitledPane.hpp"
+#include "CNAUI/scene/control/ToggleButton.hpp"
+#include "CNAUI/scene/control/TreeView.hpp"
+#include "CNAUI/scene/layout/FlowPane.hpp"
 #include "CNAUI/scene/control/Label.hpp"
 #include "CNAUI/scene/layout/Pane.hpp"
 #include "CNAUI/scene/layout/StackPane.hpp"
@@ -744,5 +766,167 @@ idorder        fill #111111 size 13.0 opacity 1.00 underline true
 after setTextFill: #a1a1a1
 after applyCss: #070707
 after a class change: #070707
+)");
+}
+
+namespace
+{
+    std::string states(const Node* node)
+    {
+        if (node == nullptr)
+            return "none";
+        std::set<std::string> names;
+        for (const auto& pseudo : node->getPseudoClassStates())
+            names.emplace(pseudo.getPseudoClassName());
+        std::string text = "[";
+        for (const auto& name : names)
+            text += (text.size() > 1 ? ", " : "") + name;
+        return text + "]";
+    }
+    /// The visible cells under @p parent, by their index; the cells without one last.
+    std::vector<NodePtr> cellsOf(Node& parent, const std::string& selector)
+    {
+        auto found = parent.lookupAll(selector);
+        std::erase_if(found, [](const NodePtr& n) { return !n->isVisible(); });
+        const auto index = [](const NodePtr& n) {
+            const int i = dynamic_cast<const CellBase&>(*n).getIndex();
+            return i < 0 ? 999 : i;
+        };
+        std::ranges::stable_sort(found, {}, index);
+        return found;
+    }
+}
+
+// The pseudo-classes of controls and of parts of their skins in several states, as tools/javafx-probes/PseudoClassLab.java
+// prints them in JavaFX 21.
+TEST_F(Css, PseudoClassesOfControlsLikeJavaFX)
+{
+    auto def = std::make_shared<Button>("default"), cancel = std::make_shared<Button>("cancel"), disabled = std::make_shared<Button>("disabled"), armed = std::make_shared<Button>("armed");
+    def->setDefaultButton(true);
+    cancel->setCancelButton(true);
+    disabled->setDisable(true);
+    auto checked = std::make_shared<CheckBox>("checked"), undetermined = std::make_shared<CheckBox>("undetermined");
+    checked->setSelected(true);
+    undetermined->setAllowIndeterminate(true);
+    undetermined->setIndeterminate(true);
+    auto radio = std::make_shared<RadioButton>("radio");
+    radio->setSelected(true);
+    auto toggle = std::make_shared<ToggleButton>("toggle");
+    toggle->setSelected(true);
+    auto readonly = std::make_shared<TextField>("readonly");
+    readonly->setEditable(false);
+    auto focused = std::make_shared<TextField>("focused");
+    auto visited = std::make_shared<Hyperlink>("visited");
+    visited->setVisited(true);
+    auto open = std::make_shared<TitledPane>("open", std::make_shared<Label>("x")), closed = std::make_shared<TitledPane>("closed", std::make_shared<Label>("y"));
+    closed->setExpanded(false);
+    auto vertical = std::make_shared<Slider>();
+    vertical->setOrientation(cnaui::geometry::Orientation::VERTICAL);
+    vertical->setPrefHeight(60);
+    auto bar = std::make_shared<ScrollBar>();
+    auto separator = std::make_shared<Separator>(cnaui::geometry::Orientation::VERTICAL);
+    auto split = std::make_shared<SplitPane>(std::make_shared<Label>("a"), std::make_shared<Label>("b"));
+    split->setOrientation(cnaui::geometry::Orientation::VERTICAL);
+    auto progress = std::make_shared<ProgressBar>(-1);
+    auto indicator = std::make_shared<ProgressIndicator>(0.5);
+    auto list = std::make_shared<ListView<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("one", "two"));
+    list->setPrefSize(100, 100);
+    list->getSelectionModel()->select(0);
+    auto root = std::make_shared<TreeItem<std::string>>("root"), branch = std::make_shared<TreeItem<std::string>>("branch");
+    branch->getChildren().add(std::make_shared<TreeItem<std::string>>("leaf"));
+    root->getChildren().addAll(branch, std::make_shared<TreeItem<std::string>>("lone"));
+    root->setExpanded(true);
+    auto tree = std::make_shared<TreeView<std::string>>(root);
+    tree->setPrefSize(120, 120);
+    auto tabs = std::make_shared<TabPane>(std::make_shared<Tab>("first"), std::make_shared<Tab>("second"));
+    tabs->setSide(cnaui::geometry::Side::LEFT);
+    tabs->setPrefSize(150, 80);
+    auto editableCombo = std::make_shared<ComboBox<std::string>>(cnaui::collections::FXCollections::observableArrayList<std::string>("x"));
+    editableCombo->setEditable(true);
+    auto pannable = std::make_shared<ScrollPane>(std::make_shared<Label>("content"));
+    pannable->setPannable(true);
+    pannable->setFitToWidth(true);
+    pannable->setPrefSize(80, 40);
+    auto accordion = std::make_shared<Accordion>(std::make_shared<TitledPane>("in", std::make_shared<Label>("z")));
+    const std::vector<std::pair<std::string, NodePtr>> controls = {
+        {"Button 'default'", def}, {"Button 'cancel'", cancel}, {"Button 'disabled'", disabled}, {"Button 'armed'", armed}, {"CheckBox 'checked'", checked},
+        {"CheckBox 'undetermined'", undetermined}, {"RadioButton 'radio'", radio}, {"ToggleButton 'toggle'", toggle}, {"TextField 'readonly'", readonly},
+        {"TextField 'focused'", focused}, {"Hyperlink 'visited'", visited}, {"TitledPane 'open'", open}, {"TitledPane 'closed'", closed}, {"Slider ''", vertical},
+        {"ScrollBar ''", bar}, {"Separator ''", separator}, {"SplitPane ''", split}, {"ProgressBar ''", progress}, {"ProgressIndicator ''", indicator},
+        {"ListView ''", list}, {"TreeView ''", tree}, {"TabPane ''", tabs}, {"ComboBox ''", editableCombo}, {"ScrollPane ''", pannable}, {"Accordion ''", accordion}};
+    auto pane = std::make_shared<FlowPane>();
+    for (const auto& [name, node] : controls)
+        pane->getChildren().add(node);
+    show(pane, 900, 700);
+    focused->requestFocus();
+    armed->arm();
+    frame();
+    frame();
+    std::string log;
+    const auto say = [&log](const std::string& name, const Node* node) { log += name + ": " + states(node) + "\n"; };
+    for (const auto& [name, node] : controls)
+        say(name, node.get());
+    say("CheckBox box", checked->lookup(".box").get());
+    say("TitledPane title", open->lookup(".title").get());
+    say("Slider thumb", vertical->lookup(".thumb").get());
+    say("SplitPane divider", split->lookup(".split-pane-divider").get());
+    int i = 0;
+    for (const auto& cell : cellsOf(*list, ".list-cell"))
+        say(std::format("list cell {}", i++), cell.get());
+    i = 0;
+    for (const auto& cell : cellsOf(*tree, ".tree-cell"))
+        say(std::format("tree cell {}", i++), cell.get());
+    i = 0;
+    for (const auto& tab : tabs->lookupAll(".tab"))
+        say(std::format("tab {}", i++), tab.get());
+    say("tab header area", tabs->lookup(".tab-header-area").get());
+    // As in JavaFX but for focus-within: JavaFX makes the cell that its focus model marks a focused node, so that cell, its ListView
+    // and TreeView say :focus-within though the keyboard is in the text field ("ListView '': [focus-within, vertical]", "TreeView '':
+    // [focus-within]", "list cell 0: [even, filled, focus-within, focused, selected]", "tree cell 0: [even, expanded, filled,
+    // focus-within, focused]"). CNAUI gives the cell :focused only (differences.md).
+    EXPECT_EQ(log, R"(Button 'default': [default]
+Button 'cancel': [cancel]
+Button 'disabled': [disabled]
+Button 'armed': [armed]
+CheckBox 'checked': [determinate, selected]
+CheckBox 'undetermined': [indeterminate]
+RadioButton 'radio': [selected]
+ToggleButton 'toggle': [selected]
+TextField 'readonly': [readonly]
+TextField 'focused': [focus-within, focused]
+Hyperlink 'visited': [visited]
+TitledPane 'open': [expanded]
+TitledPane 'closed': [collapsed]
+Slider '': [vertical]
+ScrollBar '': [horizontal]
+Separator '': [vertical]
+SplitPane '': [vertical]
+ProgressBar '': [indeterminate]
+ProgressIndicator '': [determinate]
+ListView '': [vertical]
+TreeView '': []
+TabPane '': [left]
+ComboBox '': [editable]
+ScrollPane '': [fitToWidth, pannable]
+Accordion '': []
+CheckBox box: []
+TitledPane title: []
+Slider thumb: []
+SplitPane divider: []
+list cell 0: [even, filled, focused, selected]
+list cell 1: [filled, odd]
+list cell 2: [empty, even]
+list cell 3: [empty, odd]
+list cell 4: [empty, even]
+list cell 5: [empty, odd]
+tree cell 0: [even, expanded, filled, focused]
+tree cell 1: [collapsed, filled, odd]
+tree cell 2: [collapsed, even, filled]
+tree cell 3: [empty, odd]
+tree cell 4: [empty, even]
+tree cell 5: [empty, odd]
+tab 0: [left, selected]
+tab 1: [left]
+tab header area: []
 )");
 }

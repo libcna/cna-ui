@@ -523,7 +523,7 @@ namespace cnaui::scene::control
         if (auto* skin = dynamic_cast<skin::TreeCellSkin<T>*>(this->getSkin().get()))
             skin->updateArrow();
         this->updateSelected(item && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
-        this->showFocused(item && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index));
+        this->showFocused(item && view->getFocusModel() && view->getFocusModel()->isFocused(index));
         if (item && view->getEditingItem() == item && !this->isEditing())
             startEdit();
     }

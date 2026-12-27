@@ -229,8 +229,8 @@ namespace cnaui::scene::control
 
 .split-pane { -fx-background-color: -fx-box-border, -fx-control-inner-background; -fx-background-insets: 0, 1; -fx-padding: 1; }
 .split-pane-divider { -fx-background-color: -fx-box-border, derive(-fx-background, -4%); -fx-padding: 0 2 0 2; }
-.split-pane-divider:horizontal { -fx-background-insets: 0, 0 1 0 1; }
-.split-pane-divider:vertical { -fx-background-insets: 0, 1 0 1 0; -fx-padding: 2 0 2 0; }
+.split-pane:horizontal > .split-pane-divider { -fx-background-insets: 0, 0 1 0 1; }
+.split-pane:vertical > .split-pane-divider { -fx-background-insets: 0, 1 0 1 0; -fx-padding: 2 0 2 0; }
 .split-pane-divider > .horizontal-grabber, .split-pane-divider > .vertical-grabber { -fx-background-color: derive(-fx-box-border, -15%); -fx-background-radius: 1; -fx-padding: 10 1 10 1; }
 .split-pane-divider > .vertical-grabber { -fx-padding: 1 10 1 10; }
 .split-pane-divider:hover > .horizontal-grabber, .split-pane-divider:hover > .vertical-grabber { -fx-background-color: -fx-accent; }

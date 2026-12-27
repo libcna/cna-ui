@@ -167,7 +167,7 @@ namespace cnaui::scene::control
             }
             void orient(Node& bar) const
             {
-                showOrientation(bar, getSkinnable().getOrientation());
+                // The divider itself has no pseudo-class of orientation, as in JavaFX 21 (PseudoClassLab); its split pane has one.
                 bar.setCursor(vertical() ? Cursor::V_RESIZE : Cursor::H_RESIZE);
                 if (const auto* divider = dynamic_cast<const Parent*>(&bar); divider != nullptr && !divider->getChildrenUnmodifiable().isEmpty())
                     divider->getChildrenUnmodifiable().get(0)->getStyleClass().setAll(vertical() ? "vertical-grabber" : "horizontal-grabber");

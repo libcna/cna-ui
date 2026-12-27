@@ -402,7 +402,7 @@ namespace cnaui::scene::control
         if (this->isEmpty() == inside || !inside || this->isItemChanged(this->getItem(), item))
             this->updateItem(item, !inside);
         this->updateSelected(inside && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
-        this->showFocused(inside && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index));
+        this->showFocused(inside && view->getFocusModel() && view->getFocusModel()->isFocused(index));
         if (view != nullptr && view->getEditingIndex() == index && inside && !this->isEditing())
             startEdit();
     }

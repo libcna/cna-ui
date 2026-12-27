@@ -307,7 +307,7 @@ namespace cnaui::detail
                 this->updateItem(value, !inside);
             const bool cells = view != nullptr && view->cellSelection();
             this->updateSelected(inside && cells && view->getSelectionModel()->isSelected(index, column));
-            this->showFocused(inside && cells && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index, column));
+            this->showFocused(inside && cells && view->getFocusModel() && view->getFocusModel()->isFocused(index, column));
             if (inside && !this->isEditing() && view->isEditingAt(index, column.get()))
                 startEdit();
         }
@@ -407,7 +407,7 @@ namespace cnaui::detail
                 this->updateItem(value, !inside);
             const bool rows = inside && !view->cellSelection();
             this->updateSelected(rows && view->getSelectionModel() && view->getSelectionModel()->isSelected(index));
-            this->showFocused(rows && view->isFocused() && view->getFocusModel() && view->getFocusModel()->isFocused(index));
+            this->showFocused(rows && view->getFocusModel() && view->getFocusModel()->isFocused(index));
             if (auto* skin = skinAs<TableRowSkin>(this->getSkin()))
                 skin->update();
         }
