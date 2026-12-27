@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Bindings of one's own (javafx.beans.binding): a subclass of DoubleBinding with bind, unbind, computeValue, isValid and dispose; object,
 // boolean and string bindings; and the properties of collections (javafx.beans.property ListProperty and MapProperty).
+#include <algorithm>
+#include <cctype>
 #include <format>
 
 #include <CNAUI/beans/binding/Bindings.hpp>
@@ -96,6 +98,132 @@ CNAUI_SAMPLE("javafx.beans.binding", "DoubleBinding",
                  samples::keep(*rectangle, color);
                  return std::make_shared<layout::VBox>(10, row({std::make_shared<Label>("width"), width, std::make_shared<Label>("height"), height}), rectangle, shape,
                                                        row({read, forget, dispose}), status);
+             })
+
+namespace
+{
+    // Bindings of one's own of every kind, over one text: each binds the text and computes from it.
+    class Letters : public binding::IntegerBinding
+    {
+    public:
+        explicit Letters(const property::StringProperty& text) : text_(text) { bind(text); }
+
+    protected:
+        int computeValue() const override { return static_cast<int>(std::ranges::count_if(text_.get(), [](unsigned char c) { return std::isalpha(c) != 0; })); }
+
+    private:
+        const property::StringProperty& text_;
+    };
+    class Bits : public binding::LongBinding
+    {
+    public:
+        explicit Bits(const property::StringProperty& text) : text_(text) { bind(text); }
+
+    protected:
+        long long computeValue() const override { return static_cast<long long>(text_.get().size()) * 8; }
+
+    private:
+        const property::StringProperty& text_;
+    };
+    class Vowels : public binding::FloatBinding
+    {
+    public:
+        explicit Vowels(const property::StringProperty& text) : text_(text) { bind(text); }
+
+    protected:
+        float computeValue() const override
+        {
+            const auto& t = text_.get();
+            const auto vowels = std::ranges::count_if(t, [](char c) { return std::string_view("aeiouAEIOU").find(c) != std::string_view::npos; });
+            return t.empty() ? 0.0F : static_cast<float>(vowels) / static_cast<float>(t.size());
+        }
+
+    private:
+        const property::StringProperty& text_;
+    };
+    class Shout : public binding::StringBinding
+    {
+    public:
+        explicit Shout(const property::StringProperty& text) : text_(text) { bind(text); }
+
+    protected:
+        std::string computeValue() const override
+        {
+            std::string loud = text_.get();
+            std::ranges::transform(loud, loud.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+            return loud + "!";
+        }
+
+    private:
+        const property::StringProperty& text_;
+    };
+    // Binding<T> itself: a binding of any type, here the words.
+    class Words : public binding::Binding<std::vector<std::string>>
+    {
+    public:
+        explicit Words(const property::StringProperty& text) : text_(text) { bind(text); }
+
+    protected:
+        std::vector<std::string> computeValue() const override
+        {
+            std::vector<std::string> words;
+            std::string word;
+            for (const char c : text_.get() + " ")
+                if (c == ' ')
+                {
+                    if (!word.empty())
+                        words.push_back(std::exchange(word, {}));
+                }
+                else
+                    word += c;
+            return words;
+        }
+
+    private:
+        const property::StringProperty& text_;
+    };
+}
+
+CNAUI_SAMPLE("javafx.beans.binding", "IntegerBinding",
+             "Bindings of one's own of every kind over the text of a field: an IntegerBinding counts the letters, a LongBinding the bits, a "
+             "FloatBinding the share of vowels, a StringBinding shouts, and a Binding of a list of words splits it. A When chooses between two "
+             "texts by a condition.",
+             [](samples::Context& context) -> NodePtr {
+                 auto field = std::make_shared<control::TextField>("binding of one's own");
+                 struct State
+                 {
+                     std::shared_ptr<Letters> letters;
+                     std::shared_ptr<Bits> bits;
+                     std::shared_ptr<Vowels> vowels;
+                     std::shared_ptr<Shout> shout;
+                     std::shared_ptr<Words> words;
+                     binding::BindingPtr<bool> isLong;
+                     std::shared_ptr<binding::Binding<std::string>> longOrShort;
+                 };
+                 auto state = samples::keep(*field, std::make_shared<State>());
+                 auto& text = field->textProperty();
+                 state->letters = std::make_shared<Letters>(text);
+                 state->bits = std::make_shared<Bits>(text);
+                 state->vowels = std::make_shared<Vowels>(text);
+                 state->shout = std::make_shared<Shout>(text);
+                 state->words = std::make_shared<Words>(text);
+                 // A When: when(condition).then(a).otherwise(b).
+                 state->isLong = binding::Bindings::greaterThan(static_cast<const value::ObservableValue<int>&>(*state->letters), 10);
+                 const binding::When when(*state->isLong);
+                 state->longOrShort = when.then("a long text").otherwise("a short text");
+                 auto letters = std::make_shared<Label>(), bits = std::make_shared<Label>(), vowels = std::make_shared<Label>(), shout = std::make_shared<Label>(), length = std::make_shared<Label>();
+                 letters->textProperty().bind(state->letters->asString("%d letters"));
+                 bits->textProperty().bind(state->bits->asString("%d bits"));
+                 vowels->textProperty().bind(state->vowels->asString("%.2f vowels"));
+                 shout->textProperty().bind(state->shout);
+                 length->textProperty().bind(state->longOrShort);
+                 auto words = button("the words", [state, &context] {
+                     std::string all;
+                     for (const auto& w : state->words->get())
+                         all += "[" + w + "]";
+                     context.log(std::format("{} words: {}", state->words->get().size(), all));
+                 });
+                 return std::make_shared<layout::VBox>(10, field, row({letters, bits, vowels}, 20), shout, length, words);
              })
 
 CNAUI_SAMPLE("javafx.beans.property", "ListProperty",
