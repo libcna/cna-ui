@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 
+#include "CNAUI/detail/JavaFormat.hpp"
 #include "CNAUI/scene/Group.hpp"
 #include "CNAUI/scene/chart/CategoryAxis.hpp"
 #include "CNAUI/scene/control/Label.hpp"
@@ -1163,4 +1164,43 @@ TEST_F(ChartTest, StackedAreaPathsAreMadeLikeJavaFX)
     EXPECT_EQ(paths(inside, 1), "M23.90,119.00 L23.90,119.00 L23.90,107.10 L47.80,101.15 L47.80,89.25 L71.70,77.35 L95.60,77.35 L119.50,89.25 L143.40,89.25 L143.40,101.15 L167.30,95.20 L215.10,107.10 L215.10,119.00 L215.10,119.00 L215.10,107.10 L167.30,95.20 L119.50,107.10 L71.70,95.20 L23.90,107.10 Z| M23.90,119.00 M23.90,119.00 M23.90,107.10 M47.80,101.15 M47.80,89.25 L71.70,77.35 L95.60,77.35 L119.50,89.25 L143.40,89.25 M143.40,101.15 M167.30,95.20 M215.10,107.10 M215.10,119.00 ");
     EXPECT_EQ(paths(inside, 2), "M23.90,119.00 L23.90,119.00 L23.90,107.10 L47.80,101.15 L47.80,89.25 L71.70,77.35 L95.60,77.35 L95.60,71.40 L119.50,80.33 L143.40,77.35 L167.30,80.33 L191.20,83.30 L191.20,101.15 L215.10,107.10 L215.10,119.00 L215.10,119.00 L215.10,107.10 L167.30,95.20 L143.40,101.15 L143.40,89.25 L119.50,89.25 L95.60,77.35 L71.70,77.35 L47.80,89.25 L47.80,101.15 L23.90,107.10 Z| M23.90,119.00 M23.90,119.00 M23.90,107.10 M47.80,101.15 M47.80,89.25 M71.70,77.35 M95.60,77.35 M95.60,71.40 L119.50,80.33 L143.40,77.35 L167.30,80.33 L191.20,83.30 M191.20,101.15 M215.10,107.10 M215.10,119.00 ");
     EXPECT_EQ(paths(negative, 0), "M23.50,0.00 L23.50,0.00 L23.50,52.89 L94.00,92.56 L94.00,0.00 Z| M23.50,0.00 M23.50,0.00 M23.50,52.89 L94.00,92.56 M94.00,0.00 ");
+}
+
+// JavaFX 21, tools/javafx-probes/AxisTicksLab-fx.txt: the marks of a number axis whose bounds are not multiples of its unit, at a length
+// of 135: after the lower bound a whole unit goes on from the next whole number, one that is not whole from the lower bound.
+TEST_F(ChartTest, TicksOfUnalignedBoundsLikeJavaFX)
+{
+    const struct
+    {
+        const char* name;
+        double lower, upper, unit;
+        Side side;
+    } cases[] = {{"left 2.5..7.5 by 2", 2.5, 7.5, 2, Side::LEFT},          {"left 0..10 by 2", 0, 10, 2, Side::LEFT},
+                 {"left 1..10 by 3", 1, 10, 3, Side::LEFT},                {"left -3.5..3.5 by 2", -3.5, 3.5, 2, Side::LEFT},
+                 {"left 2.5..7.5 by 1", 2.5, 7.5, 1, Side::LEFT},          {"left 0.5..10.5 by 5", 0.5, 10.5, 5, Side::LEFT},
+                 {"left 2.25..3.5 by 0.5", 2.25, 3.5, 0.5, Side::LEFT},    {"left 1.5..9 by 2.5", 1.5, 9, 2.5, Side::LEFT},
+                 {"bottom 2.5..7.5 by 2", 2.5, 7.5, 2, Side::BOTTOM},      {"bottom 0.3..1.1 by 0.25", 0.3, 1.1, 0.25, Side::BOTTOM}};
+    std::string log;
+    for (const auto& c : cases)
+    {
+        NumberAxis a(c.lower, c.upper, c.unit);
+        a.setSide(c.side);
+        c.side == Side::LEFT ? a.resize(40, 135) : a.resize(135, 30);
+        a.layout();
+        log += std::string(c.name) + " -> ";
+        for (const auto& mark : a.getTickMarks())
+            log += std::format(" {}@{:.1f}", cnaui::detail::javaText(mark.getValue()), std::floor(mark.getPosition() * 10 + 0.5) / 10); // %.1f of Java rounds halves up
+        log += "\n";
+    }
+    EXPECT_EQ(log, R"(left 2.5..7.5 by 2 ->  2.5@135.0 3.0@121.5 5.0@67.5 7.0@13.5 7.5@0.0
+left 0..10 by 2 ->  0.0@135.0 2.0@108.0 4.0@81.0 6.0@54.0 8.0@27.0 10.0@0.0
+left 1..10 by 3 ->  1.0@135.0 4.0@90.0 7.0@45.0 10.0@0.0
+left -3.5..3.5 by 2 ->  -3.5@135.0 -3.0@125.4 -1.0@86.8 1.0@48.2 3.0@9.6 3.5@0.0
+left 2.5..7.5 by 1 ->  2.5@135.0 3.0@121.5 4.0@94.5 5.0@67.5 6.0@40.5 7.0@13.5 7.5@0.0
+left 0.5..10.5 by 5 ->  0.5@135.0 1.0@128.3 6.0@60.8 10.5@0.0
+left 2.25..3.5 by 0.5 ->  2.25@135.0 2.75@81.0 3.25@27.0 3.5@0.0
+left 1.5..9 by 2.5 ->  1.5@135.0 4.0@90.0 6.5@45.0 9.0@0.0
+bottom 2.5..7.5 by 2 ->  2.5@0.0 3.0@13.5 5.0@67.5 7.0@121.5 7.5@135.0
+bottom 0.3..1.1 by 0.25 ->  0.3@0.0 0.55@42.2 0.8@84.4 1.05@126.6 1.1@135.0
+)");
 }

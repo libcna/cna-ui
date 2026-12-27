@@ -4,6 +4,7 @@
 #include <format>
 
 #include <CNAUI/scene/chart/AreaChart.hpp>
+#include <CNAUI/scene/chart/Axis.hpp>
 #include <CNAUI/scene/chart/BarChart.hpp>
 #include <CNAUI/scene/chart/BubbleChart.hpp>
 #include <CNAUI/scene/chart/CategoryAxis.hpp>
@@ -13,6 +14,7 @@
 #include <CNAUI/scene/chart/ScatterChart.hpp>
 #include <CNAUI/scene/chart/StackedAreaChart.hpp>
 #include <CNAUI/scene/chart/StackedBarChart.hpp>
+#include <CNAUI/scene/chart/ValueAxis.hpp>
 #include <CNAUI/scene/control/CheckBox.hpp>
 #include <CNAUI/scene/control/Tooltip.hpp>
 #include <CNAUI/scene/layout/GridPane.hpp>
@@ -95,6 +97,54 @@ CNAUI_SAMPLE("javafx.scene.chart", "LineChart",
                  line->horizontalGridLinesVisibleProperty().bind(lines->selectedProperty());
                  line->verticalGridLinesVisibleProperty().bind(lines->selectedProperty());
                  return std::make_shared<layout::VBox>(8, row({change, legend, lines}), grid);
+             })
+
+namespace
+{
+    // One function for every axis, whatever its values: Axis<T> and its tick marks.
+    template <typename T>
+    std::string ticks(const Axis<T>& axis)
+    {
+        std::string text;
+        for (const typename Axis<T>::TickMark& mark : axis.getTickMarks())
+            text += std::format(" {}@{:.0f}", mark.getLabel(), mark.getPosition());
+        return text;
+    }
+    // And one for every axis of numbers: ValueAxis<double>.
+    void zoom(ValueAxis<double>& axis, double factor)
+    {
+        const double middle = (axis.getLowerBound() + axis.getUpperBound()) / 2, half = (axis.getUpperBound() - axis.getLowerBound()) / 2 * factor;
+        axis.setAutoRanging(false);
+        axis.setLowerBound(middle - half);
+        axis.setUpperBound(middle + half);
+    }
+}
+
+CNAUI_SAMPLE("javafx.scene.chart", "Axis",
+             "The axes of a chart: the tick marks of any Axis, each with its label and position; zooming any ValueAxis by its bounds; and the "
+             "NumberAxis.DefaultFormatter with a prefix and a suffix for the labels of a NumberAxis.",
+             [](samples::Context& context) -> NodePtr {
+                 auto x = std::make_shared<NumberAxis>("month", 0, 12, 2);
+                 auto y = std::make_shared<NumberAxis>("degrees", 0, 10, 2);
+                 y->setTickLabelFormatter(std::make_shared<NumberAxis::DefaultFormatter>(*y, "", " °C"));
+                 auto chart = sized(std::make_shared<LineChart<double, double>>(x, y), "Axis");
+                 chart->setPrefSize(520, 260);
+                 chart->getData().add(wave("Inside", 0));
+                 auto names = std::make_shared<CategoryAxis>();
+                 auto bars = sized(std::make_shared<BarChart<std::string, double>>(names, axis()), "CategoryAxis");
+                 bars->getData().add(sales("Sales", {4, 7, 2, 5}));
+                 auto money = std::make_shared<control::CheckBox>("labels of the degrees as money (prefix $)");
+                 money->selectedProperty().addListener([y](const auto&, bool, bool on) {
+                     y->setTickLabelFormatter(std::make_shared<NumberAxis::DefaultFormatter>(*y, on ? "$" : "", on ? "" : " °C"));
+                 });
+                 return std::make_shared<layout::VBox>(
+                     8, row({chart, bars}),
+                     row({money, button("zoom in", [x, y] { zoom(*x, 0.5); zoom(*y, 0.5); }), button("zoom out", [x, y] { zoom(*x, 2); zoom(*y, 2); }),
+                          button("the tick marks", [x, y, names, &context] {
+                              context.log("month:" + ticks(*x));
+                              context.log("degrees:" + ticks(*y));
+                              context.log("regions:" + ticks(*names));
+                          })}));
              })
 
 CNAUI_SAMPLE("javafx.scene.chart", "BarChart",

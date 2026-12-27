@@ -320,10 +320,15 @@ namespace cnaui::scene::chart
         // 0.6000000000000001), while below the upper bound, which comes last. A sum that misses the upper bound by a
         // rounding error (2.9999999999999996 of 0.3 to 3 by 0.3) is left out; one that misses it by 1e-12 of a unit of 0.25
         // is not.
+        // With a whole unit and a lower bound that is not whole, the marks after the lower bound start at the next whole
+        // number: 2.5, 3, 5, 7, 7.5 of 2.5 to 7.5 by 2; with a unit that is not whole they go on from the lower bound: 0.3,
+        // 0.55, 0.8, 1.05, 1.1 (tools/javafx-probes/AxisTicksLab).
         std::vector<double> result;
         if (unit > 0 && upper > lower && (upper - lower) / unit <= 2000)
         {
-            for (double value = lower; value < upper && upper - value > unit * 1e-12; value += unit)
+            result.push_back(lower);
+            double value = std::floor(unit) == unit && std::floor(lower) != lower ? std::ceil(lower) : lower + unit;
+            for (; value < upper && upper - value > unit * 1e-12; value += unit)
                 result.push_back(value);
         }
         else
