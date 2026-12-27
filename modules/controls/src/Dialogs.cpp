@@ -45,17 +45,22 @@ namespace cnaui::scene::control
             }
             [[nodiscard]] double computePrefWidth(double, double, double right, double, double left) const override
             {
+                const auto items = arrange();
                 double width = 0;
                 int count = 0;
-                for (const auto& each : arrange())
-                    if (each.node != nullptr)
+                for (const auto& each : items)
+                    if (each.gap == Gap::NONE)
                     {
                         width += each.width;
                         ++count;
                     }
-                // As measured in JavaFX 21 (BarsLab.java among the probes): 10 between the buttons and 10 before one
-                // button, 20 before several.
-                return left + width + std::max(0, count - 1) * GAP + (count == 0 ? 0 : count == 1 ? GAP : 2 * GAP) + right;
+                // As measured in JavaFX 21 (BarsLab, ButtonBarGapLab): 10 between the buttons; a gap between them adds
+                // 20, a big gap before them 10 before one button and 20 before several.
+                width += std::max(0, count - 1) * GAP;
+                for (std::size_t i = 0; i < items.size(); ++i)
+                    if (items[i].gap != Gap::NONE)
+                        width += i == 0 && count == 1 ? GAP : 2 * GAP;
+                return left + width + right;
             }
             [[nodiscard]] double computePrefHeight(double, double top, double, double bottom, double) const override
             {
@@ -70,28 +75,28 @@ namespace cnaui::scene::control
             void layoutChildren(double x, double y, double w, double h) override
             {
                 const auto items = arrange();
-                double used = 0;
-                int growing = 0, count = 0;
+                // 10 between all parts, a small gap 10 wide, big gaps sharing what is left but at least 10 each; without a
+                // big gap the parts stand in the middle (JavaFX 21, ButtonBarGapLab).
+                double fixed = std::max(0, static_cast<int>(items.size()) - 1) * GAP;
+                int big = 0;
                 for (const auto& each : items)
                 {
-                    used += each.width;
-                    growing += each.node == nullptr;
-                    count += each.node != nullptr;
+                    fixed += each.gap == Gap::NONE ? each.width : each.gap == Gap::SMALL ? GAP : 0;
+                    big += each.gap == Gap::BIG;
                 }
-                const double rest = std::max(0.0, w - used - std::max(0, count - 1) * GAP);
+                const double bigWidth = big > 0 ? std::max(GAP, (w - fixed) / big) : 0;
                 container_->resizeRelocate(x, y, w, h); // the buttons stand in it, as in JavaFX: .button-bar > .container
-                double at = growing == 0 ? rest : 0;
-                bool first = true;
-                for (const auto& each : items)
+                double at = big > 0 || getSkinnable().getButtonOrder().empty() ? std::max(0.0, big > 0 ? 0.0 : w - fixed) : std::round((w - fixed) / 2);
+                for (std::size_t i = 0; i < items.size(); ++i)
                 {
-                    if (each.node == nullptr)
+                    const auto& each = items[i];
+                    if (i > 0)
+                        at += GAP;
+                    if (each.gap != Gap::NONE)
                     {
-                        at += rest / growing;
+                        at += each.gap == Gap::SMALL ? GAP : bigWidth;
                         continue;
                     }
-                    if (!first)
-                        at += GAP;
-                    first = false;
                     const double height = std::min(h, std::ceil(each.node->prefHeight(each.width)));
                     each.node->resizeRelocate(std::round(at), std::round((h - height) / 2), each.width, height);
                     at += each.width;
@@ -99,10 +104,12 @@ namespace cnaui::scene::control
             }
 
         private:
+            enum class Gap { NONE, SMALL, BIG };
             struct Item
             {
-                Node* node; ///< null for free width
+                Node* node; ///< null for a gap
                 double width;
+                Gap gap = Gap::NONE;
             };
             std::shared_ptr<layout::Pane> container_ = std::make_shared<Holder>();
             void update()
@@ -112,7 +119,7 @@ namespace cnaui::scene::control
                 getChildren().setAll(container_);
                 control().requestLayout();
             }
-            /// The buttons from the left to the right.
+            /// The buttons and gaps from the left to the right.
             [[nodiscard]] std::vector<Item> arrange() const
             {
                 const auto& bar = getSkinnable();
@@ -127,20 +134,42 @@ namespace cnaui::scene::control
                     }
                 const auto item = [&](Node* node) { return Item{node, ButtonBar::isButtonUniformSize(node->shared_from_this()) ? uniform : std::max(bar.getButtonMinWidth(), std::ceil(node->prefWidth(-1)))}; };
                 std::vector<Item> result;
-                if (bar.getButtonOrder().empty())
+                const std::string& order = bar.getButtonOrder();
+                if (order.empty())
                 {
                     for (auto* node : nodes)
                         result.push_back(item(node));
                     return result;
                 }
-                for (const char code : bar.getButtonOrder())
+                const auto code = [](Node* node) { return ButtonBar::getButtonData(node->shared_from_this()).getTypeCode()[0]; };
+                // A button whose kind has no place in the order, such as one with the data BIG_GAP, stands with the others
+                // (U), as in JavaFX 21 (SmallControlsLab).
+                const auto placed = [&](char c) { return c != '_' && c != '+' && order.find(c) != std::string::npos; };
+                const bool others = order.find('U') != std::string::npos;
+                for (const char c : order)
                 {
-                    if (code == '+' && (result.empty() || result.back().node != nullptr))
-                        result.push_back({nullptr, 0});
+                    if (c == '_' || c == '+')
+                    {
+                        const Gap gap = c == '+' ? Gap::BIG : Gap::SMALL;
+                        if (!result.empty() && result.back().gap != Gap::NONE)
+                            result.back().gap = std::max(result.back().gap, gap); // gaps next to each other are one
+                        else
+                            result.push_back({nullptr, 0, gap});
+                        continue;
+                    }
                     for (auto* node : nodes)
-                        if (ButtonBar::getButtonData(node->shared_from_this()).getTypeCode()[0] == code)
+                        if (code(node) == c || (c == 'U' && !placed(code(node))))
                             result.push_back(item(node));
                 }
+                if (!others)
+                    for (auto* node : nodes)
+                        if (!placed(code(node)))
+                            result.push_back(item(node));
+                // Gaps at the end go, and at the start unless they are big.
+                while (!result.empty() && result.back().gap != Gap::NONE)
+                    result.pop_back();
+                if (!result.empty() && result.front().gap == Gap::SMALL)
+                    result.erase(result.begin());
                 return result;
             }
         };

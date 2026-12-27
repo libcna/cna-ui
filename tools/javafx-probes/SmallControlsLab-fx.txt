@@ -1,0 +1,11 @@
+hyperlink: visited false, :visited false
+after fire: visited true, :visited true, actions 1
+setVisited(false): :visited false
+split fire: actions 1, showing false
+split show: showing true, actions 1
+split hide: showing false
+password copy: clipboard 'before'
+password cut: text 'secret', clipboard 'before'
+password text 'secret', characters secret
+button bar order (L_HE+UNYACBXIO_R): Left@0.0+85.0 _@95.0+10.0 Help@115.0+85.0 _@210.0+10.0 Other@230.0+85.0 Big gap@325.0+85.0 No@420.0+85.0 Yes@515.0+85.0 Apply@610.0+85.0 Cancel@705.0+85.0 Back@800.0+85.0 Next@895.0+85.0 Finish@990.0+85.0 OK@1085.0+85.0 _@1180.0+10.0 Right@1200.0+85.0
+children in order: [Left, Region, Help, Region, Other, Big gap, No, Yes, Apply, Cancel, Back, Next, Finish, OK, Region, Right]

@@ -598,6 +598,11 @@ page describes what is different although the name is the same.
   `Spinner`, the flow, clipped container and sheet of a list. A text field draws its text, caret and selection in one node of the
   class `content`, where JavaFX has a `Text` of the class `text` and paths: `lookup(".text")` on a text field finds nothing. JavaFX
   binds the fill and font of that `Text` to the control, so CSS cannot style it there either.
+- **Button bars.** A `ButtonBar` places its buttons and gaps as JavaFX 21 does (`tools/javafx-probes/ButtonBarGapLab`,
+  `PublicSkins.ButtonBarGapsLikeJavaFX`): gaps next to each other are one, gaps at the end go and at the start unless big, a big
+  gap takes the width that is left, and without one the buttons stand in the middle; a button whose kind has no letter in the
+  order stands with the others. JavaFX puts a region into each gap; CNAUI leaves the room empty, so the container holds the
+  buttons alone.
 - **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the
   windows of CNAUI as if the user had made them, the pointer of the desktop stays where it is, and a picture shows the windows of the
   application on black. A letter, a digit or the space is typed as well as pressed.

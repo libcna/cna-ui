@@ -2087,3 +2087,133 @@ TEST_F(PublicSkins, PartsThatSelectorsReachLikeJavaFX)
     EXPECT_EQ(titled->lookup(".arrow-button")->getId(), "arrowRegion");
     EXPECT_EQ(titled->lookup(".arrow")->getId(), "arrow");
 }
+
+// JavaFX 21, tools/javafx-probes/SmallControlsLab-fx.txt: a fired hyperlink is visited, with the pseudo class; fire() of a split menu
+// button acts without showing its menu; a password field neither cuts nor copies; a button bar orders its buttons by their data
+// as the button order of Linux says, L_HE+UNYACBXIO_R.
+TEST_F(PublicSkins, SmallControlsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto link = std::make_shared<Hyperlink>("link");
+    int actions = 0;
+    link->setOnAction([&](auto&) { ++actions; });
+    auto split = std::make_shared<SplitMenuButton>();
+    split->setText("split");
+    split->getItems().addAll(std::make_shared<MenuItem>("one"), std::make_shared<MenuItem>("two"));
+    int splitActions = 0;
+    split->setOnAction([&](auto&) { ++splitActions; });
+    auto password = std::make_shared<PasswordField>();
+    password->setText("secret");
+    auto bar = std::make_shared<ButtonBar>();
+    const std::pair<const char*, ButtonBar::ButtonData> buttons[] = {
+        {"Help", ButtonBar::ButtonData::HELP}, {"Apply", ButtonBar::ButtonData::APPLY}, {"Cancel", ButtonBar::ButtonData::CANCEL_CLOSE}, {"OK", ButtonBar::ButtonData::OK_DONE},
+        {"Yes", ButtonBar::ButtonData::YES}, {"No", ButtonBar::ButtonData::NO}, {"Back", ButtonBar::ButtonData::BACK_PREVIOUS}, {"Next", ButtonBar::ButtonData::NEXT_FORWARD},
+        {"Finish", ButtonBar::ButtonData::FINISH}, {"Other", ButtonBar::ButtonData::OTHER}, {"Left", ButtonBar::ButtonData::LEFT}, {"Right", ButtonBar::ButtonData::RIGHT},
+        {"Big gap", ButtonBar::ButtonData::BIG_GAP}};
+    for (const auto& [name, data] : buttons)
+    {
+        auto b = std::make_shared<cnaui::scene::control::Button>(name);
+        ButtonBar::setButtonData(b, data);
+        bar->getButtons().add(b);
+    }
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(link, split, password, bar);
+    show(root, 900, 300);
+    frame();
+    const auto visited = [&] {
+        for (const auto& state : link->getPseudoClassStates())
+            if (state.getPseudoClassName() == "visited")
+                return true;
+        return false;
+    };
+    EXPECT_FALSE(link->isVisited());
+    EXPECT_FALSE(visited());
+    link->fire();
+    EXPECT_TRUE(link->isVisited());
+    EXPECT_TRUE(visited());
+    EXPECT_EQ(actions, 1);
+    link->setVisited(false);
+    EXPECT_FALSE(visited());
+    split->fire();
+    EXPECT_EQ(splitActions, 1);
+    EXPECT_FALSE(split->isShowing());
+    split->show();
+    EXPECT_TRUE(split->isShowing());
+    EXPECT_EQ(splitActions, 1);
+    split->hide();
+    EXPECT_FALSE(split->isShowing());
+    password->selectAll();
+    password->cut();
+    EXPECT_EQ(password->getText(), "secret");
+    std::vector<std::pair<double, std::string>> placed;
+    const auto container = bar->lookup(".container");
+    ASSERT_NE(container, nullptr);
+    for (const auto& node : dynamic_cast<cnaui::scene::Parent&>(*container).getChildrenUnmodifiable())
+    {
+        const auto* b = dynamic_cast<const cnaui::scene::control::Button*>(node.get());
+        placed.emplace_back(node->getLayoutX(), (b != nullptr ? " " + b->getText() : std::string(" _")) + std::format("@{:.1f}+{:.1f}", node->getLayoutX(), node->getLayoutBounds().getWidth()));
+    }
+    std::ranges::stable_sort(placed, {}, &std::pair<double, std::string>::first);
+    std::string order;
+    for (const auto& [x, name] : placed)
+        order += name;
+    EXPECT_EQ(bar->getButtonOrder(), "L_HE+UNYACBXIO_R");
+    // JavaFX puts a region in each gap; CNAUI leaves the room empty, so only the buttons are compared.
+    EXPECT_EQ(order, " Left@0.0+85.0 Help@115.0+85.0 Other@230.0+85.0 Big gap@325.0+85.0 No@420.0+85.0 Yes@515.0+85.0 Apply@610.0+85.0"
+                     " Cancel@705.0+85.0 Back@800.0+85.0 Next@895.0+85.0 Finish@990.0+85.0 OK@1085.0+85.0 Right@1200.0+85.0");
+}
+
+// JavaFX 21, tools/javafx-probes/ButtonBarGapLab-fx.txt: the gaps of a button bar with the Linux order: gaps next to each other are one,
+// gaps at the end go and at the start unless big, a big gap takes what is left, and without one the buttons stand in the middle.
+TEST_F(PublicSkins, ButtonBarGapsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using D = ButtonBar::ButtonData;
+    const struct
+    {
+        std::vector<std::pair<const char*, D>> buttons;
+        const char* expected;
+    } cases[] = {
+        {{{"OK_DONE", D::OK_DONE}}, "pref 95: OK_DONE@615+85"},
+        {{{"OK_DONE", D::OK_DONE}, {"CANCEL_CLOSE", D::CANCEL_CLOSE}}, "pref 258: CANCEL_CLOSE@462+114 OK_DONE@586+114"},
+        {{{"LEFT", D::LEFT}, {"OK_DONE", D::OK_DONE}}, "pref 200: LEFT@0+85 OK_DONE@615+85"},
+        {{{"HELP", D::HELP}, {"OK_DONE", D::OK_DONE}}, "pref 200: HELP@0+85 OK_DONE@615+85"},
+        {{{"OK_DONE", D::OK_DONE}, {"RIGHT", D::RIGHT}}, "pref 220: OK_DONE@500+85 RIGHT@615+85"},
+        {{{"LEFT", D::LEFT}, {"RIGHT", D::RIGHT}}, "pref 200: LEFT@0+85 RIGHT@615+85"},
+        {{{"LEFT", D::LEFT}, {"HELP", D::HELP}}, "pref 200: LEFT@250+85 HELP@365+85"},
+        {{{"BIG_GAP", D::BIG_GAP}, {"OK_DONE", D::OK_DONE}}, "pref 200: BIG_GAP@520+85 OK_DONE@615+85"},
+        {{{"OTHER", D::OTHER}}, "pref 95: OTHER@615+85"},
+        {{{"HELP", D::HELP}}, "pref 85: HELP@308+85"},
+        {{{"LEFT", D::LEFT}}, "pref 85: LEFT@308+85"},
+        {{{"SMALL_GAP", D::SMALL_GAP}, {"OK_DONE", D::OK_DONE}}, "pref 206: SMALL_GAP@514+88 OK_DONE@612+88"},
+        {{{"HELP", D::HELP}, {"OTHER", D::OTHER}, {"OK_DONE", D::OK_DONE}}, "pref 295: HELP@0+85 OTHER@520+85 OK_DONE@615+85"},
+    };
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    std::vector<std::shared_ptr<ButtonBar>> bars;
+    for (const auto& c : cases)
+    {
+        auto bar = std::make_shared<ButtonBar>(ButtonBar::BUTTON_ORDER_LINUX);
+        bar->setMinWidth(700);
+        bar->setMaxWidth(700);
+        for (const auto& [name, data] : c.buttons)
+        {
+            auto b = std::make_shared<cnaui::scene::control::Button>(name);
+            ButtonBar::setButtonData(b, data);
+            bar->getButtons().add(b);
+        }
+        bars.push_back(bar);
+        root->getChildren().add(bar);
+    }
+    show(root, 720, 700);
+    frame();
+    for (std::size_t i = 0; i < bars.size(); ++i)
+    {
+        std::string line = std::format("pref {:.0f}:", bars[i]->prefWidth(-1));
+        std::vector<std::pair<double, std::string>> placed;
+        for (const auto& b : bars[i]->getButtons())
+            placed.emplace_back(b->getLayoutX(), std::format(" {}@{:.0f}+{:.0f}", dynamic_cast<cnaui::scene::control::Button&>(*b).getText(), b->getLayoutX(), b->getLayoutBounds().getWidth()));
+        std::ranges::stable_sort(placed, {}, &std::pair<double, std::string>::first);
+        for (const auto& [x, text] : placed)
+            line += text;
+        EXPECT_EQ(line, cases[i].expected);
+    }
+}
