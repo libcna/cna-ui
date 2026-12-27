@@ -19,6 +19,10 @@ namespace cnaui::scene
               if (attachedCamera_)
                   attachedCamera_->setViewer([this] { requestRepaint(); });
               requestRepaint();
+          }),
+          userAgentStylesheet_(this, "userAgentStylesheet", "", [this] {
+              if (attachedRoot_)
+                  attachedRoot_->reapplyCss();
           })
     {
         setRoot(std::move(root));

@@ -33,6 +33,10 @@ namespace cnaui::scene
         CNAUI_PROPERTY(paint::Paint, Fill, fill)
         /// None: a ParallelCamera.
         CNAUI_PROPERTY(std::shared_ptr<Camera>, Camera, camera)
+        /// The style sheet with the default look of the nodes inside, in place of the application's; empty: the application's.
+        /// As in JavaFX 21 (tools/javafx-probes/SubSceneStyleLab), the user agent style sheet of the scene does not reach inside,
+        /// while the scene's own style sheets do.
+        CNAUI_PROPERTY(std::string, UserAgentStylesheet, userAgentStylesheet)
         [[nodiscard]] bool isDepthBuffer() const { return depthBuffer_; }
         [[nodiscard]] SceneAntialiasing getAntiAliasing() const { return antiAliasing_; }
         [[nodiscard]] std::string_view getTypeSelector() const override { return "SubScene"; }
@@ -62,6 +66,7 @@ namespace cnaui::scene
         css::OwnedProperty<double> width_, height_;
         css::OwnedProperty<paint::Paint> fill_;
         css::OwnedProperty<std::shared_ptr<Camera>> camera_;
+        css::OwnedProperty<std::string> userAgentStylesheet_;
         std::shared_ptr<Parent> attachedRoot_;
         std::shared_ptr<Camera> attachedCamera_;
         std::vector<NodePtr> contents_; ///< the root, for styles and the scene

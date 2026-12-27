@@ -6,12 +6,12 @@ those are described in [differences.md](differences.md). “Implemented” here 
 
 | Status | Classes |
 |---|---:|
-| Implemented | 418 |
+| Implemented | 419 |
 | Intentionally omitted | 189 |
-| Partially implemented | 178 |
+| Partially implemented | 177 |
 | Unsupported | 15 |
 
-Of the members of the classes that exist in CNAUI, 7115 of 7644 (93 %) exist by name.
+Of the members of the classes that exist in CNAUI, 7118 of 7644 (93 %) exist by name.
 
 ## javafx.animation → cnaui::animation (20 of 20)
 
@@ -454,7 +454,7 @@ Of the members of the classes that exist in CNAUI, 7115 of 7644 (93 %) exist by 
 | SnapshotParameters | Partially implemented | `getCamera`, `isDepthBuffer`, `setCamera`, `setDepthBuffer`: two dimensions only |
 | SnapshotResult | Implemented |  |
 | SpotLight | Implemented |  |
-| SubScene | Partially implemented | missing: `getUserAgentStylesheet`, `setUserAgentStylesheet`, `userAgentStylesheetProperty` |
+| SubScene | Implemented |  |
 
 ## javafx.scene.canvas → cnaui::scene::canvas (2 of 2)
 

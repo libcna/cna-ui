@@ -15,6 +15,7 @@ namespace cnaui::scene
 {
     class Node;
     class Scene;
+    class SubScene;
 }
 
 namespace cnaui::detail
@@ -58,6 +59,8 @@ namespace cnaui::detail
         void style(scene::Node& node);
         [[nodiscard]] const std::vector<SheetPtr>& sceneSheets();
         [[nodiscard]] std::vector<SheetPtr> sheetsFor(const scene::Node& node);
+        [[nodiscard]] static const scene::SubScene* subSceneOf(const scene::Node& node);
+        [[nodiscard]] std::vector<SheetPtr> sheetsInside(const scene::Node& node, const scene::SubScene& host);
         [[nodiscard]] std::shared_ptr<const StyleMap> matched(const scene::Node& node);
 
         scene::Scene& scene_;

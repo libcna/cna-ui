@@ -930,3 +930,67 @@ tab 1: [left]
 tab header area: []
 )");
 }
+
+#include "CNAUI/scene/SubScene.hpp"
+
+// The user agent style sheet of a sub scene replaces the default look inside it; the scene's sheets reach inside, its user agent
+// sheet does not. The lines are what tools/javafx-probes/SubSceneStyleLab.java prints in JavaFX 21.
+TEST_F(Css, UserAgentStyleSheetOfASubSceneLikeJavaFX)
+{
+    auto outside = std::make_shared<Button>("outside"), inside = std::make_shared<Button>("inside");
+    auto outsideLabel = std::make_shared<Label>("outside"), insideLabel = std::make_shared<Label>("inside");
+    auto content = std::make_shared<VBox>(inside, insideLabel);
+    auto sub = std::make_shared<SubScene>(content, 200, 100);
+    auto root = std::make_shared<VBox>(outside, outsideLabel, sub);
+    show(root, 300, 300);
+    // Where each value comes from: the colors of the default look are CNAUI's own (decision 10), so they are named, not written.
+    const auto describe = [](const Region& r, const Label& text) {
+        const auto& fills = r.getBackground().getFills();
+        const std::string first = fills.empty() ? "none" : color(fills.front().getFill()), fill = color(text.getTextFill());
+        const Insets p = r.getPadding();
+        return std::format("background {} padding {:.2f},{:.2f} text {} size {:.1f}", first == "#112233" ? "sub agent" : first == "#aabbcc" ? "scene agent" : "default", p.getTop(), p.getLeft(),
+                           fill == "#445566" ? "sub agent" : fill == "#778899" ? "root sheet" : fill == "#000000" ? "initial" : "default", text.getFont().getSize());
+    };
+    std::string log;
+    const auto say = [&](const char* step) {
+        frame();
+        log += std::string(step) + "\n  outside button " + describe(*outside, *outsideLabel) + "\n  inside button  " + describe(*inside, *insideLabel) + "\n";
+    };
+    const std::string ua = "data:text/css,.button { -fx-background-color: %23112233; } .label { -fx-text-fill: %23445566; }";
+    say("nothing set");
+    sub->setUserAgentStylesheet(ua);
+    say("sub scene user agent sheet");
+    scene->getStylesheets().add("data:text/css,.button { -fx-padding: 9; } .label { -fx-font-size: 20; }");
+    say("and a sheet of the scene");
+    content->getStylesheets().add("data:text/css,.label { -fx-text-fill: %23778899; }");
+    say("and a sheet on the sub scene's root");
+    sub->setUserAgentStylesheet("");
+    say("sub scene sheet taken away");
+    scene->setUserAgentStylesheet("data:text/css,.button { -fx-background-color: %23aabbcc; }");
+    say("scene user agent sheet");
+    sub->setUserAgentStylesheet(ua);
+    say("both user agent sheets");
+    // JavaFX's lines with the modena look ("fills 4 first #ffffff", text #333333) named "default".
+    EXPECT_EQ(log, R"(nothing set
+  outside button background default padding 4.30,8.70 text default size 13.0
+  inside button  background default padding 4.30,8.70 text default size 13.0
+sub scene user agent sheet
+  outside button background default padding 4.30,8.70 text default size 13.0
+  inside button  background sub agent padding 0.00,0.00 text sub agent size 13.0
+and a sheet of the scene
+  outside button background default padding 9.00,9.00 text default size 20.0
+  inside button  background sub agent padding 9.00,9.00 text sub agent size 20.0
+and a sheet on the sub scene's root
+  outside button background default padding 9.00,9.00 text default size 20.0
+  inside button  background sub agent padding 9.00,9.00 text root sheet size 20.0
+sub scene sheet taken away
+  outside button background default padding 9.00,9.00 text default size 20.0
+  inside button  background default padding 9.00,9.00 text root sheet size 20.0
+scene user agent sheet
+  outside button background scene agent padding 9.00,9.00 text initial size 20.0
+  inside button  background default padding 9.00,9.00 text root sheet size 20.0
+both user agent sheets
+  outside button background scene agent padding 9.00,9.00 text initial size 20.0
+  inside button  background sub agent padding 9.00,9.00 text root sheet size 20.0
+)");
+}

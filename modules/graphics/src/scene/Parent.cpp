@@ -83,8 +83,11 @@ namespace cnaui::scene
         }
         if (structure)
         {
-            for (Parent* parent = &owner_; parent != nullptr && !parent->cssDirtyBelow_; parent = parent->getParent())
-                parent->cssDirtyBelow_ = true;
+            if (!owner_.cssDirtyBelow_)
+            {
+                owner_.cssDirtyBelow_ = true;
+                owner_.markCssDirtyAbove();
+            }
             owner_.childrenChanged();
         }
         owner_.geometryChanged();

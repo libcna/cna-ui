@@ -1,0 +1,21 @@
+nothing set
+  outside button fills 4 first #ffffff padding 4.30,8.70 text #333333 size 13.0
+  inside button  fills 4 first #ffffff padding 4.30,8.70 text #333333 size 13.0
+sub scene user agent sheet
+  outside button fills 4 first #ffffff padding 4.30,8.70 text #333333 size 13.0
+  inside button  fills 1 first #112233 padding 0.00,0.00 text #445566 size 13.0
+and a sheet of the scene
+  outside button fills 4 first #ffffff padding 9.00,9.00 text #333333 size 20.0
+  inside button  fills 1 first #112233 padding 9.00,9.00 text #445566 size 20.0
+and a sheet on the sub scene's root
+  outside button fills 4 first #ffffff padding 9.00,9.00 text #333333 size 20.0
+  inside button  fills 1 first #112233 padding 9.00,9.00 text #778899 size 20.0
+sub scene sheet taken away
+  outside button fills 4 first #ffffff padding 9.00,9.00 text #333333 size 20.0
+  inside button  fills 4 first #ffffff padding 9.00,9.00 text #778899 size 20.0
+scene user agent sheet
+  outside button fills 1 first #aabbcc padding 9.00,9.00 text #000000 size 20.0
+  inside button  fills 4 first #ffffff padding 9.00,9.00 text #778899 size 20.0
+both user agent sheets
+  outside button fills 1 first #aabbcc padding 9.00,9.00 text #000000 size 20.0
+  inside button  fills 1 first #112233 padding 9.00,9.00 text #778899 size 20.0

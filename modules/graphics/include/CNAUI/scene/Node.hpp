@@ -456,6 +456,8 @@ namespace cnaui::scene
         /// The styles must be computed again; they are at the next frame.
         /// @param deep false when descendants cannot be affected.
         void reapplyCss(bool deep = true);
+        /// @internal Tells the ancestors, through the sub scene that holds a root, that something below wants its styles again.
+        void markCssDirtyAbove();
         [[nodiscard]] bool isApplyingCss() const { return applyingCss_; }
 
         void dispatchCapturingEvent(event::Event& event) override;

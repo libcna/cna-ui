@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "StyleEngine.hpp"
 
+#include "CNAUI/scene/SubScene.hpp"
+
 #include "CNAUI/detail/UserAgentStyles.hpp"
 
 #include <algorithm>
@@ -301,6 +303,44 @@ namespace cnaui::detail
         return result;
     }
 
+    /// The sub scene that @p node is in, the nearest if they nest; null for a node of the scene itself.
+    const scene::SubScene* StyleEngine::subSceneOf(const Node& node)
+    {
+        const Node* top = &node;
+        while (top->getParent() != nullptr)
+            top = top->getParent();
+        const auto* root = dynamic_cast<const Parent*>(top);
+        return root != nullptr ? dynamic_cast<const scene::SubScene*>(root->getSubSceneHost()) : nullptr;
+    }
+
+    std::vector<SheetPtr> StyleEngine::sheetsInside(const Node& node, const scene::SubScene& host)
+    {
+        // As in JavaFX 21 (SubSceneStyleLab): the sub scene's user agent sheet, or else the application's, not the scene's;
+        // then the scene's own sheets and those of the parents.
+        std::vector<SheetPtr> result;
+        const std::string& own = host.getUserAgentStylesheet();
+        const std::string& application = replacement().source;
+        if (!own.empty())
+            load(own, StyleOrigin::USER_AGENT, result);
+        else if (isBuiltIn(application))
+            result = userAgentSheets();
+        else
+            load(application, StyleOrigin::USER_AGENT, result);
+        for (const auto& source : scene_.getStylesheets())
+            load(source, StyleOrigin::AUTHOR, result);
+        std::vector<const Parent*> parents;
+        for (const Node* at = &node; at != nullptr; at = at->getParent())
+            if (const auto* parent = dynamic_cast<const Parent*>(at); parent != nullptr && (!parent->getStylesheets().isEmpty() || !parent->getUserAgentStylesheet().empty()))
+                parents.push_back(parent);
+        for (const Parent* parent : parents)
+            if (const auto kind = parent->getUserAgentStylesheet(); !kind.empty())
+                load(kind, StyleOrigin::USER_AGENT, result);
+        for (auto it = parents.rbegin(); it != parents.rend(); ++it)
+            for (const auto& source : (*it)->getStylesheets())
+                load(source, StyleOrigin::AUTHOR, result);
+        return result;
+    }
+
     std::shared_ptr<const StyleMap> StyleEngine::matched(const Node& node)
     {
         struct Match
@@ -312,7 +352,12 @@ namespace cnaui::detail
         std::vector<Match> matches;
         std::vector<SheetPtr> all;
         const std::vector<SheetPtr>* sheets = &sceneSheets();
-        if (parentSheets_)
+        if (const auto* host = subSceneOf(node))
+        {
+            all = sheetsInside(node, *host);
+            sheets = &all;
+        }
+        else if (parentSheets_)
         {
             all = sheetsFor(node);
             sheets = &all;

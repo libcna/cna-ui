@@ -263,10 +263,28 @@ namespace cnaui::scene
             return;
         cssDirty_ = true;
         cssDeep_ = deep;
-        for (Parent* parent = getParent(); parent != nullptr && !parent->cssDirtyBelow_; parent = parent->getParent())
-            parent->cssDirtyBelow_ = true;
+        markCssDirtyAbove();
         if (auto* scene = getScene())
             scene->requestFrame();
+    }
+
+    void Node::markCssDirtyAbove()
+    {
+        // The root of a sub scene has no parent; the sub scene that shows it stands for one, or its styles would wait for a
+        // change elsewhere in the scene.
+        for (Node* at = this;;)
+        {
+            Node* up = at->getParent();
+            if (up == nullptr)
+            {
+                const auto* root = dynamic_cast<const Parent*>(at);
+                up = root != nullptr ? root->getSubSceneHost() : nullptr;
+            }
+            if (up == nullptr || up->cssDirtyBelow_)
+                return;
+            up->cssDirtyBelow_ = true;
+            at = up;
+        }
     }
 
     void Node::applyCss()
