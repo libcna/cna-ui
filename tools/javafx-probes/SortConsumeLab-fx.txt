@@ -1,0 +1,11 @@
+Note: SortConsumeLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+program sorts by value:
+  SortEvent, sort order [value], consumed false
+  items [10, 20, 30], sort order [value], value ASCENDING
+program sets the sort order to negative, sort consumed:
+  SortEvent, sort order [negative], consumed true
+  items [10, 20, 30], sort order [negative]
+a click on the header of value, sort consumed:
+  SortEvent, sort order [value], consumed true
+  items [10, 20, 30], sort order [value], value ASCENDING
