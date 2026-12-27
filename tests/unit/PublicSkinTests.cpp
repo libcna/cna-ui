@@ -2795,3 +2795,92 @@ setMin(0), setValue(10) -> slider 0.0..80.0 value 10.0; scroll bar 0.0..80.0 val
 setMin(20) -> slider 20.0..80.0 value 20.0; scroll bar 20.0..80.0 value 10.0
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/ListOpsLab-fx.txt: the change reports of an observable list for compound operations and the
+// FXCollections helpers. JavaFX's subList(2, 5).clear() is remove(2, 5) here, which reports the same.
+TEST(ObservableListLikeJavaFX, CompoundOperationsReportLikeJavaFX)
+{
+    using cnaui::collections::FXCollections;
+    using List = cnaui::collections::ObservableList<std::string>;
+    const auto join = [](const std::vector<std::string>& v) {
+        std::string s = "[";
+        for (std::size_t i = 0; i < v.size(); ++i)
+            s += (i ? ", " : "") + v[i];
+        return s + "]";
+    };
+    std::string all;
+    const auto run = [&](const std::string& what, const std::function<void(List&)>& op) {
+        auto l = FXCollections::observableArrayList<std::string>("a", "b", "c", "d", "e", "f");
+        std::string log;
+        auto watch = l->addListener([&](List::Change& c) {
+            log += " {";
+            while (c.next())
+            {
+                log += std::format(" [{},{})", c.getFrom(), c.getTo());
+                if (c.wasPermutated())
+                {
+                    log += " perm";
+                    for (int i = c.getFrom(); i < c.getTo(); ++i)
+                        log += " " + std::to_string(c.getPermutation(i));
+                }
+                else if (c.wasUpdated())
+                    log += " updated";
+                else
+                {
+                    if (c.wasRemoved())
+                        log += " removed " + join(c.getRemoved());
+                    if (c.wasAdded())
+                        log += " added " + join(c.getAddedSubList());
+                }
+            }
+            log += " }";
+        });
+        op(*l);
+        all += what + " -> " + join(l->asVector()) + log + "\n";
+    };
+    run("removeAll(b, d, e)", [](List& l) { l.removeAll("b", "d", "e"); });
+    run("retainAll(a, c, f)", [](List& l) { l.retainAll("a", "c", "f"); });
+    run("removeIf(b or c or f)", [](List& l) { l.removeIf([](const std::string& s) { return s == "b" || s == "c" || s == "f"; }); });
+    run("addAll(2, x, y)", [](List& l) { l.addAll(2, std::vector<std::string>{"x", "y"}); });
+    run("setAll(a, b, x)", [](List& l) { l.setAll(std::vector<std::string>{"a", "b", "x"}); });
+    run("setAll(same)", [](List& l) { l.setAll(std::vector<std::string>{"a", "b", "c", "d", "e", "f"}); });
+    run("set(1, b), same", [](List& l) { l.set(1, "b"); });
+    run("remove(1, 4)", [](List& l) { l.remove(1, 4); });
+    run("subList(2, 5).clear()", [](List& l) { l.remove(2, 5); });
+    run("sort reversed", [](List& l) { l.sort(std::greater<>()); });
+    run("sort, already sorted", [](List& l) { FXCollections::sort(l); });
+    run("FXCollections.reverse", [](List& l) { FXCollections::reverse(l); });
+    run("FXCollections.rotate(2)", [](List& l) { FXCollections::rotate(l, 2); });
+    run("FXCollections.rotate(-1)", [](List& l) { FXCollections::rotate(l, -1); });
+    run("FXCollections.fill(z)", [](List& l) { FXCollections::fill(l, std::string("z")); });
+    run("FXCollections.replaceAll(c, z)", [](List& l) { FXCollections::replaceAll(l, std::string("c"), std::string("z")); });
+    run("FXCollections.replaceAll(q, z), none", [](List& l) { FXCollections::replaceAll(l, std::string("q"), std::string("z")); });
+    run("FXCollections.copy(x, y)", [](List& l) { FXCollections::copy(l, std::vector<std::string>{"x", "y"}); });
+    run("replaceAll(upper)", [](List& l) { l.replaceAll([](const std::string& s) { return std::string(1, static_cast<char>(std::toupper(static_cast<unsigned char>(s[0])))); }); });
+    run("clear()", [](List& l) { l.clear(); });
+    run("removeAll(), nothing", [](List& l) { l.removeAll(std::vector<std::string>{}); });
+    run("addAll(), nothing", [](List& l) { l.addAll(std::vector<std::string>{}); });
+    EXPECT_EQ(all, R"(removeAll(b, d, e) -> [a, c, f] { [1,1) removed [b] [2,2) removed [d, e] }
+retainAll(a, c, f) -> [a, c, f] { [1,1) removed [b] [2,2) removed [d, e] }
+removeIf(b or c or f) -> [a, d, e] { [1,1) removed [b] } { [1,1) removed [c] } { [3,3) removed [f] }
+addAll(2, x, y) -> [a, b, x, y, c, d, e, f] { [2,4) added [x, y] }
+setAll(a, b, x) -> [a, b, x] { [0,3) removed [a, b, c, d, e, f] added [a, b, x] }
+setAll(same) -> [a, b, c, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [a, b, c, d, e, f] }
+set(1, b), same -> [a, b, c, d, e, f] { [1,2) removed [b] added [b] }
+remove(1, 4) -> [a, e, f] { [1,1) removed [b, c, d] }
+subList(2, 5).clear() -> [a, b, f] { [2,2) removed [c, d, e] }
+sort reversed -> [f, e, d, c, b, a] { [0,6) perm 5 4 3 2 1 0 }
+sort, already sorted -> [a, b, c, d, e, f] { [0,6) perm 0 1 2 3 4 5 }
+FXCollections.reverse -> [f, e, d, c, b, a] { [0,6) removed [a, b, c, d, e, f] added [f, e, d, c, b, a] }
+FXCollections.rotate(2) -> [e, f, a, b, c, d] { [0,6) removed [a, b, c, d, e, f] added [e, f, a, b, c, d] }
+FXCollections.rotate(-1) -> [b, c, d, e, f, a] { [0,6) removed [a, b, c, d, e, f] added [b, c, d, e, f, a] }
+FXCollections.fill(z) -> [z, z, z, z, z, z] { [0,6) removed [a, b, c, d, e, f] added [z, z, z, z, z, z] }
+FXCollections.replaceAll(c, z) -> [a, b, z, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [a, b, z, d, e, f] }
+FXCollections.replaceAll(q, z), none -> [a, b, c, d, e, f]
+FXCollections.copy(x, y) -> [x, y, c, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [x, y, c, d, e, f] }
+replaceAll(upper) -> [A, B, C, D, E, F] { [0,1) removed [a] added [A] } { [1,2) removed [b] added [B] } { [2,3) removed [c] added [C] } { [3,4) removed [d] added [D] } { [4,5) removed [e] added [E] } { [5,6) removed [f] added [F] }
+clear() -> [] { [0,0) removed [a, b, c, d, e, f] }
+removeAll(), nothing -> [a, b, c, d, e, f]
+addAll(), nothing -> [a, b, c, d, e, f]
+)");
+}

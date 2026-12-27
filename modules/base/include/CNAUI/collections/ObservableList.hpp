@@ -138,6 +138,16 @@ namespace cnaui::collections
             return any;
         }
 
+        /// Replaces each element with what @p operation gives for it, one after the other with a report for each, as the
+        /// list of JavaFX does (List.replaceAll; tools/javafx-probes/ListOpsLab).
+        template <typename Operation>
+            requires std::is_invocable_r_v<T, Operation&, const T&>
+        void replaceAll(Operation operation)
+        {
+            for (int i = 0; i < size(); ++i)
+                set(i, operation(items_[static_cast<std::size_t>(i)]));
+        }
+
     private:
         /// Removes every element for which @p predicate holds; one report describes them all.
         template <typename Predicate>

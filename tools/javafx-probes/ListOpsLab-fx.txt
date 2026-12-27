@@ -1,0 +1,22 @@
+removeAll(b, d, e) -> [a, c, f] { [1,1) removed [b] [2,2) removed [d, e] }
+retainAll(a, c, f) -> [a, c, f] { [1,1) removed [b] [2,2) removed [d, e] }
+removeIf(b or c or f) -> [a, d, e] { [1,1) removed [b] } { [1,1) removed [c] } { [3,3) removed [f] }
+addAll(2, x, y) -> [a, b, x, y, c, d, e, f] { [2,4) added [x, y] }
+setAll(a, b, x) -> [a, b, x] { [0,3) removed [a, b, c, d, e, f] added [a, b, x] }
+setAll(same) -> [a, b, c, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [a, b, c, d, e, f] }
+set(1, b), same -> [a, b, c, d, e, f] { [1,2) removed [b] added [b] }
+remove(1, 4) -> [a, e, f] { [1,1) removed [b, c, d] }
+subList(2, 5).clear() -> [a, b, f] { [2,2) removed [c, d, e] }
+sort reversed -> [f, e, d, c, b, a] { [0,6) perm 5 4 3 2 1 0 }
+sort, already sorted -> [a, b, c, d, e, f] { [0,6) perm 0 1 2 3 4 5 }
+FXCollections.reverse -> [f, e, d, c, b, a] { [0,6) removed [a, b, c, d, e, f] added [f, e, d, c, b, a] }
+FXCollections.rotate(2) -> [e, f, a, b, c, d] { [0,6) removed [a, b, c, d, e, f] added [e, f, a, b, c, d] }
+FXCollections.rotate(-1) -> [b, c, d, e, f, a] { [0,6) removed [a, b, c, d, e, f] added [b, c, d, e, f, a] }
+FXCollections.fill(z) -> [z, z, z, z, z, z] { [0,6) removed [a, b, c, d, e, f] added [z, z, z, z, z, z] }
+FXCollections.replaceAll(c, z) -> [a, b, z, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [a, b, z, d, e, f] }
+FXCollections.replaceAll(q, z), none -> [a, b, c, d, e, f]
+FXCollections.copy(x, y) -> [x, y, c, d, e, f] { [0,6) removed [a, b, c, d, e, f] added [x, y, c, d, e, f] }
+replaceAll(upper) -> [A, B, C, D, E, F] { [0,1) removed [a] added [A] } { [1,2) removed [b] added [B] } { [2,3) removed [c] added [C] } { [3,4) removed [d] added [D] } { [4,5) removed [e] added [E] } { [5,6) removed [f] added [F] }
+clear() -> [] { [0,0) removed [a, b, c, d, e, f] }
+removeAll(), nothing -> [a, b, c, d, e, f]
+addAll(), nothing -> [a, b, c, d, e, f]
