@@ -1,0 +1,24 @@
+made with a and b expanded -> expanded null, a false b false c true
+b.setExpanded(true) -> expanded b, a false b true c true
+a.setExpanded(true) -> expanded a, a true b false c true
+a.setExpanded(false) -> expanded null, a false b false c true
+setExpandedPane(b) -> expanded b, a false b true c true
+setExpandedPane(c), c not in it -> expanded c, a false b true c true
+add c expanded -> expanded c, a false b true c true
+remove c -> expanded null, a false b true c false
+setExpandedPane(null) -> expanded null, a false b true c false
+b.setExpanded(true), remove b -> expanded null, a false b true c false
+add b back, setExpandedPane(b) -> expanded b, a false b true c false
+setExpandedPane(a) -> expanded a, a true b false c false
+setExpandedPane(null) -> expanded null, a false b false c false
+setExpandedPane(b), b.setExpanded(false) -> expanded null, a false b false c false
+made (5, 2) -> count 5, current 2, max indicators 10
+setCurrentPageIndex(4) -> count 5, current 4, max indicators 10
+setCurrentPageIndex(9) -> count 5, current 4, max indicators 10
+setCurrentPageIndex(-3) -> count 5, current 0, max indicators 10
+setCurrentPageIndex(3), setPageCount(2) -> count 2, current 0, max indicators 10
+setPageCount(0) -> count 2, current 0, max indicators 10
+setPageCount(-4) -> count 2, current 0, max indicators 10
+setPageCount(INDETERMINATE), setCurrentPageIndex(50) -> count 2147483647, current 50, max indicators 10
+setMaxPageIndicatorCount(0) -> count 2147483647, current 0, max indicators 10
+setMaxPageIndicatorCount(30) -> count 2147483647, current 0, max indicators 30

@@ -651,6 +651,10 @@ namespace cnaui::scene::control
     Accordion::Accordion()
         : expandedPane_(this, "expandedPane", nullptr, [this] {
               const auto old = std::exchange(open_, getExpandedPane());
+              // A pane that the accordion does not hold changes nothing in it, as in JavaFX 21
+              // (tools/javafx-probes/AccordionPagingLab: the pane that was open stays open).
+              if (open_ && !panes_.contains(open_))
+                  return;
               if (old && old != open_)
                   old->setExpanded(false);
               if (open_)
@@ -675,10 +679,10 @@ namespace cnaui::scene::control
                 else if (i != 0)
                     classes.remove("first-titled-pane");
             }
+            // An expanded pane that comes in collapses nothing (JavaFX 21, AccordionPagingLab); one that goes ends the
+            // expansion.
             if (getExpandedPane() && !panes_.contains(getExpandedPane()))
                 setExpandedPane(nullptr);
-            if (getSkin())
-                collapseOthers();
         });
     }
     void Accordion::paneChanged(const TitledPanePtr& pane)

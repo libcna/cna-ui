@@ -2217,3 +2217,79 @@ TEST_F(PublicSkins, ButtonBarGapsLikeJavaFX)
         EXPECT_EQ(line, cases[i].expected);
     }
 }
+
+// JavaFX 21, tools/javafx-probes/AccordionPagingLab-fx.txt: the expanded pane of an accordion, step by step, and the current page of a
+// pagination as its page count and indicator count change.
+TEST_F(PublicSkins, AccordionAndPaginationLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto a = std::make_shared<TitledPane>("a", std::make_shared<Label>("A"));
+    auto b = std::make_shared<TitledPane>("b", std::make_shared<Label>("B"));
+    auto c = std::make_shared<TitledPane>("c", std::make_shared<Label>("C"));
+    a->setExpanded(true);
+    b->setExpanded(true);
+    auto accordion = std::make_shared<Accordion>(a, b);
+    auto pages = std::make_shared<Pagination>(5, 2);
+    show(std::make_shared<cnaui::scene::layout::VBox>(accordion, pages), 400, 500);
+    frame();
+    std::string log;
+    const auto step = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        const auto expanded = accordion->getExpandedPane();
+        log += std::format("{} -> expanded {}, a {} b {} c {}\n", what, expanded ? expanded->getText() : "null", a->isExpanded(), b->isExpanded(), c->isExpanded());
+    };
+    const auto page = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        log += std::format("{} -> count {}, current {}, max indicators {}\n", what, pages->getPageCount(), pages->getCurrentPageIndex(), pages->getMaxPageIndicatorCount());
+    };
+    step("made with a and b expanded", [] {});
+    step("b.setExpanded(true)", [&] { b->setExpanded(true); });
+    step("a.setExpanded(true)", [&] { a->setExpanded(true); });
+    step("a.setExpanded(false)", [&] { a->setExpanded(false); });
+    step("setExpandedPane(b)", [&] { accordion->setExpandedPane(b); });
+    step("setExpandedPane(c), c not in it", [&] { accordion->setExpandedPane(c); });
+    step("add c expanded", [&] { c->setExpanded(true); accordion->getPanes().add(c); });
+    step("remove c", [&] { accordion->getPanes().remove(c); });
+    step("setExpandedPane(null)", [&] { accordion->setExpandedPane(nullptr); });
+    step("b.setExpanded(true), remove b", [&] { b->setExpanded(true); accordion->getPanes().remove(b); });
+    step("add b back, setExpandedPane(b)", [&] { accordion->getPanes().add(b); accordion->setExpandedPane(b); });
+    step("setExpandedPane(a)", [&] { accordion->setExpandedPane(a); });
+    step("setExpandedPane(null)", [&] { accordion->setExpandedPane(nullptr); });
+    step("setExpandedPane(b), b.setExpanded(false)", [&] { accordion->setExpandedPane(b); b->setExpanded(false); });
+    page("made (5, 2)", [] {});
+    page("setCurrentPageIndex(4)", [&] { pages->setCurrentPageIndex(4); });
+    page("setCurrentPageIndex(9)", [&] { pages->setCurrentPageIndex(9); });
+    page("setCurrentPageIndex(-3)", [&] { pages->setCurrentPageIndex(-3); });
+    page("setCurrentPageIndex(3), setPageCount(2)", [&] { pages->setCurrentPageIndex(3); pages->setPageCount(2); });
+    page("setPageCount(0)", [&] { pages->setPageCount(0); });
+    page("setPageCount(-4)", [&] { pages->setPageCount(-4); });
+    page("setPageCount(INDETERMINATE), setCurrentPageIndex(50)", [&] { pages->setPageCount(Pagination::INDETERMINATE); pages->setCurrentPageIndex(50); });
+    page("setMaxPageIndicatorCount(0)", [&] { pages->setMaxPageIndicatorCount(0); });
+    page("setMaxPageIndicatorCount(30)", [&] { pages->setMaxPageIndicatorCount(30); });
+    EXPECT_EQ(log, "made with a and b expanded -> expanded null, a false b false c true\n"
+                   "b.setExpanded(true) -> expanded b, a false b true c true\n"
+                   "a.setExpanded(true) -> expanded a, a true b false c true\n"
+                   "a.setExpanded(false) -> expanded null, a false b false c true\n"
+                   "setExpandedPane(b) -> expanded b, a false b true c true\n"
+                   "setExpandedPane(c), c not in it -> expanded c, a false b true c true\n"
+                   "add c expanded -> expanded c, a false b true c true\n"
+                   "remove c -> expanded null, a false b true c false\n"
+                   "setExpandedPane(null) -> expanded null, a false b true c false\n"
+                   "b.setExpanded(true), remove b -> expanded null, a false b true c false\n"
+                   "add b back, setExpandedPane(b) -> expanded b, a false b true c false\n"
+                   "setExpandedPane(a) -> expanded a, a true b false c false\n"
+                   "setExpandedPane(null) -> expanded null, a false b false c false\n"
+                   "setExpandedPane(b), b.setExpanded(false) -> expanded null, a false b false c false\n"
+                   "made (5, 2) -> count 5, current 2, max indicators 10\n"
+                   "setCurrentPageIndex(4) -> count 5, current 4, max indicators 10\n"
+                   "setCurrentPageIndex(9) -> count 5, current 4, max indicators 10\n"
+                   "setCurrentPageIndex(-3) -> count 5, current 0, max indicators 10\n"
+                   "setCurrentPageIndex(3), setPageCount(2) -> count 2, current 0, max indicators 10\n"
+                   "setPageCount(0) -> count 2, current 0, max indicators 10\n"
+                   "setPageCount(-4) -> count 2, current 0, max indicators 10\n"
+                   "setPageCount(INDETERMINATE), setCurrentPageIndex(50) -> count 2147483647, current 50, max indicators 10\n"
+                   "setMaxPageIndicatorCount(0) -> count 2147483647, current 0, max indicators 10\n"
+                   "setMaxPageIndicatorCount(30) -> count 2147483647, current 0, max indicators 30\n");
+}
