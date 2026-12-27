@@ -2293,3 +2293,125 @@ TEST_F(PublicSkins, AccordionAndPaginationLikeJavaFX)
                    "setMaxPageIndicatorCount(0) -> count 2147483647, current 0, max indicators 10\n"
                    "setMaxPageIndicatorCount(30) -> count 2147483647, current 0, max indicators 30\n");
 }
+
+// JavaFX 21, tools/javafx-probes/SplitTabLab-fx.txt: the divider positions of a split pane as items come and go and positions are set
+// out of order or out of range; the selected tab of a tab pane as tabs are removed, added and selected.
+TEST_F(PublicSkins, SplitPaneAndTabPaneLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::StackPane;
+    auto split = std::make_shared<SplitPane>(std::make_shared<StackPane>(), std::make_shared<StackPane>(), std::make_shared<StackPane>());
+    const auto tab = [](const char* name) { return std::make_shared<Tab>(name, std::make_shared<StackPane>()); };
+    auto tabs = std::make_shared<TabPane>(tab("a"), tab("b"), tab("c"), tab("d"));
+    show(std::make_shared<cnaui::scene::layout::VBox>(split, tabs), 400, 400);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        std::string positions;
+        for (const double d : split->getDividerPositions())
+            positions += std::format(" {:.3f}", d);
+        log += what + " -> dividers" + positions + "\n";
+    };
+    const auto t = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        const auto selected = tabs->getSelectionModel()->getSelectedItem();
+        std::string names;
+        for (const auto& each : tabs->getTabs())
+            names += (names.empty() ? "" : ", ") + each->getText();
+        log += std::format("{} -> selected {} {}, tabs [{}]\n", what, tabs->getSelectionModel()->getSelectedIndex(), selected ? selected->getText() : "null", names);
+    };
+    s("three items", [] {});
+    s("setDividerPositions(0.7, 0.2)", [&] { split->setDividerPositions(0.7, 0.2); });
+    s("setDividerPositions(0.1, 0.5)", [&] { split->setDividerPositions(0.1, 0.5); });
+    s("setDividerPosition(5, 0.4)", [&] { split->setDividerPosition(5, 0.4); });
+    s("setDividerPosition(0, 1.5)", [&] { split->setDividerPosition(0, 1.5); });
+    s("setDividerPosition(1, -1)", [&] { split->setDividerPosition(1, -1); });
+    s("setDividerPositions(0.2, 0.6), add an item at the end", [&] { split->setDividerPositions(0.2, 0.6); split->getItems().add(std::make_shared<StackPane>()); });
+    s("add an item at 0", [&] { split->getItems().add(0, std::make_shared<StackPane>()); });
+    s("remove item 1", [&] { split->getItems().removeAt(1); });
+    s("remove the last item", [&] { split->getItems().removeAt(split->getItems().size() - 1); });
+    s("setDividerPositions(0.3)", [&] { split->setDividerPositions(0.3); });
+    s("setDividerPositions(0.3, 0.4, 0.9, 0.95)", [&] { split->setDividerPositions(0.3, 0.4, 0.9, 0.95); });
+    t("four tabs", [] {});
+    t("select(2)", [&] { tabs->getSelectionModel()->select(2); });
+    t("remove c (selected)", [&] { tabs->getTabs().removeAt(2); });
+    t("remove d (selected, last)", [&] { tabs->getTabs().removeAt(tabs->getTabs().size() - 1); });
+    t("select(0), remove a", [&] { tabs->getSelectionModel()->select(0); tabs->getTabs().removeAt(0); });
+    t("add e at 0", [&] { tabs->getTabs().add(0, tab("e")); });
+    t("add f at the end", [&] { tabs->getTabs().add(tab("f")); });
+    t("select(f), remove b", [&] { tabs->getSelectionModel()->select(tabs->getTabs().get(2)); tabs->getTabs().removeAt(1); });
+    t("setAll(x, y)", [&] { tabs->getTabs().setAll(std::vector<std::shared_ptr<Tab>>{tab("x"), tab("y")}); });
+    t("clear", [&] { tabs->getTabs().clear(); });
+    t("add z", [&] { tabs->getTabs().add(tab("z")); });
+    t("select(5)", [&] { tabs->getSelectionModel()->select(5); });
+    t("clearSelection()", [&] { tabs->getSelectionModel()->clearSelection(); });
+    // As JavaFX lays them out after each step; the divider at the place of a removed item starts again at the middle.
+    EXPECT_EQ(log, "three items -> dividers 0.500 0.515\n"
+                   "setDividerPositions(0.7, 0.2) -> dividers 0.500 0.515\n"
+                   "setDividerPositions(0.1, 0.5) -> dividers 0.101 0.500\n"
+                   "setDividerPosition(5, 0.4) -> dividers 0.101 0.500\n"
+                   "setDividerPosition(0, 1.5) -> dividers 0.485 0.500\n"
+                   "setDividerPosition(1, -1) -> dividers 0.485 0.500\n"
+                   "setDividerPositions(0.2, 0.6), add an item at the end -> dividers 0.201 0.601 0.616\n"
+                   "add an item at 0 -> dividers 0.201 0.601 0.616 0.631\n"
+                   "remove item 1 -> dividers 0.201 0.500 0.616\n"
+                   "remove the last item -> dividers 0.201 0.500\n"
+                   "setDividerPositions(0.3) -> dividers 0.299 0.500\n"
+                   "setDividerPositions(0.3, 0.4, 0.9, 0.95) -> dividers 0.299 0.399\n"
+                   "four tabs -> selected 0 a, tabs [a, b, c, d]\n"
+                   "select(2) -> selected 2 c, tabs [a, b, c, d]\n"
+                   "remove c (selected) -> selected 1 b, tabs [a, b, d]\n"
+                   "remove d (selected, last) -> selected 1 b, tabs [a, b]\n"
+                   "select(0), remove a -> selected 0 b, tabs [b]\n"
+                   "add e at 0 -> selected 1 b, tabs [e, b]\n"
+                   "add f at the end -> selected 1 b, tabs [e, b, f]\n"
+                   "select(f), remove b -> selected 1 f, tabs [e, f]\n"
+                   "setAll(x, y) -> selected 0 x, tabs [x, y]\n"
+                   "clear -> selected -1 null, tabs []\n"
+                   "add z -> selected 0 z, tabs [z]\n"
+                   "select(5) -> selected 0 z, tabs [z]\n"
+                   "clearSelection() -> selected -1 null, tabs [z]\n");
+}
+
+// JavaFX 21, tools/javafx-probes/SplitRemoveLab2-fx.txt: removing one item of five (dividers at 0.1, 0.3, 0.5, 0.7) takes the last
+// divider away and starts the divider at its place again at the middle. Removing the first item differs: JavaFX spreads the
+// three dividers at the middle as 0.485, 0.500, 0.515, CNAUI as 0.500, 0.515, 0.530 (differences.md).
+TEST_F(PublicSkins, ItemsLeaveASplitPaneOfFiveLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::layout::StackPane;
+    const auto make = [] {
+        return std::make_shared<SplitPane>(std::make_shared<StackPane>(), std::make_shared<StackPane>(), std::make_shared<StackPane>(), std::make_shared<StackPane>(),
+                                           std::make_shared<StackPane>());
+    };
+    std::vector<std::shared_ptr<SplitPane>> panes;
+    auto root = std::make_shared<cnaui::scene::layout::VBox>();
+    for (int i = 0; i < 6; ++i)
+    {
+        panes.push_back(make());
+        root->getChildren().add(panes.back());
+    }
+    show(root, 400, 600);
+    for (const auto& p : panes)
+        p->setDividerPositions(0.1, 0.3, 0.5, 0.7);
+    frame();
+    const auto positions = [](const SplitPane& p) {
+        std::string s;
+        for (const double d : p.getDividerPositions())
+            s += std::format(" {:.3f}", d);
+        return s;
+    };
+    const char* expected[] = {" 0.500 0.515 0.530", " 0.101 0.500 0.515", " 0.101 0.299 0.500", " 0.101 0.299 0.500", " 0.101 0.299 0.500"};
+    for (int i = 0; i < 5; ++i)
+    {
+        panes[static_cast<std::size_t>(i)]->getItems().removeAt(i);
+        frame();
+        EXPECT_EQ(positions(*panes[static_cast<std::size_t>(i)]), expected[i]) << "remove item " << i;
+    }
+    panes[5]->getItems().remove(1, 3);
+    frame();
+    EXPECT_EQ(positions(*panes[5]), " 0.101 0.500");
+}

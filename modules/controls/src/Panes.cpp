@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SplitPane, TitledPane, Accordion and ToolBar.
+#include <limits>
 #include <algorithm>
 #include <cmath>
 
@@ -233,11 +234,12 @@ namespace cnaui::scene::control
             void fromPositions(double length, bool all)
             {
                 const std::size_t n = bars_.size();
-                std::vector<double> middle(n);
+                std::vector<double> middle(n), old(n); // old: where the dividers were placed last
                 double at = -thickness_ / 2;
                 for (std::size_t i = 0; i < n; ++i)
                 {
                     at += (all ? 0 : sizes_[i]) + thickness_;
+                    old[i] = at;
                     middle[i] = all || moved_[i] ? getSkinnable().getDividers().get(static_cast<int>(i))->getPosition() * length : at;
                 }
                 const auto after = [&](std::size_t i, bool most) { // the range that divider i - 1 leaves
@@ -248,18 +250,27 @@ namespace cnaui::scene::control
                     const double end = i + 1 == n ? length : middle[i + 1] - thickness_ / 2;
                     return end - (most ? std::min(high(i + 1), 1e9) : low(i + 1)) - thickness_ / 2;
                 };
+                // A divider that was moved stays before the place where the next one was, even if that one moves too,
+                // and after the previous one as it is now; as JavaFX 21 does (tools/javafx-probes/SplitTabLab:
+                // setDividerPositions(0.7, 0.2) after 0.5, 0.515 gives 0.5, 0.515).
                 if (!all)
                     for (std::size_t i = 0; i < n; ++i)
                         if (moved_[i])
                         {
-                            if (i + 1 == n || !moved_[i + 1])
-                                middle[i] = std::max(std::min(middle[i], before(i, false)), before(i, true));
+                            const double next = middle[i + 1 < n ? i + 1 : i];
+                            if (i + 1 < n)
+                                middle[i + 1] = old[i + 1];
+                            middle[i] = std::max(std::min(middle[i], before(i, false)), before(i, true));
+                            if (i + 1 < n)
+                                middle[i + 1] = next;
                             middle[i] = std::min(std::max(middle[i], after(i, false)), after(i, true));
                         }
-                for (std::size_t i = n; i-- > 0;)
-                    middle[i] = std::min(middle[i], before(i, false));
+                // Dividers that overlap push the later ones on (0.5, 0.5 gives 0.5, 0.515), and only then are the last ones
+                // drawn back from the end.
                 for (std::size_t i = 0; i < n; ++i)
                     middle[i] = std::max(middle[i], after(i, false));
+                for (std::size_t i = n; i-- > 0;)
+                    middle[i] = std::min(middle[i], before(i, false));
                 sizes_.assign(n + 1, 0);
                 double start = 0;
                 for (std::size_t i = 0; i < n; ++i)
@@ -317,6 +328,17 @@ namespace cnaui::scene::control
             while (dividers_.size() < wanted)
                 dividers_.add(std::make_shared<Divider>());
         }));
+        // The last divider goes with an item, and the divider at the place of the item starts again at the middle, as in
+        // JavaFX 21 (tools/javafx-probes/SplitRemoveLab2: with dividers at 0.1, 0.3, 0.5, 0.7, removing the second item
+        // leaves 0.1, 0.5, 0.515; SplitTabLab: 0.2, 0.6, 0.615, 0.63 without the second gives 0.2, 0.5, 0.615).
+        items_.addListener([this](collections::ObservableList<NodePtr>::Change& change) {
+            int first = std::numeric_limits<int>::max();
+            while (change.next())
+                if (change.wasRemoved() && !change.wasAdded())
+                    first = std::min(first, change.getFrom());
+            if (first < dividers_.size() && !dividers_.get(first)->positionProperty().isBound())
+                dividers_.get(first)->setPosition(0.5);
+        });
     }
     void SplitPane::setDividerPosition(int divider, double position)
     {

@@ -603,6 +603,10 @@ page describes what is different although the name is the same.
   gap takes the width that is left, and without one the buttons stand in the middle; a button whose kind has no letter in the
   order stands with the others. JavaFX puts a region into each gap; CNAUI leaves the room empty, so the container holds the
   buttons alone.
+- **Split panes.** Dividers are placed as JavaFX 21 places them (`tools/javafx-probes/SplitTabLab`, `SplitRemoveLab2`): a divider
+  moved before the one after it stays where it was, dividers that overlap push the later ones on, and when an item goes the last
+  divider goes and the one at the item's place starts again at the middle. One case differs: removing the first item of five with
+  dividers at 0.1, 0.3, 0.5, 0.7 gives 0.485, 0.500, 0.515 in JavaFX and 0.500, 0.515, 0.530 in CNAUI.
 - **Robot.** `scene::robot::Robot` moves the mouse, presses keys and reads pixels inside the application only: its events reach the
   windows of CNAUI as if the user had made them, the pointer of the desktop stays where it is, and a picture shows the windows of the
   application on black. A letter, a digit or the space is typed as well as pressed.

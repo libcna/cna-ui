@@ -1,0 +1,25 @@
+three items -> dividers 0.500 0.515
+setDividerPositions(0.7, 0.2) -> dividers 0.500 0.515
+setDividerPositions(0.1, 0.5) -> dividers 0.101 0.500
+setDividerPosition(5, 0.4) -> dividers 0.101 0.500
+setDividerPosition(0, 1.5) -> dividers 0.485 0.500
+setDividerPosition(1, -1) -> dividers 0.485 0.500
+setDividerPositions(0.2, 0.6), add an item at the end -> dividers 0.201 0.601 0.616
+add an item at 0 -> dividers 0.201 0.601 0.616 0.631
+remove item 1 -> dividers 0.201 0.500 0.616
+remove the last item -> dividers 0.201 0.500
+setDividerPositions(0.3) -> dividers 0.299 0.500
+setDividerPositions(0.3, 0.4, 0.9, 0.95) -> dividers 0.299 0.399
+four tabs -> selected 0 a, tabs [a, b, c, d]
+select(2) -> selected 2 c, tabs [a, b, c, d]
+remove c (selected) -> selected 1 b, tabs [a, b, d]
+remove d (selected, last) -> selected 1 b, tabs [a, b]
+select(0), remove a -> selected 0 b, tabs [b]
+add e at 0 -> selected 1 b, tabs [e, b]
+add f at the end -> selected 1 b, tabs [e, b, f]
+select(f), remove b -> selected 1 f, tabs [e, f]
+setAll(x, y) -> selected 0 x, tabs [x, y]
+clear -> selected -1 null, tabs []
+add z -> selected 0 z, tabs [z]
+select(5) -> selected 0 z, tabs [z]
+clearSelection() -> selected -1 null, tabs [z]
