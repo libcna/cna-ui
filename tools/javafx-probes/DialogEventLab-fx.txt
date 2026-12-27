@@ -1,0 +1,2 @@
+closed by OK: DIALOG_SHOWING(result null, showing false) DIALOG_SHOWN(result null, showing true) DIALOG_HIDING(result ok, showing true) DIALOG_CLOSE_REQUEST(result ok, showing true) DIALOG_HIDDEN(result ok, showing false)  -> showing after false, result ok
+close request consumed: DIALOG_SHOWING(result null, showing false) DIALOG_SHOWN(result null, showing true) DIALOG_HIDING(result ok, showing true) DIALOG_CLOSE_REQUEST(result ok, showing true)  -> showing after true, result ok
