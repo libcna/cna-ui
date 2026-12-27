@@ -20,6 +20,7 @@
 #include <CNAUI/scene/shape/Circle.hpp>
 #include <CNAUI/scene/shape/Rectangle.hpp>
 #include <CNAUI/stage/FileChooser.hpp>
+#include <CNAUI/scene/control/PopupControl.hpp>
 #include <CNAUI/stage/PopupWindow.hpp>
 #include <CNAUI/stage/Screen.hpp>
 #include <CNAUI/stage/Stage.hpp>
@@ -219,5 +220,69 @@ CNAUI_SAMPLE("javafx.concurrent", "Task",
                  root->getChildren().addAll(row({button("start", [start] { start(false); }), button("start, and fail half way", [start] { start(true); }),
                                                  button("cancel", [state] { if (state->task) state->task->cancel(); })}),
                                             bar, message);
+                 return root;
+             })
+
+namespace
+{
+    /// A popup control of the program's own: a hint with a title and a text. Its skin makes the node it shows, styled by style classes.
+    class Hint final : public control::PopupControl
+    {
+    public:
+        Hint(std::string title, std::string text) : title_(std::move(title)), text_(std::move(text))
+        {
+            getStyleClass().add("hint");
+            setAutoHide(true);
+            setSkin(std::make_shared<Skin>(*this));
+        }
+        [[nodiscard]] const std::string& title() const { return title_; }
+        [[nodiscard]] const std::string& text() const { return text_; }
+
+    private:
+        class Skin final : public control::PopupSkin
+        {
+        public:
+            explicit Skin(Hint& hint) : PopupSkin(hint)
+            {
+                auto heading = std::make_shared<Label>(hint.title());
+                heading->getStyleClass().add("hint-title");
+                auto body = std::make_shared<Label>(hint.text());
+                body->setWrapText(true);
+                body->setMaxWidth(220);
+                node_ = std::make_shared<layout::VBox>(4, heading, body);
+                node_->getStyleClass().add("hint-body");
+                // The sheet of the popup's content, which the style classes pick from.
+                node_->getStylesheets().add("data:text/css,.hint-body%7B-fx-background-color:%23fff4e6;-fx-border-color:%23e8590c;-fx-padding:10;%7D"
+                                            ".hint-title%7B-fx-font-weight:bold;-fx-text-fill:%23d9480f;%7D");
+            }
+            [[nodiscard]] NodePtr getNode() const override { return node_; }
+
+        private:
+            std::shared_ptr<layout::VBox> node_;
+        };
+        std::string title_, text_;
+    };
+}
+
+CNAUI_SAMPLE("javafx.scene.control", "PopupControl",
+             "A popup control of the program's own, as ContextMenu and Tooltip are: a PopupControl whose PopupSkin gives the node it shows, "
+             "whose parts are styled by their style classes, with an id and limits of its size. Press elsewhere to hide it.",
+             [](samples::Context& context) -> NodePtr {
+                 auto root = std::make_shared<layout::VBox>(10);
+                 const auto hint = [&context](const char* title, const char* text) {
+                     auto shower = std::make_shared<control::Button>(title);
+                     shower->setOnAction([&context, raw = shower.get(), title, text] {
+                         auto popup = std::make_shared<Hint>(title, text);
+                         popup->setId(std::string("hint-") + title);
+                         popup->setMinWidth(160);
+                         popup->setOnHidden([&context, popup](auto&) { context.log("hidden: " + popup->getId()); });
+                         const auto at = raw->localToScreen(raw->getLayoutBounds());
+                         popup->show(*raw, at.getMinX(), at.getMaxY() + 4);
+                         context.log(std::format("shown: {}, pref {:.0f} by {:.0f}", popup->getId(), popup->prefWidth(-1), popup->prefHeight(-1)));
+                     });
+                     return shower;
+                 };
+                 root->getChildren().add(row({hint("Undo", "Takes back the last change. Ctrl+Z does the same."),
+                                              hint("Redo", "Does again what Undo took back; it is gone once you change something else.")}));
                  return root;
              })

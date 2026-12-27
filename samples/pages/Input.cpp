@@ -161,7 +161,7 @@ CNAUI_SAMPLE("javafx.scene.input", "DragEvent",
 
 CNAUI_SAMPLE("javafx.scene.input", "Clipboard",
              "The system clipboard holds content in several formats, exchanged with other programs: put a text in it, read what is there, and "
-             "see which formats it has.",
+             "see which formats it has; put content in several formats, one a DataFormat of the program's own, and list them.",
              [](samples::Context& context) -> NodePtr {
                  auto field = std::make_shared<control::TextField>("text for the clipboard");
                  return std::make_shared<layout::VBox>(10, field,
@@ -177,5 +177,21 @@ CNAUI_SAMPLE("javafx.scene.input", "Clipboard",
                                                             button("clear", [&context] {
                                                                 Clipboard::getSystemClipboard().clear();
                                                                 context.log("cleared");
+                                                            })}),
+                                                       row({button("put the text as HTML and in a format of our own", [field, &context] {
+                                                                // A format of the program's own, which only this program understands, beside two standard ones.
+                                                                static const DataFormat NOTE("application/x-cnaui-samples-note");
+                                                                Clipboard::getSystemClipboard().setContent(ClipboardContent()
+                                                                                                               .putString(field->getText())
+                                                                                                               .putHtml("<b>" + field->getText() + "</b>")
+                                                                                                               .put(NOTE, std::string("note: ") + field->getText()));
+                                                                context.log("put three formats");
+                                                            }),
+                                                            button("list the formats", [&context] {
+                                                                auto& clipboard = Clipboard::getSystemClipboard();
+                                                                for (const DataFormat& format : clipboard.getContentTypes())
+                                                                    context.log("DataFormat " + format.toString());
+                                                                if (const auto note = DataFormat::lookupMimeType("application/x-cnaui-samples-note"); note && clipboard.hasContent(*note))
+                                                                    context.log("our note: '" + std::any_cast<std::string>(clipboard.getContent(*note)) + "'");
                                                             })}));
              })
