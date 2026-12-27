@@ -3,6 +3,7 @@
 // TableTypes in TableView.hpp and TreeTableTypes in TreeTableView.hpp.
 #pragma once
 
+#include <concepts>
 #include <set>
 
 #include "CNAUI/detail/SkinWithParts.hpp"
@@ -173,21 +174,36 @@ namespace cnaui::detail
         CNAUI_EDIT_EVENT(EditCancel, EDIT_CANCEL)
 #undef CNAUI_EDIT_EVENT
 
-        [[nodiscard]] CellValue<T> getCellObservableValue(const Item& item) const
+        /// The value of a row given by its item, or by its index. Where the items are int themselves, as in TableView<int>,
+        /// an int is the index, as Java takes an int for the index and an Integer for the item. @{
+        template <typename U>
+            requires std::convertible_to<const U&, const Item&>
+        [[nodiscard]] CellValue<T> getCellObservableValue(const U& item) const
         {
-            return getCellValueFactory() ? getCellValueFactory()(CellDataFeatures(static_cast<View*>(this->table()), static_cast<const Self*>(this), item)) : CellValue<T>();
+            return itemValue(item);
         }
         [[nodiscard]] CellValue<T> getCellObservableValue(int row) const
         {
             const auto* view = static_cast<const View*>(this->table());
-            return view != nullptr && row >= 0 && row < view->rowCount() ? getCellObservableValue(view->rowItem(row)) : CellValue<T>();
+            return view != nullptr && row >= 0 && row < view->rowCount() ? itemValue(view->rowItem(row)) : CellValue<T>();
         }
-        [[nodiscard]] T getCellData(const Item& item) const { return getCellObservableValue(item).getValue(); }
+        template <typename U>
+            requires std::convertible_to<const U&, const Item&>
+        [[nodiscard]] T getCellData(const U& item) const
+        {
+            return itemValue(item).getValue();
+        }
         [[nodiscard]] T getCellData(int row) const { return getCellObservableValue(row).getValue(); }
+        /// @}
+        /// @internal The value of the row of @p item, whatever the type of the items.
+        [[nodiscard]] CellValue<T> itemValue(const Item& item) const
+        {
+            return getCellValueFactory() ? getCellValueFactory()(CellDataFeatures(static_cast<View*>(this->table()), static_cast<const Self*>(this), item)) : CellValue<T>();
+        }
 
         [[nodiscard]] int compareRows(const Item& a, const Item& b) const override
         {
-            return getComparator() ? getComparator().compare(getCellData(a), getCellData(b)) : 0;
+            return getComparator() ? getComparator().compare(itemValue(a).getValue(), itemValue(b).getValue()) : 0;
         }
         [[nodiscard]] std::shared_ptr<scene::control::CellBase> makeCell(TableControl& table, scene::control::CellBase& row) override
         {
@@ -222,7 +238,7 @@ namespace cnaui::detail
             : Types::Column(std::move(text)), cellValueFactory_(this, "cellValueFactory", nullptr, [this] { refresh(); }), cellFactory_(this, "cellFactory", DEFAULT_CELL_FACTORY, [this] { refresh(); }),
               comparator_(this, "comparator", DEFAULT_COMPARATOR, [this] { this->sortingChanged(); })
         {
-            setOnEditCommit([this](CellEditEvent& event) { (void)getCellObservableValue(event.getRowValue()).setValue(event.getNewValue()); });
+            setOnEditCommit([this](CellEditEvent& event) { (void)itemValue(event.getRowValue()).setValue(event.getNewValue()); });
         }
 
     private:
@@ -279,7 +295,7 @@ namespace cnaui::detail
             watch_ = {};
             const Item item = inside ? view->rowItem(index) : Item();
             const bool other = this->isEmpty() == inside || !valuesEqual(item, rowItem_);
-            value_ = inside ? column->getCellObservableValue(item) : CellValue<T>();
+            value_ = inside ? column->itemValue(item) : CellValue<T>();
             rowItem_ = item; // keeps the property behind the value alive
             if (value_.observable() != nullptr)
                 watch_ = const_cast<beans::value::ObservableValue<T>*>(value_.observable())->subscribe([this] {

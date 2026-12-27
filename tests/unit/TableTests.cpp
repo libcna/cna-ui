@@ -805,3 +805,26 @@ TEST_F(Tables, AnUpdatedItemIsNotShownAgainLikeJavaFX)
     EXPECT_EQ(tableCellUpdates - cells, 0);
     EXPECT_EQ(tableRowUpdates - rows, 0);
 }
+
+// A table whose rows are ints compiles and works: an int given to getCellData is the index, as Java takes an int for the index and an
+// Integer for the item; the rows sort by the values of a column. Where the items are not ints, getCellData also takes an item.
+TEST_F(Tables, RowsThatAreIntsLikeJavaFX)
+{
+    auto numbers = std::make_shared<TableView<int>>(FXCollections::observableArrayList<int>(30, 10, 20));
+    auto doubled = std::make_shared<TableColumn<int, int>>("doubled");
+    doubled->setCellValueFactory([](auto& data) { return 2 * data.getValue(); });
+    numbers->getColumns().add(doubled);
+    show(std::make_shared<VBox>(numbers), 200, 200);
+    EXPECT_EQ(doubled->getCellData(1), 20); // the row at index 1 holds 10
+    EXPECT_EQ(doubled->getCellObservableValue(2).getValue(), 40);
+    numbers->getSortOrder().add(doubled);
+    frame();
+    EXPECT_EQ(numbers->getItems().asVector(), (std::vector<int>{10, 20, 30}));
+
+    auto names = std::make_shared<TableView<std::string>>(FXCollections::observableArrayList<std::string>("ab", "c"));
+    auto length = std::make_shared<TableColumn<std::string, int>>("length");
+    length->setCellValueFactory([](auto& data) { return static_cast<int>(data.getValue().size()); });
+    names->getColumns().add(length);
+    EXPECT_EQ(length->getCellData(std::string("abcd")), 4);
+    EXPECT_EQ(length->getCellData(1), 1); // the row at index 1, "c", also in a table that is not shown
+}
