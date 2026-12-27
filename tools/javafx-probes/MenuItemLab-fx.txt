@@ -1,0 +1,18 @@
+made -> r1 false r2 false r3 false, group null, check false, plain in m1, actions
+r1.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r1
+r2.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+r2.fire() again -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+r3.fire(), no group -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r3
+r3.fire() again -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r3
+r1.setSelected(true) -> r1 true r2 false r3 false, group r1, check false, plain in m1, actions
+g.selectToggle(null) -> r1 false r2 false r3 false, group null, check false, plain in m1, actions
+chk.fire() twice -> r1 false r2 false r3 false, group null, check false, plain in m1, actions check check
+chk.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions check
+plain disabled, fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions plain
+r2 disabled, fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+m1 disabled, r1.fire(), chk.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r1 check
+Dec 27, 2026 9:09:56 AM javafx.scene.control.Menu$6 onChanged
+WARNING: Adding MenuItem plain that has already been added to m1
+m1 enabled, plain moved to m2 -> r1 false r2 false r3 false, group null, check false, plain in m2, actions
+m1 items has plain? -> r1 false r2 false r3 false, group null, check false, plain in m2, actions false
+r2 to another group, r2.fire() -> r1 false r2 false r3 false, group null, check false, plain in m2, actions r2

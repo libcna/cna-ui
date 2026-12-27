@@ -70,7 +70,6 @@ namespace cnaui::scene::control
     public:
         explicit CheckMenuItem(const std::string& text = {}, NodePtr graphic = nullptr);
         CNAUI_BOOL_PROPERTY(Selected, selected)
-        void fire() override;
 
     private:
         css::OwnedProperty<bool> selected_;
@@ -91,7 +90,6 @@ namespace cnaui::scene::control
         [[nodiscard]] const std::any& getUserData() const override { return MenuItem::getUserData(); }
         void setUserData(std::any data) override { MenuItem::setUserData(std::move(data)); }
         [[nodiscard]] std::map<std::string, std::any>& getProperties() override { return MenuItem::getProperties(); }
-        void fire() override;
 
     private:
         css::OwnedProperty<bool> selected_;

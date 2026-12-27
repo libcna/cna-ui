@@ -316,9 +316,19 @@ TEST_F(Menus, RadioItems)
     auto a = std::make_shared<RadioMenuItem>("a"), b = std::make_shared<RadioMenuItem>("b");
     a->setToggleGroup(group);
     b->setToggleGroup(group);
+    // fire() only sends the action; choosing the item in a menu selects it, as in JavaFX 21 (tools/javafx-probes/MenuItemLab).
     a->fire();
-    b->fire();
-    b->fire();
+    EXPECT_FALSE(a->isSelected());
+    auto menu = std::make_shared<ContextMenu>(a, b);
+    auto button = std::make_shared<Button>("Right click");
+    button->setContextMenu(menu);
+    show(std::make_shared<VBox>(button));
+    for (const int index : {0, 1, 1})
+    {
+        click(*button, MouseButton::SECONDARY);
+        frame();
+        click(row(*menu, index));
+    }
     EXPECT_FALSE(a->isSelected());
     EXPECT_TRUE(b->isSelected());
     EXPECT_EQ(group->getSelectedToggle(), b.get());

@@ -3140,3 +3140,64 @@ setValueFactory(null) -> value 1 editor [1]
 increment() without a factory -> IllegalStateException: Can't increment Spinner with a null SpinnerValueFactory; value 1 editor [1]
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/MenuItemLab-fx.txt: fire() of radio and check items only sends the action (choosing them in a
+// menu selects them), disabled items and menus still send it, and an item added to another menu leaves the first.
+TEST_F(PublicSkins, MenuItemsFireAndMoveLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto g = std::make_shared<ToggleGroup>();
+    auto r1 = std::make_shared<RadioMenuItem>("r1"), r2 = std::make_shared<RadioMenuItem>("r2"), r3 = std::make_shared<RadioMenuItem>("r3");
+    r1->setToggleGroup(g);
+    r2->setToggleGroup(g);
+    auto chk = std::make_shared<CheckMenuItem>("check");
+    auto plain = std::make_shared<MenuItem>("plain");
+    std::string actions;
+    for (const MenuItemPtr& i : std::vector<MenuItemPtr>{r1, r2, r3, chk, plain})
+        i->setOnAction([&actions, raw = i.get()](cnaui::event::ActionEvent&) { actions += " " + raw->getText(); });
+    auto m1 = std::make_shared<Menu>("m1", nullptr, r1, r2, r3, chk, plain);
+    auto m2 = std::make_shared<Menu>("m2");
+    show(std::make_shared<cnaui::scene::layout::VBox>(std::make_shared<MenuBar>(m1, m2)), 300, 200);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        actions.clear();
+        action();
+        const auto* sel = dynamic_cast<MenuItem*>(g->getSelectedToggle());
+        log += std::format("{} -> r1 {} r2 {} r3 {}, group {}, check {}, plain in {}, actions{}\n", what, r1->isSelected(), r2->isSelected(), r3->isSelected(), sel ? sel->getText() : "null",
+                           chk->isSelected(), plain->getParentMenu() ? plain->getParentMenu()->getText() : "null", actions);
+    };
+    s("made", [] {});
+    s("r1.fire()", [&] { r1->fire(); });
+    s("r2.fire()", [&] { r2->fire(); });
+    s("r2.fire() again", [&] { r2->fire(); });
+    s("r3.fire(), no group", [&] { r3->fire(); });
+    s("r3.fire() again", [&] { r3->fire(); });
+    s("r1.setSelected(true)", [&] { r1->setSelected(true); });
+    s("g.selectToggle(null)", [&] { g->selectToggle(nullptr); });
+    s("chk.fire() twice", [&] { chk->fire(); chk->fire(); });
+    s("chk.fire()", [&] { chk->fire(); });
+    s("plain disabled, fire()", [&] { plain->setDisable(true); plain->fire(); });
+    s("r2 disabled, fire()", [&] { r2->setDisable(true); r2->fire(); });
+    s("m1 disabled, r1.fire(), chk.fire()", [&] { m1->setDisable(true); r1->fire(); chk->fire(); });
+    s("m1 enabled, plain moved to m2", [&] { m1->setDisable(false); m2->getItems().add(plain); });
+    s("m1 items has plain?", [&] { actions += m1->getItems().contains(plain) ? " true" : " false"; });
+    s("r2 to another group, r2.fire()", [&] { r2->setDisable(false); r2->setToggleGroup(std::make_shared<ToggleGroup>()); r2->fire(); });
+    EXPECT_EQ(log, R"(made -> r1 false r2 false r3 false, group null, check false, plain in m1, actions
+r1.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r1
+r2.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+r2.fire() again -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+r3.fire(), no group -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r3
+r3.fire() again -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r3
+r1.setSelected(true) -> r1 true r2 false r3 false, group r1, check false, plain in m1, actions
+g.selectToggle(null) -> r1 false r2 false r3 false, group null, check false, plain in m1, actions
+chk.fire() twice -> r1 false r2 false r3 false, group null, check false, plain in m1, actions check check
+chk.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions check
+plain disabled, fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions plain
+r2 disabled, fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r2
+m1 disabled, r1.fire(), chk.fire() -> r1 false r2 false r3 false, group null, check false, plain in m1, actions r1 check
+m1 enabled, plain moved to m2 -> r1 false r2 false r3 false, group null, check false, plain in m2, actions
+m1 items has plain? -> r1 false r2 false r3 false, group null, check false, plain in m2, actions false
+r2 to another group, r2.fire() -> r1 false r2 false r3 false, group null, check false, plain in m2, actions r2
+)");
+}

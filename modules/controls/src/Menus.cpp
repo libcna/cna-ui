@@ -65,11 +65,6 @@ namespace cnaui::scene::control
     }
 
     CheckMenuItem::CheckMenuItem(const std::string& text, NodePtr graphic) : MenuItem(text, std::move(graphic)), selected_(this, "selected", false) { getStyleClass().add("check-menu-item"); }
-    void CheckMenuItem::fire()
-    {
-        setSelected(!isSelected());
-        MenuItem::fire();
-    }
 
     RadioMenuItem::RadioMenuItem(const std::string& text, NodePtr graphic)
         : MenuItem(text, std::move(graphic)), selected_(this, "selected", false,
@@ -86,10 +81,19 @@ namespace cnaui::scene::control
         if (const auto group = std::exchange(joinedGroup_, nullptr)) // see ~ToggleButton
             group->remove(*this);
     }
-    void RadioMenuItem::fire()
+
+    namespace
     {
-        setSelected(getToggleGroup() || !isSelected());
-        MenuItem::fire();
+        /// What choosing an item in a menu or by its accelerator does: a check item turns over, a radio item is selected, then
+        /// the action. fire() alone sends only the action, as in JavaFX 21 (tools/javafx-probes/MenuItemLab).
+        void choose(MenuItem& item)
+        {
+            if (auto* check = dynamic_cast<CheckMenuItem*>(&item))
+                check->setSelected(!check->isSelected());
+            else if (auto* radio = dynamic_cast<RadioMenuItem*>(&item))
+                radio->setSelected(radio->getToggleGroup() || !radio->isSelected());
+            item.fire();
+        }
     }
 
     CustomMenuItem::CustomMenuItem(NodePtr content, bool hideOnClick) : content_(this, "content", std::move(content)), hideOnClick_(this, "hideOnClick", hideOnClick)
@@ -108,7 +112,13 @@ namespace cnaui::scene::control
                     if (item->getParentMenu() == this)
                         item->parentMenu_.store(nullptr);
                 for (const auto& item : change.getAddedSubList())
+                {
+                    // An item is in one menu: added to another it leaves the first, as in JavaFX 21
+                    // (tools/javafx-probes/MenuItemLab; JavaFX also logs a warning).
+                    if (Menu* before = item->getParentMenu(); before != nullptr && before != this)
+                        before->getItems().remove(item);
                     item->parentMenu_.store(this);
+                }
             }
         });
     }
@@ -497,7 +507,7 @@ namespace cnaui::scene::control
                 if (chosen)
                     chosen();
             }
-            item->fire();
+            choose(*item);
         }
         void openSubmenu(bool selectFirst)
         {
@@ -843,7 +853,7 @@ namespace cnaui::scene::control
                                 return;
                             chosen->fireEvent(event::Event(MenuItem::MENU_VALIDATION_EVENT));
                             if (!chosen->isDisable())
-                                chosen->fire();
+                                choose(*chosen);
                         });
                     if (auto* sub = dynamic_cast<Menu*>(item.get()))
                         collect(*sub);
