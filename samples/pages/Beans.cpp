@@ -2,8 +2,12 @@
 // javafx.beans.property and javafx.beans.binding: properties, listeners, bindings in one and both directions.
 #include <format>
 
+#include <CNAUI/beans/InvalidationListener.hpp>
 #include <CNAUI/beans/binding/Bindings.hpp>
+#include <CNAUI/beans/value/ChangeListener.hpp>
+#include <CNAUI/beans/value/ObservableValue.hpp>
 #include <CNAUI/beans/property/Properties.hpp>
+#include <CNAUI/collections/FXCollections.hpp>
 #include <CNAUI/scene/control/Button.hpp>
 #include <CNAUI/scene/control/CheckBox.hpp>
 #include <CNAUI/scene/control/Label.hpp>
@@ -100,6 +104,129 @@ CNAUI_SAMPLE("javafx.beans.property", "ReadOnlyIntegerWrapper",
                  shown->textProperty().bind(counter->count.getReadOnlyProperty().asString("read-only view: %d"));
                  counter->listening = counter->count.getReadOnlyProperty().addListener([&context](const auto&, int, int now) { context.log(std::format("the view says {}", now)); });
                  root->getChildren().addAll(row({button("count up", [counter] { counter->count.set(counter->count.get() + 1); }), shown}));
+                 return root;
+             })
+
+CNAUI_SAMPLE("javafx.beans.property", "ReadOnlyProperty",
+             "A player keeps one property of every kind and gives each out read-only: ReadOnlyStringProperty, ReadOnlyIntegerProperty, "
+             "ReadOnlyLongProperty, ReadOnlyFloatProperty, ReadOnlyDoubleProperty, ReadOnlyBooleanProperty, ReadOnlyObjectProperty and the "
+             "collection kinds ReadOnlyListProperty, ReadOnlySetProperty and ReadOnlyMapProperty, each from its ReadOnly...Wrapper. Only the "
+             "player's own methods, the buttons, change them; the labels read them through ObservableValue and hear them through ChangeListener "
+             "and InvalidationListener.",
+             [](samples::Context& context) -> NodePtr {
+                 class Player
+                 {
+                 public:
+                     [[nodiscard]] ReadOnlyStringProperty& nameProperty() { return name_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyIntegerProperty& levelProperty() { return level_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyLongProperty& pointsProperty() { return points_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyFloatProperty& speedProperty() { return speed_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyDoubleProperty& healthProperty() { return health_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyBooleanProperty& aliveProperty() { return alive_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyObjectProperty<paint::Color>& colorProperty() { return color_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyListProperty<std::string>& itemsProperty() { return items_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlySetProperty<std::string>& badgesProperty() { return badges_.getReadOnlyProperty(); }
+                     [[nodiscard]] ReadOnlyMapProperty<std::string, int>& scoresProperty() { return scores_.getReadOnlyProperty(); }
+                     void levelUp()
+                     {
+                         level_.set(level_.get() + 1);
+                         points_.set(points_.get() + 1000);
+                         speed_.set(speed_.get() * 1.1F);
+                         items_.get()->add("item " + std::to_string(level_.get()));
+                         badges_.get()->add(level_.get() % 2 == 0 ? "even" : "odd");
+                         scores_.get()->put("level " + std::to_string(level_.get()), static_cast<int>(points_.get()));
+                     }
+                     void hit()
+                     {
+                         health_.set(std::max(0.0, health_.get() - 30));
+                         alive_.set(health_.get() > 0);
+                         color_.set(alive_.get() ? paint::Color::ORANGE : paint::Color::GRAY);
+                     }
+                     void rename() { name_.set(name_.get() == "Ada" ? "Grace" : "Ada"); }
+
+                 private:
+                     ReadOnlyStringWrapper name_{this, "name", "Ada"};
+                     ReadOnlyIntegerWrapper level_{this, "level", 1};
+                     ReadOnlyLongWrapper points_{this, "points", 0};
+                     ReadOnlyFloatWrapper speed_{this, "speed", 1.0F};
+                     ReadOnlyDoubleWrapper health_{this, "health", 100};
+                     ReadOnlyBooleanWrapper alive_{this, "alive", true};
+                     ReadOnlyObjectWrapper<paint::Color> color_{this, "color", paint::Color::GREEN};
+                     ReadOnlyListWrapper<std::string> items_{this, "items", collections::FXCollections::observableArrayList<std::string>()};
+                     ReadOnlySetWrapper<std::string> badges_{this, "badges", collections::FXCollections::observableSet<std::string>()};
+                     ReadOnlyMapWrapper<std::string, int> scores_{this, "scores", collections::FXCollections::observableHashMap<std::string, int>()};
+                 };
+                 struct State
+                 {
+                     Player player;
+                     std::vector<util::ScopedSubscription> listening;
+                 };
+                 auto root = std::make_shared<layout::VBox>(10);
+                 auto state = samples::keep(*root, std::make_shared<State>());
+                 auto& player = state->player;
+                 auto shown = std::make_shared<Label>();
+                 auto swatch = std::make_shared<shape::Rectangle>(16, 16);
+                 // What every label reads: the values through ObservableValue, the interface of all of them.
+                 const auto describe = [state, shown, swatch] {
+                     auto& p = state->player;
+                     const beans::value::ObservableValue<std::string>& name = p.nameProperty();
+                     const beans::value::ObservableValue<int>& level = p.levelProperty();
+                     shown->setText(std::format("{} level {}, {} points, speed {:.2f}, health {:.0f}, {}; {} items, badges {}, {} scores", name.getValue(), level.getValue(),
+                                                p.pointsProperty().get(), p.speedProperty().get(), p.healthProperty().get(), p.aliveProperty().get() ? "alive" : "out",
+                                                p.itemsProperty().get()->size(), p.badgesProperty().get()->toString(), p.scoresProperty().get()->size()));
+                     swatch->setFill(p.colorProperty().get());
+                 };
+                 describe();
+                 // A ChangeListener hears old and new value; an InvalidationListener only that something changed.
+                 const beans::value::ChangeListener<int> levelHeard = [&context](const beans::value::ObservableValue<int>&, const int& old, const int& now) {
+                     context.log(std::format("ChangeListener: level {} -> {}", old, now));
+                 };
+                 const beans::InvalidationListener anyHeard([describe](const beans::Observable&) { describe(); });
+                 state->listening.emplace_back(player.levelProperty().addListener(levelHeard));
+                 for (beans::Observable* each : std::initializer_list<beans::Observable*>{&player.nameProperty(), &player.levelProperty(), &player.pointsProperty(), &player.speedProperty(),
+                                                                                         &player.healthProperty(), &player.aliveProperty(), &player.colorProperty(), &player.itemsProperty(),
+                                                                                         &player.badgesProperty(), &player.scoresProperty()})
+                     state->listening.emplace_back(each->addListener(anyHeard));
+                 root->getChildren().addAll(row({swatch, shown}), row({button("level up", [state] { state->player.levelUp(); }), button("hit", [state] { state->player.hit(); }),
+                                                                       button("rename", [state] { state->player.rename(); }),
+                                                                       button("toString", [state, &context] { context.log(state->player.levelProperty().toString()); })}));
+                 return root;
+             })
+
+CNAUI_SAMPLE("javafx.beans.property", "Property",
+             "The writable kinds: StringProperty, IntegerProperty, LongProperty, FloatProperty, BooleanProperty, ObjectProperty and SetProperty, "
+             "each a Property of its type, which can be bound, set and asked whether it is bound.",
+             [](samples::Context& context) -> NodePtr {
+                 struct State
+                 {
+                     StringProperty title{"untitled"};
+                     IntegerProperty copies{1};
+                     LongProperty bytes{1024};
+                     FloatProperty zoom{1.0F};
+                     BooleanProperty draft{true};
+                     ObjectProperty<paint::Color> ink{paint::Color::NAVY};
+                     SetProperty<std::string> tags{collections::FXCollections::observableSet<std::string>("new")};
+                 };
+                 auto root = std::make_shared<layout::VBox>(10);
+                 auto state = samples::keep(*root, std::make_shared<State>());
+                 auto field = std::make_shared<TextField>();
+                 state->title.bindBidirectional(field->textProperty());
+                 auto shown = std::make_shared<Label>();
+                 const auto show = [state, shown] {
+                     shown->setText(std::format("\"{}\", {} copies, {} bytes, zoom {:.1f}, {}, ink {}, tags {}", state->title.get(), state->copies.get(), state->bytes.get(),
+                                                state->zoom.get(), state->draft.get() ? "draft" : "final", state->ink.get().toString(), state->tags.get()->toString()));
+                 };
+                 show();
+                 // Every kind is a Property<T>: one function serves them all.
+                 const auto step = []<typename T>(Property<T>& property, T by) { property.setValue(property.getValue() + by); };
+                 root->getChildren().addAll(
+                     row({std::make_shared<Label>("title"), field}), shown,
+                     row({button("copies + 1", [state, show, step] { step(state->copies, 1); show(); }), button("bytes x 2", [state, show] { state->bytes.set(state->bytes.get() * 2); show(); }),
+                          button("zoom + 0.5", [state, show, step] { step(state->zoom, 0.5F); show(); }), button("final", [state, show] { state->draft.set(false); show(); }),
+                          button("red ink", [state, show] { state->ink.set(paint::Color::RED); show(); }),
+                          button("tag \"sent\"", [state, show] { state->tags.get()->add("sent"); show(); }),
+                          button("show", [show] { show(); }),
+                          button("isBound", [state, &context] { context.log(std::format("title isBound() = {} (bound both ways, not one way)", state->title.isBound())); })}));
                  return root;
              })
 
