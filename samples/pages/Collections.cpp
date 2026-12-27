@@ -5,7 +5,9 @@
 #include <random>
 
 #include <CNAUI/collections/FXCollections.hpp>
+#include <CNAUI/collections/MapChangeListener.hpp>
 #include <CNAUI/collections/ObservableIntegerArray.hpp>
+#include <CNAUI/collections/SetChangeListener.hpp>
 #include <CNAUI/collections/transformation/FilteredList.hpp>
 #include <CNAUI/collections/transformation/SortedList.hpp>
 #include <CNAUI/scene/control/Button.hpp>
@@ -100,9 +102,12 @@ CNAUI_SAMPLE("javafx.collections", "ObservableMap",
                  };
                  auto root = std::make_shared<layout::VBox>(10);
                  auto state = samples::keep(*root, std::make_shared<State>());
-                 state->listening = state->map->addListener([&context](const collections::ObservableMap<std::string, int>::Change& c) {
+                 // A MapChangeListener: JavaFX's interface is a function here, of a MapChangeListener::Change.
+                 using Listener = collections::MapChangeListener<std::string, int>;
+                 const Listener::Function listener = [&context](const Listener::Change& c) {
                      context.log(c.getKey() + (c.wasRemoved() ? std::format(": removed {}", c.getValueRemoved()) : "") + (c.wasAdded() ? std::format(": added {}", c.getValueAdded()) : ""));
-                 });
+                 };
+                 state->listening = state->map->addListener(listener);
                  auto key = std::make_shared<TextField>("apples"), value = std::make_shared<TextField>("3");
                  const auto number = [value] {
                      try
@@ -123,7 +128,8 @@ CNAUI_SAMPLE("javafx.collections", "ObservableMap",
                                   const auto* found = state->map->get(key->getText());
                                   context.log(found ? std::format("get({}) = {}", key->getText(), *found) : std::format("get({}): none", key->getText()));
                               }),
-                              button("size", [state, &context] { context.log(std::format("size() = {}", state->map->size())); })}));
+                              button("size", [state, &context] { context.log(std::format("size() = {}", state->map->size())); }),
+                              button("clear", [state] { state->map->clear(); })}));
                  return root;
              })
 
@@ -137,9 +143,12 @@ CNAUI_SAMPLE("javafx.collections", "ObservableSet",
                  };
                  auto root = std::make_shared<layout::VBox>(10);
                  auto state = samples::keep(*root, std::make_shared<State>());
-                 state->listening = state->set->addListener([&context](const collections::ObservableSet<std::string>::Change& c) {
+                 // A SetChangeListener: a function of a SetChangeListener::Change, which names one element.
+                 using Listener = collections::SetChangeListener<std::string>;
+                 const Listener::Function listener = [&context](const Listener::Change& c) {
                      context.log(c.wasAdded() ? "added " + *c.getElementAdded() : "removed " + *c.getElementRemoved());
-                 });
+                 };
+                 state->listening = state->set->addListener(listener);
                  auto element = std::make_shared<TextField>("blue");
                  root->getChildren().addAll(element, buttons({button("add", [state, element, &context] { context.log(std::format("add() = {}", state->set->add(element->getText()))); }),
                                                               button("remove", [state, element, &context] { context.log(std::format("remove() = {}", state->set->remove(element->getText()))); }),
@@ -159,9 +168,11 @@ CNAUI_SAMPLE("javafx.collections", "ObservableIntegerArray",
                  auto state = samples::keep(*root, std::make_shared<State>());
                  auto shown = std::make_shared<Label>();
                  const auto show = [state, shown] {
+                     // Through ObservableArray, the base of the arrays of every kind of number.
+                     const collections::ObservableArray<int>& array = *state->array;
                      std::string text;
-                     for (int i = 0; i < state->array->size(); ++i)
-                         text += (i ? " " : "") + std::to_string(state->array->get(i));
+                     for (int i = 0; i < array.size(); ++i)
+                         text += (i ? " " : "") + std::to_string(array.get(i));
                      shown->setText("[" + text + "]");
                  };
                  show();
