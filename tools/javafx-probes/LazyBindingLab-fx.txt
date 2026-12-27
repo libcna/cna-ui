@@ -1,0 +1,21 @@
+made -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+get() again -> computes 0, valid true, events
+a = 2, not observed -> computes 0, valid false, events
+a = 3, still invalid -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+invalidation listener added -> computes 0, valid true, events
+a = 4 -> computes 0, valid false, events inv
+a = 5, not read in between -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+a = 6 -> computes 0, valid false, events inv
+change listener added -> computes 1, valid true, events
+a = 7, same half -> computes 1, valid true, events inv
+a = 8 -> computes 1, valid true, events inv change 3->4
+a = 9, same half -> computes 1, valid true, events inv
+change listener removed, a = 10 -> computes 0, valid false, events inv
+a = 11 -> computes 0, valid false, events
+invalidate() -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+dispose(), a = 12 -> computes 0, valid false, events inv
+get() -> computes 1, valid true, events

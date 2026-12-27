@@ -110,8 +110,6 @@ namespace cnaui::beans::binding
         {
             dependencies_.add({static_cast<const Observable*>(&dependencies)...}, [this] { invalidate(); }, [this] { freeze(); });
         }
-        /// Stops depending on @p dependencies. As measured in JavaFX 21 (tools/javafx-probes/BindingSubclassLab), the
-        /// binding then stops listening to all that it was bound to; bind() starts again.
         /// Stops hearing these dependencies, each once; the others are still heard, as in JavaFX 21
         /// (tools/javafx-probes/UnbindLab).
         template <typename... Observables>

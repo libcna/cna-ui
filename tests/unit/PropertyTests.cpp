@@ -1201,3 +1201,80 @@ text = 1 after unbinding -> text 1, number 99, events text  8 ->1
     EXPECT_EQ(t2.get(), "nope");
     EXPECT_EQ(d.get(), 0.0);
 }
+
+// JavaFX 21, tools/javafx-probes/LazyBindingLab-fx.txt: how often a binding of one's own computes its value and reports invalidation
+// and change, unobserved, with an invalidation listener and with a change listener. dispose() of such a binding does nothing.
+TEST(LazyBindingLikeJavaFX, ComputesWhenAskedLikeJavaFX)
+{
+    using cnaui::beans::property::SimpleIntegerProperty;
+    SimpleIntegerProperty a(1);
+    static int computes = 0;
+    class Half : public cnaui::beans::binding::IntegerBinding
+    {
+    public:
+        explicit Half(const SimpleIntegerProperty& a) : a_(a) { bind(a); }
+
+    protected:
+        [[nodiscard]] int computeValue() const override
+        {
+            ++computes;
+            return a_.get() / 2;
+        }
+
+    private:
+        const SimpleIntegerProperty& a_;
+    };
+    auto b = std::make_shared<Half>(a);
+    std::string events, log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        computes = 0;
+        events.clear();
+        action();
+        log += std::format("{} -> computes {}, valid {}, events{}\n", what, computes, b->isValid(), events);
+    };
+    cnaui::util::Subscription changes;
+    s("made", [] {});
+    s("get()", [&] { (void)b->get(); });
+    s("get() again", [&] { (void)b->get(); });
+    s("a = 2, not observed", [&] { a.set(2); });
+    s("a = 3, still invalid", [&] { a.set(3); });
+    s("get()", [&] { (void)b->get(); });
+    auto inv = b->addListener(cnaui::beans::InvalidationListener([&](const cnaui::beans::Observable&) { events += " inv"; }));
+    s("invalidation listener added", [] {});
+    s("a = 4", [&] { a.set(4); });
+    s("a = 5, not read in between", [&] { a.set(5); });
+    s("get()", [&] { (void)b->get(); });
+    s("a = 6", [&] { a.set(6); });
+    s("change listener added", [&] { changes = b->addListener(cnaui::beans::value::ChangeListener<int>([&](const auto&, const int& x, const int& y) { events += std::format(" change {}->{}", x, y); })); });
+    s("a = 7, same half", [&] { a.set(7); });
+    s("a = 8", [&] { a.set(8); });
+    s("a = 9, same half", [&] { a.set(9); });
+    s("change listener removed, a = 10", [&] { changes.unsubscribe(); a.set(10); });
+    s("a = 11", [&] { a.set(11); });
+    s("invalidate()", [&] { b->invalidate(); });
+    s("get()", [&] { (void)b->get(); });
+    s("dispose(), a = 12", [&] { b->dispose(); a.set(12); });
+    s("get()", [&] { (void)b->get(); });
+    EXPECT_EQ(log, R"(made -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+get() again -> computes 0, valid true, events
+a = 2, not observed -> computes 0, valid false, events
+a = 3, still invalid -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+invalidation listener added -> computes 0, valid true, events
+a = 4 -> computes 0, valid false, events inv
+a = 5, not read in between -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+a = 6 -> computes 0, valid false, events inv
+change listener added -> computes 1, valid true, events
+a = 7, same half -> computes 1, valid true, events inv
+a = 8 -> computes 1, valid true, events inv change 3->4
+a = 9, same half -> computes 1, valid true, events inv
+change listener removed, a = 10 -> computes 0, valid false, events inv
+a = 11 -> computes 0, valid false, events
+invalidate() -> computes 0, valid false, events
+get() -> computes 1, valid true, events
+dispose(), a = 12 -> computes 0, valid false, events inv
+get() -> computes 1, valid true, events
+)");
+}
