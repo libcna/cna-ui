@@ -3471,3 +3471,138 @@ b1 disabled too, outer enabled -> outer(---) inner(---) b1(Dd:) b2(---) f(---) o
 b1 enabled, b1 removed from inner -> outer(Dd:) inner(-d:) b1(---) b2(-d:) f(-d:) other(Dd:), focus null, b1 focused false
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/KeysOfControlsLab-fx.txt: what keys do to a slider, a spinner, radio buttons of a group, a toggle
+// button, a pagination and a scroll pane that have the focus.
+TEST_F(PublicSkins, KeysOfControlsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    using cnaui::scene::input::KeyCode;
+    auto slider = std::make_shared<Slider>(0, 100, 50);
+    auto spinner = std::make_shared<Spinner<int>>(0, 10, 5);
+    auto group = std::make_shared<ToggleGroup>();
+    auto r1 = std::make_shared<RadioButton>("r1"), r2 = std::make_shared<RadioButton>("r2"), r3 = std::make_shared<RadioButton>("r3");
+    for (const auto& r : {r1, r2, r3})
+        r->setToggleGroup(group);
+    r1->setSelected(true);
+    auto toggle = std::make_shared<ToggleButton>("toggle");
+    auto pages = std::make_shared<Pagination>(5, 0);
+    pages->setPrefHeight(80);
+    auto big = std::make_shared<cnaui::scene::layout::Region>();
+    big->setPrefSize(600, 600);
+    auto scroll = std::make_shared<ScrollPane>(big);
+    scroll->setPrefSize(200, 100);
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(4);
+    root->getChildren().addAll(slider, spinner, r1, r2, r3, toggle, pages, scroll);
+    show(root, 320, 520);
+    frame();
+    std::string log;
+    const auto focusName = [&]() -> std::string {
+        const auto* f = root->getScene()->getFocusOwner();
+        if (f == nullptr)
+            return "null";
+        if (const auto* l = dynamic_cast<const Labeled*>(f))
+            return l->getText();
+        return std::string(f->getTypeSelector());
+    };
+    const auto focus = [&](cnaui::scene::Node& n, const std::string& name) {
+        n.requestFocus();
+        frame();
+        log += "== " + name + "\n";
+    };
+    const auto key = [&](const std::string& label, const std::function<std::string()>& state, KeyCode code) {
+        type(code);
+        frame();
+        log += label + " -> " + state() + " [focus " + focusName() + "]\n";
+    };
+    const auto s = [&] { return "value " + cnaui::detail::javaText(slider->getValue()); };
+    focus(*slider, "slider");
+    key("RIGHT", s, KeyCode::RIGHT);
+    key("RIGHT", s, KeyCode::RIGHT);
+    key("LEFT", s, KeyCode::LEFT);
+    key("UP", s, KeyCode::UP);
+    key("DOWN", s, KeyCode::DOWN);
+    key("HOME", s, KeyCode::HOME);
+    key("END", s, KeyCode::END);
+    key("PAGE_DOWN", s, KeyCode::PAGE_DOWN);
+    const auto sp = [&] { return std::format("value {}, editor {}", spinner->getValue(), spinner->getEditor()->getText()); };
+    focus(*spinner, "spinner");
+    key("UP", sp, KeyCode::UP);
+    key("DOWN", sp, KeyCode::DOWN);
+    key("DOWN", sp, KeyCode::DOWN);
+    key("RIGHT", sp, KeyCode::RIGHT);
+    key("PAGE_UP", sp, KeyCode::PAGE_UP);
+    const auto rs = [&] { return "selected " + dynamic_cast<Labeled&>(*group->getSelectedToggle()).getText() + ", focus " + focusName(); };
+    focus(*r1, "radio buttons");
+    key("DOWN", rs, KeyCode::DOWN);
+    key("DOWN", rs, KeyCode::DOWN);
+    key("DOWN", rs, KeyCode::DOWN);
+    key("UP", rs, KeyCode::UP);
+    key("RIGHT", rs, KeyCode::RIGHT);
+    key("SPACE", rs, KeyCode::SPACE);
+    const auto ts = [&] { return std::string("selected ") + (toggle->isSelected() ? "true" : "false"); };
+    focus(*toggle, "toggle button");
+    key("SPACE", ts, KeyCode::SPACE);
+    key("ENTER", ts, KeyCode::ENTER);
+    key("SPACE", ts, KeyCode::SPACE);
+    const auto ps = [&] { return std::format("page {}", pages->getCurrentPageIndex()); };
+    focus(*pages, "pagination");
+    key("RIGHT", ps, KeyCode::RIGHT);
+    key("RIGHT", ps, KeyCode::RIGHT);
+    key("LEFT", ps, KeyCode::LEFT);
+    key("END", ps, KeyCode::END);
+    key("HOME", ps, KeyCode::HOME);
+    const auto ss = [&] { return std::format("h {:.3f} v {:.3f}", scroll->getHvalue(), scroll->getVvalue()); };
+    focus(*scroll, "scroll pane");
+    key("DOWN", ss, KeyCode::DOWN);
+    key("DOWN", ss, KeyCode::DOWN);
+    key("RIGHT", ss, KeyCode::RIGHT);
+    key("PAGE_DOWN", ss, KeyCode::PAGE_DOWN);
+    key("END", ss, KeyCode::END);
+    key("HOME", ss, KeyCode::HOME);
+    key("SPACE", ss, KeyCode::SPACE);
+    // As in JavaFX but for two differences that differences.md records: the text field of a spinner has the focus itself (JavaFX
+    // names the spinner as the focus owner), and Page Down and the space bar move a scroll pane like a click on the track (JavaFX:
+    // v 0.042 and 0.014, no further than an arrow key).
+    EXPECT_EQ(log, R"(== slider
+RIGHT -> value 60.0 [focus Slider]
+RIGHT -> value 70.0 [focus Slider]
+LEFT -> value 60.0 [focus Slider]
+UP -> value 60.0 [focus Slider]
+DOWN -> value 60.0 [focus TextField]
+HOME -> value 60.0 [focus TextField]
+END -> value 60.0 [focus TextField]
+PAGE_DOWN -> value 60.0 [focus TextField]
+== spinner
+UP -> value 6, editor 6 [focus TextField]
+DOWN -> value 5, editor 5 [focus TextField]
+DOWN -> value 4, editor 4 [focus TextField]
+RIGHT -> value 4, editor 4 [focus TextField]
+PAGE_UP -> value 4, editor 4 [focus TextField]
+== radio buttons
+DOWN -> selected r2, focus r2 [focus r2]
+DOWN -> selected r3, focus r3 [focus r3]
+DOWN -> selected r1, focus r1 [focus r1]
+UP -> selected r3, focus r3 [focus r3]
+RIGHT -> selected r1, focus r1 [focus r1]
+SPACE -> selected r1, focus r1 [focus r1]
+== toggle button
+SPACE -> selected true [focus toggle]
+ENTER -> selected false [focus toggle]
+SPACE -> selected true [focus toggle]
+== pagination
+RIGHT -> page 1 [focus Pagination]
+RIGHT -> page 2 [focus Pagination]
+LEFT -> page 1 [focus Pagination]
+END -> page 1 [focus Pagination]
+HOME -> page 1 [focus Pagination]
+== scroll pane
+DOWN -> h 0.000 v 0.014 [focus ScrollPane]
+DOWN -> h 0.000 v 0.028 [focus ScrollPane]
+RIGHT -> h 0.051 v 0.028 [focus ScrollPane]
+PAGE_DOWN -> h 0.051 v 0.154 [focus ScrollPane]
+END -> h 1.000 v 1.000 [focus ScrollPane]
+HOME -> h 0.000 v 0.000 [focus ScrollPane]
+SPACE -> h 0.000 v 0.126 [focus ScrollPane]
+)");
+}
