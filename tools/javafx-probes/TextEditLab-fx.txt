@@ -1,0 +1,36 @@
+made -> [hello brave new world] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+selectRange(6, 11) -> [hello brave new world] caret 11 anchor 6 selection 6, 11 [brave] undo false redo false
+selectRange(11, 6) -> [hello brave new world] caret 6 anchor 11 selection 6, 11 [brave] undo false redo false
+replaceSelection("bold") -> [hello bold new world] caret 10 anchor 10 selection 10, 10 [] undo true redo false
+undo() -> [hello brave new world] caret 11 anchor 6 selection 6, 11 [brave] undo false redo true
+redo() -> [hello bold new world] caret 10 anchor 10 selection 10, 10 [] undo true redo false
+positionCaret(3) -> [hello bold new world] caret 3 anchor 3 selection 3, 3 [] undo true redo false
+selectPositionCaret(8) -> [hello bold new world] caret 8 anchor 3 selection 3, 8 [lo bo] undo true redo false
+extendSelection(1) -> [hello bold new world] caret 1 anchor 8 selection 1, 8 [ello bo] undo true redo false
+deleteText(0, 2) -> [llo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+deletePreviousChar() -> [llo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+deleteNextChar() -> [lo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+end(), backward() -> [lo bold new world] caret 16 anchor 16 selection 16, 16 [] undo true redo false
+previousWord() -> [lo bold new world] caret 12 anchor 12 selection 12, 12 [] undo true redo false
+previousWord() -> [lo bold new world] caret 8 anchor 8 selection 8, 8 [] undo true redo false
+nextWord() -> [lo bold new world] caret 12 anchor 12 selection 12, 12 [] undo true redo false
+endOfNextWord() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+selectPreviousWord() -> [lo bold new world] caret 12 anchor 17 selection 12, 17 [world] undo true redo false
+selectHome() -> [lo bold new world] caret 0 anchor 17 selection 0, 17 [lo bold new world] undo true redo false
+selectEnd() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+deselect() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+insertText(0, ">> ") -> [>> lo bold new world] caret 3 anchor 3 selection 3, 3 [] undo true redo false
+appendText("!") -> [>> lo bold new world!] caret 21 anchor 21 selection 21, 21 [] undo true redo false
+replaceText(0, 3, "") -> [lo bold new world!] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+selectRange(-5, 100) -> [lo bold new world!] caret 18 anchor 0 selection 0, 18 [lo bold new world!] undo true redo false
+positionCaret(100) -> [lo bold new world!] caret 18 anchor 18 selection 18, 18 [] undo true redo false
+deleteText(5, 2) -> IllegalArgumentException: null
+selectAll(), clear() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo(), undo() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+setText("a b") -> [a b] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo() -> [a b] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+selectNextWord() -> [a b] caret 2 anchor 0 selection 0, 2 [a ] undo false redo false
+selectEndOfNextWord() -> [a b] caret 3 anchor 0 selection 0, 3 [a b] undo false redo false
+selectBackward() -> [a b] caret 2 anchor 0 selection 0, 2 [a ] undo false redo false
+selectForward(), selectForward() -> [a b] caret 3 anchor 0 selection 0, 3 [a b] undo false redo false

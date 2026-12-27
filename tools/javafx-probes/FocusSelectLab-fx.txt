@@ -1,0 +1,6 @@
+first focus of the scene -> focused false, caret 0, selection 0, 0
+button focused -> focused false, caret 0, selection 0, 0
+requestFocus() back -> focused true, caret 0, selection 0, 11
+other field requestFocus() -> focused true, caret 0, selection 0, 12
+Tab from the button -> focused true, caret 0, selection 0, 12
+caret 2, away and back -> focused true, caret 0, selection 0, 12

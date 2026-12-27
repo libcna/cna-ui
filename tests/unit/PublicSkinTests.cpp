@@ -2415,3 +2415,127 @@ TEST_F(PublicSkins, ItemsLeaveASplitPaneOfFiveLikeJavaFX)
     frame();
     EXPECT_EQ(positions(*panes[5]), " 0.101 0.500");
 }
+
+// JavaFX 21, tools/javafx-probes/TextEditLab-fx.txt: text, caret, anchor, selection and undo of a text field through the editing
+// methods of TextInputControl, step by step. JavaFX throws IllegalArgumentException for deleteText(5, 2).
+TEST_F(PublicSkins, TextEditingStepByStepLikeJavaFX)
+{
+    using cnaui::scene::control::TextField;
+    auto f = std::make_shared<TextField>("hello brave new world");
+    show(std::make_shared<cnaui::scene::layout::VBox>(f), 400, 100);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        try
+        {
+            action();
+        }
+        catch (const std::invalid_argument&)
+        {
+            log += what + " -> IllegalArgumentException\n";
+            return;
+        }
+        log += std::format("{} -> [{}] caret {} anchor {} selection {} [{}] undo {} redo {}\n", what, f->getText(), f->getCaretPosition(), f->getAnchor(),
+                           f->getSelection().toString(), f->getSelectedText(), f->isUndoable(), f->isRedoable());
+    };
+    // The field has the focus here and so its text is selected; in the probe JavaFX's window had no focus yet.
+    s("made", [&] { f->home(); });
+    s("selectRange(6, 11)", [&] { f->selectRange(6, 11); });
+    s("selectRange(11, 6)", [&] { f->selectRange(11, 6); });
+    s("replaceSelection(\"bold\")", [&] { f->replaceSelection("bold"); });
+    s("undo()", [&] { f->undo(); });
+    s("redo()", [&] { f->redo(); });
+    s("positionCaret(3)", [&] { f->positionCaret(3); });
+    s("selectPositionCaret(8)", [&] { f->selectPositionCaret(8); });
+    s("extendSelection(1)", [&] { f->extendSelection(1); });
+    s("deleteText(0, 2)", [&] { f->deleteText(0, 2); });
+    s("deletePreviousChar()", [&] { f->deletePreviousChar(); });
+    s("deleteNextChar()", [&] { f->deleteNextChar(); });
+    s("end(), backward()", [&] { f->end(); f->backward(); });
+    s("previousWord()", [&] { f->previousWord(); });
+    s("previousWord()", [&] { f->previousWord(); });
+    s("nextWord()", [&] { f->nextWord(); });
+    s("endOfNextWord()", [&] { f->endOfNextWord(); });
+    s("selectPreviousWord()", [&] { f->selectPreviousWord(); });
+    s("selectHome()", [&] { f->selectHome(); });
+    s("selectEnd()", [&] { f->selectEnd(); });
+    s("deselect()", [&] { f->deselect(); });
+    s("insertText(0, \">> \")", [&] { f->insertText(0, ">> "); });
+    s("appendText(\"!\")", [&] { f->appendText("!"); });
+    s("replaceText(0, 3, \"\")", [&] { f->replaceText(0, 3, ""); });
+    s("selectRange(-5, 100)", [&] { f->selectRange(-5, 100); });
+    s("positionCaret(100)", [&] { f->positionCaret(100); });
+    s("deleteText(5, 2)", [&] { f->deleteText(5, 2); });
+    s("selectAll(), clear()", [&] { f->selectAll(); f->clear(); });
+    s("undo()", [&] { f->undo(); });
+    s("undo(), undo()", [&] { f->undo(); f->undo(); });
+    s("setText(\"a b\")", [&] { f->setText("a b"); });
+    s("undo()", [&] { f->undo(); });
+    s("selectNextWord()", [&] { f->home(); f->selectNextWord(); });
+    s("selectEndOfNextWord()", [&] { f->selectEndOfNextWord(); });
+    s("selectBackward()", [&] { f->selectBackward(); });
+    s("selectForward(), selectForward()", [&] { f->selectForward(); f->selectForward(); });
+    EXPECT_EQ(log, R"(made -> [hello brave new world] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+selectRange(6, 11) -> [hello brave new world] caret 11 anchor 6 selection 6, 11 [brave] undo false redo false
+selectRange(11, 6) -> [hello brave new world] caret 6 anchor 11 selection 6, 11 [brave] undo false redo false
+replaceSelection("bold") -> [hello bold new world] caret 10 anchor 10 selection 10, 10 [] undo true redo false
+undo() -> [hello brave new world] caret 11 anchor 6 selection 6, 11 [brave] undo false redo true
+redo() -> [hello bold new world] caret 10 anchor 10 selection 10, 10 [] undo true redo false
+positionCaret(3) -> [hello bold new world] caret 3 anchor 3 selection 3, 3 [] undo true redo false
+selectPositionCaret(8) -> [hello bold new world] caret 8 anchor 3 selection 3, 8 [lo bo] undo true redo false
+extendSelection(1) -> [hello bold new world] caret 1 anchor 8 selection 1, 8 [ello bo] undo true redo false
+deleteText(0, 2) -> [llo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+deletePreviousChar() -> [llo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+deleteNextChar() -> [lo bold new world] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+end(), backward() -> [lo bold new world] caret 16 anchor 16 selection 16, 16 [] undo true redo false
+previousWord() -> [lo bold new world] caret 12 anchor 12 selection 12, 12 [] undo true redo false
+previousWord() -> [lo bold new world] caret 8 anchor 8 selection 8, 8 [] undo true redo false
+nextWord() -> [lo bold new world] caret 12 anchor 12 selection 12, 12 [] undo true redo false
+endOfNextWord() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+selectPreviousWord() -> [lo bold new world] caret 12 anchor 17 selection 12, 17 [world] undo true redo false
+selectHome() -> [lo bold new world] caret 0 anchor 17 selection 0, 17 [lo bold new world] undo true redo false
+selectEnd() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+deselect() -> [lo bold new world] caret 17 anchor 17 selection 17, 17 [] undo true redo false
+insertText(0, ">> ") -> [>> lo bold new world] caret 3 anchor 3 selection 3, 3 [] undo true redo false
+appendText("!") -> [>> lo bold new world!] caret 21 anchor 21 selection 21, 21 [] undo true redo false
+replaceText(0, 3, "") -> [lo bold new world!] caret 0 anchor 0 selection 0, 0 [] undo true redo false
+selectRange(-5, 100) -> [lo bold new world!] caret 18 anchor 0 selection 0, 18 [lo bold new world!] undo true redo false
+positionCaret(100) -> [lo bold new world!] caret 18 anchor 18 selection 18, 18 [] undo true redo false
+deleteText(5, 2) -> IllegalArgumentException
+selectAll(), clear() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo(), undo() -> [] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+setText("a b") -> [a b] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+undo() -> [a b] caret 0 anchor 0 selection 0, 0 [] undo false redo false
+selectNextWord() -> [a b] caret 2 anchor 0 selection 0, 2 [a ] undo false redo false
+selectEndOfNextWord() -> [a b] caret 3 anchor 0 selection 0, 3 [a b] undo false redo false
+selectBackward() -> [a b] caret 2 anchor 0 selection 0, 2 [a ] undo false redo false
+selectForward(), selectForward() -> [a b] caret 3 anchor 0 selection 0, 3 [a b] undo false redo false
+)");
+}
+
+// JavaFX 21, tools/javafx-probes/FocusSelectLab-fx.txt: a text field that gains the focus selects all its text, with the caret at 0,
+// wherever its caret was.
+TEST_F(PublicSkins, AFieldSelectsItsTextOnFocusLikeJavaFX)
+{
+    using cnaui::scene::control::TextField;
+    auto f = std::make_shared<TextField>("hello world");
+    auto b = std::make_shared<cnaui::scene::control::Button>("b");
+    auto g = std::make_shared<TextField>("second field");
+    show(std::make_shared<cnaui::scene::layout::VBox>(f, b, g), 300, 200);
+    frame();
+    const auto state = [](const TextField& t) { return std::format("focused {}, caret {}, selection {}", t.isFocused(), t.getCaretPosition(), t.getSelection().toString()); };
+    b->requestFocus();
+    f->requestFocus();
+    frame();
+    EXPECT_EQ(state(*f), "focused true, caret 0, selection 0, 11");
+    g->positionCaret(3);
+    g->requestFocus();
+    frame();
+    EXPECT_EQ(state(*g), "focused true, caret 0, selection 0, 12");
+    g->positionCaret(2);
+    f->requestFocus();
+    g->requestFocus();
+    frame();
+    EXPECT_EQ(state(*g), "focused true, caret 0, selection 0, 12");
+}
