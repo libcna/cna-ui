@@ -994,3 +994,38 @@ both user agent sheets
   inside button  background sub agent padding 9.00,9.00 text root sheet size 20.0
 )");
 }
+
+// Nothing of CSS crosses the border of a sub scene: no inherited font, no descendant selector naming a parent outside, no
+// looked-up color defined outside, no inherit. The lines are what tools/javafx-probes/SubSceneInheritLab.java prints in JavaFX 21.
+TEST_F(Css, NothingCrossesTheBorderOfASubSceneLikeJavaFX)
+{
+    auto plain = std::make_shared<Label>("plain"), desc = std::make_shared<Label>("desc"), looked = std::make_shared<Label>("looked"), inherits = std::make_shared<Label>("inherits");
+    desc->getStyleClass().add("desc");
+    looked->getStyleClass().add("looked");
+    inherits->getStyleClass().add("inherits");
+    auto content = std::make_shared<VBox>(plain, desc, looked, inherits);
+    auto sub = std::make_shared<SubScene>(content, 200, 150);
+    sub->getStyleClass().add("sub");
+    auto beside = std::make_shared<Label>("beside");
+    beside->getStyleClass().addAll("desc", "looked", "inherits");
+    auto outer = std::make_shared<VBox>(beside, sub);
+    outer->getStyleClass().add("outer");
+    outer->setStyle("-fx-font-size: 22px; -my-color: #123456; -fx-opacity: 0.5;");
+    show(std::make_shared<VBox>(outer), 300, 300);
+    scene->getStylesheets().add("data:text/css,.outer .desc { -fx-text-fill: %230a0b0c; } .sub .desc { -fx-underline: true; } .looked { -fx-text-fill: -my-color; } .inherits { -fx-opacity: inherit; }");
+    frame();
+    std::string log;
+    for (const auto& l : {beside, plain, desc, looked, inherits})
+    {
+        const std::string fill = color(l->getTextFill());
+        // The default text color is CNAUI's own (decision 10); JavaFX's #333333 is named "default".
+        log += std::format("{:<8} size {:.1f} fill {} underline {} opacity {:.2f}\n", l->getText(), l->getFont().getSize(), fill == "#0a0b0c" || fill == "#000000" || fill == "#123456" ? fill : "default",
+                           l->isUnderline(), l->getOpacity());
+    }
+    EXPECT_EQ(log, R"(beside   size 22.0 fill #0a0b0c underline false opacity 0.50
+plain    size 13.0 fill default underline false opacity 1.00
+desc     size 13.0 fill default underline false opacity 1.00
+looked   size 13.0 fill #000000 underline false opacity 1.00
+inherits size 13.0 fill default underline false opacity 1.00
+)");
+}

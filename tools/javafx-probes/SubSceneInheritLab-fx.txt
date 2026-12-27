@@ -1,0 +1,9 @@
+Dec 27, 2026 7:38:52 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Could not resolve '-my-color' while resolving lookups for '-fx-text-fill'
+Dec 27, 2026 7:38:52 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Could not resolve '-my-color' while resolving lookups for '-fx-text-fill'
+beside   size 22.0 fill #0a0b0c underline false opacity 0.50
+plain    size 13.0 fill #333333 underline false opacity 1.00
+desc     size 13.0 fill #333333 underline false opacity 1.00
+looked   size 13.0 fill #000000 underline false opacity 1.00
+inherits size 13.0 fill #333333 underline false opacity 1.00
