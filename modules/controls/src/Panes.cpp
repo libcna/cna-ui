@@ -745,6 +745,7 @@ namespace cnaui::scene::control
                     if (detail::isRightToLeft(*more_)) // now its width is known
                         vertical() ? popup_->show(*more_, box.getMinX() - popup_->getWidth(), box.getMinY()) : popup_->show(*more_, box.getMaxX() - popup_->getWidth(), box.getMaxY());
                 }));
+                keep(bar.addEventHandler(KeyEvent::KEY_PRESSED, [this](KeyEvent& event) { arrow(event); }));
                 keep(bar.getItems().subscribe([this] { rebuild(); }));
                 registerChangeListener(bar.orientationProperty(), [this] { rebuild(); });
                 rebuild();
@@ -753,6 +754,51 @@ namespace cnaui::scene::control
             {
                 popup_->hide();
                 SkinBase::dispose();
+            }
+            /// The arrow keys inside the bar, as measured in JavaFX 21 (tools/javafx-probes/ArrowLab): right and down go to the
+            /// next item, left and up to the one before. An arrow along the bar stops at its end; one across leaves the bar there,
+            /// to the neighbour of the bar in that direction.
+            void arrow(KeyEvent& event)
+            {
+                const KeyCode code = detail::logicalKey(control(), event.getCode());
+                if (!code.isArrowKey() || event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown())
+                    return;
+                auto* scene = getSkinnable().getScene();
+                Node* owner = scene != nullptr ? scene->getFocusOwner() : nullptr;
+                const auto& items = getSkinnable().getItems();
+                const auto reachable = [](const Node& item) { return item.getScene() != nullptr && item.isVisible() && !item.isDisabled() && item.isFocusTraversable(); };
+                int at = -1;
+                for (int i = 0; i < items.size() && at < 0; ++i)
+                    for (Node* n = owner; n != nullptr; n = n->getParent())
+                        if (n == items.get(i).get())
+                        {
+                            at = i;
+                            break;
+                        }
+                if (at < 0)
+                    return;
+                const bool forward = code == KeyCode::RIGHT || code == KeyCode::DOWN || code == KeyCode::KP_RIGHT || code == KeyCode::KP_DOWN;
+                const bool alongBar = vertical() ? (code == KeyCode::UP || code == KeyCode::DOWN || code == KeyCode::KP_UP || code == KeyCode::KP_DOWN)
+                                                 : (code == KeyCode::LEFT || code == KeyCode::RIGHT || code == KeyCode::KP_LEFT || code == KeyCode::KP_RIGHT);
+                for (int i = at + (forward ? 1 : -1); i >= 0 && i < items.size(); i += forward ? 1 : -1)
+                    if (reachable(*items.get(i)))
+                    {
+                        items.get(i)->requestFocus();
+                        event.consume();
+                        return;
+                    }
+                if (alongBar)
+                    event.consume();
+                // Leaving the bar, JavaFX looks for the neighbour from the bounds of the whole bar, not from the item.
+                else if (scene != nullptr)
+                {
+                    const Direction way = code == KeyCode::UP || code == KeyCode::KP_UP       ? Direction::UP
+                                          : code == KeyCode::DOWN || code == KeyCode::KP_DOWN ? Direction::DOWN
+                                          : code == KeyCode::LEFT || code == KeyCode::KP_LEFT ? Direction::LEFT
+                                                                                              : Direction::RIGHT;
+                    if (scene->traverse(way, &getSkinnable()))
+                        event.consume();
+                }
             }
             [[nodiscard]] double computePrefWidth(double, double, double r, double, double l) const override { return l + r + (vertical() ? across() : along(all())); }
             [[nodiscard]] double computePrefHeight(double, double t, double, double b, double) const override { return t + b + (vertical() ? along(all()) : across()); }

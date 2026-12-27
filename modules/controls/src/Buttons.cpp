@@ -229,7 +229,8 @@ namespace cnaui::scene::control
 
     namespace
     {
-        /// Skin of members of a toggle group: the arrow keys move to the neighbours.
+        /// Skin of members of a toggle group, radio buttons and toggle buttons alike: the arrow keys move to the neighbours and
+        /// select them (tools/javafx-probes/ArrowLab).
         template <typename Base>
         class GroupSkin final : public Base
         {
@@ -240,7 +241,7 @@ namespace cnaui::scene::control
                 this->keep(button.addEventHandler(KeyEvent::KEY_PRESSED, [&button](KeyEvent& event) {
                     const auto group = button.getToggleGroup();
                     const KeyCode code = detail::logicalKey(button, event.getCode());
-                    if (!group || !code.isArrowKey() || dynamic_cast<RadioButton*>(&button) == nullptr)
+                    if (!group || !code.isArrowKey())
                         return;
                     const int step = code == KeyCode::UP || code == KeyCode::LEFT ? -1 : 1;
                     const auto& toggles = group->getToggles();

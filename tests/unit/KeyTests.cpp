@@ -779,3 +779,76 @@ TEST_F(Keys, TraversalLikeJavaFX)
     EXPECT_EQ("Tab: " + forward, "Tab: b, r2, tabs, inTabA, inScroll, open, inOpen, closed, combo (inside), spinner (inside), list, t1, t2, link, slider, first, b, r2, tabs, inTabA, inScroll, open");
     EXPECT_EQ("Shift+Tab: " + back, "Shift+Tab: inScroll, inTabA, tabs, r2, b, first, slider, link, t2, t1, list, spinner (inside), combo (inside), closed, inOpen, open, inScroll, inTabA, tabs, r2, b, first");
 }
+
+#include "CNAUI/scene/layout/GridPane.hpp"
+
+// Where the arrow keys take the focus, and the selection of a group of radio or toggle buttons, as
+// tools/javafx-probes/ArrowLab.java finds in JavaFX 21: in a group they move round and select; between buttons they go the way
+// of the arrow; in a tool bar they stop at its end.
+TEST_F(Keys, ArrowsLikeJavaFX)
+{
+    const auto id = []<typename T>(std::shared_ptr<T> node, const char* name) {
+        node->setId(name);
+        return node;
+    };
+    auto radios = std::make_shared<ToggleGroup>(), toggles = std::make_shared<ToggleGroup>();
+    auto radio1 = id(std::make_shared<RadioButton>("r1"), "r1"), radio2 = id(std::make_shared<RadioButton>("r2"), "r2"), radio3 = id(std::make_shared<RadioButton>("r3"), "r3");
+    for (const auto& r : {radio1, radio2, radio3})
+        r->setToggleGroup(radios);
+    radio2->setSelected(true);
+    auto toggle1 = id(std::make_shared<ToggleButton>("t1"), "t1"), toggle2 = id(std::make_shared<ToggleButton>("t2"), "t2"), toggle3 = id(std::make_shared<ToggleButton>("t3"), "t3");
+    for (const auto& t : {toggle1, toggle2, toggle3})
+        t->setToggleGroup(toggles);
+    auto grid = std::make_shared<cnaui::scene::layout::GridPane>();
+    grid->add(id(std::make_shared<Button>("g00"), "g00"), 0, 0);
+    grid->add(id(std::make_shared<Button>("g10"), "g10"), 1, 0);
+    grid->add(id(std::make_shared<Button>("g01"), "g01"), 0, 1);
+    grid->add(id(std::make_shared<Button>("g11"), "g11"), 1, 1);
+    auto bar = std::make_shared<ToolBar>(id(std::make_shared<Button>("b1"), "b1"), id(std::make_shared<Button>("b2"), "b2"));
+    auto column = std::make_shared<ToolBar>(id(std::make_shared<Button>("v1"), "v1"), id(std::make_shared<Button>("v2"), "v2"));
+    column->setOrientation(cnaui::geometry::Orientation::VERTICAL);
+    auto root = std::make_shared<VBox>(10, std::make_shared<cnaui::scene::layout::HBox>(radio1, radio2, radio3), std::make_shared<cnaui::scene::layout::HBox>(toggle1, toggle2, toggle3), grid, bar,
+                                       std::make_shared<cnaui::scene::layout::HBox>(10, column, id(std::make_shared<CheckBox>("check"), "check")));
+    show(root, 400, 400);
+    const std::vector<std::vector<std::string>> runs = {{"r2", "RIGHT", "RIGHT", "RIGHT", "LEFT", "DOWN", "UP", "UP"},
+                                                        {"t1", "RIGHT", "RIGHT", "RIGHT", "LEFT", "DOWN"},
+                                                        {"g00", "RIGHT", "DOWN", "LEFT", "UP", "UP"},
+                                                        {"b1", "RIGHT", "RIGHT", "LEFT", "DOWN"},
+                                                        {"b2", "DOWN"},
+                                                        {"b2", "UP"},
+                                                        {"b1", "UP"},
+                                                        {"b1", "LEFT"},
+                                                        {"v1", "DOWN", "DOWN", "UP", "RIGHT", "RIGHT"},
+                                                        {"v2", "LEFT"}};
+    std::string journal;
+    for (const auto& run : runs)
+    {
+        journal += run[0] + ":";
+        scene->lookup("#" + run[0])->requestFocus();
+        frame();
+        for (std::size_t i = 1; i < run.size(); ++i)
+        {
+            type(run[i] == "RIGHT" ? KeyCode::RIGHT : run[i] == "LEFT" ? KeyCode::LEFT : run[i] == "UP" ? KeyCode::UP : KeyCode::DOWN);
+            const auto owner = scene->getFocusOwner();
+            journal += " " + run[i] + " -> " + (owner ? owner->getId() : std::string("null"));
+            if (const auto* asToggle = dynamic_cast<const Toggle*>(owner); asToggle != nullptr && asToggle->getToggleGroup())
+            {
+                const auto* selected = dynamic_cast<const Node*>(asToggle->getToggleGroup()->getSelectedToggle());
+                journal += " (selected " + (selected ? selected->getId() : std::string("none")) + ")";
+            }
+            journal += ";";
+        }
+        journal += "\n";
+    }
+    EXPECT_EQ(journal, R"(r2: RIGHT -> r3 (selected r3); RIGHT -> r1 (selected r1); RIGHT -> r2 (selected r2); LEFT -> r1 (selected r1); DOWN -> r2 (selected r2); UP -> r1 (selected r1); UP -> r3 (selected r3);
+t1: RIGHT -> t2 (selected t2); RIGHT -> t3 (selected t3); RIGHT -> t1 (selected t1); LEFT -> t3 (selected t3); DOWN -> t1 (selected t1);
+g00: RIGHT -> g10; DOWN -> g11; LEFT -> g01; UP -> g00; UP -> t1 (selected t1);
+b1: RIGHT -> b2; RIGHT -> b2; LEFT -> b1; DOWN -> b2;
+b2: DOWN -> check;
+b2: UP -> b1;
+b1: UP -> g11;
+b1: LEFT -> b1;
+v1: DOWN -> v2; DOWN -> v2; UP -> v1; RIGHT -> v2; RIGHT -> check;
+v2: LEFT -> v1;
+)");
+}

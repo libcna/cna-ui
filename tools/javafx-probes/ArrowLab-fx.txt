@@ -1,0 +1,10 @@
+r2: RIGHT -> r3 (selected r3); RIGHT -> r1 (selected r1); RIGHT -> r2 (selected r2); LEFT -> r1 (selected r1); DOWN -> r2 (selected r2); UP -> r1 (selected r1); UP -> r3 (selected r3);
+t1: RIGHT -> t2 (selected t2); RIGHT -> t3 (selected t3); RIGHT -> t1 (selected t1); LEFT -> t3 (selected t3); DOWN -> t1 (selected t1);
+g00: RIGHT -> g10; DOWN -> g11; LEFT -> g01; UP -> g00; UP -> t1 (selected t1);
+b1: RIGHT -> b2; RIGHT -> b2; LEFT -> b1; DOWN -> b2;
+b2: DOWN -> check;
+b2: UP -> b1;
+b1: UP -> g11;
+b1: LEFT -> b1;
+v1: DOWN -> v2; DOWN -> v2; UP -> v1; RIGHT -> v2; RIGHT -> check;
+v2: LEFT -> v1;
