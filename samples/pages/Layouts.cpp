@@ -114,8 +114,9 @@ CNAUI_SAMPLE("javafx.scene.layout", "BorderPane",
 
 CNAUI_SAMPLE("javafx.scene.layout", "GridPane",
              "A GridPane places its children in rows and columns, some over several cells; column and row constraints give sizes, percentages, "
-             "growth and alignment, and gridLinesVisible shows the cells.",
-             [](samples::Context&) -> NodePtr {
+             "growth and alignment, and gridLinesVisible shows the cells. Constraints are Observable (ConstraintsBase): the grid hears a "
+             "change and lays itself out again; CONSTRAIN_TO_PREF keeps the label column at its preferred width.",
+             [](samples::Context& context) -> NodePtr {
                  auto grid = std::make_shared<GridPane>();
                  grid->setHgap(6);
                  grid->setVgap(6);
@@ -130,6 +131,8 @@ CNAUI_SAMPLE("javafx.scene.layout", "GridPane",
                  grid->add(tall, 2, 0, 1, 3);
                  auto labels = std::make_shared<ColumnConstraints>();
                  labels->setHalignment(geometry::HPos::RIGHT);
+                 labels->setMinWidth(ConstraintsBase::CONSTRAIN_TO_PREF);
+                 labels->setMaxWidth(ConstraintsBase::CONSTRAIN_TO_PREF);
                  auto fields = std::make_shared<ColumnConstraints>();
                  fields->setHgrow(Priority::ALWAYS);
                  grid->getColumnConstraints().addAll(labels, fields);
@@ -148,7 +151,15 @@ CNAUI_SAMPLE("javafx.scene.layout", "GridPane",
                  }
                  percent->setPrefWidth(420);
                  percent->setMaxWidth(420);
-                 return std::make_shared<VBox>(14, group("spans, constraints, grid lines", {grid}), group("percentWidth", {percent}));
+                 auto root = std::make_shared<VBox>(14, group("spans, constraints, grid lines", {grid}), group("percentWidth", {percent}));
+                 // The subscription lives as long as the page; a change of the constraints invalidates them, as in JavaFX.
+                 samples::keep(*root, std::make_shared<util::ScopedSubscription>(labels->subscribe([&context, raw = labels.get()] {
+                     context.log(std::string("the label column changed: halignment ") + (raw->getHalignment() == geometry::HPos::RIGHT ? "RIGHT" : "LEFT"));
+                 })));
+                 root->getChildren().add(button("labels left or right", [raw = labels.get()] {
+                     raw->setHalignment(raw->getHalignment() == geometry::HPos::RIGHT ? geometry::HPos::LEFT : geometry::HPos::RIGHT);
+                 }));
+                 return root;
              })
 
 CNAUI_SAMPLE("javafx.scene.layout", "FlowPane",

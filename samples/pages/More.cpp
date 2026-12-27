@@ -17,7 +17,9 @@
 #include <CNAUI/scene/control/Slider.hpp>
 #include <CNAUI/scene/control/TextField.hpp>
 #include <CNAUI/scene/control/ToggleButton.hpp>
+#include <CNAUI/detail/EnumNames.hpp>
 #include <CNAUI/scene/media/AudioClip.hpp>
+#include <CNAUI/scene/media/MediaException.hpp>
 #include <CNAUI/scene/media/MediaPlayer.hpp>
 #include <CNAUI/scene/paint/Color.hpp>
 #include <CNAUI/scene/paint/PhongMaterial.hpp>
@@ -126,7 +128,8 @@ namespace
 
 CNAUI_SAMPLE("javafx.scene.media", "MediaPlayer",
              "Sound: an AudioClip played at once, with its volume, balance and rate; a MediaPlayer that plays music again and again, pauses and "
-             "stops, tells its time, and gives the spectrum of what it plays to an AudioSpectrumListener.",
+             "stops, tells its time, and gives the spectrum of what it plays to an AudioSpectrumListener. A file that cannot be read ends in "
+             "a MediaException that says what went wrong.",
              [](samples::Context& context) -> NodePtr {
                  struct State
                  {
@@ -169,6 +172,16 @@ CNAUI_SAMPLE("javafx.scene.media", "MediaPlayer",
                                             group("MediaPlayer", {row({button("play", [state] { state->music->play(); }), button("pause", [state] { state->music->pause(); }),
                                                                        button("stop", [state] { state->music->stop(); }), time}),
                                                                   bars}));
+                 root->getChildren().add(button("open a file that is not there", [&context] {
+                     try
+                     {
+                         (void)std::make_shared<media::AudioClip>((std::filesystem::temp_directory_path() / "cnaui-samples-no-such-sound.wav").string());
+                     }
+                     catch (const media::MediaException& error)
+                     {
+                         context.log(std::format("MediaException {}: {}", cnaui::detail::enumeratorNameOf(error.getType()), error.what()));
+                     }
+                 }));
                  return root;
              })
 

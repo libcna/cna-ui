@@ -15,6 +15,9 @@
 #include <CNAUI/scene/shape/Circle.hpp>
 #include <CNAUI/scene/shape/Rectangle.hpp>
 
+#include <algorithm>
+#include <CNAUI/detail/EnumNames.hpp>
+#include <CNAUI/geometry/Enums.hpp>
 #include "Parts.hpp"
 #include "Sample.hpp"
 
@@ -62,4 +65,28 @@ CNAUI_SAMPLE("javafx.geometry", "NodeOrientation",
                                              c.contains(e.getX(), e.getY()), s.contains(e.getX(), e.getY()), c.intersects(s), c.toString()));
                  });
                  return std::make_shared<layout::VBox>(10, row({std::make_shared<Label>("nodeOrientation of the box"), choice}), mirrored, group("Bounds", {frame}));
+             })
+
+CNAUI_SAMPLE("javafx.geometry", "HorizontalDirection",
+             "HorizontalDirection (LEFT, RIGHT) and VerticalDirection (UP, DOWN) name a way to go: each button moves the dot one step that "
+             "way, inside the frame.",
+             [](samples::Context& context) -> NodePtr {
+                 auto dot = std::make_shared<shape::Circle>(110, 50, 8, Color::web("#e8590c"));
+                 auto frame = std::make_shared<layout::Pane>(dot);
+                 frame->setPrefSize(220, 100);
+                 frame->setMaxSize(220, 100);
+                 frame->setStyle("-fx-background-color: white; -fx-border-color: #ced4da;");
+                 const auto across = [dot, &context](geometry::HorizontalDirection way) {
+                     dot->setCenterX(std::clamp(dot->getCenterX() + (way == geometry::HorizontalDirection::LEFT ? -20 : 20), 10.0, 210.0));
+                     context.log(std::format("{}: x {:.0f}", cnaui::detail::enumeratorNameOf(way), dot->getCenterX()));
+                 };
+                 const auto down = [dot, &context](geometry::VerticalDirection way) {
+                     dot->setCenterY(std::clamp(dot->getCenterY() + (way == geometry::VerticalDirection::UP ? -20 : 20), 10.0, 90.0));
+                     context.log(std::format("{}: y {:.0f}", cnaui::detail::enumeratorNameOf(way), dot->getCenterY()));
+                 };
+                 return std::make_shared<layout::VBox>(10, frame,
+                                                       row({button("LEFT", [across] { across(geometry::HorizontalDirection::LEFT); }),
+                                                            button("RIGHT", [across] { across(geometry::HorizontalDirection::RIGHT); }),
+                                                            button("UP", [down] { down(geometry::VerticalDirection::UP); }),
+                                                            button("DOWN", [down] { down(geometry::VerticalDirection::DOWN); })}));
              })
