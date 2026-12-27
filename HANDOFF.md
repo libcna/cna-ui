@@ -1,7 +1,8 @@
 # Handoff: continuing the work on CNAUI
 
 Written on 2026-12-23 for a session that continues this work on another machine, without the notes and the build
-trees of the machine it was done on. Everything such a session needs is in this repository; what is not, is named in
+trees of the machine it was done on; brought up to date on 2026-12-27 at the end of the hosted session that worked in
+`claude/cnaui-2d-parity`. Everything such a session needs is in this repository; what is not, is named in
 the last section. When the state changes, change this file in the same commit.
 
 ## 1. The task
@@ -24,13 +25,14 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
 
 ## 2. State
 
-- Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 went on in
-  `claude/cnaui-2d-parity`. `git log --oneline | head -30` tells what the last steps were, each commit message says what
-  was measured and adopted.
-- `ctest`: 763 tests, all pass since the text bounds test (8b69f5e) was finished (the unit tests in `cnaui_unit_tests`, the
-  rest draw with CNA's software renderer or run whole programs, `SamplesShowEveryPage` among them; two more are disabled on
-  purpose, they print tables for comparing by hand); `ctest --preset asan` (ASan and UBSan) 707 tests, no sanitizer report,
-  after the fixes of the review (3dd81c1, c21fdc8, 510de1c).
+- Branch `develop` up to the commit that added this file; the hosted session of 2026-12-23 to 2026-12-27 went on in
+  `claude/cnaui-2d-parity` (pushed; the owner merges). `git log --oneline | head -30` tells what the last steps were,
+  each commit message says what was measured and adopted.
+- `ctest` (build `build/`): 771 tests, all pass, no compiler warnings (the unit tests in `cnaui_unit_tests`, the rest draw
+  with CNA's software renderer or run whole programs, `SamplesShowEveryPage` among them; two more are disabled on purpose,
+  they print tables for comparing by hand). `ctest --preset asan` (ASan and UBSan, `build-asan/`) last ran after the fixes
+  of the owner's code review (3dd81c1, c21fdc8, 510de1c): 707 tests, no sanitizer report; it was not run again after the
+  later steps listed in "Last steps" below.
 - `samples/` (README there): CNAUI's own samples, one program with a page for each JavaFX class, made to show the API
   that CNAUI has in all its cases. 125 pages; `tools/samples_coverage.py` writes `samples/COVERAGE.md` (all 594
   classes, 3007 of 7115 members used by name). Writing and clicking through them found faults that were measured in
@@ -41,8 +43,10 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
   29 %, javafx.scene 31 %).
 - The style sheet properties that JavaFX 21 keeps private in skins are read (Pagination, ColorPicker, ProgressIndicator,
   ProgressBar, TabPane), held as private members of their controls.
-- API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 416 classes
-  implemented, 178 partially, 15 unsupported (Preloader and media), 189 left out on purpose; 7115 of 7644 members.
+- API inventory (`docs/api-compatibility/javafx-compatibility.md`, written by `tools/api_compat.py`): 419 classes
+  implemented, 177 partially, 15 unsupported (Preloader and media), 189 left out on purpose; 7118 of 7644 members. Every
+  "partially" entry now carries a reason (a C++ difference such as `copyFor` or boxed types); no member is missing by
+  name without one.
 - Ensemble8 in `cna-ui-samples` is ported but for what CNAUI has not (media, Swing, WebView and HTMLEditor) and the two audio
   charts; each sample was compared with JavaFX 21 by pictures, and what they showed was fixed here.
 - The web: the examples build as pages with CNA's `WEBGL2` renderer (decision 20, `docs/development/building.md`) and were
@@ -55,6 +59,27 @@ Read `CONTRIBUTING.md` (binding), `AGENTS.md`, `docs/architecture/overview.md` a
   25 are done; what they found was fixed here step by step (slider ticks and axes, chart and pie layout, the UI thread,
   window sizes, stroked bounds, empty image views).
 - What differs on purpose or is not done is in `docs/api-compatibility/differences.md`. Keep it true.
+- An untracked file `glyphs.ppm` lies in the root of the checkout of the hosted session. It is not CNAUI's: it was never
+  committed or deleted, and the owner has not yet said what to do with it (keep, delete or ignore). Leave it alone.
+
+### Last steps (hosted session, 2026-12-26 and 27)
+
+Each was measured in JavaFX 21 with a probe in `tools/javafx-probes` (the `-fx.txt` next to it is its log) and pinned by a
+test that embeds the log; differences that stay are in `differences.md`.
+
+| Commit | What |
+|---|---|
+| 3dd81c1, c21fdc8, 510de1c | The owner's code review: no exception out of `Binding::freeze()` in destructors, a property reads again after its binding threw, integer bindings wrap as Java's (no UB), FXML keeps 64-bit integers exact and an expression binding lives with its target, `launch()` without arguments, the doc of `init()` |
+| 8b69f5e | Text bounds of `Text` (`TextLayoutLab`); `LOGICAL_VERTICAL_CENTER` is laid out as `LOGICAL` (JavaFX's whole-pixel metrics there are not reproduced) |
+| e522a39 .. 71a22ce, 26a10d4 | Samples for the last classes: all 594 are shown |
+| 3aded9b | CSS cascade (`CascadeLab`): specificity, order, origins, `!important`, `inherit`, lookups, parent sheets: same |
+| e30648a | Pseudo-classes of controls (`PseudoClassLab`): `:fitToWidth/Height`, no orientation on split pane dividers, the cell of the focus model is `:focused` always |
+| 0e45982 | Tab traversal (`TraversalLab`): same |
+| c5da92f | Arrow keys (`ArrowLab`): toggle buttons of a group move and select like radio buttons; tool bars have JavaFX's own arrow rules |
+| 2ccf9ed | Keyboard in a menu bar (`MenuKeysLab`, 77 keys): F10 lights titles, lit title while open, Alt opens without a mark, disabled items are marked, Home/End do nothing |
+| 5878625 | `SubScene.userAgentStylesheet` (`SubSceneStyleLab`); styles inside a sub scene now follow changes made inside it |
+| a908199 | Nothing of CSS crosses the border of a sub scene (`SubSceneInheritLab`): same |
+| a77e915 | Events and Tab at a sub scene (`SubSceneEventLab`): filters and coordinates were the same; a sub scene is now a traversal cycle of its own, as in JavaFX |
 
 ## 3. Setting up a new machine
 
@@ -234,6 +259,16 @@ They are in `docs/api-compatibility/differences.md` and in the tests. The ones t
 
 ## 7. Open in 2D
 
+Areas already compared with JavaFX by a probe and a test, so that a new session does not measure them again: sizes of
+all controls, getters, setters and styled values (generated tests), text editing and its keys, sliders and scroll bars,
+tab, menu, list, tree and table behaviour, sorting, focus and disabled states, bindings and collections, animations and
+their states, charts and axes, CSS (cascade, pseudo-classes, lookups, URLs, gradients), Tab, arrows and the menu bar
+keyboard, mnemonics, text bounds, sub scenes (styles, events, traversal), 3D. `ls tools/javafx-probes/*Lab.java` lists
+the probes. Not yet compared, as candidates for the next steps: keyboard of `ContextMenu` shown by a node (assumed the same
+as a menu of a bar), arrow keys inside a sub scene (assumed to stay in it, not measured), drag and drop between nodes and
+from outside, windows (owner, modality, positions, events), `Dialog` and `Alert` layouts, `HTMLEditor`-free text such as
+`TextFlow` with mixed fonts, the members of charts, media and animation that the samples do not use yet.
+
 Sizes, each named with its numbers in `tests/unit/PublicSkinTests.cpp` (`different`) and `FilledSizeTests.cpp`
 (`known`); ours first, JavaFX second, font DejaVu Sans 13:
 
@@ -258,6 +293,8 @@ Behaviour and structure:
 - Left as they are on purpose (in `differences.md`): where the focused row of a tree goes when items change later, a
   cell edited with a combo box, `BLOCK_DECREMENT` of a scroll bar.
 - Not there at all: `MediaView` and video, `Preloader`, printing, `WebView`. 3D is there (decisions 18 and 19).
+- Inconsistent JavaFX states that are recorded but not copied: the cell marked by a focus model makes its control
+  `:focus-within` in JavaFX; F10 and Down marked the first item of a menu only the first time.
 - `AudioSpectrumListener` of `MediaPlayer` is there, made from CNA's last 256 samples (`SpectrumLab`); Ensemble8's audio
   charts could use it, but they stream an MP4 from the network, which CNA does not play.
 
