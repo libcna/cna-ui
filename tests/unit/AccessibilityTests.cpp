@@ -392,3 +392,43 @@ TEST_F(Accessibility, TheSkinIsAskedFirst)
     button->executeAccessibleAction(Action::FIRE); // reaches the skin, and the control still acts
     EXPECT_EQ(fired, 1);
 }
+
+// JavaFX 21, tools/javafx-probes/ToggleStateLab-fx.txt: TOGGLE_STATE, SELECTED and INDETERMINATE of a check box, a toggle button and a
+// radio button in each state. None of them answers TOGGLE_STATE; only a check box answers INDETERMINATE.
+TEST_F(Accessibility, ToggleStatesLikeJavaFX)
+{
+    using cnaui::scene::AccessibleAttribute;
+    auto c = std::make_shared<CheckBox>("c");
+    auto t = std::make_shared<cnaui::scene::control::ToggleButton>("t");
+    auto r = std::make_shared<RadioButton>("r");
+    show(std::make_shared<VBox>(c, t, r));
+    const auto text = [](const std::any& answer) -> std::string {
+        if (const auto* b = std::any_cast<bool>(&answer))
+            return *b ? "true" : "false";
+        return answer.has_value() ? "?" : "null";
+    };
+    std::string log;
+    const auto ask = [&](const std::string& what, cnaui::scene::Node& n) {
+        log += what + " -> TOGGLE_STATE " + text(n.queryAccessibleAttribute(AccessibleAttribute::TOGGLE_STATE)) + ", SELECTED " + text(n.queryAccessibleAttribute(AccessibleAttribute::SELECTED)) +
+               ", INDETERMINATE " + text(n.queryAccessibleAttribute(AccessibleAttribute::INDETERMINATE)) + "\n";
+    };
+    ask("check box unchecked", *c);
+    c->setSelected(true);
+    ask("check box checked", *c);
+    c->setIndeterminate(true);
+    ask("check box indeterminate", *c);
+    ask("toggle button unselected", *t);
+    t->setSelected(true);
+    ask("toggle button selected", *t);
+    ask("radio button unselected", *r);
+    r->setSelected(true);
+    ask("radio button selected", *r);
+    EXPECT_EQ(log, R"(check box unchecked -> TOGGLE_STATE null, SELECTED false, INDETERMINATE false
+check box checked -> TOGGLE_STATE null, SELECTED true, INDETERMINATE false
+check box indeterminate -> TOGGLE_STATE null, SELECTED true, INDETERMINATE true
+toggle button unselected -> TOGGLE_STATE null, SELECTED false, INDETERMINATE null
+toggle button selected -> TOGGLE_STATE null, SELECTED true, INDETERMINATE null
+radio button unselected -> TOGGLE_STATE null, SELECTED false, INDETERMINATE null
+radio button selected -> TOGGLE_STATE null, SELECTED true, INDETERMINATE null
+)");
+}

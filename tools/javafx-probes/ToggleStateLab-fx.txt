@@ -1,0 +1,7 @@
+check box unchecked -> TOGGLE_STATE null, SELECTED false, INDETERMINATE false
+check box checked -> TOGGLE_STATE null, SELECTED true, INDETERMINATE false
+check box indeterminate -> TOGGLE_STATE null, SELECTED true, INDETERMINATE true
+toggle button unselected -> TOGGLE_STATE null, SELECTED false, INDETERMINATE null
+toggle button selected -> TOGGLE_STATE null, SELECTED true, INDETERMINATE null
+radio button unselected -> TOGGLE_STATE null, SELECTED false, INDETERMINATE null
+radio button selected -> TOGGLE_STATE null, SELECTED true, INDETERMINATE null
