@@ -423,6 +423,9 @@ namespace cnaui::scene::control
                 auto arrow = part("arrow");
                 arrow->setMaxSize(layout::Region::USE_PREF_SIZE, layout::Region::USE_PREF_SIZE);
                 arrow_->getChildren().add(arrow);
+                // The ids of JavaFX 21's parts, which style sheets may name (tools/javafx-probes/SkinTreeLab).
+                arrow_->setId("arrowRegion");
+                arrow->setId("arrow");
                 title_->textProperty().bind(pane.textProperty());
                 title_->graphicProperty().bind(pane.graphicProperty());
                 title_->fontProperty().bind(pane.fontProperty());

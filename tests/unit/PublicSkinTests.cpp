@@ -2053,3 +2053,37 @@ TEST_F(PublicSkins, TheContentOfATitledPaneLikeJavaFX)
     EXPECT_EQ(tall->getLayoutX(), 108);
     EXPECT_EQ(tall->getLayoutY(), 55);
 }
+
+// JavaFX 21, tools/javafx-probes/SkinTreeLab-fx.txt: the parts of some skins as CSS selectors reach them.
+TEST_F(PublicSkins, PartsThatSelectorsReachLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto titled = std::make_shared<TitledPane>("Title", std::make_shared<Label>("content"));
+    auto menu = std::make_shared<MenuButton>("Menu");
+    menu->getItems().add(std::make_shared<MenuItem>("one"));
+    auto progress = std::make_shared<ProgressIndicator>(0.4);
+    auto spinner = std::make_shared<ProgressIndicator>(-1);
+    auto spin = std::make_shared<Spinner<int>>(0, 9, 3);
+    auto root = std::make_shared<cnaui::scene::layout::VBox>(titled, menu, progress, spinner, spin);
+    show(root, 300, 600);
+    frame();
+    for (const char* selector : {
+             ".titled-pane > .title > .arrow-button > .arrow",
+             ".titled-pane > .title > .text",
+             ".titled-pane > .content > .label > .text",
+             ".menu-button > .label > .text",
+             ".menu-button > .arrow-button > .arrow",
+             ".progress-indicator > .determinate-indicator > .indicator",
+             ".progress-indicator > .determinate-indicator > .progress",
+             ".progress-indicator > .determinate-indicator > .text.percentage",
+             ".progress-indicator > .determinate-indicator > .tick",
+             ".progress-indicator > .spinner .segment.segment0",
+             ".progress-indicator > .spinner .segment.segment11",
+             ".spinner > .increment-arrow-button > .increment-arrow",
+             ".spinner > .decrement-arrow-button > .decrement-arrow",
+             ".spinner > .text-input.text-field",
+         })
+        EXPECT_NE(root->lookup(selector), nullptr) << selector;
+    EXPECT_EQ(titled->lookup(".arrow-button")->getId(), "arrowRegion");
+    EXPECT_EQ(titled->lookup(".arrow")->getId(), "arrow");
+}
