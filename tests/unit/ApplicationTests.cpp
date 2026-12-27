@@ -287,3 +287,23 @@ TEST(ApplicationTest, InitRunsOnTheLauncherLikeJavaFX)
     run<InitApp>();
     EXPECT_EQ(journal, "constructor on the UI thread, init elsewhere, made in init, no stage, init ends, start on the UI thread");
 }
+
+// Review: launch() without arguments (argc 0, argv null) gives the application no parameters, without arithmetic on a null pointer.
+TEST(ApplicationTest, LaunchWithoutArguments)
+{
+    struct Bare : Application
+    {
+        void start(Stage& stage) override
+        {
+            EXPECT_TRUE(getParameters().getRaw().empty());
+            EXPECT_TRUE(getParameters().getUnnamed().empty());
+            stage.setScene(std::make_shared<cnaui::scene::Scene>(std::make_shared<cnaui::scene::layout::Pane>(), 10, 10));
+            stage.show();
+            journal += "started ";
+        }
+    };
+    journal.clear();
+    framesToRun = 3;
+    EXPECT_EQ(Application::launch<Bare>(), 0);
+    EXPECT_EQ(journal, "started ");
+}

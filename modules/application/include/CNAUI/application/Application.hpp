@@ -19,8 +19,9 @@ namespace cnaui::application
     ///
     ///     int main(int argc, char** argv) { return Application::launch<MyApplication>(argc, argv); }
     ///
-    /// The object is created, init(), start() and stop() run on the UI thread, which is the thread
-    /// that called launch(). (JavaFX runs init() on a thread of its own.)
+    /// The object is created on the UI thread, which is the thread that called launch(); start() and stop() run there too.
+    /// init() runs before start() on a thread of its own, the launcher, as in JavaFX: it may make nodes but no stage
+    /// (without threads, as on a page built without them, it runs on the UI thread).
     class Application
     {
     public:

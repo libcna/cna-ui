@@ -99,7 +99,12 @@ namespace cnaui::application
             return 1;
         };
         const auto application = create();
-        application->parameters_ = Parameters(std::vector<std::string>(argv + (argc > 0 ? 1 : 0), argv + argc));
+        // The arguments after the program's name; none when launch() was called without any (argc 0, argv null).
+        std::vector<std::string> arguments;
+        if (argv != nullptr)
+            for (int i = 1; i < argc; ++i)
+                arguments.emplace_back(argv[i] != nullptr ? argv[i] : "");
+        application->parameters_ = Parameters(std::move(arguments));
         // As in JavaFX 21 (tools/javafx-probes/InitThreadLab): init() runs on a thread of its own, the launcher, which may
         // make nodes but no stage; the UI thread goes on with what is posted to it, and start() waits for init() to end.
         // Without threads, on a page built without them, init() runs on the UI thread.
