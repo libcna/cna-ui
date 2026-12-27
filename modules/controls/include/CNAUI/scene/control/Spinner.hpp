@@ -67,10 +67,11 @@ namespace cnaui::scene::control
         }
         void executeAccessibleAction(AccessibleAction action, const std::vector<std::any>& parameters = {}) override
         {
-            if (action == AccessibleAction::INCREMENT)
-                increment();
-            else if (action == AccessibleAction::DECREMENT)
-                decrement();
+            if (action == AccessibleAction::INCREMENT || action == AccessibleAction::DECREMENT)
+            {
+                if (getValueFactory()) // a user's step without values does nothing, rather than throw out of the event
+                    action == AccessibleAction::INCREMENT ? increment() : decrement();
+            }
             else
                 Control::executeAccessibleAction(action, parameters);
         }
@@ -78,17 +79,21 @@ namespace cnaui::scene::control
         [[nodiscard]] beans::property::Property<std::string>& promptTextProperty() { return editor_->promptTextProperty(); }
         [[nodiscard]] const std::string& getPromptText() const { return editor_->getPromptText(); }
         void setPromptText(const std::string& text) { editor_->setPromptText(text); }
+        /// Throws std::logic_error (JavaFX's IllegalStateException) without a value factory, as in JavaFX 21
+        /// (tools/javafx-probes/SpinnerEditLab).
         void increment(int steps = 1)
         {
+            if (!getValueFactory())
+                throw std::logic_error("Can't increment Spinner with a null SpinnerValueFactory");
             commitQuietly();
-            if (getValueFactory())
-                getValueFactory()->increment(steps);
+            getValueFactory()->increment(steps);
         }
         void decrement(int steps = 1)
         {
+            if (!getValueFactory())
+                throw std::logic_error("Can't decrement Spinner with a null SpinnerValueFactory");
             commitQuietly();
-            if (getValueFactory())
-                getValueFactory()->decrement(steps);
+            getValueFactory()->decrement(steps);
         }
         /// Takes the text of the editor over as the value; throws std::invalid_argument if the converter cannot read it.
         void commitValue()
@@ -122,18 +127,20 @@ namespace cnaui::scene::control
         void watchFactory()
         {
             watch_ = {};
-            if (const auto& factory = getValueFactory())
-                watch_ = factory->valueProperty().subscribe([this, raw = factory.get()] {
-                    showValue(); // the editor first, as in JavaFX
-                    value_.store(raw->getValue());
-                });
-            value_.store(getValueFactory() ? getValueFactory()->getValue() : T());
+            const auto& factory = getValueFactory();
+            if (!factory) // the value and the text stay, as in JavaFX 21 (SpinnerEditLab)
+                return;
+            watch_ = factory->valueProperty().subscribe([this, raw = factory.get()] {
+                showValue(); // the editor first, as in JavaFX
+                value_.store(raw->getValue());
+            });
+            value_.store(factory->getValue());
             showValue();
         }
         void showValue()
         {
-            const auto& factory = getValueFactory();
-            editor_->setText(factory && factory->getConverter() ? factory->getConverter()->toString(factory->getValue()) : std::string());
+            if (const auto& factory = getValueFactory())
+                editor_->setText(factory->getConverter() ? factory->getConverter()->toString(factory->getValue()) : std::string());
         }
         std::shared_ptr<TextField> editor_ = std::make_shared<TextField>();
         css::StoredProperty<std::shared_ptr<TextField>> editorProperty_{this, "editor", editor_};
@@ -155,9 +162,10 @@ namespace cnaui::scene::control
                 this->getChildren().setAll(spinner.getEditor(), up_, down_);
                 this->keep(spinner.addEventFilter(input::KeyEvent::KEY_PRESSED, [&spinner](input::KeyEvent& event) {
                     using input::KeyCode;
-                    if (event.getCode() == KeyCode::UP)
+                    // Without a value factory JavaFX reports the exception of the step and goes on; CNAUI does not step.
+                    if (event.getCode() == KeyCode::UP && spinner.getValueFactory())
                         spinner.increment();
-                    else if (event.getCode() == KeyCode::DOWN)
+                    else if (event.getCode() == KeyCode::DOWN && spinner.getValueFactory())
                         spinner.decrement();
                     else if (event.getCode() == KeyCode::ENTER && spinner.isEditable())
                         spinner.commitQuietly();
@@ -250,7 +258,11 @@ namespace cnaui::scene::control
                 button->addEventHandler(input::MouseEvent::MOUSE_RELEASED, [this](input::MouseEvent&) { timer_ = {}; });
                 return button;
             }
-            void move(int step) { step > 0 ? getSkinnable().increment() : getSkinnable().decrement(); }
+            void move(int step)
+            {
+                if (getSkinnable().getValueFactory())
+                    step > 0 ? getSkinnable().increment() : getSkinnable().decrement();
+            }
             void repeat(int step, util::Duration delay)
             {
                 timer_ = detail::UiThread::instance().schedule(std::chrono::milliseconds(static_cast<long long>(delay.toMillis())), [this, step] {

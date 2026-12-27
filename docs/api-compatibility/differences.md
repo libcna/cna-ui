@@ -617,6 +617,13 @@ page describes what is different although the name is the same.
   JavaFX often leaves the focus at its number while rows come and go above it, and keeps the selected number for an item that
   has gone when a branch above it goes (selected index 5, item null). Clearing the children of an item whose child is selected
   selects that item in CNAUI and the root in JavaFX.
+- **Spinners that wrap around** go round the values cyclically: from 2 in 0..10, `decrement(25)` gives 10. JavaFX 21 does not
+  (`tools/javafx-probes/SpinnerWrapLab`): steps past the end can land on the same value twice or stay at the first value (3..7
+  gives 3 again and again, `increment(19)` and `increment(20)` from 0 in 0..10 both give 0, a double factory stays at 0.0 after
+  passing the end). Otherwise a spinner edits, commits, cancels and steps as in JavaFX (`SpinnerEditLab`); an `int` spinner has
+  no null value, so an empty editor commits 0 where JavaFX commits null. Without a value factory `increment()` and
+  `decrement()` throw `std::logic_error` (JavaFX's `IllegalStateException`); the arrows and keys then do nothing, where JavaFX
+  reports the exception and goes on.
 - **Split panes.** Dividers are placed as JavaFX 21 places them (`tools/javafx-probes/SplitTabLab`, `SplitRemoveLab2`): a divider
   moved before the one after it stays where it was, dividers that overlap push the later ones on, and when an item goes the last
   divider goes and the one at the item's place starts again at the middle. One case differs: removing the first item of five with

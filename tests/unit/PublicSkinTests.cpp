@@ -3063,3 +3063,80 @@ select b, add x at 0 -> selected 5 b, focused 5 b
 select b1, add x to a -> selected 6 b1, focused 6 b1
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/SpinnerEditLab-fx.txt: the value and editor text of a spinner through steps, wrapping, commits of
+// good and bad text, cancels and other value factories. NumberFormatException is std::invalid_argument here, IllegalStateException
+// std::logic_error; JavaFX's null value is shown as null.
+TEST_F(PublicSkins, SpinnerEditingStepByStepLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    auto s = std::make_shared<Spinner<int>>(0, 10, 5);
+    show(std::make_shared<cnaui::scene::layout::VBox>(s), 300, 100);
+    frame();
+    std::string log;
+    const auto value = [&] { return std::to_string(s->getValue()); };
+    const auto st = [&](const std::string& what, const std::function<void()>& action) {
+        std::string thrown;
+        try
+        {
+            action();
+            frame();
+        }
+        catch (const std::invalid_argument&)
+        {
+            thrown = "NumberFormatException; ";
+        }
+        catch (const std::logic_error& e)
+        {
+            thrown = std::string("IllegalStateException: ") + e.what() + "; ";
+        }
+        log += what + " -> " + thrown + "value " + value() + " editor [" + s->getEditor()->getText() + "]\n";
+    };
+    using Factory = SpinnerValueFactory<int>::IntegerSpinnerValueFactory;
+    st("made", [] {});
+    st("increment(3)", [&] { s->increment(3); });
+    st("increment(5), past max", [&] { s->increment(5); });
+    st("decrement(20)", [&] { s->decrement(20); });
+    st("wrapAround, decrement()", [&] { s->getValueFactory()->setWrapAround(true); s->decrement(); });
+    st("increment()", [&] { s->increment(); });
+    st("increment(13)", [&] { s->increment(13); });
+    st("decrement(25)", [&] { s->decrement(25); });
+    st("editor text 7, not editable, commitValue()", [&] { s->getEditor()->setText("7"); s->commitValue(); });
+    st("setEditable(true), editor 8, commitValue()", [&] { s->setEditable(true); s->getEditor()->setText("8"); s->commitValue(); });
+    st("editor 42, commitValue()", [&] { s->getEditor()->setText("42"); s->commitValue(); });
+    st("editor -3, commitValue()", [&] { s->getEditor()->setText("-3"); s->commitValue(); });
+    st("editor abc, commitValue()", [&] { s->getEditor()->setText("abc"); s->commitValue(); });
+    st("editor 6, cancelEdit()", [&] { s->getEditor()->setText("6"); s->cancelEdit(); });
+    st("editor empty, commitValue()", [&] { s->getEditor()->setText(""); s->commitValue(); });
+    st("getValueFactory().setValue(4)", [&] { s->getValueFactory()->setValue(4); });
+    st("setValueFactory(1..3, 2)", [&] { s->setValueFactory(std::make_shared<Factory>(1, 3, 2)); });
+    st("setMax(1) on the factory", [&] { std::dynamic_pointer_cast<Factory>(s->getValueFactory())->setMax(1); });
+    st("setMin(5) on the factory", [&] { std::dynamic_pointer_cast<Factory>(s->getValueFactory())->setMin(5); });
+    st("setValueFactory(null)", [&] { s->setValueFactory(nullptr); });
+    st("increment() without a factory", [&] { s->increment(); });
+    // As in JavaFX but for two lines (differences.md); JavaFX's:
+    //   decrement(25) -> value 8 editor [8]                (its wrapping is not cyclic: SpinnerWrapLab)
+    //   editor empty, commitValue() -> value null editor []  (an int has no null; the converter reads "" as 0)
+    EXPECT_EQ(log, R"(made -> value 5 editor [5]
+increment(3) -> value 8 editor [8]
+increment(5), past max -> value 10 editor [10]
+decrement(20) -> value 0 editor [0]
+wrapAround, decrement() -> value 10 editor [10]
+increment() -> value 0 editor [0]
+increment(13) -> value 2 editor [2]
+decrement(25) -> value 10 editor [10]
+editor text 7, not editable, commitValue() -> value 10 editor [7]
+setEditable(true), editor 8, commitValue() -> value 8 editor [8]
+editor 42, commitValue() -> value 10 editor [10]
+editor -3, commitValue() -> value 0 editor [0]
+editor abc, commitValue() -> NumberFormatException; value 0 editor [abc]
+editor 6, cancelEdit() -> value 0 editor [0]
+editor empty, commitValue() -> value 0 editor [0]
+getValueFactory().setValue(4) -> value 4 editor [4]
+setValueFactory(1..3, 2) -> value 2 editor [2]
+setMax(1) on the factory -> value 1 editor [1]
+setMin(5) on the factory -> value 1 editor [1]
+setValueFactory(null) -> value 1 editor [1]
+increment() without a factory -> IllegalStateException: Can't increment Spinner with a null SpinnerValueFactory; value 1 editor [1]
+)");
+}
