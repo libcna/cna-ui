@@ -611,6 +611,10 @@ page describes what is different although the name is the same.
   the value among the new items drops the value but may keep the index, and `setAll` without it can leave the index past the end.
   In CNAUI the selection and the value stay consistent: a replaced item becomes the value, and items that keep the value keep it
   selected. The editor of a combo box shows the value whenever the box becomes editable; JavaFX does so only the first time.
+- **Tabs and their selection.** Tabs report selection changes as in JavaFX 21 when they are selected, added, removed and moved by
+  code (`tools/javafx-probes/TabEventsLab`); a tab removed by code is not closed. `clearSelection()` of a tab pane deselects its
+  tab; JavaFX empties the selection model but leaves the tab selected without telling, so that after `select(b)` two tabs are
+  selected there.
 - **Trees whose items go.** The selection of a tree goes where JavaFX 21 puts it (`tools/javafx-probes/TreeRemoveLab`,
   `PublicSkins.TreeRemovalsMoveTheSelectionLikeJavaFX`): a removed selected item hands it to the row before, a removed branch
   with the selection inside to the row that takes its place, and to nobody if none does. CNAUI's focus goes with the selection;

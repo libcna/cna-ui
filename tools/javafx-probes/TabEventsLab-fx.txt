@@ -1,0 +1,13 @@
+add a, b, c -> a* b c, events sel(a+)
+select(c) -> a b c*, events sel(a-) sel(c+)
+remove c (selected) -> a b* c/out, events sel(c-) sel(b+)
+add c back -> a b* c, events
+select(0), remove a -> a/out b* c, events sel(b-) sel(a+) sel(a-) sel(b+)
+move b to the end -> a/out b c*, events sel(b-) sel(c+)
+setAll(a) -> a* b/out c/out, events sel(c-) sel(a+)
+clear() -> a/out b/out c/out, events sel(a-)
+add a, b -> a* b c/out, events sel(a+)
+clearSelection() -> a* b c/out, events
+  model: index -1, item null, isEmpty true
+clearSelection(), select(b) -> a* b* c/out, events sel(b+)
+  model: index 1, item b, isEmpty false

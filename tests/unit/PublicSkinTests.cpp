@@ -3305,3 +3305,57 @@ vbox pref 100x100, fit both -> content 198.0x148.0, max 1.7976931348623157E308x1
 region pref 400x600 max 300x500, fit both -> content 198.0x148.0, max 300.0x500.0, viewport 198.0x148.0
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/TabEventsLab-fx.txt: the selection-changed and closed events of tabs, their tab pane and selected
+// state as tabs are selected, added, removed and moved by code. Removing a tab by code does not close it.
+TEST_F(PublicSkins, TabEventsLikeJavaFX)
+{
+    using namespace cnaui::scene::control;
+    std::string events;
+    const auto tab = [&](const std::string& name) {
+        auto t = std::make_shared<Tab>(name, std::make_shared<cnaui::scene::layout::StackPane>());
+        t->setOnSelectionChanged([&events, name, raw = t.get()](cnaui::event::Event&) { events += " sel(" + name + (raw->isSelected() ? "+" : "-") + ")"; });
+        t->setOnClosed([&events, name](cnaui::event::Event&) { events += " closed(" + name + ")"; });
+        t->setOnCloseRequest([&events, name](cnaui::event::Event&) { events += " request(" + name + ")"; });
+        return t;
+    };
+    auto a = tab("a"), b = tab("b"), c = tab("c");
+    auto p = std::make_shared<TabPane>();
+    show(std::make_shared<cnaui::scene::layout::VBox>(p), 300, 200);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        events.clear();
+        action();
+        frame();
+        std::string state;
+        for (const auto& t : {a, b, c})
+            state += " " + t->getText() + (t->isSelected() ? "*" : "") + (t->getTabPane() == nullptr ? "/out" : "");
+        log += what + " ->" + state + ", events" + events + "\n";
+    };
+    s("add a, b, c", [&] { p->getTabs().addAll(a, b, c); });
+    s("select(c)", [&] { p->getSelectionModel()->select(c); });
+    s("remove c (selected)", [&] { p->getTabs().remove(c); });
+    s("add c back", [&] { p->getTabs().add(c); });
+    s("select(0), remove a", [&] { p->getSelectionModel()->select(0); p->getTabs().remove(a); });
+    s("move b to the end", [&] { p->getTabs().remove(b); p->getTabs().add(b); });
+    s("setAll(a)", [&] { p->getTabs().setAll(std::vector<std::shared_ptr<Tab>>{a}); });
+    s("clear()", [&] { p->getTabs().clear(); });
+    s("add a, b", [&] { p->getTabs().addAll(a, b); });
+    s("clearSelection()", [&] { p->getSelectionModel()->clearSelection(); });
+    s("clearSelection(), select(b)", [&] { p->getSelectionModel()->clearSelection(); p->getSelectionModel()->select(b); });
+    // As in JavaFX but for the last two lines (differences.md): there clearSelection() empties the selection model but leaves a
+    // selected without telling ("a* b c/out, events"), and select(b) then makes two tabs selected ("a* b* c/out, events sel(b+)").
+    EXPECT_EQ(log, R"(add a, b, c -> a* b c, events sel(a+)
+select(c) -> a b c*, events sel(a-) sel(c+)
+remove c (selected) -> a b* c/out, events sel(c-) sel(b+)
+add c back -> a b* c, events
+select(0), remove a -> a/out b* c, events sel(b-) sel(a+) sel(a-) sel(b+)
+move b to the end -> a/out b c*, events sel(b-) sel(c+)
+setAll(a) -> a* b/out c/out, events sel(c-) sel(a+)
+clear() -> a/out b/out c/out, events sel(a-)
+add a, b -> a* b c/out, events sel(a+)
+clearSelection() -> a b c/out, events sel(a-)
+clearSelection(), select(b) -> a b* c/out, events sel(b+)
+)");
+}
