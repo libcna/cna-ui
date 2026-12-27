@@ -83,6 +83,8 @@ namespace cnaui::reflect
             using Event = E;
         };
         [[nodiscard]] std::optional<double> numberOf(const Value& value);
+        /// An int or a long long as it is, without the loss of a double above 2^53; nothing for other values.
+        [[nodiscard]] std::optional<long long> wholeOf(const Value& value);
     }
 
     /// Reads a value from text; throws std::invalid_argument if the text means nothing to T.
@@ -158,6 +160,9 @@ namespace cnaui::reflect
                 }
                 else if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>)
                 {
+                    if constexpr (std::is_integral_v<T>)
+                        if (const auto whole = detail::wholeOf(value))
+                            return static_cast<T>(*whole);
                     if (const auto number = detail::numberOf(value))
                         return static_cast<T>(*number);
                 }

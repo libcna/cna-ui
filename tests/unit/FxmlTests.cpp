@@ -915,3 +915,48 @@ TEST_F(Fxml, ThreeDimensionalTypes)
     EXPECT_EQ(space->getCamera(), eye);
     EXPECT_EQ(space->getRoot()->getChildrenUnmodifiable().size(), 6);
 }
+
+// Review: whole numbers above 2^53 keep their value in expressions, and long arithmetic wraps around as in Java.
+TEST_F(Fxml, WholeNumbersStayExactInExpressions)
+{
+    const auto root = parse<VBox>(R"(
+<VBox xmlns:fx="http://javafx.com/fxml/1">
+    <Label text="${9007199254740993 == 9007199254740992}"/>
+    <Label text="${9007199254740993 &gt; 9007199254740992}"/>
+    <Label text="${9007199254740992 + 1}"/>
+    <Label text="${9223372036854775807 + 1}"/>
+    <Label text="${-9223372036854775807 - 1 - 1}"/>
+    <Label text="${3 * 3000000000000000000}"/>
+</VBox>)");
+    const auto text = [&](int i) { return std::dynamic_pointer_cast<Label>(root->getChildren().get(i))->getText(); };
+    EXPECT_EQ(text(0), "false");
+    EXPECT_EQ(text(1), "true");
+    EXPECT_EQ(text(2), "9007199254740993");
+    EXPECT_EQ(text(3), "-9223372036854775808");
+    EXPECT_EQ(text(4), "9223372036854775807");
+    EXPECT_EQ(text(5), std::to_string(static_cast<long long>(3ULL * 3000000000000000000ULL))); // wrapped, as Java's long
+}
+
+// Review: an expression binding lives as long as the object whose property it sets, not as long as its sources: a label that is
+// dropped takes its binding along, though the text field it reads stays and does not change.
+TEST_F(Fxml, AnExpressionBindingGoesWithItsTarget)
+{
+    auto token = std::make_shared<int>(7); // the binding keeps a copy of the namespace, so the token shows whether it lives
+    const std::weak_ptr<int> watch = token;
+    loader->getNamespace().put("token", token);
+    token.reset();
+    const auto root = parse<VBox>(R"(
+<VBox xmlns:fx="http://javafx.com/fxml/1">
+    <TextField fx:id="source" text="a"/>
+    <Label text="${source.text}"/>
+</VBox>)");
+    loader->getNamespace().remove("token");
+    auto label = std::dynamic_pointer_cast<Label>(root->getChildren().get(1));
+    EXPECT_EQ(label->getText(), "a");
+    std::dynamic_pointer_cast<TextField>(root->getChildren().get(0))->setText("b");
+    EXPECT_EQ(label->getText(), "b");
+    EXPECT_FALSE(watch.expired());
+    root->getChildren().removeAt(1);
+    label.reset();
+    EXPECT_TRUE(watch.expired());
+}

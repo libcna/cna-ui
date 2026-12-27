@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -12,6 +13,9 @@
 
 #include "CNAUI/fxml/Initializable.hpp"
 #include "CNAUI/scene/Node.hpp"
+#include "CNAUI/scene/control/MenuItem.hpp"
+#include "CNAUI/scene/control/Tab.hpp"
+#include "CNAUI/scene/control/TableColumnBase.hpp"
 #include "Expression.hpp"
 #include "Types.hpp"
 #include "Xml.hpp"
@@ -50,6 +54,26 @@ namespace cnaui::fxml
             {
             }
             std::map<std::string, Variable> variables;
+            /// Gives the binding to the object whose property it sets, so that it lives as long as that object, as a bound
+            /// property owns its binding in JavaFX; the sources then hear it without keeping it. False for an object that
+            /// cannot hold it: then the sources keep it until their next change after the object has gone.
+            bool giveToTarget(const Object& target)
+            {
+                const std::string key = "cnaui.fxml.binding." + std::to_string(reinterpret_cast<std::uintptr_t>(this));
+                const std::shared_ptr<Binding> self = shared_from_this();
+                if (const auto node = target.as<scene::Node>())
+                    node->getProperties()[key] = self;
+                else if (const auto item = target.as<scene::control::MenuItem>())
+                    item->getProperties()[key] = self;
+                else if (const auto tab = target.as<scene::control::Tab>())
+                    tab->getProperties()[key] = self;
+                else if (const auto column = target.as<scene::control::TableColumnBase>())
+                    column->getProperties()[key] = self;
+                else
+                    return false;
+                owned_ = true;
+                return true;
+            }
             void update()
             {
                 if (updating_)
@@ -75,8 +99,13 @@ namespace cnaui::fxml
                             return object ? Value(Object(std::move(object), *variable.type)) : Value();
                         },
                         &sources);
+                    const std::weak_ptr<Binding> weak = keep;
                     for (const auto& source : sources)
-                        watches_.emplace_back(source.member->observe(source.self, [keep] { keep->update(); }));
+                        watches_.emplace_back(owned_ ? source.member->observe(source.self, [weak] {
+                            if (const auto binding = weak.lock())
+                                binding->update();
+                        })
+                                                     : source.member->observe(source.self, [keep] { keep->update(); }));
                     member_->set(self_, value);
                 }
                 catch (...)
@@ -94,6 +123,7 @@ namespace cnaui::fxml
             void* self_;
             std::vector<util::ScopedSubscription> watches_;
             bool updating_ = false;
+            bool owned_ = false; ///< held by the object it sets
         };
     }
 
@@ -352,6 +382,7 @@ namespace cnaui::fxml
                             binding->variables[key] = {{}, o->shared(), &o->type()};
                         else
                             binding->variables[key] = {value, {}, nullptr};
+                    (void)binding->giveToTarget(object);
                     binding->update();
                 });
             }

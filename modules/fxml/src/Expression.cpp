@@ -165,9 +165,13 @@ namespace cnaui::fxml
             const auto *first = std::any_cast<Object>(&a), *second = std::any_cast<Object>(&b);
             if (first != nullptr || second != nullptr)
                 return first != nullptr && second != nullptr && first->shared() == second->shared();
+            if (const auto x = reflect::detail::wholeOf(a), y = reflect::detail::wholeOf(b); x && y)
+                return *x == *y; // not through doubles, which cannot tell 2^53 + 1 from 2^53
             const auto x = reflect::detail::numberOf(a), y = reflect::detail::numberOf(b);
             return x && y ? *x == *y : textOf(a) == textOf(b);
         }
+        /// Whole numbers wrap around as Java's long does, rather than overflow into undefined behaviour.
+        long long wrapped(unsigned long long value) { return static_cast<long long>(value); }
         Value apply(const std::string& o, const Value& a, const Value& b)
         {
             if (o == "==")
@@ -178,15 +182,25 @@ namespace cnaui::fxml
                 return textOf(a) + textOf(b);
             if (o[0] == '<' || o[0] == '>')
             {
-                const auto order = isText(a) && isText(b) ? std::partial_ordering(textOf(a) <=> textOf(b)) : number(a) <=> number(b);
+                const auto x = reflect::detail::wholeOf(a), y = reflect::detail::wholeOf(b);
+                const auto order = isText(a) && isText(b) ? std::partial_ordering(textOf(a) <=> textOf(b)) : x && y ? std::partial_ordering(*x <=> *y) : number(a) <=> number(b);
                 return o == "<" ? order < 0 : o == "<=" ? order <= 0 : o == ">" ? order > 0 : order >= 0;
             }
             if (whole(a) && whole(b))
             {
-                const auto x = static_cast<long long>(number(a)), y = static_cast<long long>(number(b));
+                const long long x = *reflect::detail::wholeOf(a), y = *reflect::detail::wholeOf(b);
                 if (y == 0 && (o == "/" || o == "%"))
                     throw std::invalid_argument("Division by zero in the expression");
-                return o == "+" ? x + y : o == "-" ? x - y : o == "*" ? x * y : o == "/" ? x / y : x % y;
+                const auto ux = static_cast<unsigned long long>(x), uy = static_cast<unsigned long long>(y);
+                if (o == "+")
+                    return wrapped(ux + uy);
+                if (o == "-")
+                    return wrapped(ux - uy);
+                if (o == "*")
+                    return wrapped(ux * uy);
+                if (y == -1) // the least long divided by -1 is itself, and its remainder 0, as in Java
+                    return o == "/" ? wrapped(0ULL - ux) : 0LL;
+                return o == "/" ? x / y : x % y;
             }
             const double x = number(a), y = number(b);
             return o == "+" ? x + y : o == "-" ? x - y : o == "*" ? x * y : o == "/" ? x / y : std::fmod(x, y);
@@ -203,7 +217,7 @@ namespace cnaui::fxml
             const Value value = left->evaluate(variables, sources);
             if (operation == "!")
                 return !reflect::convert<bool>(value);
-            return whole(value) ? Value(-static_cast<long long>(number(value))) : Value(-number(value));
+            return whole(value) ? Value(wrapped(0ULL - static_cast<unsigned long long>(*reflect::detail::wholeOf(value)))) : Value(-number(value));
         }
         case Kind::Binary:
             if (operation == "&&" || operation == "||")

@@ -42,6 +42,14 @@ namespace cnaui::reflect
                 return *number;
             return std::nullopt;
         }
+        std::optional<long long> wholeOf(const Value& value)
+        {
+            if (const auto* number = std::any_cast<int>(&value))
+                return *number;
+            if (const auto* number = std::any_cast<long long>(&value))
+                return *number;
+            return std::nullopt;
+        }
     }
 
     std::string toText(const Value& value)
@@ -57,6 +65,8 @@ namespace cnaui::reflect
             const auto text = std::format("{}", *number);
             return text.find_first_of(".en") == std::string::npos ? text + ".0" : std::isnan(*number) ? "NaN" : text;
         }
+        if (const auto whole = detail::wholeOf(value))
+            return std::to_string(*whole);
         if (const auto number = detail::numberOf(value))
             return std::format("{:.0f}", *number);
         conversionFailed(value, typeid(std::string));
