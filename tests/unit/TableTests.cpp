@@ -782,9 +782,9 @@ namespace
 // extractor tells, where its column gives a copy of the value: the cell keeps the old text and no updateItem runs.
 TEST_F(Tables, AnUpdatedItemIsNotShownAgainLikeJavaFX)
 {
-    auto people = FXCollections::observableArrayList<Name>([](const Name& name) { return std::vector<cnaui::beans::Observable*>{name.get()}; });
-    for (const char* name : {"Ada", "Grace", "Linus"})
-        people->add(std::make_shared<cnaui::beans::property::SimpleStringProperty>(name));
+    auto people = FXCollections::observableArrayList<Name>([](const Name& person) { return std::vector<cnaui::beans::Observable*>{person.get()}; });
+    for (const char* first : {"Ada", "Grace", "Linus"})
+        people->add(std::make_shared<cnaui::beans::property::SimpleStringProperty>(first));
     auto names = std::make_shared<TableView<Name>>(people);
     auto column = std::make_shared<TableColumn<Name, std::string>>("Name");
     column->setCellValueFactory([](auto& data) { return data.getValue()->get(); });

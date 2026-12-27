@@ -38,7 +38,7 @@ namespace
     class Place : public event::EventTarget
     {
     public:
-        Place(std::string name, Place* outer) : name(std::move(name)), outer_(outer) {}
+        Place(std::string called, Place* outer) : name(std::move(called)), outer_(outer) {}
         void buildEventDispatchChain(event::EventDispatchChain& chain) override
         {
             for (Place* place = this; place != nullptr; place = place->outer_)

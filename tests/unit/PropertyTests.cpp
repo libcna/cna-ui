@@ -1140,7 +1140,7 @@ TEST(Property, AListInThePlaceOfAnotherLikeJavaFX)
         p.set(second);
         return log.empty() ? std::string(" nothing") : log;
     };
-    const auto list = [](auto... items) { return FXCollections::observableArrayList<std::string>(std::string(items)...); };
+    const auto list = [](auto... texts) { return FXCollections::observableArrayList<std::string>(std::string(texts)...); };
     EXPECT_EQ(run(list("a", "b"), nullptr), " value [added [] removed [a, b] from 0 to 0]");
     EXPECT_EQ(run(list(), nullptr), " value [added [] removed [] from 0 to 0]");
     EXPECT_EQ(run(nullptr, list()), " value [added [] removed [] from 0 to 0]");
