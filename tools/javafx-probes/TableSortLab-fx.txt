@@ -1,0 +1,18 @@
+Note: TableSortLab.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+made -> [b2, a3, c1, a1, b1] sort order, selected null
+select c1 -> [b2, a3, c1, a1, b1] sort order, selected c1
+sort order name -> [a3, a1, b2, b1, c1] sort order name^, selected c1
+name descending -> [c1, b2, b1, a3, a1] sort order namev, selected c1
+sort order name, n -> [a1, a3, b1, b2, c1] sort order name^ n^, selected c1
+n descending -> [a3, a1, b2, b1, c1] sort order name^ nv, selected c1
+sort order n, name -> [a3, b2, a1, b1, c1] sort order nv name^, selected c1
+add z0 at the end -> [a3, b2, a1, b1, c1, z0] sort order nv name^, selected c1
+sort() -> [a3, b2, a1, b1, c1, z0] sort order nv name^, selected c1
+n comparator reversed -> [z0, a1, b1, c1, b2, a3] sort order nv name^, selected c1
+n not sortable -> [a1, a3, b1, b2, c1, z0] sort order nv name^, selected c1
+sort() -> [a1, a3, b1, b2, c1, z0] sort order nv name^, selected c1
+sort order cleared -> [a1, a3, b1, b2, c1, z0] sort order, selected c1
+n sortable, sort order n -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1
+sort policy refusing, sort order name -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1
+sort policy null, sort() -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1

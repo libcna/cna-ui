@@ -23,7 +23,7 @@ namespace cnaui::scene::control
     TableColumnBase::TableColumnBase(std::string text)
         : sortType_(this, "sortType", TableSortType::ASCENDING, [this] { sortingChanged(); }), text_(this, "text", std::move(text)), graphic_(this, "graphic", nullptr), sortNode_(this, "sortNode", nullptr), id_(this, "id", ""),
           style_(this, "style", ""), contextMenu_(this, "contextMenu", nullptr), visible_(this, "visible", true, [this] { structureChanged(); }), resizable_(this, "resizable", true),
-          reorderable_(this, "reorderable", true), sortable_(this, "sortable", true), editable_(this, "editable", true), minWidth_(this, "minWidth", 10,
+          reorderable_(this, "reorderable", true), sortable_(this, "sortable", true, [this] { sortingChanged(); }) /* sorts again, as JavaFX 21 does (TableSortLab) */, editable_(this, "editable", true), minWidth_(this, "minWidth", 10,
                     [this] {
                         if (getMinWidth() < 0) // not below 0, as in JavaFX
                             return setMinWidth(0);

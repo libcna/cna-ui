@@ -828,3 +828,63 @@ TEST_F(Tables, RowsThatAreIntsLikeJavaFX)
     EXPECT_EQ(length->getCellData(std::string("abcd")), 4);
     EXPECT_EQ(length->getCellData(1), 1); // the row at index 1, "c", also in a table that is not shown
 }
+
+// JavaFX 21, tools/javafx-probes/TableSortLab-fx.txt: the order of the rows of a table as its sort order, sort types, comparators,
+// sortable flags, items and sort policy change.
+TEST_F(Tables, SortingStepByStepLikeJavaFX)
+{
+    auto rows = FXCollections::observableArrayList<PersonPtr>(person("b", 2), person("a", 3), person("c", 1), person("a", 1), person("b", 1));
+    auto t = std::make_shared<Table>(rows);
+    auto n = std::make_shared<Names>("name");
+    n->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->name; });
+    auto a = std::make_shared<Ages>("n");
+    a->setCellValueFactory([](auto& data) -> auto& { return data.getValue()->age; });
+    t->getColumns().addAll(n, a);
+    show(std::make_shared<VBox>(t), 300, 300);
+    frame();
+    std::string log;
+    const auto s = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        frame();
+        std::string items, order;
+        for (const auto& p : t->getItems())
+            items += (items.empty() ? "" : ", ") + p->name.get() + std::to_string(p->age.get());
+        for (const auto& c : t->getSortOrder())
+            order += " " + c->getText() + (c->getSortType() == Names::SortType::ASCENDING ? "^" : "v");
+        const auto sel = t->getSelectionModel()->getSelectedItem();
+        log += what + " -> [" + items + "] sort order" + order + ", selected " + (sel ? sel->name.get() + std::to_string(sel->age.get()) : "null") + "\n";
+    };
+    s("made", [] {});
+    s("select c1", [&] { t->getSelectionModel()->select(2); });
+    s("sort order name", [&] { t->getSortOrder().setAll({n}); });
+    s("name descending", [&] { n->setSortType(Names::SortType::DESCENDING); });
+    s("sort order name, n", [&] { n->setSortType(Names::SortType::ASCENDING); t->getSortOrder().setAll({n, a}); });
+    s("n descending", [&] { a->setSortType(Names::SortType::DESCENDING); });
+    s("sort order n, name", [&] { t->getSortOrder().setAll({a, n}); });
+    s("add z0 at the end", [&] { t->getItems().add(person("z", 0)); });
+    s("sort()", [&] { t->sort(); });
+    s("n comparator reversed", [&] { a->setComparator(Ages::DEFAULT_COMPARATOR.reversed()); });
+    s("n not sortable", [&] { a->setSortable(false); });
+    s("sort()", [&] { t->sort(); });
+    s("sort order cleared", [&] { t->getSortOrder().clear(); });
+    s("n sortable, sort order n", [&] { a->setSortable(true); a->setComparator(Ages::DEFAULT_COMPARATOR); t->getSortOrder().setAll({a}); });
+    s("sort policy refusing, sort order name", [&] { t->setSortPolicy([](Table&) { return false; }); t->getSortOrder().setAll({n}); });
+    s("sort policy null, sort()", [&] { t->setSortPolicy(nullptr); t->sort(); });
+    EXPECT_EQ(log, R"(made -> [b2, a3, c1, a1, b1] sort order, selected null
+select c1 -> [b2, a3, c1, a1, b1] sort order, selected c1
+sort order name -> [a3, a1, b2, b1, c1] sort order name^, selected c1
+name descending -> [c1, b2, b1, a3, a1] sort order namev, selected c1
+sort order name, n -> [a1, a3, b1, b2, c1] sort order name^ n^, selected c1
+n descending -> [a3, a1, b2, b1, c1] sort order name^ nv, selected c1
+sort order n, name -> [a3, b2, a1, b1, c1] sort order nv name^, selected c1
+add z0 at the end -> [a3, b2, a1, b1, c1, z0] sort order nv name^, selected c1
+sort() -> [a3, b2, a1, b1, c1, z0] sort order nv name^, selected c1
+n comparator reversed -> [z0, a1, b1, c1, b2, a3] sort order nv name^, selected c1
+n not sortable -> [a1, a3, b1, b2, c1, z0] sort order nv name^, selected c1
+sort() -> [a1, a3, b1, b2, c1, z0] sort order nv name^, selected c1
+sort order cleared -> [a1, a3, b1, b2, c1, z0] sort order, selected c1
+n sortable, sort order n -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1
+sort policy refusing, sort order name -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1
+sort policy null, sort() -> [a3, b2, a1, b1, c1, z0] sort order nv, selected c1
+)");
+}

@@ -767,8 +767,19 @@ namespace cnaui::detail
             }));
             scene::control::SortEvent<View> event(&view());
             this->fireEvent(event);
-            if (!event.isConsumed())
-                (void)(getSortPolicy() ? getSortPolicy()(view()) : sortRows());
+            // No sort policy sorts nothing; a policy that cannot sort brings the sort order back to the one of the last sort, as
+            // in JavaFX 21 (tools/javafx-probes/TableSortLab). A consumed event keeps the new order (SortConsumeLab).
+            if (!event.isConsumed() && getSortPolicy())
+            {
+                if (getSortPolicy()(view()))
+                    sorted_.assign(sortOrder_.begin(), sortOrder_.end());
+                else if (!restoring_ && !std::ranges::equal(sorted_, sortOrder_))
+                {
+                    restoring_ = true;
+                    sortOrder_.setAll(sorted_);
+                    restoring_ = false;
+                }
+            }
             updateRows();
         }
         /// Starts editing a cell; ends editing if there is no such row.
@@ -962,6 +973,8 @@ namespace cnaui::detail
         };
 
         collections::ObservableList<ColumnPtr> columns_, sortOrder_;
+        std::vector<ColumnPtr> sorted_; ///< the sort order of the last sort that the sort policy did
+        bool restoring_ = false;
         css::OwnedProperty<SelectionModelPtr> selectionModel_;
         css::OwnedProperty<FocusModelPtr> focusModel_;
         css::OwnedProperty<RowFactory> rowFactory_;
