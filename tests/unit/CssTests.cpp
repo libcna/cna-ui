@@ -656,3 +656,93 @@ TEST_F(Css, StyleSheetsFromDataUrisLikeJavaFX)
     for (std::size_t i = 0; i < uris.size(); ++i)
         EXPECT_EQ(bg(*regions[i]), "#ff0000") << uris[i];
 }
+
+// Which declaration wins: specificity, order, origins, !important, inherit, child and descendant selectors, a parent's sheets
+// beside the scene's, comma lists, the universal selector, a value that does not convert, lookups. The lines are what
+// tools/javafx-probes/CascadeLab.java prints in JavaFX 21.
+TEST_F(Css, CascadeLikeJavaFX)
+{
+    const std::string sheet = "Label { -fx-text-fill: #010101; }"
+                              ".a { -fx-text-fill: #020202; }"
+                              "#specific { -fx-text-fill: #030303; }"
+                              ".a.b { -fx-text-fill: #040404; }"
+                              ".order { -fx-text-fill: #050505; }"
+                              ".order { -fx-text-fill: #060606; }"
+                              ".user { -fx-text-fill: #070707; }"
+                              ".inline { -fx-text-fill: #080808; }"
+                              ".important { -fx-text-fill: #090909 !important; }"
+                              ".outer > .child { -fx-text-fill: #0a0a0a; }"
+                              ".outer .desc { -fx-text-fill: #0b0b0b; }"
+                              ".outer { -fx-font-size: 22px; -fx-opacity: 0.5; }"
+                              ".inherits { -fx-opacity: inherit; -fx-font-size: inherit; }"
+                              ".list1, .list2 { -fx-text-fill: #0c0c0c; }"
+                              "* { -fx-underline: true; }"
+                              ".plain { -fx-underline: false; }"
+                              ".bad { -fx-text-fill: #0d0d0d; }"
+                              ".bad { -fx-text-fill: no-such-color; }"
+                              ".lookup { -c1: -c2; -c2: #0e0e0e; -fx-text-fill: -c1; }"
+                              ".bylocal { -fx-text-fill: #0f0f0f; }"
+                              "#idorder.a { -fx-text-fill: #101010; }"
+                              ".a#idorder { -fx-text-fill: #111111; }";
+    const auto label = [](const char* id, std::initializer_list<const char*> classes = {}) {
+        auto made = std::make_shared<Label>(id);
+        made->setId(id);
+        for (const char* name : classes)
+            made->getStyleClass().add(name);
+        return made;
+    };
+    auto type = label("type"), a = label("a", {"a"}), specific = label("specific", {"a"}), ab = label("ab", {"a", "b"}), order = label("order", {"order"});
+    auto user = label("user", {"user"}), inlined = label("inline", {"inline"}), important = label("important", {"important"});
+    auto child = label("child", {"child"}), desc = label("desc", {"desc"}), deepChild = label("deepChild", {"child"}), deepDesc = label("deepDesc", {"desc"});
+    auto inherits = label("inherits", {"inherits"}), noInherit = label("noInherit");
+    auto list1 = label("list1", {"list1"}), list2 = label("list2", {"list2"}), plain = label("plain", {"plain"}), bad = label("bad", {"bad"}), lookup = label("lookup", {"lookup"});
+    auto bylocal = label("bylocal", {"bylocal"}), parentfirst = label("parentfirst", {"parentfirst"}), idorder = label("idorder", {"a"});
+    user->setTextFill(Color::web("#a0a0a0"));
+    inlined->setStyle("-fx-text-fill: #b0b0b0;");
+    important->setStyle("-fx-text-fill: #c0c0c0;");
+    auto inner = std::make_shared<VBox>(deepChild, deepDesc);
+    auto outer = std::make_shared<VBox>(child, desc, inner, inherits, noInherit);
+    outer->getStyleClass().add("outer");
+    auto local = std::make_shared<VBox>(bylocal, parentfirst);
+    local->getStylesheets().add("data:text/css,.bylocal { -fx-text-fill: #121212; } .parentfirst { -fx-text-fill: #131313; }");
+    auto root = std::make_shared<VBox>(type, a, specific, ab, order, user, inlined, important, outer, list1, list2, plain, bad, lookup, local, idorder);
+    show(root, 400, 800);
+    scene->getStylesheets().addAll(std::vector<std::string>{"data:text/css," + sheet, "data:text/css,.parentfirst { -fx-text-fill: #141414; }"});
+    frame();
+    std::string log;
+    for (const auto& each : {type, a, specific, ab, order, user, inlined, important, child, desc, deepChild, deepDesc, inherits, noInherit, list1, list2, plain, bad, lookup, bylocal, parentfirst, idorder})
+        log += std::format("{:<14} fill {} size {:.1f} opacity {:.2f} underline {}\n", each->getId(), color(each->getTextFill()), each->getFont().getSize(), each->getOpacity(), each->isUnderline());
+    user->setTextFill(Color::web("#a1a1a1"));
+    log += "after setTextFill: " + color(user->getTextFill()) + "\n";
+    root->applyCss();
+    log += "after applyCss: " + color(user->getTextFill()) + "\n";
+    user->getStyleClass().add("order");
+    root->applyCss();
+    log += "after a class change: " + color(user->getTextFill()) + "\n";
+    EXPECT_EQ(log, R"(type           fill #010101 size 13.0 opacity 1.00 underline true
+a              fill #020202 size 13.0 opacity 1.00 underline true
+specific       fill #030303 size 13.0 opacity 1.00 underline true
+ab             fill #040404 size 13.0 opacity 1.00 underline true
+order          fill #060606 size 13.0 opacity 1.00 underline true
+user           fill #070707 size 13.0 opacity 1.00 underline true
+inline         fill #b0b0b0 size 13.0 opacity 1.00 underline true
+important      fill #090909 size 13.0 opacity 1.00 underline true
+child          fill #0a0a0a size 22.0 opacity 1.00 underline true
+desc           fill #0b0b0b size 22.0 opacity 1.00 underline true
+deepChild      fill #010101 size 22.0 opacity 1.00 underline true
+deepDesc       fill #0b0b0b size 22.0 opacity 1.00 underline true
+inherits       fill #010101 size 22.0 opacity 0.50 underline true
+noInherit      fill #010101 size 22.0 opacity 1.00 underline true
+list1          fill #0c0c0c size 13.0 opacity 1.00 underline true
+list2          fill #0c0c0c size 13.0 opacity 1.00 underline true
+plain          fill #010101 size 13.0 opacity 1.00 underline false
+bad            fill #000000 size 13.0 opacity 1.00 underline true
+lookup         fill #0e0e0e size 13.0 opacity 1.00 underline true
+bylocal        fill #121212 size 13.0 opacity 1.00 underline true
+parentfirst    fill #131313 size 13.0 opacity 1.00 underline true
+idorder        fill #111111 size 13.0 opacity 1.00 underline true
+after setTextFill: #a1a1a1
+after applyCss: #070707
+after a class change: #070707
+)");
+}

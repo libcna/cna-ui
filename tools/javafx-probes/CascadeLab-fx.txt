@@ -1,0 +1,35 @@
+Dec 27, 2026 5:23:10 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Caught 'java.lang.ClassCastException: class java.lang.String cannot be cast to class [Ljavafx.css.ParsedValue; (java.lang.String is in module java.base of loader 'bootstrap'; [Ljavafx.css.ParsedValue; is in module javafx.graphics@21.0.5 of loader 'app')' while converting value for '-fx-font'
+Dec 27, 2026 5:23:10 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Caught 'java.lang.ClassCastException: class java.lang.String cannot be cast to class [Ljavafx.css.ParsedValue; (java.lang.String is in module java.base of loader 'bootstrap'; [Ljavafx.css.ParsedValue; is in module javafx.graphics@21.0.5 of loader 'app')' while converting value for '-fx-font'
+Dec 27, 2026 5:23:10 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Caught 'java.lang.ClassCastException: class java.lang.String cannot be cast to class [Ljavafx.css.ParsedValue; (java.lang.String is in module java.base of loader 'bootstrap'; [Ljavafx.css.ParsedValue; is in module javafx.graphics@21.0.5 of loader 'app')' while converting value for '-fx-font'
+Dec 27, 2026 5:23:10 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Could not resolve 'no-such-color' while resolving lookups for '-fx-text-fill'
+Dec 27, 2026 5:23:10 PM javafx.scene.CssStyleHelper calculateValue
+WARNING: Could not resolve 'no-such-color' while resolving lookups for '-fx-text-fill'
+type           fill #010101 size 13.0 opacity 1.00 underline true
+a              fill #020202 size 13.0 opacity 1.00 underline true
+specific       fill #030303 size 13.0 opacity 1.00 underline true
+ab             fill #040404 size 13.0 opacity 1.00 underline true
+order          fill #060606 size 13.0 opacity 1.00 underline true
+user           fill #070707 size 13.0 opacity 1.00 underline true
+inline         fill #b0b0b0 size 13.0 opacity 1.00 underline true
+important      fill #090909 size 13.0 opacity 1.00 underline true
+child          fill #0a0a0a size 22.0 opacity 1.00 underline true
+desc           fill #0b0b0b size 22.0 opacity 1.00 underline true
+deepChild      fill #010101 size 22.0 opacity 1.00 underline true
+deepDesc       fill #0b0b0b size 22.0 opacity 1.00 underline true
+inherits       fill #010101 size 22.0 opacity 0.50 underline true
+noInherit      fill #010101 size 22.0 opacity 1.00 underline true
+list1          fill #0c0c0c size 13.0 opacity 1.00 underline true
+list2          fill #0c0c0c size 13.0 opacity 1.00 underline true
+plain          fill #010101 size 13.0 opacity 1.00 underline false
+bad            fill #000000 size 13.0 opacity 1.00 underline true
+lookup         fill #0e0e0e size 13.0 opacity 1.00 underline true
+bylocal        fill #121212 size 13.0 opacity 1.00 underline true
+parentfirst    fill #131313 size 13.0 opacity 1.00 underline true
+idorder        fill #111111 size 13.0 opacity 1.00 underline true
+after setTextFill: #a1a1a1
+after applyCss: #070707
+after a class change: #070707
