@@ -1,0 +1,28 @@
+start -> index -1 item null indices [] focus 0 empty true
+select(3) -> index 3 item d indices [3] focus 3 empty false
+select(5) -> index 5 item f indices [3, 5] focus 5 empty false
+selectRange(7, 9) -> index 8 item i indices [3, 5, 7, 8] focus 8 empty false
+selectRange(2, 0) -> index 1 item b indices [1, 2, 3, 5, 7, 8] focus 1 empty false
+clearSelection(5) -> index 1 item b indices [1, 2, 3, 7, 8] focus 1 empty false
+clearSelection(8) -> index 1 item b indices [1, 2, 3, 7] focus 1 empty false
+selectIndices(4, 12, -1, 6) -> index 6 item g indices [1, 2, 3, 4, 6, 7] focus 6 empty false
+selectNext() -> index 7 item h indices [1, 2, 3, 4, 6, 7] focus 7 empty false
+selectPrevious() -> index 6 item g indices [1, 2, 3, 4, 6, 7] focus 6 empty false
+clearAndSelect(9) -> index 9 item j indices [9] focus 9 empty false
+selectNext() at the end -> index 9 item j indices [9] focus 9 empty false
+selectFirst() -> index 0 item a indices [0, 9] focus 0 empty false
+selectLast() -> index 9 item j indices [0, 9] focus 9 empty false
+select("e") -> index 4 item e indices [0, 4, 9] focus 4 empty false
+select("zz") -> index -1 item zz indices [0, 4, 9] focus 4 empty false
+select(-1) -> index -1 item zz indices [] focus -1 empty true
+select(20) -> index -1 item zz indices [] focus -1 empty true
+focus(2) -> index -1 item zz indices [] focus 2 empty true
+focusNext() -> index -1 item zz indices [] focus 3 empty true
+focusPrevious() -> index -1 item zz indices [] focus 2 empty true
+focus(50) -> index -1 item zz indices [] focus -1 empty true
+selectAll() -> index 9 item j indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] focus 9 empty false
+isSelected(4) true -> index 9 item j indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] focus 9 empty false
+clearSelection() -> index -1 item null indices [] focus -1 empty true
+setSelectionMode(SINGLE) after selectIndices(1, 2) -> index 2 item c indices [2] focus 2 empty false
+SINGLE selectRange(4, 7) -> index 6 item g indices [6] focus 6 empty false
+SINGLE selectAll() -> index 6 item g indices [6] focus 6 empty false

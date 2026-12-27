@@ -711,3 +711,84 @@ TEST_F(Lists, ACellShowsAnUpdatedItemLikeJavaFX)
     EXPECT_EQ(nameUpdates - before, 1);
     EXPECT_EQ(cell(*view, 0)->getText(), "Ada");
 }
+
+// JavaFX 21, tools/javafx-probes/SelectionApiLab-fx.txt: a sequence of calls on the selection and focus models of a list of ten items,
+// with the selected index, item and indices and the focused index after each. One step differs on purpose (see SelectionTests and
+// differences.md): after select("zz"), an item the list has not, JavaFX keeps it when select(-1) clears the index; CNAUI clears it.
+TEST_F(Lists, TheSelectionModelStepByStepLikeJavaFX)
+{
+    auto view = std::make_shared<ListView<std::string>>(FXCollections::observableArrayList<std::string>("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
+    showList(view);
+    auto m = view->getSelectionModel();
+    auto f = view->getFocusModel();
+    m->setSelectionMode(SelectionMode::MULTIPLE);
+    std::string log;
+    const auto step = [&](const std::string& what, const std::function<void()>& action) {
+        action();
+        std::string indices;
+        for (const int i : m->getSelectedIndices().asVector())
+            indices += (indices.empty() ? "" : ", ") + std::to_string(i);
+        const std::string item = m->getSelectedItem().empty() ? "null" : m->getSelectedItem();
+        log += std::format("{} -> index {} item {} indices [{}] focus {} empty {}\n", what, m->getSelectedIndex(), item, indices, f->getFocusedIndex(), m->isEmpty());
+    };
+    step("start", [] {});
+    step("select(3)", [&] { m->select(3); });
+    step("select(5)", [&] { m->select(5); });
+    step("selectRange(7, 9)", [&] { m->selectRange(7, 9); });
+    step("selectRange(2, 0)", [&] { m->selectRange(2, 0); });
+    step("clearSelection(5)", [&] { m->clearSelection(5); });
+    step("clearSelection(8)", [&] { m->clearSelection(8); });
+    step("selectIndices(4, 12, -1, 6)", [&] { m->selectIndices(4, 12, -1, 6); });
+    step("selectNext()", [&] { m->selectNext(); });
+    step("selectPrevious()", [&] { m->selectPrevious(); });
+    step("clearAndSelect(9)", [&] { m->clearAndSelect(9); });
+    step("selectNext() at the end", [&] { m->selectNext(); });
+    step("selectFirst()", [&] { m->selectFirst(); });
+    step("selectLast()", [&] { m->selectLast(); });
+    step("select(\"e\")", [&] { m->select(std::string("e")); });
+    step("select(\"zz\")", [&] { m->select(std::string("zz")); });
+    step("select(-1)", [&] { m->select(-1); });
+    step("select(20)", [&] { m->select(20); });
+    step("focus(2)", [&] { f->focus(2); });
+    step("focusNext()", [&] { f->focusNext(); });
+    step("focusPrevious()", [&] { f->focusPrevious(); });
+    step("focus(50)", [&] { f->focus(50); });
+    step("selectAll()", [&] { m->selectAll(); });
+    step(std::string("isSelected(4) ") + (m->isSelected(4) ? "true" : "false"), [] {});
+    step("clearSelection()", [&] { m->clearSelection(); });
+    step("setSelectionMode(SINGLE) after selectIndices(1, 2)", [&] {
+        m->setSelectionMode(SelectionMode::MULTIPLE);
+        m->selectIndices(1, 2);
+        m->setSelectionMode(SelectionMode::SINGLE);
+    });
+    step("SINGLE selectRange(4, 7)", [&] { m->selectRange(4, 7); });
+    step("SINGLE selectAll()", [&] { m->selectAll(); });
+    EXPECT_EQ(log, "start -> index -1 item null indices [] focus 0 empty true\n"
+                   "select(3) -> index 3 item d indices [3] focus 3 empty false\n"
+                   "select(5) -> index 5 item f indices [3, 5] focus 5 empty false\n"
+                   "selectRange(7, 9) -> index 8 item i indices [3, 5, 7, 8] focus 8 empty false\n"
+                   "selectRange(2, 0) -> index 1 item b indices [1, 2, 3, 5, 7, 8] focus 1 empty false\n"
+                   "clearSelection(5) -> index 1 item b indices [1, 2, 3, 7, 8] focus 1 empty false\n"
+                   "clearSelection(8) -> index 1 item b indices [1, 2, 3, 7] focus 1 empty false\n"
+                   "selectIndices(4, 12, -1, 6) -> index 6 item g indices [1, 2, 3, 4, 6, 7] focus 6 empty false\n"
+                   "selectNext() -> index 7 item h indices [1, 2, 3, 4, 6, 7] focus 7 empty false\n"
+                   "selectPrevious() -> index 6 item g indices [1, 2, 3, 4, 6, 7] focus 6 empty false\n"
+                   "clearAndSelect(9) -> index 9 item j indices [9] focus 9 empty false\n"
+                   "selectNext() at the end -> index 9 item j indices [9] focus 9 empty false\n"
+                   "selectFirst() -> index 0 item a indices [0, 9] focus 0 empty false\n"
+                   "selectLast() -> index 9 item j indices [0, 9] focus 9 empty false\n"
+                   "select(\"e\") -> index 4 item e indices [0, 4, 9] focus 4 empty false\n"
+                   "select(\"zz\") -> index -1 item zz indices [0, 4, 9] focus 4 empty false\n"
+                   "select(-1) -> index -1 item null indices [] focus -1 empty true\n"
+                   "select(20) -> index -1 item null indices [] focus -1 empty true\n"
+                   "focus(2) -> index -1 item null indices [] focus 2 empty true\n"
+                   "focusNext() -> index -1 item null indices [] focus 3 empty true\n"
+                   "focusPrevious() -> index -1 item null indices [] focus 2 empty true\n"
+                   "focus(50) -> index -1 item null indices [] focus -1 empty true\n"
+                   "selectAll() -> index 9 item j indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] focus 9 empty false\n"
+                   "isSelected(4) true -> index 9 item j indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] focus 9 empty false\n"
+                   "clearSelection() -> index -1 item null indices [] focus -1 empty true\n"
+                   "setSelectionMode(SINGLE) after selectIndices(1, 2) -> index 2 item c indices [2] focus 2 empty false\n"
+                   "SINGLE selectRange(4, 7) -> index 6 item g indices [6] focus 6 empty false\n"
+                   "SINGLE selectAll() -> index 6 item g indices [6] focus 6 empty false\n");
+}
