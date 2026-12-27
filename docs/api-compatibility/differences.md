@@ -615,6 +615,10 @@ page describes what is different although the name is the same.
   code (`tools/javafx-probes/TabEventsLab`); a tab removed by code is not closed. `clearSelection()` of a tab pane deselects its
   tab; JavaFX empties the selection model but leaves the tab selected without telling, so that after `select(b)` two tabs are
   selected there.
+- **Text bounds.** The layout bounds and baseline of a `Text` with wrapping widths, line spacing, alignment, tabs, newlines and the
+  bounds types `LOGICAL` and `VISUAL` are JavaFX 21's (`tools/javafx-probes/TextLayoutLab`). `LOGICAL_VERTICAL_CENTER` is laid out
+  as `LOGICAL`: JavaFX uses whole-pixel ascents and descents of its own there (13 and 3 for DejaVu Sans at 13, 20 and 5 at 20, 39
+  and 10 at 40: `VerticalCenterLab`), which neither the font's tables nor FreeType's hinted metrics give.
 - **Trees whose items go.** The selection of a tree goes where JavaFX 21 puts it (`tools/javafx-probes/TreeRemoveLab`,
   `PublicSkins.TreeRemovalsMoveTheSelectionLikeJavaFX`): a removed selected item hands it to the row before, a removed branch
   with the selection inside to the row that takes its place, and to nobody if none does. CNAUI's focus goes with the selection;

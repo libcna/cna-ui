@@ -3606,3 +3606,57 @@ HOME -> h 0.000 v 0.000 [focus ScrollPane]
 SPACE -> h 0.000 v 0.126 [focus ScrollPane]
 )");
 }
+
+// JavaFX 21, tools/javafx-probes/TextLayoutLab-fx.txt: layout bounds and baseline offset of text nodes with wrapping widths, line
+// spacing, alignment, bounds types, tabs, newlines and empty text, in the default font.
+TEST_F(PublicSkins, TextLayoutLikeJavaFX)
+{
+    using namespace cnaui::scene::text;
+    auto root = std::make_shared<cnaui::scene::layout::Pane>();
+    show(root, 400, 300);
+    std::string log;
+    const auto m = [&](const std::string& what, const std::string& content, const std::function<void(Text&)>& setup) {
+        auto t = std::make_shared<Text>(content);
+        setup(*t);
+        root->getChildren().setAll(std::vector<cnaui::scene::NodePtr>{t});
+        frame();
+        const auto b = t->getLayoutBounds();
+        const auto f = [](double v) { return std::format("{:.2f}", std::floor(v * 100 + 0.5) / 100 + 0.0); }; // %.2f of Java
+        log += what + " -> x " + f(b.getMinX()) + " y " + f(b.getMinY()) + " w " + f(b.getWidth()) + " h " + f(b.getHeight()) + ", baseline " + f(t->getBaselineOffset()) + "\n";
+    };
+    m("plain 'a b c'", "a b c", [](Text&) {});
+    m("empty", "", [](Text&) {});
+    m("'abc' and a newline", "abc\n", [](Text&) {});
+    m("two lines", "abc\ndefgh", [](Text&) {});
+    m("two lines, lineSpacing 5", "abc\ndefgh", [](Text& t) { t.setLineSpacing(5); });
+    m("long, wrappingWidth 60", "the quick brown fox jumps", [](Text& t) { t.setWrappingWidth(60); });
+    m("long, wrappingWidth 60, CENTER", "the quick brown fox jumps", [](Text& t) { t.setWrappingWidth(60); t.setTextAlignment(TextAlignment::CENTER); });
+    m("short, wrappingWidth 200, RIGHT", "abc", [](Text& t) { t.setWrappingWidth(200); t.setTextAlignment(TextAlignment::RIGHT); });
+    m("one long word, wrappingWidth 30", "abcdefghijkl", [](Text& t) { t.setWrappingWidth(30); });
+    m("'ace' VISUAL", "ace", [](Text& t) { t.setBoundsType(TextBoundsType::VISUAL); });
+    m("'Ag' VISUAL", "Ag", [](Text& t) { t.setBoundsType(TextBoundsType::VISUAL); });
+    m("'Ag' LOGICAL_VERTICAL_CENTER", "Ag", [](Text& t) { t.setBoundsType(TextBoundsType::LOGICAL_VERTICAL_CENTER); });
+    m("'a\\tb' tab 8", "a\tb", [](Text&) {});
+    m("'a\\tb' tab 2", "a\tb", [](Text& t) { t.setTabSize(2); });
+    m("'  x  ' spaces", "  x  ", [](Text&) {});
+    m("'  x  ' spaces, wrappingWidth 100", "  x  ", [](Text& t) { t.setWrappingWidth(100); });
+    // As in JavaFX but for LOGICAL_VERTICAL_CENTER, which CNAUI lays out as LOGICAL; JavaFX gives "y -13.00 w 17.15 h 16.00, baseline
+    // 13.00" there, from whole-pixel font metrics of its own (differences.md, VerticalCenterLab).
+    EXPECT_EQ(log, R"(plain 'a b c' -> x 0.00 y -12.07 w 31.63 h 15.13, baseline 12.07
+empty -> x 0.00 y -12.07 w 0.00 h 15.13, baseline 12.07
+'abc' and a newline -> x 0.00 y -12.07 w 23.37 h 30.27, baseline 12.07
+two lines -> x 0.00 y -12.07 w 37.32 h 30.27, baseline 12.07
+two lines, lineSpacing 5 -> x 0.00 y -12.07 w 37.32 h 35.27, baseline 12.07
+long, wrappingWidth 60 -> x 0.00 y -12.07 w 60.00 h 75.66, baseline 12.07
+long, wrappingWidth 60, CENTER -> x 0.00 y -12.07 w 60.00 h 75.66, baseline 12.07
+short, wrappingWidth 200, RIGHT -> x 0.00 y -12.07 w 200.00 h 15.13, baseline 12.07
+one long word, wrappingWidth 30 -> x 0.00 y -12.07 w 30.00 h 45.40, baseline 12.07
+'ace' VISUAL -> x 0.78 y -7.28 w 21.64 h 7.46, baseline 12.07
+'Ag' VISUAL -> x 0.10 y -9.48 w 15.86 h 12.18, baseline 12.07
+'Ag' LOGICAL_VERTICAL_CENTER -> x 0.00 y -12.07 w 17.15 h 15.13, baseline 12.07
+'a\tb' tab 8 -> x 0.00 y -12.07 w 41.31 h 15.13, baseline 12.07
+'a\tb' tab 2 -> x 0.00 y -12.07 w 16.52 h 15.13, baseline 12.07
+'  x  ' spaces -> x 0.00 y -12.07 w 24.22 h 15.13, baseline 12.07
+'  x  ' spaces, wrappingWidth 100 -> x 0.00 y -12.07 w 100.00 h 15.13, baseline 12.07
+)");
+}

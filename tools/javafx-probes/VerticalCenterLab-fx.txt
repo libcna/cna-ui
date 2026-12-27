@@ -1,0 +1,160 @@
+size 6 -> ascent 7.000 descent 2.000
+size 7 -> ascent 7.000 descent 2.000
+size 8 -> ascent 8.000 descent 2.000
+size 9 -> ascent 9.000 descent 2.000
+size 10 -> ascent 11.000 descent 3.000
+size 11 -> ascent 11.000 descent 3.000
+size 12 -> ascent 12.000 descent 3.000
+size 13 -> ascent 13.000 descent 3.000
+size 14 -> ascent 14.000 descent 4.000
+size 15 -> ascent 15.000 descent 4.000
+size 16 -> ascent 16.000 descent 4.000
+size 17 -> ascent 17.000 descent 4.000
+size 18 -> ascent 17.000 descent 4.000
+size 19 -> ascent 19.000 descent 5.000
+size 20 -> ascent 20.000 descent 5.000
+size 21 -> ascent 21.000 descent 5.000
+size 22 -> ascent 21.000 descent 5.000
+size 23 -> ascent 23.000 descent 6.000
+size 24 -> ascent 24.000 descent 6.000
+size 25 -> ascent 24.000 descent 6.000
+size 26 -> ascent 25.000 descent 6.000
+size 27 -> ascent 27.000 descent 7.000
+size 28 -> ascent 28.000 descent 7.000
+size 29 -> ascent 28.000 descent 7.000
+size 30 -> ascent 29.000 descent 7.000
+size 31 -> ascent 31.000 descent 8.000
+size 32 -> ascent 32.000 descent 8.000
+size 33 -> ascent 32.000 descent 8.000
+size 34 -> ascent 33.000 descent 8.000
+size 35 -> ascent 35.000 descent 9.000
+size 36 -> ascent 35.000 descent 9.000
+size 37 -> ascent 36.000 descent 9.000
+size 38 -> ascent 37.000 descent 9.000
+size 39 -> ascent 38.000 descent 9.000
+size 40 -> ascent 39.000 descent 10.000
+size 41 -> ascent 40.000 descent 10.000
+size 42 -> ascent 41.000 descent 10.000
+size 43 -> ascent 42.000 descent 10.000
+size 44 -> ascent 43.000 descent 11.000
+size 45 -> ascent 44.000 descent 11.000
+size 46 -> ascent 45.000 descent 11.000
+size 47 -> ascent 46.000 descent 11.000
+size 48 -> ascent 47.000 descent 12.000
+size 49 -> ascent 48.000 descent 12.000
+size 50 -> ascent 49.000 descent 12.000
+size 51 -> ascent 49.000 descent 12.000
+size 52 -> ascent 51.000 descent 13.000
+size 53 -> ascent 52.000 descent 13.000
+size 54 -> ascent 53.000 descent 13.000
+size 55 -> ascent 53.000 descent 13.000
+size 56 -> ascent 54.000 descent 13.000
+size 57 -> ascent 56.000 descent 14.000
+size 58 -> ascent 57.000 descent 14.000
+size 59 -> ascent 57.000 descent 14.000
+size 60 -> ascent 58.000 descent 14.000
+size 61 -> ascent 60.000 descent 15.000
+size 62 -> ascent 60.000 descent 15.000
+size 63 -> ascent 61.000 descent 15.000
+size 64 -> ascent 62.000 descent 15.000
+size 65 -> ascent 64.000 descent 16.000
+size 66 -> ascent 64.000 descent 16.000
+size 67 -> ascent 65.000 descent 16.000
+size 68 -> ascent 66.000 descent 16.000
+size 69 -> ascent 68.000 descent 17.000
+size 70 -> ascent 68.000 descent 17.000
+size 71 -> ascent 69.000 descent 17.000
+size 72 -> ascent 70.000 descent 17.000
+size 73 -> ascent 70.000 descent 17.000
+size 74 -> ascent 72.000 descent 18.000
+size 75 -> ascent 73.000 descent 18.000
+size 76 -> ascent 74.000 descent 18.000
+size 77 -> ascent 74.000 descent 18.000
+size 78 -> ascent 76.000 descent 19.000
+size 79 -> ascent 77.000 descent 19.000
+size 80 -> ascent 78.000 descent 19.000
+size 81 -> ascent 78.000 descent 19.000
+size 82 -> ascent 80.000 descent 20.000
+size 83 -> ascent 81.000 descent 20.000
+size 84 -> ascent 81.000 descent 20.000
+size 85 -> ascent 82.000 descent 20.000
+size 86 -> ascent 84.000 descent 21.000
+size 87 -> ascent 85.000 descent 21.000
+size 88 -> ascent 85.000 descent 21.000
+size 89 -> ascent 86.000 descent 21.000
+size 90 -> ascent 87.000 descent 21.000
+size 91 -> ascent 89.000 descent 22.000
+size 92 -> ascent 89.000 descent 22.000
+size 93 -> ascent 90.000 descent 22.000
+size 94 -> ascent 91.000 descent 22.000
+size 95 -> ascent 93.000 descent 23.000
+size 96 -> ascent 93.000 descent 23.000
+size 97 -> ascent 94.000 descent 23.000
+size 98 -> ascent 95.000 descent 23.000
+size 99 -> ascent 96.000 descent 24.000
+size 100 -> ascent 97.000 descent 24.000
+size 101 -> ascent 98.000 descent 24.000
+size 102 -> ascent 99.000 descent 24.000
+size 103 -> ascent 100.000 descent 25.000
+size 104 -> ascent 101.000 descent 25.000
+size 105 -> ascent 102.000 descent 25.000
+size 106 -> ascent 103.000 descent 25.000
+size 107 -> ascent 103.000 descent 25.000
+size 108 -> ascent 105.000 descent 26.000
+size 109 -> ascent 106.000 descent 26.000
+size 110 -> ascent 106.000 descent 26.000
+size 111 -> ascent 107.000 descent 26.000
+size 112 -> ascent 109.000 descent 27.000
+size 113 -> ascent 110.000 descent 27.000
+size 114 -> ascent 110.000 descent 27.000
+size 115 -> ascent 111.000 descent 27.000
+size 116 -> ascent 113.000 descent 28.000
+size 117 -> ascent 114.000 descent 28.000
+size 118 -> ascent 114.000 descent 28.000
+size 119 -> ascent 115.000 descent 28.000
+size 120 -> ascent 117.000 descent 29.000
+13 'Ag' LOGICAL -> y -12.067 h 15.133 baseline 12.067
+13 'Ag' VISUAL -> y -9.477 h 12.181 baseline 12.067
+13 'Ag' LOGICAL_VERTICAL_CENTER -> y -13.000 h 16.000 baseline 13.000
+13 'ace' LOGICAL -> y -12.067 h 15.133 baseline 12.067
+13 'ace' VISUAL -> y -7.281 h 7.465 baseline 12.067
+13 'ace' LOGICAL_VERTICAL_CENTER -> y -13.000 h 16.000 baseline 13.000
+13 'x' LOGICAL -> y -13.000 h 16.000 baseline 13.000
+13 'x' VISUAL -> y -7.109 h 7.109 baseline 13.000
+13 'x' LOGICAL_VERTICAL_CENTER -> y -13.000 h 16.000 baseline 13.000
+13 '??' LOGICAL -> y -12.067 h 15.133 baseline 12.067
+13 '??' VISUAL -> y -12.054 h 12.054 baseline 12.067
+13 '??' LOGICAL_VERTICAL_CENTER -> y -13.000 h 16.000 baseline 13.000
+13 'a\nb' LOGICAL -> y -12.067 h 30.266 baseline 12.067
+13 'a\nb' VISUAL -> y -7.281 h 22.598 baseline 12.067
+13 'a\nb' LOGICAL_VERTICAL_CENTER -> y -13.000 h 32.000 baseline 13.000
+20 'Ag' LOGICAL -> y -18.564 h 23.281 baseline 18.564
+20 'Ag' VISUAL -> y -14.580 h 18.740 baseline 18.564
+20 'Ag' LOGICAL_VERTICAL_CENTER -> y -20.000 h 25.000 baseline 20.000
+20 'ace' LOGICAL -> y -18.564 h 23.281 baseline 18.564
+20 'ace' VISUAL -> y -11.201 h 11.484 baseline 18.564
+20 'ace' LOGICAL_VERTICAL_CENTER -> y -20.000 h 25.000 baseline 20.000
+20 'x' LOGICAL -> y -20.000 h 25.000 baseline 20.000
+20 'x' VISUAL -> y -10.938 h 10.938 baseline 20.000
+20 'x' LOGICAL_VERTICAL_CENTER -> y -20.000 h 25.000 baseline 20.000
+20 '??' LOGICAL -> y -18.564 h 23.281 baseline 18.564
+20 '??' VISUAL -> y -18.545 h 18.545 baseline 18.564
+20 '??' LOGICAL_VERTICAL_CENTER -> y -20.000 h 25.000 baseline 20.000
+20 'a\nb' LOGICAL -> y -18.564 h 46.563 baseline 18.564
+20 'a\nb' VISUAL -> y -11.201 h 34.766 baseline 18.564
+20 'a\nb' LOGICAL_VERTICAL_CENTER -> y -20.000 h 50.000 baseline 20.000
+40 'Ag' LOGICAL -> y -37.129 h 46.563 baseline 37.129
+40 'Ag' VISUAL -> y -29.160 h 37.480 baseline 37.129
+40 'Ag' LOGICAL_VERTICAL_CENTER -> y -39.000 h 49.000 baseline 39.000
+40 'ace' LOGICAL -> y -37.129 h 46.563 baseline 37.129
+40 'ace' VISUAL -> y -22.402 h 22.969 baseline 37.129
+40 'ace' LOGICAL_VERTICAL_CENTER -> y -39.000 h 49.000 baseline 39.000
+40 'x' LOGICAL -> y -39.000 h 49.000 baseline 39.000
+40 'x' VISUAL -> y -21.875 h 21.875 baseline 39.000
+40 'x' LOGICAL_VERTICAL_CENTER -> y -39.000 h 49.000 baseline 39.000
+40 '??' LOGICAL -> y -37.129 h 46.563 baseline 37.129
+40 '??' VISUAL -> y -37.090 h 37.090 baseline 37.129
+40 '??' LOGICAL_VERTICAL_CENTER -> y -39.000 h 49.000 baseline 39.000
+40 'a\nb' LOGICAL -> y -37.129 h 93.125 baseline 37.129
+40 'a\nb' VISUAL -> y -22.402 h 69.531 baseline 37.129
+40 'a\nb' LOGICAL_VERTICAL_CENTER -> y -39.000 h 98.000 baseline 39.000

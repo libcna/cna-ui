@@ -1,0 +1,16 @@
+plain 'a b c' -> x 0.00 y -12.07 w 31.63 h 15.13, baseline 12.07
+empty -> x 0.00 y -12.07 w 0.00 h 15.13, baseline 12.07
+'abc' and a newline -> x 0.00 y -12.07 w 23.37 h 30.27, baseline 12.07
+two lines -> x 0.00 y -12.07 w 37.32 h 30.27, baseline 12.07
+two lines, lineSpacing 5 -> x 0.00 y -12.07 w 37.32 h 35.27, baseline 12.07
+long, wrappingWidth 60 -> x 0.00 y -12.07 w 60.00 h 75.66, baseline 12.07
+long, wrappingWidth 60, CENTER -> x 0.00 y -12.07 w 60.00 h 75.66, baseline 12.07
+short, wrappingWidth 200, RIGHT -> x 0.00 y -12.07 w 200.00 h 15.13, baseline 12.07
+one long word, wrappingWidth 30 -> x 0.00 y -12.07 w 30.00 h 45.40, baseline 12.07
+'ace' VISUAL -> x 0.78 y -7.28 w 21.64 h 7.46, baseline 12.07
+'Ag' VISUAL -> x 0.10 y -9.48 w 15.86 h 12.18, baseline 12.07
+'Ag' LOGICAL_VERTICAL_CENTER -> x 0.00 y -13.00 w 17.15 h 16.00, baseline 13.00
+'a\tb' tab 8 -> x 0.00 y -12.07 w 41.31 h 15.13, baseline 12.07
+'a\tb' tab 2 -> x 0.00 y -12.07 w 16.52 h 15.13, baseline 12.07
+'  x  ' spaces -> x 0.00 y -12.07 w 24.22 h 15.13, baseline 12.07
+'  x  ' spaces, wrappingWidth 100 -> x 0.00 y -12.07 w 100.00 h 15.13, baseline 12.07
