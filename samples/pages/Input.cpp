@@ -7,12 +7,16 @@
 #include <CNAUI/scene/input/ClipboardContent.hpp>
 #include <CNAUI/scene/input/DragEvent.hpp>
 #include <CNAUI/scene/input/InputEvents.hpp>
+#include <CNAUI/scene/input/InputMethodRequests.hpp>
+#include <CNAUI/scene/input/InputMethodTextRun.hpp>
 #include <CNAUI/scene/input/TransferMode.hpp>
 #include <CNAUI/scene/layout/Pane.hpp>
 #include <CNAUI/scene/layout/StackPane.hpp>
 #include <CNAUI/scene/paint/Color.hpp>
 #include <CNAUI/scene/shape/Circle.hpp>
 #include <CNAUI/scene/shape/Rectangle.hpp>
+#include <CNAUI/scene/text/Text.hpp>
+#include <CNAUI/scene/text/TextFlow.hpp>
 
 #include "Parts.hpp"
 #include "Sample.hpp"
@@ -84,7 +88,11 @@ CNAUI_SAMPLE("javafx.scene.input", "MouseEvent",
                  circle->setCursor(Cursor::HAND);
                  area->setOnScroll([circle, &context](ScrollEvent& e) {
                      circle->setRadius(std::clamp(circle->getRadius() + e.getDeltaY() / 8, 10.0, 100.0));
-                     context.log(std::format("scroll deltaY {:.0f}", e.getDeltaY()));
+                     // A wheel scrolls text by lines and characters; a gesture of fingers (GestureEvent) may be direct or still moving by inertia.
+                     const GestureEvent& gesture = e;
+                     context.log(std::format("scroll deltaY {:.0f}; as text {:.1f} {} and {:.1f} {}; direct {}, inertia {}", e.getDeltaY(), e.getTextDeltaY(),
+                                             e.getTextDeltaYUnits() == ScrollEvent::VerticalTextScrollUnits::LINES ? "lines" : "(NONE)", e.getTextDeltaX(),
+                                             e.getTextDeltaXUnits() == ScrollEvent::HorizontalTextScrollUnits::CHARACTERS ? "characters" : "(NONE)", gesture.isDirect(), gesture.isInertia()));
                  });
                  circle->hoverProperty().addListener([circle](const auto&, bool, bool now) { circle->setFill(now ? Color::ORANGE : Color::CORNFLOWERBLUE); });
                  return std::make_shared<layout::VBox>(8, area, where, std::make_shared<Label>("Drag the circle; hover changes its color; the wheel changes its size."));
@@ -194,4 +202,85 @@ CNAUI_SAMPLE("javafx.scene.input", "Clipboard",
                                                                 if (const auto note = DataFormat::lookupMimeType("application/x-cnaui-samples-note"); note && clipboard.hasContent(*note))
                                                                     context.log("our note: '" + std::any_cast<std::string>(clipboard.getContent(*note)) + "'");
                                                             })}));
+             })
+
+namespace
+{
+    /// A node of the program's own that takes text from an input method: it tells the input method where its text is
+    /// (InputMethodRequests) and shows what is being composed, the selected part highlighted, until it is committed.
+    class Composer final : public layout::Pane
+    {
+    public:
+        Composer()
+        {
+            setFocusTraversable(true);
+            setPrefSize(420, 60);
+            setMaxSize(420, 60);
+            setStyle("-fx-background-color: white; -fx-border-color: #adb5bd; -fx-padding: 6;");
+            line_->setLayoutX(8);
+            line_->setLayoutY(8);
+            getChildren().add(line_);
+            setInputMethodRequests(std::make_shared<Requests>(*this));
+            setOnInputMethodTextChanged([this](InputMethodEvent& event) { show(event); });
+            setOnMouseClicked([this](MouseEvent&) { requestFocus(); });
+            show({});
+        }
+        void show(const InputMethodEvent& event)
+        {
+            committed_ += event.getCommitted();
+            line_->getChildren().clear();
+            line_->getChildren().add(std::make_shared<text::Text>(committed_));
+            for (const InputMethodTextRun& run : event.getComposed())
+            {
+                auto part = std::make_shared<text::Text>(run.getText());
+                part->setUnderline(true);
+                const bool selected = run.getHighlight() == InputMethodHighlight::SELECTED_RAW || run.getHighlight() == InputMethodHighlight::SELECTED_CONVERTED;
+                part->setFill(selected ? Color::web("#d9480f") : Color::web("#1971c2"));
+                line_->getChildren().add(part);
+            }
+        }
+        void show(std::nullptr_t) { line_->getChildren().setAll(std::make_shared<text::Text>("click here, then type with an input method")); }
+        [[nodiscard]] const std::string& committed() const { return committed_; }
+
+    private:
+        class Requests final : public InputMethodRequests
+        {
+        public:
+            explicit Requests(Composer& owner) : owner_(owner) {}
+            // Where the input method may put its window: below the end of the text, on the screen.
+            [[nodiscard]] geometry::Point2D getTextLocation(int) override
+            {
+                const auto box = owner_.localToScreen(owner_.getLayoutBounds());
+                return {box.getMinX() + 8 + owner_.line_->prefWidth(-1), box.getMaxY()}; // the width it wants now, before the next layout
+            }
+            [[nodiscard]] int getLocationOffset(int, int) override { return static_cast<int>(owner_.committed_.size()); }
+            void cancelLatestCommittedText() override {}
+            [[nodiscard]] std::string getSelectedText() override { return {}; }
+
+        private:
+            Composer& owner_;
+        };
+        std::shared_ptr<text::TextFlow> line_ = std::make_shared<text::TextFlow>();
+        std::string committed_;
+    };
+}
+
+CNAUI_SAMPLE("javafx.scene.input", "InputMethodEvent",
+             "Text from an input method, as for Chinese or Japanese: a node of the program's own gives InputMethodRequests and shows the "
+             "InputMethodTextRuns of each InputMethodEvent, the selected run in another color (InputMethodHighlight), until the text is "
+             "committed. Without an input method, the buttons send the events one would.",
+             [](samples::Context& context) -> NodePtr {
+                 auto composer = std::make_shared<Composer>();
+                 const auto send = [composer, &context](std::vector<InputMethodTextRun> runs, std::string committed) {
+                     InputMethodEvent event(InputMethodEvent::INPUT_METHOD_TEXT_CHANGED, std::move(runs), std::move(committed), 0);
+                     event::Event::fireEvent(*composer, event);
+                     const auto where = composer->getInputMethodRequests()->getTextLocation(0);
+                     context.log(std::format("composed {} runs, committed '{}'; the input method window would go to {:.0f},{:.0f}", event.getComposed().size(), event.getCommitted(),
+                                             where.getX(), where.getY()));
+                 };
+                 return std::make_shared<layout::VBox>(
+                     10, composer,
+                     row({button("compose \"ni hao\"", [send] { send({InputMethodTextRun("ni ", InputMethodHighlight::UNSELECTED_RAW), InputMethodTextRun("hao", InputMethodHighlight::SELECTED_RAW)}, ""); }),
+                          button("convert", [send] { send({InputMethodTextRun("\u4f60", InputMethodHighlight::UNSELECTED_CONVERTED), InputMethodTextRun("\u597d", InputMethodHighlight::SELECTED_CONVERTED)}, ""); }),
+                          button("commit", [send] { send({}, "\u4f60\u597d "); })}));
              })

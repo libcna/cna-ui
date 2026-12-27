@@ -13,6 +13,7 @@
 #include <CNAUI/scene/input/RotateEvent.hpp>
 #include <CNAUI/scene/input/SwipeEvent.hpp>
 #include <CNAUI/scene/input/TouchEvent.hpp>
+#include <CNAUI/scene/input/TouchPoint.hpp>
 #include <CNAUI/scene/input/ZoomEvent.hpp>
 #include <CNAUI/scene/layout/Pane.hpp>
 #include <CNAUI/scene/layout/StackPane.hpp>
@@ -110,7 +111,11 @@ CNAUI_SAMPLE("javafx.scene.input", "MouseDragEvent",
                  picker->setOnZoom([&context](ZoomEvent& e) { context.log(std::format("zoom by {:.2f}", e.getZoomFactor())); });
                  picker->setOnRotate([&context](RotateEvent& e) { context.log(std::format("rotate by {:.1f}", e.getAngle())); });
                  picker->setOnSwipeLeft([&context](SwipeEvent&) { context.log("swipe left"); });
-                 picker->setOnTouchPressed([&context](TouchEvent& e) { context.log(std::format("touch pressed, {} points", e.getTouchCount())); });
+                 picker->setOnTouchPressed([&context](TouchEvent& e) {
+                     context.log(std::format("touch pressed, {} points", e.getTouchCount()));
+                     for (const TouchPoint& point : e.getTouchPoints())
+                         context.log(std::format("  TouchPoint {} at {:.0f},{:.0f}{}", point.getId(), point.getX(), point.getY(), point.getState() == TouchPoint::State::PRESSED ? ", pressed" : ""));
+                 });
                  return std::make_shared<layout::VBox>(14, group("drag the orange circle over the boxes", {row({source, targets}, 30)}),
                                                        group("click (PickResult) or press the secondary button (ContextMenuEvent)", {picker}));
              })
